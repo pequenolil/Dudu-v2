@@ -70,5 +70,14 @@
     "novidades": [
       "Melhorias e correções gerais."
     ]
+  },
+  "2.1.7": {
+    "titulo": "Du-Du 2.1.7",
+    "resumo": "A voz não trava mais o PC: o Whisper agora roda num processo separado, com prioridade baixa.",
+    "novidades": [
+      "Voz: o Whisper roda num processo separado e não trava mais o mouse e o PC enquanto entende sua fala",
+      "Usa só parte dos núcleos da CPU e fecha sozinho depois de 2 minutos sem uso (a memória volta toda)",
+      "Lembretes criados direto pela barra, cor e fonte dos lembretes funcionando e menos RAM (vindos da 2.1.6)"
+    ]
   }
 }

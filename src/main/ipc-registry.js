@@ -586,6 +586,7 @@ function _statusVoz() {
   if (w) {
     L.push('modelo Whisper: ' + w.modelo + ' · ' + (w.carregado ? 'carregado na RAM' : w.carregando ? 'carregando/baixando…' : 'ainda não carregado (carrega no 1º uso)'));
     L.push('initial_prompt: ' + (w.initialPrompt ? 'ligado' : 'esta versão do transformers.js não aceitou — transcrevendo sem ele') + (w.ultMs ? ' · última transcrição levou ' + w.ultMs + ' ms' : ''));
+    if (w.processo) L.push('processo de voz: ' + w.processo);
     if (w.ultErro) L.push('último erro: ' + w.ultErro.slice(0, 160));
   }
   L.push('wake word "Dudu": ' + (config.get('voz.wakeWord', false) === true ? 'LIGADA' : 'desligada') + ' · F1: aperte uma vez e fale (para sozinho quando você termina; funciona até dentro do jogo)');

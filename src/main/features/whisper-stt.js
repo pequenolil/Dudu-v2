@@ -4,8 +4,10 @@
  * @description Transcrição de voz LOCAL com Whisper (Xenova/whisper-small, q8) via @huggingface/transformers.
  *
  * - O renderer grava (MediaRecorder / escuta contínua), converte para PCM mono 16 kHz Float32 e manda os bytes por IPC.
- * - Aqui o modelo é carregado sob demanda (1º uso baixa ~250 MB para <userData>/ml-cache; depois é offline),
- *   roda uma transcrição por vez e é liberado da RAM depois de 5 min parado.
+ * - O modelo roda num PROCESSO SEPARADO (whisper-worker.js, prioridade abaixo do normal, só parte dos núcleos).
+ *   Antes rodava aqui no processo principal: cada frase travava o mouse do PC inteiro (ver whisper-worker.js).
+ *   É carregado sob demanda (1º uso baixa ~250 MB para <userData>/ml-cache; depois é offline), roda uma
+ *   transcrição por vez e, depois de 2 min parado, o processo é fechado (a RAM volta toda).
  * - Nada de áudio é gravado em disco nem enviado para a internet (só o download do modelo, 1 vez).
  *
  * Public surface:
@@ -15,13 +17,14 @@
  *   status()                           -> { modelo, carregado, carregando, ... } (comando "status voz")
  */
 const path = require('path');
-const { app } = require('electron');
+const os = require('os');
+const { app, utilityProcess } = require('electron');
+const { MODEL_ID } = require('./whisper-nucleo');
 
-const MODEL_ID = 'Xenova/whisper-small';   // small (q8): bem mais preciso que o base, ~250 MB no 1º uso
 const SR = 16000;
 const MAX_SEG = 60 * SR;      // no máximo 60 s por pedido
 const MIN_SEG = 0.25 * SR;    // menos que isso nem tenta
-const IDLE_MS = 2 * 60 * 1000;   // sem uso por 2 min: libera o modelo (~1 GB) da RAM
+const IDLE_MS = 2 * 60 * 1000;   // sem uso por 2 min: fecha o processo de voz (libera a RAM do modelo)
 const RMS_SILENCIO = 0.0015;   // abaixo disso é silêncio/ruído de fundo: nem manda para o Whisper
 const PICO_ALVO = 0.9;         // o pico do áudio é levado até aqui
 const GANHO_MAX = 10;          // limite seguro: nunca amplifica mais que 10x (não vira só chiado)
@@ -42,8 +45,7 @@ function _prompt() {
   return _promptCache;
 }
 
-let _tf = null, _asr = null, _loading = null, _idleT = null;
-let _fila = Promise.resolve();
+let _idleT = null;
 
 /** Buffer / Uint8Array / ArrayBuffer (vindo do IPC) -> Float32Array copiado e alinhado. null se inválido. */
 function _paraFloat32(bytes) {
@@ -78,87 +80,133 @@ function _agendaLiberar() {
   if (_idleT.unref) _idleT.unref();
 }
 
-async function _carregar(onProgress) {
-  if (_asr) return _asr;
-  if (_loading) return _loading;
-  _loading = (async () => {
+/* ---- Processo de voz (utilityProcess) ---- */
+const _threads = () => Math.max(1, Math.min(4, Math.floor(((os.cpus() || []).length || 2) / 2)));   // metade dos núcleos, no máximo 4
+let _filho = null, _filhoP = null, _semFilho = false, _quedas = 0;
+const _fechados = new WeakSet();   // processos que o próprio Du-Du fechou (não contam como queda)
+let _carregado = false, _seq = 0;
+const _pend = new Map();   // id -> { resolve, reject, onProgress }
+
+/** Abre o processo de voz (uma vez). Resolve com ele, ou null se não abriu (aí usa o modo antigo, no processo principal). */
+function _garanteFilho() {
+  if (_semFilho || !utilityProcess) return Promise.resolve(null);
+  if (_filho) return Promise.resolve(_filho);
+  if (_filhoP) return _filhoP;
+  _filhoP = new Promise((resolve) => {
+    let ok = false, f;
     try {
-      _tf = _tf || await import('@huggingface/transformers');
-      _tf.env.cacheDir = path.join(app.getPath('userData'), 'ml-cache');   // fora do .exe
-      _tf.env.allowLocalModels = false;
-      const arquivos = new Map();
-      let ult = -1;
-      _asr = await _tf.pipeline('automatic-speech-recognition', MODEL_ID, {
-        dtype: 'q8',
-        progress_callback: (p) => {
-          if (!onProgress || !p || p.status !== 'progress' || !p.file || !p.total) return;
-          arquivos.set(p.file, { l: +p.loaded || 0, t: +p.total || 0 });
-          let l = 0, t = 0;
-          for (const a of arquivos.values()) { l += a.l; t += a.t; }
-          const pct = t ? Math.floor((l / t) * 100) : 0;
-          if (pct >= ult + 10 || pct === 100) { ult = pct; try { onProgress(pct); } catch (_) {} }
-        }
-      });
-      return _asr;
-    } finally { _loading = null; }
-  })();
-  return _loading;
+      f = utilityProcess.fork(path.join(__dirname, 'whisper-worker.js'), [], { serviceName: 'Du-Du voz (Whisper)', stdio: 'pipe' });
+    } catch (e) {
+      console.error('[whisper] não abri o processo de voz (' + (e && e.message) + '): usando o processo principal');
+      _semFilho = true; _filhoP = null; return resolve(null);
+    }
+    const desiste = setTimeout(() => {
+      if (ok) return;
+      console.error('[whisper] o processo de voz não respondeu: usando o processo principal');
+      _semFilho = true;
+      try { f.kill(); } catch (_) {}
+    }, 15000);
+    if (f.stdout) f.stdout.on('data', (d) => console.log('[whisper-proc]', String(d).trim()));
+    if (f.stderr) f.stderr.on('data', (d) => console.error('[whisper-proc]', String(d).trim()));
+    f.on('message', (m) => {
+      if (!m) return;
+      if (m.tipo === 'oi') {
+        ok = true; clearTimeout(desiste);
+        f.postMessage({ tipo: 'config', cacheDir: path.join(app.getPath('userData'), 'ml-cache'), threads: _threads() });
+        _filho = f; _filhoP = null; resolve(f);
+        return;
+      }
+      const p = _pend.get(m.id);
+      if (!p) return;
+      if (m.tipo === 'progresso') { if (p.onProgress) { try { p.onProgress(m.pct); } catch (_) {} } return; }
+      if (m.tipo !== 'resultado') return;
+      _pend.delete(m.id);
+      if (m.ok) { _carregado = true; _quedas = 0; _ultMs = +m.ms || 0; _promptIgnorado = !!m.promptIgnorado; _ultErro = ''; p.resolve(String(m.texto || '')); }
+      else { _ultErro = String(m.erro || 'erro'); p.reject(new Error(_ultErro)); }
+    });
+    f.on('exit', (code) => {
+      clearTimeout(desiste);
+      if (_filho === f) { _filho = null; _carregado = false; }   // (um processo novo pode já ter aberto: não mexe nele)
+      for (const [id, p] of _pend) {
+        if (p.filho !== f) continue;
+        _pend.delete(id);
+        p.reject(new Error('o processo de voz fechou (código ' + code + ')'));
+      }
+      if (!ok) { _filhoP = null; _semFilho = true; return resolve(null); }   // nem chegou a abrir: modo antigo
+      if (!_fechados.has(f)) { _quedas++; console.error('[whisper] o processo de voz caiu (código ' + code + ', ' + _quedas + 'ª vez)'); }
+    });
+  });
+  return _filhoP;
 }
 
-/** Alucinações típicas do Whisper em áudio quase mudo/curto. */
-const ALUCINACAO = /^(?:obrigad[oa]\.?|tchau\.?|legendas? .*|amara\.org.*|\.+|\[.*\]|\(.*\)|m[uú]sica\.?|…)$/i;
+/* Modo antigo (só se o processo de voz não abrir): roda aqui, mas ainda com menos núcleos. */
+let _local = null, _filaLocal = Promise.resolve();
+function _transcreveLocal(amostras, prompt, onProgress) {
+  if (!_local) _local = require('./whisper-nucleo').criar({ cacheDir: path.join(app.getPath('userData'), 'ml-cache'), threads: _threads() });
+  const run = async () => {
+    const r = await _local.transcrever(amostras, prompt, onProgress);
+    _ultMs = r.ms; _promptIgnorado = _local.promptIgnorado(); _ultErro = '';
+    return r.texto;
+  };
+  const p = _filaLocal.then(run, run);
+  _filaLocal = p.catch(() => {});
+  return p;
+}
 
 /**
- * Transcreve PCM mono 16 kHz (Float32, bytes crus). Uma por vez (fila).
+ * Transcreve PCM mono 16 kHz (Float32, bytes crus). Uma por vez (fila no processo de voz).
  * @param {ArrayBuffer|Uint8Array|Buffer} bytes
  * @param {{ onProgress?: (pct:number)=>void }} [opts]
  * @returns {Promise<string>}
  */
-function transcrever(bytes, opts) {
+async function transcrever(bytes, opts) {
   opts = opts || {};
-  const run = async () => {
-    const f32 = _paraFloat32(bytes);
-    if (!f32 || f32.length < MIN_SEG) return '';
-    const amostras = f32.length > MAX_SEG ? f32.subarray(0, MAX_SEG) : f32;
-    if (!_normaliza(amostras)) return '';   // silêncio real: sem custo de modelo e sem alucinação
-    let asr;
-    try { asr = await _carregar(opts.onProgress); } catch (e) { _ultErro = String(e && e.message || e); throw e; }
-    try {
-      const t0 = Date.now();
-      const base = { language: 'portuguese', task: 'transcribe', chunk_length_s: 30 };
-      let out;
-      try {
-        out = await asr(amostras, _promptIgnorado ? base : Object.assign({ initial_prompt: _prompt() }, base));
-      } catch (e) {
-        if (_promptIgnorado) { _ultErro = String(e && e.message || e); throw e; }
-        /* esta versão do transformers.js não aceitou o prompt: refaz sem ele e não tenta de novo */
-        _promptIgnorado = true;
-        out = await asr(amostras, base);
-      }
-      _ultMs = Date.now() - t0;
-      let texto = String((out && (Array.isArray(out) ? out[0] && out[0].text : out.text)) || '').replace(/\s+/g, ' ').trim();
-      if (ALUCINACAO.test(texto) && amostras.length < 2 * SR) texto = '';
-      return texto;
-    } finally { _agendaLiberar(); }
-  };
-  const p = _fila.then(run, run);
-  _fila = p.catch(() => {});   // um erro não trava a fila
-  return p;
+  const f32 = _paraFloat32(bytes);
+  if (!f32 || f32.length < MIN_SEG) return '';
+  const amostras = f32.length > MAX_SEG ? f32.slice(0, MAX_SEG) : f32;
+  if (!_normaliza(amostras)) return '';   // silêncio real: sem custo de modelo e sem alucinação
+  const prompt = _prompt();
+  clearTimeout(_idleT);
+  try {
+    if (_quedas >= 3) throw new Error('o processo de voz caiu várias vezes; reinicie o Du-Du');
+    const f = await _garanteFilho();
+    if (!f) return await _transcreveLocal(amostras, prompt, opts.onProgress);
+    return await new Promise((resolve, reject) => {
+      const id = ++_seq;
+      _pend.set(id, { resolve, reject, onProgress: opts.onProgress, filho: f });
+      if (_filho !== f) { _pend.delete(id); return reject(new Error('o processo de voz fechou')); }   // fechou no meio do caminho
+      try { f.postMessage({ tipo: 'transcrever', id, pcm: amostras, prompt }); }
+      catch (e) { _pend.delete(id); reject(e); }
+    });
+  } catch (e) {
+    _ultErro = String((e && e.message) || e);
+    throw e;
+  } finally { _agendaLiberar(); }
 }
 
-const pronto = () => !!_asr;
+const pronto = () => _carregado || !!(_local && _local.carregado());
 
+/** Fecha o processo de voz (a RAM do modelo volta toda). Com transcrição na fila, deixa para depois. */
 async function liberar() {
   clearTimeout(_idleT); _idleT = null;
-  if (_loading) return;   // carregando agora: libera depois do próximo uso
-  const a = _asr; _asr = null;
-  try { if (a && a.dispose) await a.dispose(); } catch (_) {}
-  console.log('[whisper] modelo liberado da RAM');
+  if (_pend.size) { _agendaLiberar(); return; }
+  if (_filho) {
+    const f = _filho;
+    _fechados.add(f);
+    _filho = null; _carregado = false;
+    try { f.kill(); } catch (_) {}
+    console.log('[whisper] processo de voz fechado (modelo liberado da RAM)');
+  }
+  if (_local) { await _local.liberar(); console.log('[whisper] modelo liberado da RAM'); }
 }
 
 /** Estado do Whisper para o comando "status voz". */
 function status() {
-  return { modelo: MODEL_ID + ' (q8)', carregado: !!_asr, carregando: !!_loading, initialPrompt: !_promptIgnorado, ultMs: _ultMs, ultErro: _ultErro };
+  return {
+    modelo: MODEL_ID + ' (q8)', carregado: pronto(), carregando: _pend.size > 0 && !_carregado,
+    initialPrompt: !_promptIgnorado, ultMs: _ultMs, ultErro: _ultErro,
+    processo: _semFilho ? 'principal (modo antigo)' : (_filho ? 'separado, prioridade baixa, ' + _threads() + ' núcleo(s)' : 'fechado')
+  };
 }
 
 module.exports = { transcrever, pronto, liberar, status, MODEL_ID, INITIAL_PROMPT };
