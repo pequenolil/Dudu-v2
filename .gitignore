@@ -1,0 +1,9 @@
+node_modules/
+dist/
+.env
+*.log
+stderr.txt
+stdout.txt
+tests/_tmp/
+"Claude outputs/"
+assets/sons/chuva/*.mp3

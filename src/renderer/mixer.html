@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Mixer de sons</title>
+<style>
+:root{--bg:#faf9f5;--pn:#fff;--bd:rgba(0,0,0,.12);--tx:#1f1e1d;--mu:#7d7a73;--ac:#d97757;--er:#b3261e}
+@media (prefers-color-scheme:dark){:root{--bg:#262523;--pn:#2f2d2b;--bd:rgba(255,255,255,.13);--tx:#ecebe6;--mu:#98958e;--er:#ee7b72}}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--tx);font:14px system-ui,"Segoe UI",sans-serif;display:flex;flex-direction:column;overflow:hidden}
+header{padding:16px 20px 10px;display:flex;align-items:center;gap:10px}
+h1{font-size:15px;margin:0;font-weight:650;flex:1}
+button{font:inherit;color:inherit;border:1px solid var(--bd);background:var(--pn);border-radius:8px;padding:6px 12px;cursor:pointer}
+button:hover{border-color:var(--ac)}
+.mestre{margin:0 20px 8px;padding:12px 14px;background:var(--pn);border:1px solid var(--bd);border-radius:10px}
+.mestre b{font-size:12px;color:var(--mu);font-weight:600;letter-spacing:.04em;text-transform:uppercase}
+#lista{flex:1;overflow:auto;padding:4px 20px 14px;display:flex;flex-direction:column;gap:8px}
+.c{display:grid;grid-template-columns:34px 1fr 44px;grid-template-areas:"b n p" "b s s";gap:2px 10px;align-items:center;background:var(--pn);border:1px solid var(--bd);border-radius:10px;padding:10px 12px}
+.c.on{border-color:var(--ac);box-shadow:0 0 0 1px color-mix(in srgb,var(--ac) 35%,transparent)}
+.c .b{grid-area:b;width:34px;height:34px;border-radius:50%;padding:0;display:grid;place-items:center;font-size:13px;line-height:1}
+.c.on .b{background:var(--ac);border-color:var(--ac);color:#fff}
+.c .n{grid-area:n;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.c .n small{font-weight:400;color:var(--mu);margin-left:6px}
+.c .p{grid-area:p;text-align:right;color:var(--mu);font-variant-numeric:tabular-nums;font-size:13px}
+.c .s{grid-area:s}
+input[type=range]{width:100%;margin:4px 0 0;accent-color:var(--ac);cursor:pointer}
+.c:not(.on) input[type=range]{opacity:.55}
+.mestre input[type=range]{margin-top:8px}
+.mestre .l{display:flex;justify-content:space-between;align-items:center}
+.vazio{color:var(--mu);font-size:13px;padding:10px 2px;line-height:1.5}
+footer{padding:8px 20px 14px;font-size:12px;color:var(--mu);overflow-wrap:anywhere}
+</style>
+<link rel="stylesheet" href="estilos.css">
+<script src="estilos.js"></script>
+</head>
+<body>
+<header><h1>Mixer de sons</h1><button id="parar" title="Parar todos os sons">■ Parar tudo</button></header>
+<div class="mestre"><div class="l"><b>Volume geral</b><span id="mp" style="color:var(--mu);font-size:13px"></span></div><input id="mv" type="range" min="0" max="100" step="1" aria-label="Volume geral"></div>
+<div id="lista" role="list"></div>
+<div class="mestre" id="gl" style="margin-top:0"><div class="l"><b>Glitches da barra</b></div><div id="glista"></div></div>
+<footer id="ft"></footer>
+<script>
+(function(){
+  if(window.estiloJanela)window.estiloJanela();
+  var $=function(i){return document.getElementById(i)},lista=$("lista"),arrasto=0,tm={};
+  function linha(s){
+    var c=document.createElement("div");c.className="c"+(s.tocando?" on":"");c.setAttribute("role","listitem");c.dataset.n=s.nome;
+    var b=document.createElement("button");b.className="b";b.textContent=s.tocando?"■":"▶";b.title=s.tocando?"Parar":"Tocar";
+    b.addEventListener("click",function(){window.api.mixToggle(s.nome).then(atualiza)});
+    var n=document.createElement("div");n.className="n";n.textContent=s.nome;if(s.faixas>1){var f=document.createElement("small");f.textContent=s.faixas+" faixas";n.appendChild(f)}
+    var p=document.createElement("div");p.className="p";p.textContent=s.vol+"%";
+    var r=document.createElement("input");r.type="range";r.min=0;r.max=100;r.step=1;r.value=s.vol;r.className="s";r.setAttribute("aria-label","Volume de "+s.nome);
+    r.addEventListener("input",function(){arrasto=Date.now();p.textContent=r.value+"%";clearTimeout(tm[s.nome]);tm[s.nome]=setTimeout(function(){window.api.mixVol(s.nome,+r.value)},40)});
+    c.appendChild(b);c.appendChild(n);c.appendChild(p);c.appendChild(r);return c}
+  function desenha(d){
+    $("mv").value=d.master;$("mp").textContent=d.master+"%";
+    $("ft").textContent=d.pasta?"Pasta dos sons: "+d.pasta:"";
+    if(!d.sons.length){lista.innerHTML="";var v=document.createElement("div");v.className="vazio";v.textContent="Nenhum som encontrado. Coloque arquivos (mp3, wav, ogg…) ou pastas de músicas na pasta dos sons.";lista.appendChild(v);return}
+    var ex={};[].forEach.call(lista.querySelectorAll(".c"),function(c){ex[c.dataset.n]=c});
+    var igual=Object.keys(ex).length===d.sons.length&&d.sons.every(function(s){return ex[s.nome]});
+    if(!igual){lista.innerHTML="";d.sons.forEach(function(s){lista.appendChild(linha(s))});return}
+    d.sons.forEach(function(s){var c=ex[s.nome],b=c.querySelector(".b");
+      c.className="c"+(s.tocando?" on":"");b.textContent=s.tocando?"■":"▶";b.title=s.tocando?"Parar":"Tocar";
+      if(Date.now()-arrasto>1200){c.querySelector(".s").value=s.vol;c.querySelector(".p").textContent=s.vol+"%"}})}
+  function atualiza(){return window.api.mixGet().then(desenha).catch(function(){})}
+  var mt=0;$("mv").addEventListener("input",function(){arrasto=Date.now();$("mp").textContent=this.value+"%";var v=+this.value;
+    clearTimeout(mt);mt=setTimeout(function(){window.api.mixVol(null,v)},40)});
+  $("parar").addEventListener("click",function(){window.api.mixStop().then(atualiza)});
+  var gt={};
+  function glitches(){window.api.mixGlitchGet().then(function(a){var g=$("glista");g.textContent="";a.forEach(function(x){
+    var w=document.createElement("div");w.style.cssText="display:grid;grid-template-columns:110px 1fr 44px;gap:10px;align-items:center;margin-top:6px";
+    var n=document.createElement("span");n.textContent=x.nome;n.style.fontSize="13px";
+    var r=document.createElement("input");r.type="range";r.min=0;r.max=200;r.step=1;r.value=x.vol;r.setAttribute("aria-label","Volume do glitch "+x.nome);r.style.margin="0";
+    var p=document.createElement("span");p.textContent=x.vol+"%";p.style.cssText="text-align:right;color:var(--mu);font-size:13px";
+    r.addEventListener("input",function(){p.textContent=r.value+"%";clearTimeout(gt[x.k]);gt[x.k]=setTimeout(function(){window.api.mixGlitchSet(x.k,+r.value)},60)});
+    r.addEventListener("change",function(){previa(x.k,+r.value)});   // solta o controle: toca o glitch nesse volume
+    var t=document.createElement("button");t.textContent="▶";t.title="Ouvir o glitch "+x.nome;t.style.cssText="padding:2px 8px;font-size:11px";
+    t.addEventListener("click",function(){previa(x.k,+r.value)});
+    w.style.gridTemplateColumns="110px 1fr 44px 34px";
+    w.appendChild(n);w.appendChild(r);w.appendChild(p);w.appendChild(t);g.appendChild(w)})}).catch(function(){})}
+  /* prévia: mesmo arquivo, volume e velocidade que a barra usa no glitch "forte" daquele estilo */
+  var ARQ={cyber:"cyber",cmin:"cyber",capri:"cyber",gameboy:"gameboy",vhs:"vhs"},urls={},tocando=null;
+  function previa(k,v){
+    var f="glitch-"+ARQ[k]+"-forte.mp3";
+    var vai=function(u){if(!u)return;try{if(tocando)tocando.pause();var a=new Audio(u);a.volume=Math.min(1,0.16*v/100);a.preservesPitch=true;a.playbackRate=1/4.5;tocando=a;a.play().catch(function(){})}catch(e){}};
+    if(urls[f])return vai(urls[f]);
+    if(window.api&&window.api.getSoundBarraUrl)window.api.getSoundBarraUrl(f).then(function(u){urls[f]=u;vai(u)}).catch(function(){});
+  }
+  glitches();
+  atualiza();setInterval(atualiza,1500);
+})();
+</script>
+</body>
+</html>

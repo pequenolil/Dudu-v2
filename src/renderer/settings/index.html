@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Du-Du — Configurações</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div id="app">
+  <header>
+    <h1>⚙️ Configurações</h1>
+    <button type="button" id="btn-close" title="Fechar">×</button>
+  </header>
+
+  <main>
+    <!-- Seção: Visão de tela -->
+    <section>
+      <h2>Visão de Tela</h2>
+      <div class="field">
+        <label for="screen-freq">Frequência de checagem (segundos)</label>
+        <div class="row-input">
+          <input type="range" id="screen-freq" min="5" max="120" step="5" value="30">
+          <output id="screen-freq-val">30s</output>
+        </div>
+      </div>
+      <div class="field">
+        <label for="screen-pct">Porcentagem de similaridade para comentar (%)</label>
+        <div class="row-input">
+          <input type="range" id="screen-pct" min="1" max="100" step="1" value="40">
+          <output id="screen-pct-val">40%</output>
+        </div>
+      </div>
+    </section>
+
+    <!-- Seção: Fala -->
+    <section>
+      <h2>Fala</h2>
+      <div class="field">
+        <label for="cooldown">Cooldown entre falas (segundos)</label>
+        <div class="row-input">
+          <input type="range" id="cooldown" min="10" max="300" step="10" value="60">
+          <output id="cooldown-val">60s</output>
+        </div>
+      </div>
+      <div class="field">
+        <label for="volume">Volume TTS (%)</label>
+        <div class="row-input">
+          <input type="range" id="volume" min="0" max="100" step="5" value="80">
+          <output id="volume-val">80%</output>
+        </div>
+      </div>
+    </section>
+
+    <!-- Seção: TTS -->
+    <section>
+      <h2>Provedor TTS</h2>
+      <div class="field">
+        <label for="tts-provider">Provedor</label>
+        <select id="tts-provider">
+          <option value="fish">Fish Audio (padrão)</option>
+          <option value="elevenlabs">ElevenLabs</option>
+          <option value="xtts">XTTS (local)</option>
+        </select>
+      </div>
+      <div class="field" id="fish-key-field">
+        <label for="fish-key">Chave Fish Audio</label>
+        <div class="row-input">
+          <input type="password" id="fish-key" placeholder="Chave API Fish Audio…" autocomplete="off">
+          <button type="button" class="btn-secondary" id="fish-save">Salvar</button>
+          <button type="button" class="btn-secondary" id="fish-test" title="Testa a chave salva">Testar</button>
+        </div>
+        <span class="field-hint">Não tem chave? Crie uma conta grátis no Fish Audio, abra a página de chaves (API Keys), crie uma chave nova e cole aqui. Ela só aparece uma vez.</span>
+        <button type="button" class="btn-link" id="fish-abrir-chave">Abrir a página de chaves do Fish ↗</button>
+      </div>
+      <div class="field" id="fish-voice-field">
+        <label for="fish-voice-id">Fish Audio Voice ID</label>
+        <div class="row-input">
+          <input type="text" id="fish-voice-id" placeholder="ex: f8f4f6ebba814970998f60c7f78503f2" autocomplete="off">
+          <button type="button" class="btn-secondary" id="fish-voice-save">Salvar</button>
+        </div>
+        <span class="field-hint">Opcional: sem isso eu uso a voz padrão. Para trocar, abra uma voz na biblioteca do Fish e copie o endereço da página (ou use "Copy Model Id" no menu ⋯). Pode colar o endereço inteiro que eu pego o ID.</span>
+        <button type="button" class="btn-link" id="fish-abrir-vozes">Abrir a biblioteca de vozes ↗</button>
+      </div>
+      <div class="field hidden" id="eleven-key-field">
+        <label for="eleven-key">Chave ElevenLabs</label>
+        <div class="row-input">
+          <input type="password" id="eleven-key" placeholder="Chave API ElevenLabs…" autocomplete="off">
+          <button type="button" class="btn-secondary" id="eleven-save">Salvar</button>
+          <button type="button" class="btn-secondary" id="eleven-test" title="Testa a chave salva">Testar</button>
+        </div>
+      </div>
+      <div class="field hidden" id="eleven-voice-field">
+        <label for="eleven-voice-id">ElevenLabs Voice ID</label>
+        <div class="row-input">
+          <input type="text" id="eleven-voice-id" placeholder="ex: 21m00Tcm4TlvDq8ikWAM" autocomplete="off">
+          <button type="button" class="btn-secondary" id="eleven-voice-save">Salvar</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Seção: IA -->
+    <section>
+      <h2>Modelos de IA</h2>
+      <div class="field">
+        <label for="ai-provider">Provedor IA</label>
+        <select id="ai-provider">
+          <option value="auto">Automático (Du-Du escolhe o melhor modelo)</option>
+          <option value="claude">Claude (Anthropic)</option>
+          <option value="gemini">Gemini (Google)</option>
+          <option value="openrouter">OpenRouter</option>
+          <option value="ollama">Ollama (local)</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="ai-key">Chave API</label>
+        <div class="row-input">
+          <input type="password" id="ai-key" placeholder="Chave do provedor selecionado…" autocomplete="off">
+          <button type="button" class="btn-secondary" id="ai-save">Salvar</button>
+          <button type="button" class="btn-secondary" id="ai-test" title="Testa a chave salva do provedor selecionado">Testar</button>
+        </div>
+      </div>
+      <div class="field">
+        <label for="ai-model">Modelo</label>
+        <input type="text" id="ai-model" placeholder="ex: claude-3-5-sonnet-20241022">
+      </div>
+    </section>
+     <!-- Seção: Feedback e Bugs -->
+     <section>
+       <h2>Reporte de Bugs e Feedback</h2>
+       <div class="field">
+         <label for="discord-webhook">Discord Webhook (para reporte de bugs)</label>
+         <div class="row-input">
+           <input type="password" id="discord-webhook" placeholder="https://discord.com/api/webhooks/..." autocomplete="off">
+           <button type="button" class="btn-secondary" id="webhook-save">Salvar</button>
+         </div>
+       </div>
+       <p style="font-size: 0.9em; color: #888; margin-top: 8px;">Use os comandos: "bug [mensagem]", "reportar bug [mensagem]", "reclamar [mensagem]" ou "feedback [mensagem]" para enviar relatórios.</p>
+     </section>
+
+
+
+    <!-- Seção: Utilitários -->
+    <section>
+      <h2>Utilitários</h2>
+      <div class="btn-row">
+        <button type="button" class="btn-util" id="btn-import-env">📂 Importar .env</button>
+        <button type="button" class="btn-util" id="btn-check-update">🔄 Verificar atualizações</button>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <span id="status-msg"></span>
+    <button type="button" class="btn-primary" id="btn-save-all">Salvar tudo</button>
+  </footer>
+</div>
+<script src="renderer.js"></script>
+</body>
+</html>

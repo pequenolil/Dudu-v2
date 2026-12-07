@@ -1,0 +1,26 @@
+{
+  "2.1.0": {
+    "titulo": "Du-Du 2.1",
+    "resumo": "Agora eu acompanho seu jogo (Balatro, League of Legends e outros) com olheiro mais esperto, entendo sua voz com Whisper no F1 ou chamando Dudu, e te ajudo com o Veja comigo e um tutorial interativo.",
+    "novidades": [
+      "Modo Gamer universal: detecta Balatro, LoL e qualquer jogo instalado, com o mascote visível por cima",
+      "Olheiro inteligente: comenta a partida e só gasta IA quando vale a pena",
+      "Voz com Whisper: segure F1 ou chame Dudu — com mais precisão e volume ajustado",
+      "Veja comigo: assisto junto com você e comento",
+      "Tutorial interativo para aprender os comandos jogando",
+      "Feedback seguro: você confere tudo antes de enviar bug, reclamação ou sugestão",
+      "Economia de tokens: respostas repetidas saem do cache local"
+    ]
+  },
+  "2.0.0": {
+    "titulo": "Du-Du v2",
+    "resumo": "Voz com Whisper no F1 e pela palavra Dudu, Modo Gamer com olheiro, tema Castelo, saudação do dia e comando atualize-se.",
+    "novidades": [
+      "Segure F1 e fale: o Whisper entende o comando offline",
+      "Modo Gamer: o olheiro comenta a partida e o status gamer mostra o diagnóstico",
+      "Novo tema Castelo para a barra",
+      "Saudação com hora, data e estação na primeira abertura do dia",
+      "Diga atualize-se para eu procurar e instalar versões novas"
+    ]
+  }
+}

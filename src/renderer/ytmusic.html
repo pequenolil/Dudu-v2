@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><title>YouTube Music</title>
+<style>
+:root{--ac:#ff0000;--tx:#1f1e1d;--mu:#7d7a73}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#0d0f14;overflow:hidden;font:13px "Segoe UI",system-ui,sans-serif}
+#bar{position:absolute;top:0;left:0;right:0;height:28px;background:rgba(13,15,20,.97);border-bottom:1px solid rgba(255,255,255,.1);display:flex;align-items:center;gap:2px;padding:0 4px;-webkit-app-region:drag;user-select:none}
+#title{color:#fff;font-weight:600;font-size:12px;margin:0 4px;flex:1;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.grupo{display:flex;gap:2px;-webkit-app-region:no-drag}
+.btn-bar{-webkit-app-region:no-drag;width:26px;height:26px;padding:0;border:0;border-radius:6px;background:transparent;color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:13px;opacity:.75;transition:opacity .15s,background .15s}
+.btn-bar:hover{opacity:1;background:rgba(255,255,255,.1)}
+.btn-bar.on{opacity:1;background:rgba(255,0,0,.35)}
+.btn-bar:disabled{opacity:.25;cursor:default;background:transparent}
+#webview-container{position:absolute;top:28px;left:0;right:0;bottom:0;overflow:hidden;background:#000}
+webview{width:100%;height:100%;display:flex}
+#aviso{position:absolute;top:28px;left:0;right:0;bottom:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:10px;color:#ddd;background:#0d0f14;text-align:center;padding:20px}
+#aviso button{border:0;border-radius:8px;padding:7px 14px;background:#ff0000;color:#fff;font-weight:600;cursor:pointer}
+#carregando{position:absolute;top:28px;left:0;height:2px;width:0;background:#ff0000;transition:width .3s;z-index:2}
+body.compacto #webview-container,body.compacto #aviso,body.compacto #carregando{display:none!important}
+</style>
+</head>
+<body>
+<div id="bar">
+  <div class="grupo">
+    <button class="btn-bar" id="voltar" title="Voltar" disabled>←</button>
+    <button class="btn-bar" id="inicio" title="Início do YouTube Music">⌂</button>
+    <button class="btn-bar" id="recarregar" title="Recarregar">⟳</button>
+  </div>
+  <span id="title">YouTube Music</span>
+  <div class="grupo">
+    <button class="btn-bar" id="prev" title="Anterior">⏮</button>
+    <button class="btn-bar" id="toggle" title="Tocar / pausar">⏯</button>
+    <button class="btn-bar" id="next" title="Próxima">⏭</button>
+    <button class="btn-bar" id="pin" title="Sempre por cima (ligado)">📌</button>
+    <button class="btn-bar" id="minimize" title="Recolher / expandir">−</button>
+    <button class="btn-bar" id="close" title="Fechar">✕</button>
+  </div>
+</div>
+<div id="carregando"></div>
+<div id="webview-container">
+  <!-- useragent de Chrome comum: o login do Google recusa navegadores que se identificam como "Electron" -->
+  <webview id="wv" src="https://music.youtube.com" partition="persist:ytmusic"
+    useragent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"></webview>
+</div>
+<div id="aviso"><div id="avisoTxt">Não consegui carregar o YouTube Music.</div><button id="tentar">Tentar de novo</button></div>
+<script>
+(function () {
+  var api = window.api || {};
+  var wv = document.getElementById('wv');
+  var $ = function (id) { return document.getElementById(id); };
+  var INICIO = 'https://music.youtube.com';
+  var pronto = false;
+
+  /* ---- botões da janela ---- */
+  var pinned = true;   // a janela abre sempre por cima
+  function pinVisual() { $('pin').classList.toggle('on', pinned); $('pin').title = pinned ? 'Sempre por cima (ligado)' : 'Sempre por cima (desligado)'; }
+  pinVisual();
+  $('pin').addEventListener('click', function () {
+    pinned = !pinned; pinVisual();
+    if (api.ytmPin) api.ytmPin(pinned);
+  });
+  /* "−" recolhe a janela para só a barra (com ⏮ ⏯ ⏭), em vez de minimizar: ela não tem ícone na barra
+   * de tarefas, então minimizada sumia de vez. Clicar de novo expande. */
+  $('minimize').addEventListener('click', function () {
+    var c = !document.body.classList.contains('compacto');
+    document.body.classList.toggle('compacto', c);
+    $('minimize').textContent = c ? '+' : '−';
+    if (api.ytmCompacto) api.ytmCompacto(c);
+  });
+  $('close').addEventListener('click', function () { if (api.ytmClose) api.ytmClose(); });
+
+  /* ---- controles de música: clicam direto no player desta janela ---- */
+  var SEL = { toggle: '#play-pause-button', prev: '.previous-button', next: '.next-button' };
+  function clicar(acao) {
+    if (!pronto) return;
+    wv.executeJavaScript('(function(){var b=document.querySelector(' + JSON.stringify(SEL[acao]) + ');if(b){b.click();return true}return false})()').catch(function () {});
+  }
+  ['prev', 'toggle', 'next'].forEach(function (a) { $(a).addEventListener('click', function () { clicar(a); }); });
+
+  /* ---- navegação ---- */
+  $('voltar').addEventListener('click', function () { if (pronto && wv.canGoBack()) wv.goBack(); });
+  $('inicio').addEventListener('click', function () { if (pronto) wv.loadURL(INICIO); });
+  $('recarregar').addEventListener('click', function () { $('aviso').style.display = 'none'; if (pronto) wv.reload(); });
+  $('tentar').addEventListener('click', function () { $('aviso').style.display = 'none'; if (pronto) wv.loadURL(INICIO); });
+
+  function atualizaNav() { try { $('voltar').disabled = !wv.canGoBack(); } catch (_) {} }
+  wv.addEventListener('dom-ready', function () { pronto = true; atualizaNav(); });
+  wv.addEventListener('did-navigate', atualizaNav);
+  wv.addEventListener('did-navigate-in-page', atualizaNav);
+  wv.addEventListener('did-start-loading', function () { $('carregando').style.width = '60%'; });
+  wv.addEventListener('did-stop-loading', function () { $('carregando').style.width = '100%'; setTimeout(function () { $('carregando').style.width = '0'; }, 300); });
+  /* título da música na barra (o YT Music põe "Música • Artista - YouTube Music" no título da página) */
+  wv.addEventListener('page-title-updated', function (e) {
+    var t = String(e.title || '').replace(/\s*[-|]\s*YouTube Music\s*$/i, '').trim();
+    $('title').textContent = t || 'YouTube Music';
+    $('title').title = t;
+  });
+  /* sem internet / página fora do ar: mostra aviso com "Tentar de novo" em vez de tela preta */
+  wv.addEventListener('did-fail-load', function (e) {
+    if (!e.isMainFrame || e.errorCode === -3) return;   // -3 = navegação cancelada (normal)
+    $('avisoTxt').textContent = 'Não consegui carregar o YouTube Music (' + (e.errorDescription || e.errorCode) + ').';
+    $('aviso').style.display = 'flex';
+  });
+
+  /* a barra de comando / voz podem pedir uma busca ou playlist aqui dentro */
+  var pendente = '';
+  function ir(url) { $('aviso').style.display = 'none'; try { wv.loadURL(url); } catch (_) { pendente = url; } }
+  if (api.onYtmIr) api.onYtmIr(function (url) { if (!url) return; if (pronto) ir(url); else pendente = url; });
+  wv.addEventListener('dom-ready', function () { if (pendente) { var u = pendente; pendente = ''; ir(u); } });
+})();
+</script>
+<script>
+/* em jogo o clique atravessa esta janela; com o mouse em cima, segurar Ctrl libera o clique (main: janela:hit) */
+(function(){var api=window.api;if(!api||!api.janelaHit)return;var dentro=false;
+  document.addEventListener("mousemove",function(){if(!dentro){dentro=true;api.janelaHit(true)}});
+  document.documentElement.addEventListener("mouseleave",function(){if(dentro){dentro=false;api.janelaHit(false)}});})();
+</script>
+</body></html>

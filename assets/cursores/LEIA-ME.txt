@@ -1,0 +1,24 @@
+CURSORES DO DU-DU
+=================
+Um conjunto de cursores para cada estilo da barra: seta, mao de clique e cursor de texto.
+
+COMO USAR
+Jeito rapido: clique duas vezes em  cursor-igual-a-barra.bat
+  -> aplica o cursor do mesmo estilo da barra que voce esta usando agora.
+  (Trocou o estilo da barra? Rode de novo para acompanhar.)
+
+Para escolher outro estilo: clique duas vezes em  aplicar-cursores.bat
+  -> aparece a lista, com o estilo da sua barra marcado. Digite o numero do estilo
+     que quiser, ou so aperte Enter para usar o da sua barra.
+
+PARA VOLTAR AO NORMAL
+- Clique duas vezes em  restaurar-cursores.bat
+  (ele volta aos cursores que voce tinha antes de aplicar o primeiro).
+
+DETALHES
+- O script muda so 3 cursores (seta, mao e texto), so no seu usuario. Os de carregando,
+  redimensionar etc. continuam os do Windows.
+- Uma copia dos cursores fica em  %LOCALAPPDATA%\DuDuCursores , entao pode mover ou
+  apagar esta pasta depois de aplicar sem quebrar nada.
+- Em telas com zoom (125%, 150%, 200%) o Windows escolhe sozinho o tamanho mais nitido.
+- Se nao gostar de um estilo, rode aplicar-cursores.bat de novo e escolha outro.

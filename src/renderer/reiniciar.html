@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Reiniciar</title>
+<link rel="stylesheet" href="estilos.css">
+<script src="estilos.js"></script>
+<style>
+html,body{margin:0;height:100%;background:transparent;overflow:hidden;user-select:none;-webkit-user-select:none}
+body{display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:"Segoe UI",system-ui,sans-serif;-webkit-app-region:drag}
+.wrap{position:relative;width:300px;animation:pop .18s ease-out}
+@keyframes pop{from{transform:scale(.88);opacity:0}to{transform:none;opacity:1}}
+.pill{height:150px;padding:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;
+  border:var(--pbd,2px solid rgba(0,0,0,.18));border-radius:var(--rad,18px);box-shadow:var(--psh,0 6px 18px rgba(0,0,0,.35))}
+.pill>.tn{background:var(--tn,linear-gradient(#ff3111,#ff3111))}
+.ask,.row{position:relative;z-index:3}
+.ask{font-size:34px;font-weight:700;line-height:1;letter-spacing:.02em;color:var(--intx,#fff)}
+.row{display:flex;gap:14px;-webkit-app-region:no-drag}
+.t1,.t2{align-items:center;justify-content:center}
+button{font:inherit;font-size:16px;font-weight:700;line-height:1;letter-spacing:.06em;border-radius:var(--itrad,999px);padding:8px 26px;cursor:pointer;outline:0;color:var(--intx,#fff);background:transparent;border:2px solid currentColor}
+#yes{background:var(--intx,#fff);border-color:var(--intx,#fff);color:var(--yt,#ff3111)}
+button:hover,button:focus-visible{transform:translateY(-1px) scale(1.05)}
+#no:hover{background:rgba(255,255,255,.16)}
+:focus-visible{box-shadow:0 0 0 3px rgba(255,255,255,.5)}
+.tail{position:absolute;right:34px;bottom:-22px;width:30px;height:26px;background:var(--tn,linear-gradient(#ff3111,#ff3111));clip-path:polygon(0 0,100% 0,100% 100%);filter:drop-shadow(0 4px 4px rgba(0,0,0,.25))}
+/* modo "fechar programa": nome + X grande pra clicar (e seta pra cancelar) */
+.sub{display:none;position:relative;z-index:3;font-size:12px;font-weight:700;letter-spacing:.14em;color:var(--intx,#fff);opacity:.8;margin-bottom:-6px}
+.xm .sub{display:block}.xm .pill{gap:12px}
+.xm .ask{font-size:26px;max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.xm .row{gap:18px}
+.xm button{width:54px;height:54px;padding:0;display:flex;align-items:center;justify-content:center;border-radius:50%}
+.xm button svg{width:26px;height:26px;stroke:currentColor;fill:none;stroke-width:3.4;stroke-linecap:round;stroke-linejoin:round}
+.xm #yes{background:var(--intx,#fff);border-color:var(--intx,#fff);color:var(--yt,#ff3111);box-shadow:0 3px 10px rgba(0,0,0,.3),inset 0 2px 0 rgba(255,255,255,.4)}
+.xm #yes:hover{background:#e5271d;border-color:var(--intx,#fff);color:#fff;transform:scale(1.12) rotate(90deg);transition:transform .2s,background .15s}
+.xm #yes:active{transform:scale(.95)}
+.xm .t1,.xm .t0{display:none}
+.t2{display:none}.xm .t2{display:inline-flex}
+@media (prefers-reduced-motion:reduce){.wrap{animation:none}button:hover{transform:none}}
+</style>
+</head>
+<body>
+<div class="wrap" role="alertdialog" aria-label="Reiniciar o Du-Du?">
+  <div class="pill"><span class="gl"></span><span class="tn"></span>
+    <div class="sub">FECHAR PROGRAMA?</div>
+    <div class="ask" id="ask">RESTART???</div>
+    <div class="row"><button id="yes" type="button" title="Fechar"><span class="t1">YES</span><span class="t2"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg></span></button><button id="no" type="button" title="Cancelar (Esc)"><span class="t1">NO</span><span class="t2"><svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 010 12h-3"/></svg></span></button></div>
+  </div>
+  <div class="tail" aria-hidden="true"></div>
+</div>
+<script>
+(function(){
+  var y=document.getElementById("yes"),n=document.getElementById("no");
+  function sim(){try{window.api.reinicioSim()}catch(e){}}
+  function nao(){try{window.api.reinicioNao()}catch(e){}}
+  try{var qs=new URLSearchParams(location.search),tt=qs.get("t");if(tt){document.getElementById("ask").textContent=tt;document.querySelector(".wrap").setAttribute("aria-label","Fechar "+tt+"?")}if(qs.get("m")==="x")document.body.classList.add("xm");var ss=qs.get("s");if(ss)document.querySelector(".sub").textContent=ss}catch(e){}
+  y.onclick=sim;n.onclick=nao;
+  // segue o estilo da barra no momento do pedido
+  function tema(p){if(!p)return;try{p.alpha=Math.max(+p.alpha||.93,.9);window.estiloApply(document.documentElement,p)}catch(e){}contraste()}
+  // texto do YES: escuro se a cor do texto da barra for clara, e claro se for escura
+  function contraste(){try{var m=getComputedStyle(document.getElementById("ask")).color.match(/[\d.]+/g)||[255,255,255],l=(.299*m[0]+.587*m[1]+.114*m[2])/255;document.documentElement.style.setProperty("--yt",l>.55?"#1a1a1a":"#ffffff")}catch(e){}}
+  if(window.api&&window.api.onRsTheme)window.api.onRsTheme(tema);
+  document.addEventListener("keydown",function(e){
+    var k=e.key;
+    if(k==="Escape"||k==="n"||k==="N")nao();
+    else if(k==="y"||k==="Y"||k==="s"||k==="S")sim();
+    else if(k==="Enter"&&document.activeElement!==n)sim();
+    else if(k==="ArrowLeft")y.focus();else if(k==="ArrowRight")n.focus();
+  });
+  y.focus();
+})();
+</script>
+</body>
+</html>

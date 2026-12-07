@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Timer</title>
+<style>
+html,body{margin:0;height:100%;background:transparent;overflow:hidden;font-family:system-ui,"Segoe UI",sans-serif;user-select:none}
+#w{height:100%;box-sizing:border-box;background:rgba(24,24,24,.92);border-radius:10px;padding:6px 10px;display:flex;flex-direction:column;justify-content:center;gap:4px;-webkit-app-region:drag;color:#eee}
+.top{display:flex;align-items:center;gap:6px}
+#nm{flex:1;min-width:0;font-size:12px;opacity:.85;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row{display:flex;align-items:center;gap:4px}
+#tb{font-family:Consolas,"Courier New",monospace;font-weight:700;font-size:26px;letter-spacing:.1em;background:var(--b,#ff6f6f);color:var(--f,#1b1b1b);box-shadow:0 0 0 1px rgba(255,255,255,.2);padding:0 8px;border-radius:4px;line-height:1.35;font-variant-numeric:tabular-nums}
+#tb.off{opacity:.7}
+#tb.end{background:#ff9f1c;color:#2b1a00}
+button{-webkit-app-region:no-drag;background:none;border:0;color:#eee;cursor:pointer;border-radius:6px;font-size:16px;width:28px;height:28px;opacity:.85}
+button:hover{background:rgba(255,255,255,.15);opacity:1}
+#x{width:22px;height:22px;font-size:14px}
+:focus-visible{outline:2px solid #ff6f6f;outline-offset:1px}
+</style>
+</head>
+<body>
+<div id="w">
+  <div class="top"><span id="nm"></span><button id="x" aria-label="Fechar timer flutuante" title="Fechar">×</button></div>
+  <div class="row"><span id="tb" role="timer" class="off">00:00:00</span><button id="pp" aria-label="Iniciar">▶</button><button id="rs" aria-label="Zerar" title="Zerar">↺</button></div>
+</div>
+<script>
+(function(){
+  var q=new URLSearchParams(location.search),id=q.get("id"),name=q.get("name")||"";
+  var nm=document.getElementById("nm"),tb=document.getElementById("tb"),pp=document.getElementById("pp");
+  nm.textContent=name;document.title=name+" - timer";
+  window.api.onTimerState(function(s){
+    if(s.id!==id)return;
+    if(s.name)nm.textContent=s.name;
+    if(s.paper){tb.style.setProperty("--b",s.paper);tb.style.setProperty("--f",s.ink||"#1b1b1b")}
+    tb.textContent=s.text;tb.className=(s.end?"end ":"")+(s.run?"":"off");
+    pp.textContent=s.run?"⏸":"▶";pp.setAttribute("aria-label",s.run?"Pausar":"Iniciar");
+  });
+  pp.onclick=function(){window.api.timerCmd({id:id,cmd:"toggle"})};
+  document.getElementById("rs").onclick=function(){window.api.timerCmd({id:id,cmd:"reset"})};
+  document.getElementById("x").onclick=function(){window.api.timerCmd({id:id,cmd:"close"})};
+  window.api.timerCmd({id:id,cmd:"sync"});
+})();
+</script>
+</body>
+</html>

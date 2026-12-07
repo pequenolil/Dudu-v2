@@ -1,0 +1,546 @@
+﻿'use strict';
+/**
+ * @module index (entry point)
+ * @description Du-Du v2 — main process bootstrap.
+ *
+ * Boot sequence:
+ *   1. app.whenReady()
+ *   2. config-store.init() + state-store.init()
+ *   3. Load .env on first run (importEnv)
+ *   4. Create BrowserWindows (windows.createAll)
+ *   5. Register IPC handlers (ipc-registry.register)
+ *   6. Init feature subsystems (tts, companion, spotify, guard, screen-comments)
+ *   7. Register global shortcut (Ctrl+Alt+L or saved)
+ *   8. Build system-tray icon
+ *   9. Show command window (or onboarding if first run)
+ *  10. Init auto-updater (silent background check)
+ */
+
+/* ---- Force IPv4 first to avoid IPv6 timeout on Windows ---- */
+require('dns').setDefaultResultOrder('ipv4first');
+
+/* ---- Disable Electron security warnings in console ---- */
+process.env.ELECTRON_DISABLE_SECURITY_WARNINGS = 'true';
+
+const path = require('path');
+const { app, Tray, Menu, nativeImage, globalShortcut } = require('electron');
+
+/* F1: log rotativo em <userData>/logs/dudu.log (o console continua igual) */
+try { require('./utils/logger').instalar(); } catch (_) {}
+
+/* ---- Chromium flags: devem ser definidos ANTES de app.whenReady() ---- */
+// Permite que AudioContext / <audio> toque sem gesto prévio do usuário.
+// Sem isso, o contexto nasce "suspended" e tocaB64/sfx ficam silenciosos.
+app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
+
+/* ---- Protocolo dudu-asset:// (sprites sem file://, com webSecurity ligado): registro ANTES do ready ---- */
+const assetProtocol = require('./utils/asset-protocol');
+assetProtocol.registrarEsquema();
+
+/* ---- Permissões de sessão ----
+ * O botão de microfone da barra e a escuta por voz precisam de acesso ao microfone
+ * (getUserMedia / SpeechRecognition do renderer). Liberamos SÓ mídia (microfone/câmera)
+ * e negamos o resto (notificações, geolocalização, etc.), para o renderer não ganhar mais do que precisa. */
+function _configuraPermissoes() {
+  const { session } = require('electron');
+  const ses = session.defaultSession;
+  const PERMITIDAS = new Set(['media']);
+  ses.setPermissionRequestHandler((_webContents, permission, callback) => {
+    callback(PERMITIDAS.has(permission));
+  });
+  ses.setPermissionCheckHandler((_webContents, permission) => PERMITIDAS.has(permission));
+}
+
+const config      = require('./config-store');
+const state       = require('./state-store');
+const paths       = require('./utils/paths');
+const envImporter = require('./utils/env-importer');
+const autoUpdater = require('./utils/auto-updater');
+
+const windows     = require('./windows');
+const ipcRegistry = require('./ipc-registry');
+
+const tts         = require('./tts/tts-manager');
+const companion   = require('./features/companion');
+const spotify     = require('./features/spotify-bridge');
+const guard       = require('./features/guard');
+const screenComments = require('./features/screen-comments');
+const mixer       = require('./features/sound-mixer');
+const skillEngine = require('./skills/skill-engine');
+const vozEntrada  = require('./features/voz-entrada');
+
+/* ---- Jogos: detector, acompanhamento (coach) e módulos por jogo ---- */
+const gameDetector = require('./game/game-detector');
+const gameCoach    = require('./game/game-coach');
+const gameOverlay  = require('./game/game-overlay');
+const lolModule    = require('./game/lol-module');
+const genericGame  = require('./game/generic-game-module');
+const rocketModule = require('./game/rocket-module');
+const balatroModule = require('./game/balatro-module');
+const olheiro      = require('./game/olheiro');
+const mlBrain      = require('./ai/ml-brain');
+const gameLauncher = require('./features/game-launcher');
+
+/* ---- Single-instance lock ---- */
+const gotLock = app.requestSingleInstanceLock();
+if (!gotLock) {
+  console.error('[index] Another instance is running. Quitting.');
+  app.quit();
+  process.exit(0);
+}
+
+app.on('second-instance', () => {
+  // Focus command window if user tries to open a second instance
+  windows.showCommand();
+});
+
+/* ---- Crash-safe uncaught error logger ---- */
+process.on('uncaughtException', (err) => {
+  const fs = require('fs');
+  try {
+    fs.appendFileSync(paths.errorLogPath(),
+      `[${new Date().toISOString()}] uncaughtException: ${err.stack || err.message}\n`);
+  } catch (_) {}
+  console.error('[index] uncaughtException:', err);
+});
+
+process.on('unhandledRejection', (reason) => {
+  console.error('[index] unhandledRejection:', reason);
+});
+
+/* ---- Helper: is first run? ---- */
+function _isFirstRun() {
+  // If config has never been saved (no _migrated flag and no userNickname set)
+  return !config.get('_onboarded');
+}
+
+/* ---- Tray ---- */
+let _tray = null;
+
+/* helpers reutilizados no menu */
+const _loginOpts = () => (app.isPackaged ? {} : { path: process.execPath, args: ['"' + app.getAppPath() + '"'] });
+const _loginOn   = () => { try { return !!app.getLoginItemSettings(_loginOpts()).openAtLogin; } catch (_) { return false; } };
+const _setLogin  = (on) => { try { app.setLoginItemSettings(Object.assign({ openAtLogin: !!on }, _loginOpts())); } catch (_) {} };
+
+function _buildTrayMenu() {
+  if (!_tray || _tray.isDestroyed()) return;
+  try {
+    const companionFeat = require('./features/companion');
+    const skillEng      = require('./skills/skill-engine');
+    const fsX           = require('fs');
+    const CHAR_EXT      = /\.(png|gif|webp|jpg|jpeg)$/i;
+
+    const toggleCmd = () => windows.toggleCommand();
+    const pinned  = () => state.get('pinned', false);
+    const setPin  = (on) => {
+      state.set('pinned', !!on);
+      windows.setCmdPinned(!!on);
+      const c = windows.getCommand();
+      if (c && !c.isDestroyed()) c.setAlwaysOnTop(!!on, 'screen-saver');
+      windows.broadcast('pin:changed', !!on);
+    };
+    const compOn  = () => state.get('compOn', false);
+    const setComp = (on) => {
+      if (on) {
+        // janela do companheiro fechada? recria e religa antes de mostrar (aparece na hora)
+        const cur = windows.getCompanion();
+        if (!cur || cur.isDestroyed()) companionFeat.init(windows.ensureCompanion());
+        companionFeat.open();
+      } else {
+        companionFeat.close();
+      }
+      _buildTrayMenu();
+    };
+
+    function _charNames() {
+      const out = [];
+      try {
+        const hidden = [].concat(config.get('appearance.characterHidden', [])).map(s => String(s).toLowerCase());
+        for (const f of fsX.readdirSync(paths.personagensDir())) {
+          if (!CHAR_EXT.test(f) || f.startsWith('.')) continue;
+          const base = f.replace(CHAR_EXT, '');
+          if (/_/.test(base)) continue; // variantes (nome_ok.png)
+          const nome = base.trim().toLowerCase();
+          if (nome && !hidden.includes(nome)) out.push(nome);
+        }
+      } catch (_) {}
+      return [...new Set(out)];
+    }
+    const curChar   = () => String(state.get('personagem') || config.get('appearance.character', 'aleatorio')).toLowerCase();
+    const setChar   = (n) => {
+      state.set('personagem', n);
+      config.set('appearance.character', n);
+      // Empurra o novo personagem para ambas as janelas imediatamente
+      companionFeat.syncChar();                     // comp:char ? companion
+      companionFeat.pushCharToCommand(windows);     // cmd:char  ? command bar
+      _buildTrayMenu();
+    };
+    const cap       = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+    const charNames = _charNames();
+
+    const barEstilo  = () => String(state.get('barEstilo') || config.get('appearance.style', 'cmin'));
+    const setEstilo  = (s) => {
+      state.set('barEstilo', s);
+      config.set('appearance.style', s);
+      // Monta payload completo igual ao que a barra espera
+      const look = _buildLook(s);
+      windows.broadcast('cmd:theme', look);         // command bar + settings
+      companionFeat.syncTheme(look);                // comp:theme ? companion
+      _buildTrayMenu();
+    };
+
+    const modos    = state.get('modos', {});
+    const modoKeys = Object.keys(modos);
+    const modesMenu = modoKeys.length
+      ? modoKeys.map(k => ({ label: cap(k), click: () => skillEng.executeById(k).catch(() => {}) }))
+      : [{ label: 'Nenhum modo configurado', enabled: false }];
+
+    const charItems = (() => {
+      const cur = curChar();
+      const items = [
+        { label: 'Aleatório',              type: 'radio', checked: cur === 'aleatorio', click: () => setChar('aleatorio') },
+        { label: 'Alternar entre o grupo', type: 'radio', checked: cur === 'lily*',     click: () => setChar('lily*') },
+        { label: 'Nenhum',                 type: 'radio', checked: cur === 'nenhum',    click: () => setChar('nenhum') }
+      ];
+      if (charNames.length) {
+        items.push({ type: 'separator' });
+        for (const n of charNames) items.push({ label: cap(n), type: 'radio', checked: cur === n, click: () => setChar(n) });
+      } else {
+        items.push({ label: 'Coloque imagens na pasta "personagens"', enabled: false });
+      }
+      return items;
+    })();
+
+    _tray.setContextMenu(Menu.buildFromTemplate([
+      { label: 'Mostrar / ocultar', click: toggleCmd },
+      { type: 'separator' },
+      { label: 'Modo companheiro', type: 'checkbox', checked: compOn(), click: (mi) => setComp(mi.checked) },
+      { label: 'Assistir tela (comentar)', type: 'checkbox', checked: screenComments.status().on, click: (mi) => { screenComments.setOn(mi.checked); windows.emitChange(); } },
+      _itemPausa(),
+      { type: 'separator' },
+      { label: 'Liga/Desliga modos…', click: () => windows.openLigaDesliga() },
+      { label: 'Modos…',          click: () => windows.openModos() },
+      { label: 'Diário…',         click: () => windows.openDiario() },
+      { label: 'Mixer de sons…',  click: () => windows.openMixer() },
+      { label: 'YouTube Music (mini player)…', click: () => windows.openYtMusic() },
+      { label: 'Lembretes (notas)…', click: () => windows.openNotes() },
+      { label: 'Leitor de mangá…',   click: () => windows.openLeitor('') },
+      { label: 'Lista de comandos…', click: () => windows.openComandos('') },
+      { label: 'Programas mapeados…', click: () => windows.openProgramas() },
+      { label: 'Tokens & Créditos…', click: () => windows.openTokens() },
+      { type: 'separator' },
+      { label: 'Aparência da barra…', click: () => windows.openAparencia() },
+      { label: 'Personagem', submenu: charItems },
+      { type: 'separator' },
+      { label: 'Configurações…', click: () => windows.openConfig() },
+      { label: 'Tutorial / Guia rápido…', click: () => windows.openTutorial() },
+      { type: 'separator' },
+      { label: 'Sempre por cima', type: 'checkbox', checked: pinned(), click: (mi) => setPin(mi.checked) },
+      { label: 'Iniciar com o sistema', type: 'checkbox', checked: _loginOn(), click: (mi) => _setLogin(mi.checked) },
+      { type: 'separator' },
+      { label: 'Reiniciar o Du-Du…', click: () => windows.openReiniciar('RESTART???') },   // F6: pede confirmação, igual ao comando de texto
+      { label: 'Sair', click: () => { app.isQuitting = true; app.quit(); } }
+    ]));
+  } catch (e) {
+    console.error('[index] _buildTrayMenu error:', e.message);
+  }
+}
+
+/* ---- F3: "Pausar por 1 hora" (comentários de tela + modo gamer) ---- */
+let _pausaTimer = null;
+function _pausaAte() { return Math.max(+state.get('pausa.telaAte', 0) || 0, +state.get('pausa.jogoAte', 0) || 0); }
+function _setPausa(ate) {
+  state.set('pausa.telaAte', ate);
+  state.set('pausa.jogoAte', ate);
+  if (_pausaTimer) { clearTimeout(_pausaTimer); _pausaTimer = null; }
+  if (ate > Date.now()) _pausaTimer = setTimeout(() => { _pausaTimer = null; _buildTrayMenu(); }, ate - Date.now() + 500);
+  _buildTrayMenu();
+}
+function _itemPausa() {
+  const ate = _pausaAte();
+  if (ate > Date.now()) {
+    const hh = new Date(ate).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+    return { label: 'Retomar comentários e modo gamer (pausado até ' + hh + ')', click: () => _setPausa(0) };
+  }
+  return { label: 'Pausar por 1 hora (tela e modo gamer)', click: () => _setPausa(Date.now() + 3600_000) };
+}
+
+/* ---- F2: indicador discreto de captura — o ícone do tray pisca quando um print vai para a IA ---- */
+let _piscando = false;
+function _piscaTray() {
+  if (_piscando || !_tray || _tray.isDestroyed()) return;
+  _piscando = true;
+  let icone = null;
+  try { icone = nativeImage.createFromPath(paths.trayIconPath()); } catch (_) {}
+  const vazio = nativeImage.createEmpty();
+  let n = 0;
+  const t = setInterval(() => {
+    try {
+      if (!_tray || _tray.isDestroyed()) { clearInterval(t); _piscando = false; return; }
+      _tray.setImage(n % 2 === 0 ? vazio : (icone && !icone.isEmpty() ? icone : vazio));
+    } catch (_) {}
+    if (++n >= 6) { clearInterval(t); _piscando = false; try { if (icone && !icone.isEmpty()) _tray.setImage(icone); } catch (_) {} }
+  }, 220);
+}
+
+/** Monta o payload de tema completo a partir do estilo e das configurações salvas. */
+function _buildLook(estilo) {
+  return {
+    estilo:  estilo || config.get('appearance.style', 'cmin'),
+    cor:     config.get('appearance.cor',   null),
+    cor2:    config.get('appearance.cor2',  null),
+    dark:    config.get('appearance.dark',  false),
+    alpha:   config.get('appearance.alpha', 0),
+    voz:     require('./utils/bar-look').vozInfo(),
+    ja:      config.get('appearance.ja',   false),
+    gv:      config.get('appearance.gv',   {})
+  };
+}
+
+function _buildTray() {
+  try {
+    const iconFile = paths.trayIconPath();
+    const icon = nativeImage.createFromPath(iconFile);
+    _tray = new Tray(icon.isEmpty() ? nativeImage.createEmpty() : icon);
+    _tray.setToolTip('Du-Du');
+    _buildTrayMenu();
+    _tray.on('double-click', () => windows.toggleCommand());
+    _tray.on('balloon-click', () => { const a = _balaoAcao; _balaoAcao = null; if (a) { try { a(); } catch (_) {} } });
+  } catch (e) {
+    console.error('[index] Tray error:', e.message);
+  }
+}
+
+/* Balão do tray com ação ao clicar (um só despachante: o último balão mostrado define a ação). */
+let _balaoAcao = null;
+function _balao(titulo, texto, acao, icone) {
+  try {
+    if (!_tray || _tray.isDestroyed()) return;
+    _balaoAcao = typeof acao === 'function' ? acao : null;
+    _tray.displayBalloon({ title: titulo, content: texto, iconType: icone || 'info' });
+  } catch (e) { console.error('[index] balloon error:', e.message); }
+}
+
+/** Atalho global não registrou: balão do tray (clicar abre a janela de trocar atalho). */
+function _avisaAtalhoOcupado(atalho) {
+  const bonito = String(atalho || '').replace(/Control/g, 'Ctrl').replace(/\+/g, ' + ');
+  const texto = 'O atalho ' + bonito + ' já está em uso por outro programa. Clique aqui para escolher outro (ou dê dois cliques no ícone do Du-Du para abrir a barra).';
+  _balao('Du-Du: atalho ocupado', texto, () => windows.openShortcut(), 'warning');
+}
+
+/* ---- Main boot ---- */
+app.whenReady().then(async () => {
+  /* 0. dudu-asset:// precisa estar ativo antes de qualquer janela pedir um sprite */
+  try { assetProtocol.ativar(); } catch (e) { console.error('[index] asset protocol:', e.message); }
+  /* 0. Permissão de microfone (barra de comando / wake word "Dudu") */
+  _configuraPermissoes();
+
+  /* 1. Stores */
+  config.init();
+  state.init();
+  /* Diário: carrega (e importa o do Du-Du antigo na 1ª vez) e anota que o Du-Du iniciou */
+  try { const diary = require('./features/diary'); diary.init(); diary.autoLog('sistema', 'Du-Du iniciou'); } catch (e) { console.error('[index] diário:', e.message); }
+  /* Cursores personalizados: aplica o do estilo da barra (se ligado) e acompanha as trocas */
+  try { require('./features/cursores').start(); } catch (e) { console.error('[index] cursores:', e.message); }
+  /* Modo desenho: comenta a arte no horário de trabalho e avisa se você não está desenhando (do Du-Du antigo) */
+  try { require('./features/modo-desenho').start(); } catch (e) { console.error('[index] modo desenho:', e.message); }
+
+  /* 2. .env import on first run / if explicitly present */
+  const isFirst = _isFirstRun();
+  if (isFirst) {
+    envImporter.importEnv({ overwrite: false });
+  }
+
+  /* 3. Windows */
+  windows.createAll();
+
+  /* 4. IPC */
+  ipcRegistry.register(windows);
+
+  /* 5. Feature subsystems */
+  /* Um erro/travada aqui não pode abortar o resto do boot (antes o Modo Gamer nem chegava a iniciar). */
+  try { await tts.init(); } catch (e) { console.error('[index] tts.init:', e && e.message); }
+  companion.init(windows.getCompanion());
+  try { await spotify.init(); } catch (e) { console.error('[index] spotify.init:', e && e.message); }
+  guard.init();
+  screenComments.init();
+  mixer.init(paths.sonsDir());
+  mixer.stopAll();   // ao abrir, nenhum som está tocando (o player começa vazio)
+  skillEngine.init(companion.say.bind(companion));
+
+  /* 5a. ML local OPCIONAL (mlEnabled=false por padrão): só carrega o modelo em segundo plano se estiver ligado.
+   *     Jogos instalados (registro do Windows) também são varridos em segundo plano. */
+  /* D5: progresso do download/carregamento do modelo no tooltip do tray; erro = balão "tentar de novo" */
+  mlBrain.onStatus((ev) => {
+    try {
+      if (!_tray || _tray.isDestroyed()) return;
+      if (ev.tipo === 'carregando' || ev.tipo === 'progresso') _tray.setToolTip('Du-Du — preparando o ML local' + (ev.pct ? ' (' + ev.pct + '%)' : '…'));
+      else _tray.setToolTip('Du-Du');
+      if (ev.tipo === 'erro') {
+        _balao('Du-Du: ML local', (ev.msg || 'Não consegui carregar o ML local.') + ' Clique aqui para tentar de novo.',
+          () => { mlBrain.load().catch(() => {}); }, 'warning');
+      }
+    } catch (_) {}
+  });
+  mlBrain.init();
+  gameLauncher.warm().catch(() => {});
+
+  /* 5c. Jogos: o detector identifica o jogo, o coach pergunta e guarda a sessão,
+   *     e os módulos só agem com a sessão. A ordem importa: o detector registra
+   *     seus ouvintes antes do coach e dos módulos. */
+  try { require('./capture/window-detect').aquecer().catch(() => {}); } catch (_) {}   // compila o C# do detector de janela já no boot
+  try { gameDetector.start(); } catch (e) { console.error('[index] gameDetector.start:', e && e.message); }
+  try { gameCoach.start(); } catch (e) { console.error('[index] gameCoach.start:', e && e.message); }
+  console.log('[index] Modo Gamer: detector (game-throttle) e coach iniciados');
+  const compWin = windows.getCompanion();
+  if (compWin) gameOverlay.register('companion', compWin, { visivelEmJogo: true });
+  /* Em jogo, o companheiro fica escondido (opacity 0) e só aparece por cima do jogo ao falar:
+   * companion.setGameMode faz say()/openChat() usarem showBriefly() (screen-saver, sem roubar o foco). */
+  gameDetector.on('game-start', () => { try { companion.setGameMode(true); } catch (_) {} });
+  gameDetector.on('game-stop',  () => { try { companion.setGameMode(false); } catch (_) {} });
+  const falaComp = companion.say.bind(companion);
+  lolModule.start(falaComp);
+  genericGame.start(falaComp);
+  rocketModule.start();
+  try { balatroModule.start(); } catch (e) { console.error('[index] balatro.start:', e && e.message); }
+  try { olheiro.start(); } catch (e) { console.error('[index] olheiro.start:', e && e.message); }   // olheiro genérico: comenta qualquer jogo acompanhado pela tela (perfis: genérico, Rocket, cartas do LoL)
+
+  /* 5b. Comando por voz / wake word "Dudu": o voz-amigos.py grava em voz-entrada.txt;
+   *     aqui o texto vai para a barra (cmd:voice), que roda o comando e fala a resposta. */
+  vozEntrada.start((texto, personagem) => {
+    try { ipcRegistry.marcaVoz(texto); } catch (_) {}   // D3: a barra vai rodar este texto como comando de voz
+    const cmd = windows.getCommand();
+    if (!cmd || cmd.isDestroyed()) return;
+    if (personagem) { try { state.set('personagem', personagem); } catch (_) {} }
+    /* Em jogo, abrir a barra no meio da tela tomava o foco do jogo (teclado e mouse "sumiam").
+     * Agora o comando roda com a barra escondida e a resposta vem pela voz / balão do companheiro. */
+    let emJogo = false; try { emJogo = require('./game/game-overlay').isGameMode(); } catch (_) {}
+    if (emJogo) {
+      if (!String(texto || '').trim()) { try { companion.say('Pois não? Pode falar…', 'ok', false, 5000); } catch (_) {} return; }
+      cmd.webContents.send('cmd:voice', texto);
+      return;
+    }
+    windows.showCommand();
+    cmd.webContents.send('cmd:voice', texto);
+  });
+
+  /* 6. Global shortcut */
+  const atalho = state.get('atalho', 'Control+Alt+L');
+  /* register() devolve false (sem exceção) quando outro programa já usa o atalho: avisa no tray depois que ele existir. */
+  let _atalhoFalhou = false;
+  try {
+    const ok = globalShortcut.register(atalho, () => { console.log("[index] Atalho Global acionado:", atalho); windows.toggleCommand(); });
+    if (ok) console.log("[index] Atalho Global Registrado:", atalho);
+    else { _atalhoFalhou = true; console.error('[index] Atalho em uso por outro programa:', atalho); }
+  } catch (e) {
+    _atalhoFalhou = true;
+    console.error('[index] Could not register shortcut:', atalho, e.message);
+  }
+  /* Atalho do quadro de lembretes (notas). Padrão Control+Alt+N; troca em state "atalhoNotas". */
+  const atalhoNotas = state.get('atalhoNotas', 'Control+Alt+N');
+  try {
+    if (atalhoNotas && atalhoNotas !== atalho) globalShortcut.register(atalhoNotas, () => windows.openNotes());
+  } catch (e) {
+    console.error('[index] Could not register notes shortcut:', atalhoNotas, e.message);
+  }
+
+  /* Atalho de voz (padrão F1, troca em state "atalhoVoz"; vazio desliga): aperta uma vez e fala — a barra
+   * grava até você terminar a frase. Global: funciona com a barra escondida e dentro dos jogos. Em jogo a barra
+   * NÃO aparece (tomaria o foco do jogo): um bipe avisa que está ouvindo e a resposta vem no balão / voz. */
+  const atalhoVoz = state.get('atalhoVoz', 'F1');
+  try {
+    if (atalhoVoz && atalhoVoz !== atalho && atalhoVoz !== atalhoNotas) {
+      const okV = globalShortcut.register(atalhoVoz, () => {
+        const cmd = windows.getCommand();
+        if (!cmd || cmd.isDestroyed()) return;
+        let emJogo = false; try { emJogo = require('./game/game-overlay').isGameMode(); } catch (_) {}
+        if (!emJogo && !cmd.isVisible()) windows.showCommand({ manter: true });
+        cmd.webContents.send('cmd:ptt');
+      });
+      if (!okV) console.error('[index] Atalho de voz em uso por outro programa:', atalhoVoz);
+    }
+  } catch (e) { console.error('[index] Could not register voice shortcut:', atalhoVoz, e.message); }
+
+  /* 7. Tray */
+  _buildTray();
+  try { require('./utils/visao-contador').onEnvio(() => _piscaTray()); } catch (_) {}   // F2
+  if (_pausaAte() > Date.now()) _setPausa(_pausaAte());   // F3: reagenda a volta da pausa após reiniciar
+  if (_atalhoFalhou) _avisaAtalhoOcupado(atalho);
+  windows.onChange(_buildTrayMenu);   // companheiro ligado/desligado pelo menu do companheiro ? atualiza o Tray
+
+  /* 8. Show first window */
+  if (isFirst) {
+    windows.openOnboarding();
+  } else {
+    const cmd = windows.getCommand();
+    if (cmd) {
+      cmd.show();
+      // Empurra o tema salvo e a saudação do dia para a barra. A janela costuma já ter carregado a esta altura
+      // (o 'did-finish-load' já disparou e um .once() nunca rodaria: sem saudação), então checa o estado antes de esperar.
+      const _barraPronta = () => {
+        windows.broadcast('cmd:theme', _buildLook());
+        windows.greetOnBoot(cmd);   // saudação do dia (hora, data, mês, estação), só na 1ª abertura do dia
+        // Personagem da command bar
+        companion.pushCharToCommand(windows);
+      };
+      if (cmd.webContents.isLoading()) cmd.webContents.once('did-finish-load', () => setTimeout(_barraPronta, 300));
+      else setTimeout(_barraPronta, 300);   // folga para o renderer registrar os ouvintes
+    }
+    if (state.get('compOn', false)) companion.open();   // respeita o modo companheiro salvo (desligado = não abre)
+    /* Guia rápido: quem nunca viu (inclusive quem atualizou de uma versão sem ele) recebe uma vez.
+     * Na primeira execução de verdade ele abre depois do onboarding (ONBOARDING_DONE no ipc-registry). */
+    if (!config.get('tutorialVisto', false)) setTimeout(() => windows.openTutorial(), 2500);
+  }
+
+  /* 9. Auto-updater (silent) */
+  autoUpdater.init(windows);
+
+  /* 9b. Notas da versão: 1º boot depois de uma atualização mostra e fala o resumo das novidades.
+   *     Fica depois da saudação do dia (que também fala), por isso o atraso. */
+  const _notas = () => {
+    try {
+      /* em jogo: espera sair (abrir a barra tomaria o foco do jogo) */
+      try { if (require('./game/game-overlay').isGameMode()) { setTimeout(_notas, 60_000); return; } } catch (_) {}
+      const nv = autoUpdater.notasDaVersao({ primeiraExecucao: isFirst });
+      if (!nv) return;
+      windows.showCommand();
+      const cmd = windows.getCommand();
+      if (cmd && !cmd.isDestroyed()) cmd.webContents.send('cmd:greet', nv.texto, 'feliz');   // aparece na barra e é falado por lá
+    } catch (e) { console.error('[index] notas da versão:', e && e.message); }
+  };
+  setTimeout(_notas, 20_000);
+
+  /* 9c. Prewarm do TTS: pré-gera as falas fixas (fora do caminho do boot) */
+  setTimeout(() => { try { tts.prewarm().catch(() => {}); } catch (_) {} }, 10_000);
+
+  console.log('[index] Du-Du v2 ready.');
+});
+
+/* ---- App lifecycle ---- */
+
+app.on('window-all-closed', () => {
+  // Keep running in tray (do NOT quit on all-windows-closed)
+});
+
+app.on('before-quit', () => {
+  app.isQuitting = true;
+  globalShortcut.unregisterAll();
+  try { vozEntrada.stop(); } catch (_) {}
+  screenComments.shutdown();
+  try { require('./features/watch-together').shutdown(); } catch (_) {}   // salva o resumo do "veja comigo" aberto
+  try { mlBrain.shutdown(); } catch (_) {}
+  guard.shutdown();
+  try { lolModule.stop(); genericGame.stop(); rocketModule.stop(); balatroModule.stop(); olheiro.stop(); gameCoach.stop(); gameDetector.stop(); } catch (_) {}
+  spotify.shutdown();
+  tts.shutdown();
+  windows.destroyAll();
+  state.flush();
+});
+
+app.on('will-quit', () => {
+  globalShortcut.unregisterAll();
+});
+
+
+
+

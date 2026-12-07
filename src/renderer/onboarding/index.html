@@ -1,0 +1,123 @@
+﻿<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Bem-vindo ao Du-Du</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div id="app">
+
+  <!-- Passo 1: Boas-vindas -->
+  <section id="step-welcome" class="step active">
+    <div class="hero">
+      <div class="orb-wrap"><div class="orb-pulse"></div><div class="orb"></div></div>
+      <h1>Olá! Eu sou o <span class="hi">Du-Du</span> 👋</h1>
+      <p class="sub">Seu companheiro de tela, sempre por perto.<br>Vamos configurar suas chaves de API — é rápido!</p>
+    </div>
+    <button type="button" class="btn-primary" id="btn-start">Vamos lá →</button>
+  </section>
+
+  <!-- Passo 2: IA -->
+  <section id="step-ai" class="step">
+    <div class="step-header">
+      <span class="step-badge">1 / 3</span>
+      <h2>Chave de IA</h2>
+      <p class="hint">Escolha seu provedor favorito e cole a chave. Ela fica guardada com segurança no seu sistema.</p>
+    </div>
+
+    <div class="field">
+      <label for="ai-provider">Provedor</label>
+      <select id="ai-provider">
+        <option value="claude">Claude (Anthropic)</option>
+        <option value="gemini">Gemini (Google)</option>
+        <option value="openrouter">OpenRouter</option>
+        <option value="ollama">Ollama (local — sem chave)</option>
+      </select>
+    </div>
+
+    <div class="field" id="ai-key-wrap">
+      <label for="ai-key">Chave API</label>
+      <input type="password" id="ai-key" placeholder="Cole sua chave aqui…" autocomplete="off">
+      <span class="field-hint">Nunca é enviada a nenhum servidor nosso.</span>
+    </div>
+
+    <div class="btn-row">
+      <button type="button" class="btn-ghost" id="ai-skip">Pular por enquanto</button>
+      <button type="button" class="btn-primary" id="ai-next">Próximo →</button>
+    </div>
+  </section>
+
+  <!-- Passo 3: TTS -->
+  <section id="step-tts" class="step">
+    <div class="step-header">
+      <span class="step-badge">2 / 3</span>
+      <h2>Voz — TTS</h2>
+      <p class="hint">O Du-Du usa Fish Audio por padrão. Cole sua chave para ativar a voz.</p>
+    </div>
+
+    <div class="field">
+      <label for="tts-provider">Provedor TTS</label>
+      <select id="tts-provider">
+        <option value="fish">Fish Audio (padrão)</option>
+        <option value="elevenlabs">ElevenLabs</option>
+        <option value="xtts">XTTS (local — sem chave)</option>
+      </select>
+    </div>
+
+    <div class="field" id="tts-key-wrap">
+      <label for="tts-key">Chave API</label>
+      <input type="password" id="tts-key" placeholder="Cole sua chave de TTS aqui…" autocomplete="off">
+      <span class="field-hint">Fica guardada só no seu PC e vai apenas para o serviço de voz.</span>
+    </div>
+
+    <div class="ajuda-voz" id="fish-ajuda">
+      <p class="ajuda-titulo">Como pegar a chave do Fish Audio (uns 2 minutos):</p>
+      <ol>
+        <li>Crie uma conta grátis no Fish Audio e confirme o e-mail.</li>
+        <li>Na página de chaves (API Keys), crie uma chave nova.</li>
+        <li>Copie a chave e cole aqui em cima. Ela só aparece uma vez!</li>
+      </ol>
+      <button type="button" class="btn-link" id="fish-abrir">Abrir a página de chaves do Fish ↗</button>
+      <span class="field-hint">Eu já venho com uma voz pronta. Para trocar de voz, vá em Configurações depois.</span>
+    </div>
+
+    <div class="btn-row">
+      <button type="button" class="btn-ghost" id="tts-back">← Voltar</button>
+      <button type="button" class="btn-ghost" id="tts-skip">Pular</button>
+      <button type="button" class="btn-primary" id="tts-next">Próximo →</button>
+    </div>
+  </section>
+
+  <!-- Passo 4: Concluído -->
+  <section id="step-done" class="step">
+    <div class="hero">
+      <div class="orb-wrap done"><div class="orb-pulse"></div><div class="orb"></div></div>
+      <h2>Pronto! 🎉</h2>
+      <p class="sub">Suas chaves foram salvas com segurança.<br>Você pode alterá-las a qualquer momento em <strong>Configurações</strong>.</p>
+    </div>
+    <div class="step-header">
+       
+       <!-- ⚠️ AVISO: Recursos Experimentais em Beta -->
+       <div style="margin-top: 2rem; padding: 1rem; border-left: 4px solid #ff9f1c; background: rgba(255, 159, 28, 0.1); border-radius: 6px;">
+         <h3 style="font-size: 0.95rem; color: #ff9f1c; margin-top: 0; margin-bottom: 0.5rem;">⚠️ Recursos em Desenvolvimento</h3>
+         <p style="font-size: 0.9rem; color: #ccc; line-height: 1.6; margin: 0;">
+           O Du-Du está em <strong>Beta</strong>. Alguns recursos ainda estão em desenvolvimento e podem apresentar falhas:
+         </p>
+         <ul style="font-size: 0.9rem; color: #bbb; margin: 0.5rem 0 0 1.5rem; padding: 0;">
+           <li>🤖 <strong>IA companheira em tempo real</strong> durante jogos (pode desconectar ou dar respostas inesperadas)</li>
+           <li>🎤 <strong>Comandos de voz</strong> (escuta por palavra-chave "Dudu" ainda instável)</li>
+           <li>🎮 <strong>Overlay e comentários ao vivo</strong> em alguns jogos</li>
+         </ul>
+         <p style="font-size: 0.85rem; color: #999; margin: 0.5rem 0 0;">Se encontrar problemas, use <code style="background: #1a1a1a; padding: 0.25rem 0.5rem; border-radius: 3px; color: #39ff6e;">reportar bug &lt;o que aconteceu&gt;</code> na barra.</p>
+       </div>
+
+
+    </div>
+    <button type="button" class="btn-primary" id="btn-finish">Começar a usar</button>
+  </section>
+
+</div>
+<script src="renderer.js"></script>
+</body>
+</html>

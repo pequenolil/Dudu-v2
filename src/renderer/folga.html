@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Horário de folga</title>
+<style>
+:root{--bg:#faf9f5;--pn:#fff;--bd:rgba(0,0,0,.14);--tx:#1f1e1d;--mu:#7d7a73;--ac:#d97757;--er:#b3261e}
+@media (prefers-color-scheme:dark){:root{--bg:#262523;--pn:#2f2d2b;--bd:rgba(255,255,255,.15);--tx:#ecebe6;--mu:#98958e;--er:#ee7b72}}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--tx);font:14px system-ui,"Segoe UI",sans-serif;display:flex;flex-direction:column;overflow:hidden;user-select:none}
+header{padding:16px 20px 8px}
+h1{font-size:16px;margin:0 0 2px;font-weight:700;letter-spacing:.01em}
+.sub{color:var(--mu);font-size:12.5px;line-height:1.45}
+#agora{margin:8px 20px 4px;padding:9px 12px;border:1px solid var(--bd);border-radius:var(--inrad,10px);background:var(--pn);display:flex;align-items:center;gap:10px;font-size:13px}
+#agora i{width:10px;height:10px;border-radius:50%;background:var(--er);flex:none;box-shadow:0 0 0 3px color-mix(in srgb,var(--er) 25%,transparent)}
+#agora.livre i{background:#2e9e5b;box-shadow:0 0 0 3px color-mix(in srgb,#2e9e5b 25%,transparent)}
+#agora b{font-weight:650}
+#lista{flex:1;overflow:auto;padding:8px 20px 6px;display:flex;flex-direction:column;gap:7px}
+.wr{grid-column:2/-1;display:flex;align-items:center;gap:8px;font-size:12px;color:var(--mu)}
+.wr input{font:inherit;font-size:12.5px;color:var(--tx);background:transparent;border:1px solid var(--bd);border-radius:var(--inrad,7px);padding:3px 5px;width:100px}
+.wr button{padding:2px 8px;font-size:12px}
+.tr .wk{position:absolute;top:9px;height:10px;border-radius:3px;background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--tx) 38%,transparent) 0 4px,color-mix(in srgb,var(--tx) 14%,transparent) 4px 8px);pointer-events:none}
+.tr .wp{position:absolute;top:4px;width:3px;height:20px;border-radius:2px;background:var(--tx);cursor:ew-resize;transform:translateX(-1px)}
+.pr{grid-column:2/-1;display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:12px;color:var(--mu)}
+.pr .p{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--bd);border-radius:var(--inrad,8px);padding:2px 6px;background:color-mix(in srgb,#2e9e5b 10%,transparent)}
+.pr input{font:inherit;font-size:12px;color:var(--tx);background:transparent;border:0;border-bottom:1px solid var(--bd);padding:1px 3px;width:88px}
+.pr input[type=text]{width:70px}
+.pr button{padding:1px 7px;font-size:12px}
+.tr .ps{position:absolute;top:6px;height:16px;border-radius:5px;background:#2e9e5b;opacity:.9;cursor:grab;box-shadow:0 0 0 1px rgba(0,0,0,.25)}
+.tr .ps{min-width:8px}.tr .ps .h{top:-2px;bottom:-2px;width:6px}.tr .ps .h.a{left:-3px}.tr .ps .h.b{right:-3px}.tr .ps .h::after{left:1px;right:1px}
+.d.off .pr{opacity:1}
+.d.off .wr{opacity:.35;pointer-events:none}
+.d{display:grid;grid-template-columns:44px 74px 1fr auto;gap:6px 10px;align-items:center;background:var(--pn);border:1px solid var(--bd);border-radius:var(--inrad,10px);padding:9px 12px}
+.d.hoje{border-color:var(--ac);box-shadow:0 0 0 1px color-mix(in srgb,var(--ac) 35%,transparent)}
+.d .nm{font-weight:650}
+.d .nm small{display:block;font-weight:400;color:var(--mu);font-size:11px}
+.sw{position:relative;width:40px;height:22px;border-radius:12px;background:rgba(128,128,128,.4);cursor:pointer;border:0;padding:0;flex:none}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#fff;transition:left .15s}
+.sw.on{background:var(--ac)}.sw.on::after{left:21px}
+.tr{position:relative;height:28px;touch-action:none;cursor:pointer}
+.tr .rail{position:absolute;left:0;right:0;top:11px;height:6px;border-radius:4px;background:color-mix(in srgb,var(--tx) 14%,transparent)}
+.tr .tk{position:absolute;top:19px;width:1px;height:6px;background:color-mix(in srgb,var(--tx) 30%,transparent)}
+.tr .tl{position:absolute;top:19px;transform:translateX(-50%);font-size:9px;color:var(--mu);line-height:1}
+.tr .seg{position:absolute;top:7px;height:14px;border-radius:var(--inrad,7px);background:var(--ac);cursor:grab;box-shadow:0 0 0 1px color-mix(in srgb,var(--ac) 55%,#000)}
+.tr .seg::before{content:"";position:absolute;inset:0;border-radius:inherit;background:linear-gradient(180deg,rgba(255,255,255,.35),transparent 55%)}
+.tr .h{position:absolute;top:-3px;bottom:-3px;width:10px;cursor:ew-resize}
+.tr .h.a{left:-5px}.tr .h.b{right:-5px}
+.tr .h::after{content:"";position:absolute;left:3px;right:3px;top:5px;bottom:5px;border-radius:2px;background:#fff;opacity:.9}
+.tr .now{position:absolute;top:3px;bottom:3px;width:2px;background:var(--er);border-radius:1px;pointer-events:none}
+.d.off .tr{opacity:.35;pointer-events:none}.d.off .hs{opacity:.35;pointer-events:none}
+.hs{display:flex;align-items:center;gap:5px;font-size:12px;color:var(--mu)}
+input[type=time]{font:inherit;font-size:12.5px;color:var(--tx);background:transparent;border:1px solid var(--bd);border-radius:var(--inrad,7px);padding:3px 5px;width:100px;user-select:text}
+input[type=time]:focus{outline:none;border-color:var(--ac)}
+button{font:inherit;color:inherit;border:1px solid var(--bd);background:var(--pn);border-radius:var(--inrad,8px);padding:6px 11px;cursor:pointer}
+button:hover{border-color:var(--ac)}
+.cp{padding:3px 8px;font-size:12px;margin-left:2px}
+.pre{padding:4px 20px 6px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.pre span{font-size:11.5px;color:var(--mu);text-transform:uppercase;letter-spacing:.05em;margin-right:2px}
+.pre button{font-size:12.5px;padding:4px 10px}
+footer{padding:6px 20px 14px;font-size:12px;color:var(--mu);line-height:1.5}
+#ok{opacity:0;transition:opacity .3s;color:var(--ac);font-weight:600}
+#ok.on{opacity:1}
+.av{padding:2px 20px 6px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12.5px;color:var(--mu)}
+.av label{display:flex;align-items:center;gap:6px;color:var(--tx)}
+.av select{font:inherit;font-size:12.5px;color:var(--tx);background:transparent;border:1px solid var(--bd);border-radius:var(--inrad,7px);padding:2px 6px}
+</style>
+<link rel="stylesheet" href="estilos.css">
+<script src="estilos.js"></script>
+</head>
+<body>
+<header><h1>Horário de folga</h1><div class="sub">A guarda vigia do <b>começo do trabalho</b> até a <b>folga</b>. Antes do trabalho, durante as pausas e durante a folga, jogos e Discord ficam liberados mesmo com tarefas pendentes. Arraste a barra colorida (folga), o marcador preto (começo do trabalho) e as barras verdes (pausas, como o almoço).</div></header>
+<div id="agora"><i></i><span id="ag"></span></div>
+<div class="pre"><span>Atalhos</span><button data-p="padrao">Padrão</button><button data-p="fds">Só fim de semana</button><button data-p="noite">Todo dia à noite</button><button data-p="livre">Sempre livre</button><button data-p="nunca">Nunca</button><span id="ok">salvo ✓</span></div>
+<div class="av"><label><input type="checkbox" id="avon"> Avisar antes dos horários (começo do trabalho, pausas e folga)</label><span>aviso</span><select id="avlead"><option value="1">1 min</option><option value="2">2 min</option><option value="5">5 min</option><option value="10">10 min</option><option value="15">15 min</option><option value="30">30 min</option></select><span>antes e na hora</span></div>
+<div id="lista"></div>
+<footer>As tarefas e o modo da guarda ficam na barra: “tarefa …”, “tarefas”, “guarda modo fechar”. Fora da folga, “liberar 30 min” libera por um tempo.</footer>
+<script>
+(function(){
+  if(window.estiloJanela)window.estiloJanela();
+  var NOMES=["Domingo","Segunda","Terça","Quarta","Quinta","Sexta","Sábado"],ORDEM=[1,2,3,4,5,6,0],F=[],AV={on:true,lead:5},W=[],P=[[],[],[],[],[],[],[]],pend=0,lista=document.getElementById("lista"),saveT=0,okT=0;
+  var PRE={padrao:function(){return[[0,1440],[1080,1440],[1080,1440],[1080,1440],[1080,1440],[1080,1440],[0,1440]]},
+    fds:function(){return[[0,1440],null,null,null,null,null,[0,1440]]},
+    noite:function(){var a=[];for(var i=0;i<7;i++)a.push([1080,1440]);return a},
+    livre:function(){var a=[];for(var i=0;i<7;i++)a.push([0,1440]);return a},
+    nunca:function(){return[null,null,null,null,null,null,null]}};
+  var pad=function(n){return(n<10?"0":"")+n};
+  function fmt(m){m=Math.min(m,1439);return pad(Math.floor(m/60))+":"+pad(m%60)}
+  function parse(v,fim){var p=/^(\d{1,2}):(\d{2})$/.exec(v||"");if(!p)return null;var m=+p[1]*60+ +p[2];if(fim&&m>=1439)m=1440;return m}
+  function salva(){clearTimeout(saveT);saveT=setTimeout(function(){window.api.folgaSet({folga:F,trab:W,pausas:P,avisos:AV}).then(function(r){if(r){F=r.folga;W=r.trab||W;P=r.pausas||P;status(r)}var o=document.getElementById("ok");o.classList.add("on");clearTimeout(okT);okT=setTimeout(function(){o.classList.remove("on")},1200)})},250)}
+  function status(r){var a=document.getElementById("agora");a.className=r.emFolga||r.pausaAgora||r.antesTrab?"livre":"";
+    var t=r.pausaAgora&&!r.emFolga?"<b>Agora é pausa"+(r.pausaAgora.n?" ("+r.pausaAgora.n+")":"")+".</b> Jogos e Discord estão liberados.":r.antesTrab&&!r.emFolga?"<b>Ainda antes do trabalho.</b> Jogos e Discord estão liberados.":r.emFolga?"<b>Agora é folga.</b> Jogos e Discord estão liberados.":(r.pend?"<b>Fora da folga com "+r.pend+(r.pend===1?" tarefa pendente":" tarefas pendentes")+".</b> Jogos e Discord estão segurados"+(r.prox?" até "+r.prox:"")+".":"<b>Sem tarefas pendentes.</b> Jogos e Discord estão liberados"+(r.prox?" (próxima folga: "+r.prox+")":"")+".");
+    document.getElementById("ag").innerHTML=t;if(r.agoraMin!=null){var n=document.querySelector(".now");if(n)n.style.left=(r.agoraMin/1440*100)+"%"}}
+  function linha(d,hoje,nowMin){
+    var f=F[d],el=document.createElement("div");el.className="d"+(f?"":" off")+(d===hoje?" hoje":"");
+    var sw=document.createElement("button");sw.className="sw"+(f?" on":"");sw.setAttribute("role","switch");sw.setAttribute("aria-checked",!!f);sw.title="Tem folga neste dia?";
+    sw.onclick=function(){F[d]=F[d]?null:[1080,1440];if(d===0||d===6)F[d]=F[d]&&[0,1440];salva();desenha()};
+    var nm=document.createElement("div");nm.className="nm";nm.textContent=NOMES[d];if(d===hoje){var s=document.createElement("small");s.textContent="hoje";nm.appendChild(s)}
+    var tr=document.createElement("div");tr.className="tr";var rail=document.createElement("div");rail.className="rail";tr.appendChild(rail);
+    [0,6,12,18,24].forEach(function(h){var k=document.createElement("div");k.className="tk";k.style.left=(h/24*100)+"%";if(h===24)k.style.left="calc(100% - 1px)";tr.appendChild(k);var l=document.createElement("div");l.className="tl";l.textContent=h+"h";l.style.left=h===0?"6px":h===24?"calc(100% - 8px)":(h/24*100)+"%";l.style.top="22px";tr.appendChild(l)});
+    var a=document.createElement("input"),b=document.createElement("input");
+    if(f){var seg=document.createElement("div");seg.className="seg";seg.style.left=(f[0]/1440*100)+"%";seg.style.width=((f[1]-f[0])/1440*100)+"%";
+      var ha=document.createElement("div"),hb=document.createElement("div");ha.className="h a";hb.className="h b";seg.appendChild(ha);seg.appendChild(hb);tr.appendChild(seg);
+      var snap=function(m){return Math.max(0,Math.min(1440,Math.round(m/15)*15))};
+      var arrasta=function(modo){return function(e){e.preventDefault();e.stopPropagation();var r=tr.getBoundingClientRect(),x0=e.clientX,i0=f.slice();
+        var mv=function(ev){var dm=(ev.clientX-x0)/r.width*1440,ini=i0[0],fim=i0[1];
+          if(modo==="a")ini=Math.min(snap(i0[0]+dm),i0[1]-15);else if(modo==="b")fim=Math.max(snap(i0[1]+dm),i0[0]+15);
+          else{var len=i0[1]-i0[0];ini=Math.max(0,Math.min(1440-len,snap(i0[0]+dm)));fim=ini+len}
+          f[0]=Math.max(0,ini);f[1]=Math.min(1440,fim);seg.style.left=(f[0]/1440*100)+"%";seg.style.width=((f[1]-f[0])/1440*100)+"%";a.value=fmt(f[0]);b.value=fmt(f[1])};
+        var up=function(){window.removeEventListener("pointermove",mv);window.removeEventListener("pointerup",up);salva()};
+        window.addEventListener("pointermove",mv);window.addEventListener("pointerup",up)}};
+      ha.addEventListener("pointerdown",arrasta("a"));hb.addEventListener("pointerdown",arrasta("b"));seg.addEventListener("pointerdown",arrasta("m"));
+      tr.addEventListener("pointerdown",function(e){if(e.target!==tr&&e.target!==rail)return;var r=tr.getBoundingClientRect(),m=Math.round((e.clientX-r.left)/r.width*96)*15,len=Math.max(60,f[1]-f[0]);f[0]=Math.max(0,Math.min(1440-len,m));f[1]=f[0]+len;salva();desenha()})}
+    var w=W[d],wr=document.createElement("div");wr.className="wr";
+    if(w!=null){var fim=f?f[0]:1440;if(fim>w){var wk=document.createElement("div");wk.className="wk";wk.style.left=(w/1440*100)+"%";wk.style.width=((fim-w)/1440*100)+"%";tr.appendChild(wk)}
+      var wp=document.createElement("div");wp.className="wp";wp.style.left=(w/1440*100)+"%";wp.title="Começo do trabalho: arraste";tr.appendChild(wp);
+      wp.addEventListener("pointerdown",function(e){e.preventDefault();e.stopPropagation();var r=tr.getBoundingClientRect(),x0=e.clientX,w0=W[d];var mv=function(ev){var m=Math.max(0,Math.min(1439,Math.round((w0+(ev.clientX-x0)/r.width*1440)/15)*15));W[d]=m;wp.style.left=(m/1440*100)+"%";wi.value=fmt(m);if(wk){wk.style.left=(m/1440*100)+"%";wk.style.width=(Math.max(0,fim-m)/1440*100)+"%"}};var up=function(){window.removeEventListener("pointermove",mv);window.removeEventListener("pointerup",up);salva();desenha()};window.addEventListener("pointermove",mv);window.addEventListener("pointerup",up)})}
+    var wi=document.createElement("input");wi.type="time";wi.step=900;wi.value=w!=null?fmt(w):"";
+    wi.onchange=function(){var m=parse(wi.value,false);W[d]=m;salva();desenha()};
+    var wl=document.createElement("span");wl.textContent="Começo a trabalhar:";wr.appendChild(wl);wr.appendChild(wi);
+    var wx=document.createElement("button");wx.textContent="✕";wx.title="Sem horário de trabalho neste dia (vigia o dia todo até a folga)";wx.onclick=function(){W[d]=null;salva();desenha()};if(w!=null)wr.appendChild(wx);
+    var wh=document.createElement("span");wh.textContent=w!=null?"antes disso está liberado":"vigia desde a meia-noite";wr.appendChild(wh);
+    if(d===hoje){var n=document.createElement("div");n.className="now";n.style.left=(nowMin/1440*100)+"%";tr.appendChild(n)}
+    var pr=document.createElement("div");pr.className="pr";var pl=P[d]||[];
+    pr.appendChild(Object.assign(document.createElement("span"),{textContent:"Pausas:"}));
+    pl.forEach(function(p,ix){
+      var seg2=document.createElement("div");seg2.className="ps";seg2.style.left=(p.a/1440*100)+"%";seg2.style.width=((p.b-p.a)/1440*100)+"%";seg2.title=(p.n||"Pausa")+" "+fmt(p.a)+"–"+fmt(p.b>=1440?1439:p.b);
+      var h1=document.createElement("div"),h2=document.createElement("div");h1.className="h a";h2.className="h b";seg2.appendChild(h1);seg2.appendChild(h2);tr.appendChild(seg2);
+      var ch2=document.createElement("span");ch2.className="p";var ni=document.createElement("input");ni.type="text";ni.placeholder="nome";ni.value=p.n||"";ni.maxLength=24;
+      var ai=document.createElement("input"),bi=document.createElement("input");ai.type=bi.type="time";ai.step=bi.step=900;ai.value=fmt(p.a);bi.value=fmt(p.b);
+      var sv=function(){salva()};ni.onchange=function(){p.n=ni.value;sv()};
+      var ck=function(){var x=parse(ai.value,false),y=parse(bi.value,true);if(x==null||y==null||y<=x)return;p.a=x;p.b=y;salva();desenha()};ai.onchange=bi.onchange=ck;
+      var dx=document.createElement("button");dx.textContent="✕";dx.title="Remover pausa";dx.onclick=function(){P[d].splice(ix,1);salva();desenha()};
+      ch2.appendChild(ni);ch2.appendChild(ai);ch2.appendChild(document.createTextNode("–"));ch2.appendChild(bi);ch2.appendChild(dx);pr.appendChild(ch2);
+      var sn=function(m){return Math.max(0,Math.min(1440,Math.round(m/15)*15))};
+      var dr=function(modo){return function(e){e.preventDefault();e.stopPropagation();var r=tr.getBoundingClientRect(),x0=e.clientX,a0=p.a,b0=p.b;
+        var mv=function(ev){var dm=(ev.clientX-x0)/r.width*1440,a2=a0,b2=b0;
+          if(modo==="a")a2=Math.min(sn(a0+dm),b0-15);else if(modo==="b")b2=Math.max(sn(b0+dm),a0+15);else{var len=b0-a0;a2=Math.max(0,Math.min(1440-len,sn(a0+dm)));b2=a2+len}
+          p.a=Math.max(0,a2);p.b=Math.min(1440,b2);seg2.style.left=(p.a/1440*100)+"%";seg2.style.width=((p.b-p.a)/1440*100)+"%";ai.value=fmt(p.a);bi.value=fmt(p.b)};
+        var up=function(){window.removeEventListener("pointermove",mv);window.removeEventListener("pointerup",up);P[d]=P[d].slice().sort(function(x,y){return x.a-y.a});salva();desenha()};
+        window.addEventListener("pointermove",mv);window.addEventListener("pointerup",up)}};
+      h1.addEventListener("pointerdown",dr("a"));h2.addEventListener("pointerdown",dr("b"));seg2.addEventListener("pointerdown",dr("m"))});
+    var pa=document.createElement("button");pa.textContent="＋ Pausa";pa.title="Adicionar uma pausa (a guarda fica liberada nesse horário)";pa.onclick=function(){var a1=12*60,b1=13*60;if(P[d].some(function(p){return p.a<b1&&p.b>a1})){a1=15*60;b1=15*60+30}P[d]=(P[d]||[]).concat([{a:a1,b:b1,n:a1===720?"Almoço":""}]);salva();desenha()};pr.appendChild(pa);
+    var hs=document.createElement("div");hs.className="hs";a.type=b.type="time";a.step=b.step=900;a.value=f?fmt(f[0]):"";b.value=f?fmt(f[1]):"";
+    var ch=function(){var x=parse(a.value,false),y=parse(b.value,true);if(x==null||y==null||y<=x)return;F[d]=[x,y];salva();desenha()};a.onchange=b.onchange=ch;
+    var ate=document.createElement("span");ate.textContent="às";hs.appendChild(a);hs.appendChild(ate);hs.appendChild(b);
+    var cp=document.createElement("button");cp.className="cp";cp.textContent="⧉";cp.title="Copiar folga, começo do trabalho e pausas deste dia para todos os dias";cp.onclick=function(){var v=F[d]?F[d].slice():null,wv=W[d],pv=(P[d]||[]).map(function(p){return{a:p.a,b:p.b,n:p.n}});for(var i=0;i<7;i++){F[i]=v?v.slice():null;W[i]=wv;P[i]=pv.map(function(p){return{a:p.a,b:p.b,n:p.n}})}salva();desenha()};hs.appendChild(cp);
+    el.appendChild(sw);el.appendChild(nm);el.appendChild(tr);el.appendChild(hs);el.appendChild(wr);el.appendChild(pr);return el}
+  function desenha(){var sc=lista.scrollTop,now=new Date(),hoje=now.getDay(),nm=now.getHours()*60+now.getMinutes();lista.textContent="";ORDEM.forEach(function(d){lista.appendChild(linha(d,hoje,nm))});lista.scrollTop=sc}
+  document.querySelector(".pre").addEventListener("click",function(e){var p=e.target.getAttribute&&e.target.getAttribute("data-p");if(!p)return;F=PRE[p]();salva();desenha()});
+  function carrega(){window.api.folgaGet().then(function(r){F=r.folga;W=r.trab||W;P=r.pausas||P;AV=r.avisos||AV;document.getElementById("avon").checked=AV.on!==false;document.getElementById("avlead").value=String(AV.lead);desenha();status(r)})}
+  document.getElementById("avon").onchange=function(){AV.on=this.checked;salva()};document.getElementById("avlead").onchange=function(){AV.lead=+this.value;salva()};
+  carrega();setInterval(function(){window.api.folgaGet().then(status)},30000);
+})();
+</script>
+</body>
+</html>

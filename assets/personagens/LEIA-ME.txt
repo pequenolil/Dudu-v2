@@ -1,0 +1,18 @@
+PERSONAGENS DA BARRA DE COMANDO
+
+Coloque aqui as imagens dos seus personagens (PNG com fundo transparente fica melhor; GIF e WebP,
+inclusive animados, também funcionam). Depois reinicie o Lembretes.
+
+Nomes dos arquivos (troque "aya" pelo nome do personagem):
+  aya.png            imagem base (obrigatória)
+  aya_pensando.png   enquanto a IA pensa (opcional)
+  aya_ok.png         quando dá certo (opcional)
+  aya_erro.png       quando dá erro (opcional)
+
+Se faltar a imagem de um estado, a barra usa a imagem base.
+A barra mostra a parte de cima do personagem (cabeça e ombros), espiando por trás.
+Imagens que sejam mais altas que largas funcionam bem.
+
+Para escolher o personagem: botão direito no ícone da bandeja > Personagem.
+Tamanho: no config.json, "personagemTamanho": 120 (entre 60 e 260).
+Personagem fixo: no config.json, "personagem": "aya".

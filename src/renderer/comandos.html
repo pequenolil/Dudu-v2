@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Comandos do Du-Du</title>
+<style>
+:root{--bg:#faf9f5;--pn:#fff;--bd:rgba(0,0,0,.14);--tx:#1f1e1d;--mu:#7d7a73;--ac:#d97757}
+@media (prefers-color-scheme:dark){:root{--bg:#262523;--pn:#2f2d2b;--bd:rgba(255,255,255,.15);--tx:#ecebe6;--mu:#98958e}}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--tx);font:14px system-ui,"Segoe UI",sans-serif;display:flex;flex-direction:column;overflow:hidden}
+header{padding:16px 20px 8px}
+h1{font-size:16px;margin:0 0 2px;font-weight:700}
+.sub{color:var(--mu);font-size:12.5px;line-height:1.45}
+#q{margin:6px 20px 4px;font:inherit;color:var(--tx);background:var(--pn);border:1px solid var(--bd);border-radius:var(--inrad,10px);padding:8px 12px;outline:none}
+#q:focus{border-color:var(--ac)}
+#lista{flex:1;overflow:auto;padding:8px 20px 16px;display:flex;flex-direction:column;gap:12px}
+section{background:var(--pn);border:1px solid var(--bd);border-radius:var(--inrad,10px);padding:10px 12px}
+h2{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--mu);margin:0 0 6px;font-weight:700}
+.c{display:grid;grid-template-columns:minmax(180px,42%) 1fr;gap:4px 14px;align-items:baseline;padding:4px 0;border-top:1px solid color-mix(in srgb,var(--bd) 60%,transparent);cursor:pointer}
+h2+.c{border-top:0}
+.c b{font-weight:600;font-family:Consolas,"Cascadia Mono",monospace;font-size:12.5px;word-break:break-word}
+.c span{color:var(--mu);font-size:12.5px}
+.c:hover b{color:var(--ac)}
+.c.ok b::after{content:"  ✓ copiado";color:var(--ac);font-family:system-ui;font-size:11px}
+footer{padding:8px 20px 12px;color:var(--mu);font-size:12px}
+.vz{color:var(--mu);padding:20px;text-align:center}
+.tabs{display:flex;gap:6px;padding:0 20px 2px}
+.tabs button{font:inherit;font-size:12.5px;font-weight:600;color:var(--mu);background:transparent;border:1px solid var(--bd);border-radius:var(--inrad,10px);padding:5px 14px;cursor:pointer}
+.tabs button.on{color:var(--tx);background:var(--pn);border-color:var(--ac);box-shadow:inset 0 -2px 0 var(--ac)}
+.ph{display:inline-block;margin:0 1px;padding:0 6px;border-radius:6px;font-size:.92em;line-height:1.5;color:color-mix(in srgb,hsl(var(--ph) 90% 50%) 62%,currentColor);background:hsl(var(--ph) 80% 55% / .2);box-shadow:inset 0 0 0 1px hsl(var(--ph) 80% 60% / .45)}
+.fx{opacity:.95}
+.leg{padding:2px 20px 0;color:var(--mu);font-size:12px;line-height:1.7}
+.leg .ph{font-size:11.5px}
+@media(max-width:520px){.c{grid-template-columns:1fr}}
+</style>
+<link rel="stylesheet" href="estilos.css">
+<script src="estilos.js"></script>
+</head>
+<body>
+<header><h1>Comandos do Du-Du</h1><div class="sub">Digite na barra, fale ou use no companheiro. Clique num comando para copiar. Nomes separados por “|” são variações.</div></header>
+<input id="q" placeholder="Buscar (ex.: spotify, folga, voz…)" autocomplete="off">
+<div class="tabs"><button id="tE" class="on" type="button">Estruturas</button><button id="tX" type="button">Exemplos</button><button id="tA" type="button" style="margin-left:auto"></button></div>
+<div class="leg" id="leg"></div>
+<div id="lista"></div>
+<footer>Com a IA ligada a barra também entende frases soltas; os comandos acima funcionam mesmo sem ela.</footer>
+<script>
+(function(){
+  if(window.estiloJanela)window.estiloJanela();
+  var D=[["Abrir e fechar", [["abrir Bleach volume 3", "abre o mangá no leitor"], ["abrir discord", "abre apps, jogos e sites"], ["fechar discord", "fecha o programa (pergunta antes, se configurado)"], ["forçar fechar rocket league", "fecha à força"], ["fechar tudo", "fecha o que o Du-Du abriu"], ["confirmar ao fechar sempre | automático | nunca", "pergunta antes de fechar?"]]], ["Lembretes e avisos", [["lembrar de pagar a luz amanhã às 9", "lembrete"], ["me lembrar de ler 30 minutos de Bleach", "meta diária"], ["me avise sobre o trabalho 14h", "aviso único; avisa também 5 ou 10 min antes"], ["me avise do almoço em 20 minutos", "aviso daqui a pouco"], ["avisos marcados", "lista os avisos únicos"], ["cancelar aviso do trabalho", "cancela um aviso (ou: cancelar avisos)"], ["ativar beber água | pausar beber água", "liga/desliga um lembrete existente"], ["avisar 10 min antes", "antecedência dos avisos de horário e dos marcados"], ["timer 10 minutos", "timer solto"], ["cronômetro", "cronômetro"]]], ["Foco e tempo", [["foco 25 pausa 5", "pomodoro"], ["modo foco 50 com chuva", "foco + Spotify baixinho + som ambiente"], ["sair do modo foco", "encerra o foco"], ["status do foco", "como está o foco"], ["resumo do dia", "resumo do dia"], ["dormir 45", "som para dormir (‘cancelar sono’ cancela)"]]], ["Trabalho, folga e tarefas", [["trabalho 9h", "hora de começar o trabalho"], ["trabalho termina às 18h", "fim do trabalho"], ["folga das 18h às 23h", "horário de folga (todos os dias)"], ["folga de segunda a sexta das 18h às 24h", "dias específicos"], ["folga sexta a partir das 17h", "só a partir de uma hora"], ["folga sábado e domingo o dia todo", "dia inteiro"], ["sem folga domingo", "tira a folga do dia"], ["folga", "mostra como está (‘folga padrão’ reseta)"], ["pausa 12h às 13h almoço", "pausa do dia"], ["abrir folga", "janela do horário"], ["tarefa estudar inglês", "anota tarefa"], ["tarefas", "lista as tarefas"], ["feito 2", "marca como feita"], ["ao começar o trabalho ativar modo desenho", "modo automático na hora do trabalho"], ["ligar a guarda | desligar a guarda", "guarda de foco (hoje desligada)"], ["liberar 2h", "libera a guarda por um tempo"]]], ["Sons e música", [["som chuva", "som de fundo"], ["chuva 50", "volume do som"], ["parar som em 30 minutos", "desliga depois de um tempo"], ["mixer de sons", "abre o mixer"], ["salvar preset estudo | preset estudo", "presets de sons"], ["spotify", "abre o player do Spotify"], ["pausar | tocar | pular música | música anterior", "controle do Spotify"], ["curtir | salvar", "curte a música atual"], ["tocar aleatório rosalia no spotify", "toca aleatório"], ["spotify minimizar", "player em faixa fina (e ‘spotify maximizar’)"], ["cor da música", "tema segue a capa"]]], ["Aparência", [["estilo jojo", "troca o estilo da barra"], ["cor rosa", "cor do tema"], ["cor do olho verde", "cor do olho"], ["me surpreende", "estilo aleatório"], ["estilo por horário", "estilo muda conforme a hora"], ["aparência", "mostra o estilo atual"], ["wallpaper de chuva", "busca papel de parede"], ["wallpaper do momento", "tema pela hora do dia"], ["ativar cursores | desativar cursores", "cursores personalizados"], ["modo companheiro", "Du-Du no canto da tela"], ["companheiro esquerdo | direito | pequeno | médio | grande", "ajusta o companheiro"]]], ["Diário", [["abrir diário", "abre o diário"], ["diário hoje | diário ontem", "o que foi registrado"], ["querido diário hoje foi ótimo", "escreve uma entrada"], ["diário buscar bleach", "procura nas entradas"], ["diário automático ligar | desligar", "registro automático"], ["resumo do dia no diário", "escreve o resumo"], ["diário papel pautado | diário letra manuscrita", "aparência do diário"]]], ["Voz", [["voz ligar | voz desligar", "liga ou desliga a fala"], ["fala em português e japonês", "fala nos dois (ou só ‘japonês’, ‘inglês’)"], ["voz infantil | voz killua | voz mais rápida | voz mais lenta", "tom da voz"], ["voz do windows | voz eleven", "motor da voz"], ["ler o que copiei", "lê o texto copiado em voz alta"], ["teste voz", "testa a fala"]]], ["Computador e IA", [["volume 40 | mutar", "volume do PC"], ["captura de tela", "tira um print"], ["desligar o pc em 30 minutos", "desligamento programado"], ["pasta downloads", "abre uma pasta"], ["status ia | ia ligar | ia desligar", "IA local"], ["tokens da claude | uso da claude", "tokens e gasto da IA da Claude no mês"], ["conversar | parar de conversar", "papo com o Du-Du pela Claude"], ["esquecer a conversa | resumo da conversa", "limpa ou mostra o resumo do papo"], ["lembrar 2 trocas", "quantas trocas inteiras ele guarda (o resto vira resumo)"], ["olhar minha tela", "a Claude olha a tela e comenta o que você faz"], ["cala a boca", "para de falar agora e fica quieto nas respostas dos comandos"], ["pode falar", "volta a falar nas respostas"], ["falar o resumo do dia", "o Du-Du resume o seu dia (pelo diário) e fala"], ["resumo do dia às 21h", "fala o resumo sozinho todo dia nesse horário (padrão 20h; “resumo do dia desligar” para)"], ["ler a tela e comentar", "lê o texto da tela em voz alta e, no fim, dá uma opinião curta"], ["comentar a música agora", "o Du-Du comenta a música que está tocando (Spotify ou YouTube)"], ["comentar música 30%", "nos comentários aleatórios, em 30% das vezes ele comenta a música em vez da tela"], ["comentar música desligar", "para de comentar a música ao acaso"], ["ler a tela em japonês", "olha a tela, traduz para japonês e lê em japonês (o português aparece embaixo)"], ["ler a tela | resumir a tela", "lê em voz alta o texto principal da tela, ou resume"], ["voz aleatória automática", "a cada dia sorteia sozinho a chance de falar, entre 40% e 80%"], ["voz aleatória diária 20 a 60", "o mesmo, com a faixa que você escolher"], ["voz aleatória 40%", "fala só em parte das vezes; nas outras só escreve e o balão fica mais tempo na tela"], ["voz aleatória desligar", "volta a falar sempre"], ["ligar comentários da tela a cada 20 a 40 min", "comenta sozinho, aleatório, na faixa que você escolher"], ["desligar comentários da tela | ver comentários da tela", "desliga ou mostra o estado"], ["modelo leve | modelo grande | modelo automático", "escolhe o modelo da IA"], ["350 + 10%", "contas"], ["fixar modo jogo | favoritos", "atalhos fixos na barra"], ["ajuda | comandos", "exemplos rápidos"]]]],L=document.getElementById("lista"),Q=document.getElementById("q");
+  var S=[["Abrir e fechar", [["abrir [programa, jogo ou site]", "abre apps, jogos e sites", 1], ["abrir [mangá] volume [número]", "abre o mangá no leitor"], ["fechar [programa]", "fecha o programa (pergunta antes, se configurado)", 1], ["forçar fechar [programa]", "fecha à força"], ["fechar tudo", "fecha o que o Du-Du abriu"], ["pesquisar [termo] no [site]", "busca no site escolhido", 1], ["pasta [nome]", "abre uma pasta do computador"], ["confirmar ao fechar [sempre|automático|nunca]", "se ele pergunta antes de fechar"]]], ["Lembretes e avisos", [["lembrar de [assunto] amanhã às [hora]", "cria um lembrete", 1], ["me avise sobre [assunto] [hora]h", "aviso único; avisa também 5 ou 10 min antes", 1], ["me avise sobre [assunto] em [minutos] minutos", "aviso daqui a pouco"], ["cancelar aviso [assunto]", "cancela um aviso"], ["avisar [minutos] min antes", "antecedência dos avisos de horário"], ["timer [minutos] min", "timer solto", 1], ["ativar [lembrete] | pausar [lembrete]", "liga ou desliga um lembrete existente"]]], ["Foco e tempo", [["foco [minutos] pausa [minutos]", "pomodoro", 1], ["modo foco [minutos] com [som]", "foco + Spotify baixinho + som ambiente", 1], ["dormir [minutos]", "som para dormir; depois desliga"], ["sair do modo foco", "encerra o foco"]]], ["Trabalho, folga e tarefas", [["trabalho [hora]h", "hora de começar o trabalho"], ["trabalho termina às [hora]h", "hora de terminar o trabalho"], ["folga das [hora]h às [hora]h", "horário de folga, todos os dias", 1], ["folga de [dia] a [dia] das [hora]h às [hora]h", "folga em dias específicos"], ["pausa [hora]h às [hora]h [nome]", "pausa do dia (ex.: almoço)"], ["tarefa [texto]", "anota uma tarefa", 1], ["feito [número]", "marca a tarefa como feita"], ["liberar [horas]h", "libera a guarda de foco por um tempo"], ["ao começar o trabalho ativar [modo]", "modo automático na hora do trabalho"]]], ["Sons e música", [["som [som]", "toca um som de fundo", 1], ["[som] [volume]", "muda o volume do som"], ["parar som em [minutos] minutos", "desliga o som depois de um tempo"], ["salvar preset [nome]", "guarda os sons atuais como preset"], ["tocar [música] no spotify", "toca uma música", 1], ["tocar álbum [álbum]", "toca um álbum"], ["tocar playlist [playlist]", "toca uma playlist"], ["tocar artista [artista]", "toca um artista"], ["música aleatória do [artista]", "toca aleatório do artista"]]], ["Aparência", [["estilo [nome]", "troca o estilo da barra", 1], ["cor [cor]", "cor do tema"], ["cor do olho [cor]", "cor do olho do Du-Du"], ["wallpaper de [tema]", "busca e aplica um papel de parede", 1], ["modo [modo]", "liga um modo (jogo, desenho, estudo…)"], ["companheiro [esquerdo|direito|pequeno|médio|grande]", "posição e tamanho do companheiro"]]], ["Diário", [["diário [texto]", "anota no diário"], ["diário buscar [palavra]", "procura nas entradas"], ["diário [hoje|ontem]", "mostra o que foi registrado"], ["diário automático [ligar|desligar]", "registro automático (música, apps, foco)"]]], ["Voz", [["voz [ligar|desligar]", "liga ou desliga a fala"], ["voz [português|japonês|inglês]", "idioma da fala"], ["voz aleatória [porcentagem]%", "fala só em parte das vezes; nas outras só escreve e o balão fica mais tempo", 1], ["voz aleatória diária [mínimo] a [máximo]", "sorteia a chance de falar a cada dia dentro da faixa"], ["cala a boca", "para de falar e fica quieto nas respostas dos comandos", 1], ["pode falar", "volta a falar nas respostas"], ["ler o que copiei", "lê em voz alta o texto copiado"], ["teste voz [frase]", "testa a voz com uma frase"]]], ["Tela, música e conversa (Claude)", [["olhar minha tela", "a Claude olha a tela e comenta (desenho, vídeo, jogo ou outra coisa)", 1], ["ler a tela", "lê em voz alta o texto principal da tela, na formatação da página", 1], ["ler a tela e comentar", "lê o texto e, no fim, dá uma opinião curta"], ["ler a tela em japonês", "traduz a tela para japonês e lê em japonês, com o português embaixo", 1], ["resumir a tela", "resume a tela em até 3 frases"], ["ligar comentários da tela a cada [min] a [max] min", "comenta sozinho, em horários aleatórios dentro da faixa"], ["comentar música [porcentagem]%", "em que parte dos comentários ele fala da música", 1], ["comentar a música agora", "comenta a música que está tocando"], ["falar o resumo do dia", "resume o seu dia pelo diário e fala"], ["resumo do dia às [hora]h", "fala o resumo sozinho todo dia nesse horário", 1], ["conversar", "papo com o Du-Du pela Claude (sai quando a barra some)", 1], ["lembrar [número] trocas", "quantas trocas ele guarda antes de resumir"], ["saldo da claude [valor]", "define o seu saldo da Claude em dólares"]]], ["Computador", [["volume [0-100]", "volume do PC"], ["desligar o pc em [minutos] minutos", "desligamento programado"], ["[conta]", "faz contas, como 350 + 10%"]]]];
+  D.push(["Playlists (YouTube Music)", [["salvar playlist lofi https://music.youtube.com/playlist?list=...", "guarda a playlist com um nome (com ou sem Premium)"], ["playlist lofi", "abre a playlist no navegador"], ["playlists", "lista as playlists salvas"], ["apagar playlist lofi", "remove da lista"]]]);
+  D.push(["Repouso do Du-Du", [["manda o dudu hibernar", "o Du-Du fica quieto e usa o m\u00ednimo do PC (lembretes e timers continuam)"], ["repouso", "o mesmo"], ["acordar", "tira do repouso"]]]);
+  D.push(["Poses do personagem", [["dudu dormindo", "mostra o Dudu dormindo na barra"], ["pose feliz", "mostra a imagem de outro estado (ok, erro, pensando, feliz…)"]]]);
+  D.push(["Seu nome", [["me chama de Ana", "o Du-Du usa esse nome no bom dia"], ["esquecer meu nome", "volta a não usar nome"]]]);
+  D.push(["Iniciar com o Windows", [["iniciar com o windows ligar", "abre o Du-Du sozinho quando o PC liga"], ["iniciar com o windows desligar", "tira da inicialização"], ["iniciar com o windows", "mostra se está ligado"]]]);
+  S.push(["Playlists (YouTube Music)", [["salvar playlist [nome] [link]", "guarda a playlist do YouTube Music (com ou sem Premium)", 1], ["playlist [nome]", "abre a playlist no navegador", 1], ["playlists", "lista as playlists salvas"], ["apagar playlist [nome]", "remove da lista"]]]);
+  S.push(["Repouso do Du-Du", [["manda o dudu hibernar", "o Du-Du fica quieto e usa o m\u00ednimo do PC"], ["acordar", "tira do repouso"]]]);
+  S.push(["Poses do personagem", [["dudu dormindo", "mostra o Dudu dormindo na barra"], ["pose [estado]", "ok, erro, pensando, feliz…"]]]);
+  S.push(["Seu nome", [["me chama de [nome]", "o Du-Du usa esse nome no bom dia"], ["esquecer meu nome", "volta a não usar nome"]]]);
+  S.push(["Iniciar com o Windows", [["iniciar com o windows ligar", "abre o Du-Du ao ligar o PC"], ["iniciar com o windows desligar", "tira da inicialização"]]]);
+  D.push(["Pomodoro", [["modo pomodoro", "25 min de foco, pausa de 5; na 3ª rodada a pausa é de 15; recomeça"], ["desligar modo pomodoro", "encerra o modo"], ["pular pausa", "vai para a próxima fase"]]]);
+  S.push(["Pomodoro", [["modo pomodoro", "25 min de foco, pausas de 5 e 15, recomeça", 1], ["desligar modo pomodoro", "encerra o modo"], ["pular pausa", "vai para a próxima fase"], ["quanto falta pomodoro", "tempo restante"]]]);
+  var LITE=false;try{LITE=new URLSearchParams(location.search).get("lite")==="1"}catch(e){}
+  if(LITE){var BAD=/livro|estud|consult|memori|esquece|sabe de mim|gemini|claude|ollama|openrouter|status ia|ia ligar|modelo (?:leve|grande|auto)|conversa|olhar|ler a tela|comentar|coment[aá]rios da tela|proativ|or[cç]amento de voz|voz aleat|fish|gohan|voz local|tokens|uso da|steam com flags|league|lol|rocket|drag[aã]o|spell|veja comigo|ingl[eê]s|jap[oô]n|di[aá]rio autom|querido di[aá]rio|resumo do dia/i;
+    var fl=function(A){return A.map(function(g){return [g[0],g[1].filter(function(c){return !BAD.test(c[0]+" "+c[1])})]}).filter(function(g){return g[1].length})};D=fl(D);S=fl(S)}
+  var SLOT=/\[[^\]]+\]/;
+  // cor por tipo de lacuna (igual à da barra): música (verde), som/modo (azul), programa/site/termo (laranja), tempo (roxo), valor/texto (rosa)
+  function slotHue(n){n=n.toLowerCase();
+    if(/música|álbum|playlist|artista/.test(n))return 150;
+    if(/som|modo|estilo|tema|cor\b|nome/.test(n))return 205;
+    if(/programa|jogo|site|termo|pasta|mangá|palavra|assunto/.test(n))return 30;
+    if(/minuto|hora|min|max|dia|mínimo|máximo/.test(n))return 270;
+    return 330}
+  function tpl(el0,label){label.split(/(\[[^\]]+\])/).forEach(function(p){if(!p)return;var sp=document.createElement("span");
+    if(/^\[/.test(p)){sp.className="ph";sp.style.setProperty("--ph",slotHue(p.slice(1,-1)));sp.textContent=p.slice(1,-1)}else{sp.className="fx";sp.textContent=p}
+    el0.appendChild(sp)})}
+  var modo="est",todas=false,NT=S.reduce(function(a,g){return a+g[1].length},0),NE=S.reduce(function(a,g){return a+g[1].filter(function(c){return c[2]}).length},0);
+  function norm(s){return String(s||"").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"")}
+  function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
+  function copia(txt,row){var t=txt.split(" | ")[0];try{navigator.clipboard.writeText(t)}catch(e){}row.classList.add("ok");setTimeout(function(){row.classList.remove("ok")},1200)}
+  function draw(){
+    var k=norm(Q.value.trim()),n=0;L.textContent="";var leg=document.getElementById("leg");
+    if(modo==="est"){
+      leg.textContent="";leg.appendChild(document.createTextNode("Cores das lacunas: "));
+      [["música",150],["som / modo",205],["programa / site / termo",30],["tempo",270],["valor / texto",330]].forEach(function(c){var sp=el("span","ph",c[0]);sp.style.setProperty("--ph",c[1]);leg.appendChild(sp);leg.appendChild(document.createTextNode(" "))});
+      leg.appendChild(document.createTextNode(" · Troque o que está entre colchetes. Clique numa estrutura para copiá-la. "+(todas||k?"":"Mostrando só as essenciais: com a IA da Claude ligada, o resto você pode pedir com suas palavras.")));
+      S.forEach(function(g){
+        var it=g[1].filter(function(c){return k?norm(c[0]+" "+c[1]+" "+g[0]).indexOf(k)>=0:(todas||c[2])});if(!it.length)return;
+        var s=el("section");s.appendChild(el("h2","",g[0]));
+        it.forEach(function(c){n++;var r=el("div","c"),b=el("b");tpl(b,c[0]);r.appendChild(b);r.appendChild(el("span","",c[1]));r.onclick=function(){copia(c[0],r)};s.appendChild(r)});
+        L.appendChild(s)});
+    }else{
+      leg.textContent="Exemplos prontos: clique para copiar e depois adapte.";
+      D.forEach(function(g){
+        var it=g[1].filter(function(c){return !k||norm(c[0]+" "+c[1]+" "+g[0]).indexOf(k)>=0});if(!it.length)return;
+        var s=el("section");s.appendChild(el("h2","",g[0]));
+        it.forEach(function(c){n++;var r=el("div","c");r.appendChild(el("b","",c[0]));r.appendChild(el("span","",c[1]));r.onclick=function(){copia(c[0],r)};s.appendChild(r)});
+        L.appendChild(s)});
+    }
+    if(!n)L.appendChild(el("div","vz","Nada encontrado para “"+Q.value+"”."));
+  }
+  function aba(m){modo=m;document.getElementById("tA").style.display=m==="est"?"":"none";document.getElementById("tE").classList.toggle("on",m==="est");document.getElementById("tX").classList.toggle("on",m==="ex");draw()}
+  var tA=document.getElementById("tA");function rotulo(){tA.textContent=todas?"Só as essenciais ("+NE+")":"Ver todas ("+NT+")"}rotulo();tA.onclick=function(){todas=!todas;rotulo();draw()};
+  document.getElementById("tE").onclick=function(){aba("est")};document.getElementById("tX").onclick=function(){aba("ex")};
+  Q.addEventListener("input",draw);window.__q=function(t){Q.value=t;draw();Q.focus()};try{var p0=new URLSearchParams(location.search).get("q");if(p0)Q.value=p0}catch(e){}draw();Q.focus();
+})();
+</script>
+</body>
+</html>

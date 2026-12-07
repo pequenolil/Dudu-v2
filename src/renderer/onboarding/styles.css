@@ -1,0 +1,261 @@
+/* onboarding/styles.css — identidade visual: preto #0a0a0b, verde neon #39ff6e, salmão #ff7c6e */
+:root {
+  --bg:      #0a0a0b;
+  --surface: #111113;
+  --border:  #1e1e22;
+  --neon:    #39ff6e;
+  --salmon:  #ff7c6e;
+  --text:    #f0f0ee;
+  --muted:   #7a7a80;
+  --radius:  8px;
+  --font:    "Segoe UI", system-ui, sans-serif;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body {
+  height: 100%;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font);
+  font-size: 14px;
+  overflow: hidden;
+}
+
+#app {
+  height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+}
+
+/* ---- Steps ---- */
+.step {
+  display: none;
+  flex-direction: column;
+  gap: 20px;
+  width: 100%;
+  max-width: 400px;
+  animation: fadeIn .25s ease;
+}
+.step.active { display: flex; }
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: none; }
+}
+
+/* ---- Hero ---- */
+.hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  text-align: center;
+  padding: 10px 0;
+}
+
+.hero h1 {
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+.hero h2 {
+  font-size: 20px;
+  font-weight: 700;
+}
+.hero .hi { color: var(--neon); }
+
+.sub {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.6;
+}
+.sub strong { color: var(--text); }
+
+/* ---- Orb decorativo ---- */
+.orb-wrap {
+  position: relative;
+  width: 72px;
+  height: 72px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.orb {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 38% 32%, #60ffaa 0%, #39ff6e 40%, #0d8c3a 100%);
+  box-shadow: 0 0 22px rgba(57,255,110,.5);
+  position: relative;
+  z-index: 1;
+}
+.orb::before {
+  content: '';
+  position: absolute;
+  left: 15%; right: 15%;
+  top: 8%; height: 42%;
+  border-radius: 50% / 60% 60% 40% 40%;
+  background: linear-gradient(180deg, rgba(255,255,255,.85), rgba(255,255,255,.1));
+}
+
+.orb-pulse {
+  position: absolute;
+  inset: -8px;
+  border-radius: 50%;
+  border: 2px solid rgba(57,255,110,.35);
+  animation: pulse 2.4s ease-in-out infinite;
+}
+@keyframes pulse {
+  0%, 100% { transform: scale(1);    opacity: .35; }
+  50%       { transform: scale(1.14); opacity: .1;  }
+}
+
+.orb-wrap.done .orb {
+  background: radial-gradient(circle at 38% 32%, #ffb3a8 0%, #ff7c6e 45%, #c03020 100%);
+  box-shadow: 0 0 22px rgba(255,124,110,.5);
+}
+.orb-wrap.done .orb-pulse { border-color: rgba(255,124,110,.35); }
+
+/* ---- Step header ---- */
+.step-header {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.step-badge {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .1em;
+  color: var(--neon);
+  text-transform: uppercase;
+}
+
+.step-header h2 {
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.step-header .hint {
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.55;
+}
+
+/* ---- Fields ---- */
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.field label {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.field-hint {
+  font-size: 11px;
+  color: var(--muted);
+  opacity: .75;
+}
+
+input[type="password"],
+select {
+  width: 100%;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 9px 12px;
+  font: inherit;
+  font-size: 13px;
+  outline: none;
+  transition: border-color .15s, box-shadow .15s;
+}
+input[type="password"]:focus,
+select:focus {
+  border-color: var(--neon);
+  box-shadow: 0 0 0 2px rgba(57,255,110,.18);
+}
+input::placeholder { color: var(--muted); }
+select { cursor: pointer; }
+select option { background: var(--surface); }
+
+/* ---- Button rows ---- */
+.btn-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.btn-primary {
+  background: var(--neon);
+  color: #060b08;
+  border: none;
+  border-radius: var(--radius);
+  padding: 10px 24px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 0 10px rgba(57,255,110,.4);
+  transition: filter .15s, box-shadow .15s;
+  flex-shrink: 0;
+}
+.btn-primary:hover {
+  filter: brightness(1.1);
+  box-shadow: 0 0 18px rgba(57,255,110,.6);
+}
+.btn-primary:active { filter: brightness(.92); }
+
+/* quando o btn-primary está sozinho, ocupa 100% */
+.step > .btn-primary { align-self: stretch; padding: 12px 24px; }
+
+.btn-ghost {
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--muted);
+  border-radius: var(--radius);
+  padding: 9px 16px;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  transition: border-color .15s, color .15s;
+  flex-shrink: 0;
+}
+.btn-ghost:hover { border-color: var(--salmon); color: var(--salmon); }
+
+/* dentro de btn-row, o btn-primary empurra para a direita */
+.btn-row .btn-primary { margin-left: auto; }
+
+/* ---- Tutorial da chave do Fish Audio (passo da voz) ---- */
+.ajuda-voz {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  font-size: 12px;
+  line-height: 1.45;
+}
+.ajuda-voz.hidden { display: none; }
+.ajuda-voz .ajuda-titulo { color: var(--text); font-weight: 600; }
+.ajuda-voz ol { padding-left: 18px; color: var(--muted); }
+.btn-link {
+  align-self: flex-start;
+  background: none;
+  border: none;
+  padding: 2px 0;
+  color: var(--neon);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.btn-link:hover { text-decoration: underline; }

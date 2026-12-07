@@ -1,0 +1,97 @@
+/* ---- command/styles.css — extraído de comando.html (visual 100% preservado) ---- */
+html,body{margin:0;background:transparent;overflow:hidden}
+body{padding:14px;font-family:system-ui,"Segoe UI",sans-serif}
+.hidden{display:none!important}
+html.mini .wb,html.mini .q,html.mini #sg,html.mini #rd,html.mini #m,html.mini #stage,html.mini .pill>i,html.mini #onom{display:none!important}
+#wrap{position:relative}
+#gx{display:none;position:absolute;pointer-events:none;z-index:7}
+html.mini #wrap{width:58px}
+html.mini .pill{width:58px;height:58px;padding:0!important;border-radius:50%;-webkit-app-region:no-drag;cursor:pointer}
+html.mini .row{min-height:58px;justify-content:center;gap:0;padding:0!important;-webkit-app-region:no-drag}
+html.mini .orb{margin:0}
+html.nobar .pill,html.nobar #onom{display:none!important}
+.wb{-webkit-app-region:no-drag;display:flex;gap:2px;margin-left:6px;flex:none}
+.wb button{all:unset;box-sizing:border-box;width:24px;height:24px;display:grid;place-items:center;border-radius:7px;cursor:inherit;opacity:.55;color:inherit}
+.wb button:hover{opacity:1;background:color-mix(in srgb,currentColor 16%,transparent)}
+.wb #pinb[aria-pressed=true]{opacity:1;background:color-mix(in srgb,currentColor 24%,transparent)}
+.wb #pinb[aria-pressed=true] svg{transform:rotate(35deg)}
+.wb #micb.wake-on{opacity:1;color:#22c55e}
+.wb #micb.wake-on::after{content:"";position:absolute;width:5px;height:5px;margin:-10px -10px 0 0;border-radius:50%;background:#22c55e}
+.wb #micb.listening{opacity:1;color:#22c55e;background:color-mix(in srgb,#22c55e 22%,transparent);animation:micglow 1.1s ease-in-out infinite}
+@keyframes micglow{0%,100%{box-shadow:0 0 4px 1px rgba(34,197,94,.5)}50%{box-shadow:0 0 12px 4px rgba(34,197,94,.95)}}
+/* personagem espiando por trás da barra + balão de fala */
+#stage{position:relative;z-index:0;display:flex;align-items:flex-end;justify-content:flex-end;gap:12px;padding-right:22px;margin-bottom:-5px}
+#peek{flex:none;width:var(--cw,120px);display:flex;align-items:flex-end;-webkit-app-region:drag}
+#peek img{display:block;width:100%;height:auto;user-select:none;pointer-events:none;-webkit-user-drag:none;filter:drop-shadow(0 2px 5px rgba(0,0,0,.25))}
+#bubble{position:relative;max-width:min(400px,calc(100vw - var(--cw,120px) - 70px));max-height:110px;margin-bottom:12px;padding:9px 13px;font-size:12.5px;line-height:1.35;overflow-wrap:anywhere;box-sizing:border-box}
+/* a rolagem fica no texto (.bt) para o rabinho do balão (::after, fora da caixa) não ser cortado */
+#bubble .bt{max-height:92px;overflow-y:auto;scrollbar-width:none;white-space:pre-wrap}
+#bubble .bt::-webkit-scrollbar,#m::-webkit-scrollbar{display:none}
+#m{white-space:pre-wrap;max-height:104px;overflow-y:auto;scrollbar-width:none}
+#bubble::after{content:"";position:absolute;right:-6px;bottom:12px;width:11px;height:11px;border-right:1px solid;border-top:1px solid;transform:rotate(45deg)}
+#bubble.pop{animation:pop .16s ease-out}
+@keyframes pop{from{transform:scale(.94);opacity:.4}to{transform:none;opacity:1}}
+#m{display:none;font-size:13px;line-height:1.4;-webkit-app-region:no-drag}
+#m.on{display:block}
+@media (prefers-reduced-motion:reduce){#bubble.pop{animation:none}}
+
+.it .fx{opacity:.92}
+.it .ph{display:inline-block;margin:0 1px;padding:0 6px;border-radius:6px;font-size:.92em;line-height:1.5;color:color-mix(in srgb,hsl(var(--ph) 90% 50%) 62%,currentColor);background:hsl(var(--ph) 80% 55% / .2);box-shadow:inset 0 0 0 1px hsl(var(--ph) 80% 60% / .45)}
+.q::selection{background:hsl(210 90% 55% / .5);color:inherit}
+#rd .it.gap{margin-top:12px}
+/* dropdown de histórico recente (最近) e sugestões (デモ) abaixo do #q */
+#sg{max-height:216px;overflow-y:auto;scrollbar-width:none;-webkit-app-region:no-drag}
+#sg::-webkit-scrollbar{display:none}
+#sg .it{user-select:none}
+#sg .it>span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* ---- Tema "Castelo": arte própria (castelo-barra.png) por trás dos controles reais ----
+   A arte tem 1925x230 de "barra" + coroa acima e chaveiro abaixo (sem o castelo); as % abaixo são medidas nessa arte.
+   A arte é desenhada no .row (altura FIXA = barra), não no .pill: o .pill cresce quando abrem as sugestões (#sg/#rd/#m)
+   e esticaria a imagem. Campo de busca em 15,2%..73,0% da largura, ícones em 74,5%..91%, Mickey em 7,4%..14,2%. */
+[data-sty=castelo] #wrap{padding-top:calc((100vw - 28px) * .0312)}   /* espaço da coroa (dentro do #wrap, para o fit() contar) */
+[data-sty=castelo] .pill{
+  padding:0!important;background:none!important;border:0!important;box-shadow:none!important;
+  clip-path:none!important;border-radius:0!important;overflow:visible!important;contain:none!important;
+}
+[data-sty=castelo] .pill>i,[data-sty=castelo] #ic{display:none!important}
+[data-sty=castelo] .row{
+  color:#1e2a5a;display:flex;position:relative;z-index:1;box-sizing:border-box;gap:0;align-items:flex-start;min-height:0;
+  height:calc((100vw - 28px) * .1195);padding:0 8.6% 0 7.4%!important;
+}
+[data-sty=castelo] .row::before{
+  content:"";position:absolute;left:-.31%;top:-26.1%;width:100.73%;height:170.9%;
+  background:url("castelo-barra.png") 0 0/100% 100% no-repeat;pointer-events:none;z-index:-1;
+}
+/* centros do campo/Mickey/ícones ficam a 34% da altura da barra (~22px de 66px) */
+[data-sty=castelo] .orb{
+  flex:none;width:37px;height:37px;margin:4px 1% 0 0;
+  border:0!important;background:transparent!important;box-shadow:none!important;
+}
+[data-sty=castelo] .q{flex:1 1 0!important;width:auto!important;min-width:0;height:26px;margin:9px 0 0;padding:0 6px;box-sizing:border-box;background:transparent!important;border:0!important;outline:0!important;box-shadow:none!important;color:#1e2a5a;caret-color:#1e2a5a;text-shadow:none;font-size:13px}
+[data-sty=castelo] .q::placeholder{color:#5b6a9a;opacity:.85;text-shadow:none}
+[data-sty=castelo] .wb{margin:11px 0 0 1.6%}
+[data-sty=castelo] .pomo-badge{margin-top:12px}
+[data-sty=castelo] .wb button{width:22px;height:22px;color:#1e3a8a;opacity:.7}
+[data-sty=castelo] .wb button:hover{opacity:1}
+/* sugestões/resultado: do mesmo tamanho da faixa de baixo da arte (12,5% .. 93,2% da largura), colada na barra */
+[data-sty=castelo] .sg,[data-sty=castelo] .rd{
+  margin:0 6.8% 0 12.5%;padding:5px;box-sizing:border-box;border:1px solid #3b5bb0;border-top:0;border-radius:0 0 14px 14px;overflow:hidden;
+  background:linear-gradient(180deg,#eef1fb,#dde4f6)!important;color:#1e2a5a!important;box-shadow:0 6px 14px rgba(8,16,48,.35);
+}
+[data-sty=castelo] .sg:empty,[data-sty=castelo] .rd:empty,[data-sty=castelo] .rd:not(.on){display:none}
+[data-sty=castelo] .sg .it,[data-sty=castelo] .rd .it{color:#1e2a5a}
+[data-sty=castelo] .sg .it>span:last-child{color:#5b6a9a}
+[data-sty=castelo] #m{margin:0 6.8% 0 12.5%;padding:6px 4px 0;color:#e8eeff;text-shadow:0 1px 3px rgba(0,0,0,.7)}
+/* barra minimizada (bolinha): sem a arte */
+html.mini[data-sty=castelo] #wrap{padding-top:0}
+html.mini[data-sty=castelo] .row{height:auto;padding:0!important;align-items:center}
+html.mini[data-sty=castelo] .row::before{display:none}
+html.mini[data-sty=castelo] .pill{border-radius:50%!important;background:#10235a!important;border:2px solid #facc15!important}
+/* ---- Pomodoro Badge (Timer Regressivo na Barra) ---- */
+.pomo-badge{display:inline-flex;align-items:center;gap:4px;padding:4px 8px;margin-left:6px;font-size:12px;line-height:1.2;border-radius:6px;color:inherit;opacity:.75;white-space:nowrap;-webkit-app-region:no-drag;user-select:none}
+.pomo-badge #pomoTime{font-family:monospace;font-weight:600;color:inherit}
+.pomo-badge:not(.hidden){animation:pomoPulse 2s ease-in-out infinite}
+@keyframes pomoPulse{0%,100%{opacity:.75}50%{opacity:1}}
+html.mini .pomo-badge{display:none!important}
+

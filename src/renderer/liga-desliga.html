@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Liga/Desliga modos — Du-Du</title>
+<style>
+:root{--bg:#faf9f5;--tx:#1f1e1d;--mu:#7a776f;--bd:#dedbd2;--ac:#d97757;--cd:rgba(128,128,128,.08)}
+@media (prefers-color-scheme:dark){:root{--bg:#262523;--tx:#ecebe6;--mu:#9a968d;--bd:#3d3b37}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:14px "Segoe UI",system-ui,sans-serif;padding:18px 22px 28px}
+h1{font-size:20px;margin:0 0 2px}p.s{margin:0 0 10px;color:var(--mu)}
+#busca{width:100%;font:inherit;color:var(--tx);background:var(--cd);border:1px solid var(--bd);border-radius:10px;padding:8px 12px;outline:none}
+#busca:focus{border-color:var(--ac)}
+#resumo{margin:8px 0 0;color:var(--mu);font-size:12px}
+h2{font-size:12px;margin:20px 0 8px;text-transform:uppercase;letter-spacing:.06em;color:var(--mu);border-bottom:1px solid var(--bd);padding-bottom:4px}
+.row{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:10px;background:var(--cd);margin-bottom:8px}
+.row.on{box-shadow:inset 3px 0 0 var(--ac)}
+.row .t{flex:1;min-width:0}.row b{display:block;font-weight:600}.row span{color:var(--mu);font-size:12px;display:block}
+.row i{font-style:normal;color:var(--ac);font-size:11.5px;display:block;margin-top:2px}
+button{font:inherit;color:var(--tx);background:transparent;border:1px solid var(--bd);border-radius:8px;padding:6px 12px;cursor:pointer;flex:none}
+button:hover{border-color:var(--ac);color:var(--ac)}
+.sw{position:relative;width:42px;height:24px;border-radius:12px;background:rgba(128,128,128,.4);cursor:pointer;flex:none;border:0;padding:0}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:left .15s}
+.sw.on{background:var(--ac)}.sw.on::after{left:21px}.sw:hover{color:inherit}
+.sw:disabled{opacity:.5;cursor:wait}
+.vazio{color:var(--mu);font-size:13px;padding:4px 2px}
+.hide{display:none!important}
+</style>
+</head>
+<body>
+<h1>Liga/Desliga modos</h1>
+<p class="s">Tudo o que dá para ligar e desligar no Du-Du, num lugar só. Embaixo de cada um está o comando de voz que faz o mesmo.</p>
+<input id="busca" placeholder="Procurar (ex.: desenho, voz, jogo…)" autocomplete="off" spellcheck="false">
+<div id="resumo"></div>
+<div id="app"></div>
+<script>
+(function(){
+  var api=window.api||{};
+  /* [chave, nome, descrição, comando de voz, ligado por padrão?] — chaves com ponto moram no config; as outras
+   * são switches do main (ipc-registry SWITCHES), que leem e gravam onde o recurso realmente olha. */
+  var SEC=[
+    ["Voz e conversa",[
+      ["wake","Ouvir quando eu chamo “Dudu”","Diga “Dudu” e o comando. Tudo roda no seu PC.","“ativar / desativar wake word”"],
+      ["voz","Voz do Du-Du","Ele fala as respostas e comentários (desligado: só balão).","“ligar / desligar voz”"],
+      ["comp","Modo companheiro","Mascote na tela; arraste para onde quiser e clique para conversar.","“modo companheiro ligar / desligar”"]]],
+    ["Comentários",[
+      ["espiar","Comentar minha tela de vez em quando","Uma olhada a cada 30–60 min, com um comentário curto.","“assistir tela” / “parar de assistir tela”"],
+      ["desenho","Comentar meus desenhos","Clip Studio, Krita, Photoshop, SAI… em foco: comenta a arte (no trabalho, a cada ~10 min).","“ligar / desligar comentários de desenho”"],
+      ["desenhoAviso","Avisar quando não estou desenhando","No horário de trabalho, avisa 1x por dia se nenhum programa de desenho estiver aberto.","“ligar / desligar aviso de desenho”"]]],
+    ["Jogos",[
+      ["compJogos","Companheiro aparece sozinho nos jogos","Ao abrir um jogo, o mascote liga só para aquele jogo.","“companheiro nos jogos ligar / desligar”"],
+      ["games.gameCoachEnabled","Acompanhar partidas","Pergunta ao entrar numa partida se deve acompanhar pela tela.","“modo gamer ligar / desligar”",1],
+      ["games.companionInGame","Mascote visível durante o jogo","Desligado: só a voz durante as partidas.","—",1],
+      ["games.lol.autoCards","Cartas e bigornas do Mayhem","No LoL ARAM Mayhem, comenta as escolhas de cartas e bigornas.","—",1],
+      ["games.rocketLeague.on","Rocket League","Comenta momentos das partidas de Rocket League.","—",1],
+      ["modo100","Modo 100% (teste)","Comenta tudo o que puder, sem limite de frequência. Gasta mais tokens.","“modo 100% ligar / desligar”"]]],
+    ["Rotina e foco",[
+      ["guarda","Guarda de foco","Avisa (e pode fechar) jogos e Discord com tarefas obrigatórias pendentes fora da folga.","—"],
+      ["diarioAuto","Diário automático","Anota apps abertos, músicas, focos e jogos (só neste PC).","“diário automático ligar / desligar”"]]],
+    ["Aparência e janelas",[
+      ["appearance.cursor","Cursores personalizados","O cursor do Windows acompanha o estilo da barra.","“ativar / desativar cursores”"],
+      ["appearance.capa","Cor da música","A barra usa a cor da capa do que toca no Spotify.","“cor da capa” / “desligar cor da capa”"],
+      ["appearance.nota","Estilo da barra nas notas","As notas ficam com a cara da barra.","—"],
+      ["appearance.menus","Menus no estilo da barra","Modos, mixer, atalho e player.","—",1],
+      ["pin","Barra sempre por cima","A barra e as notas ficam acima das outras janelas.","—"],
+      ["spin","Spotify por cima de tudo","Fixa o mini player sobre qualquer janela.","—"]]],
+    ["Sistema",[
+      ["login","Iniciar com o Windows","Abre o Du-Du ao ligar o computador.","—"],
+      ["mlEnabled","Machine Learning local","Aprende suas frases e economiza tokens (baixa ~120 MB ao ligar).","“ativar / desativar machine learning”"],
+      ["mlCacheRespostas","Reaproveitar respostas parecidas","Pergunta quase igual a uma recente recebe a mesma resposta (precisa do ML).","—"]]]
+  ];
+  var A=document.getElementById("app"),S={},linhas=[];
+  function unwrap(r){return (r&&typeof r==="object"&&"ok" in r)?(r.ok?r.data:null):r}
+  function pega(o,p){return p.split(".").reduce(function(a,k){return a&&a[k]},o)}
+  function valor(d,it){var v=pega(d,it[0]);return it[4]?v!==false:!!v}
+  function resumo(){var on=0,tot=0;SEC.forEach(function(s){s[1].forEach(function(it){tot++;if(S[it[0]])on++})});
+    document.getElementById("resumo").textContent=on+" de "+tot+" ligados."}
+  function linha(it){
+    var r=document.createElement("div");r.className="row"+(S[it[0]]?" on":"");
+    var t=document.createElement("div");t.className="t";
+    var b=document.createElement("b");b.textContent=it[1];var s=document.createElement("span");s.textContent=it[2];t.appendChild(b);t.appendChild(s);
+    if(it[3]&&it[3]!=="—"){var v=document.createElement("i");v.textContent="Por voz: "+it[3];t.appendChild(v)}
+    var c=document.createElement("button");c.className="sw"+(S[it[0]]?" on":"");c.setAttribute("role","switch");c.setAttribute("aria-checked",!!S[it[0]]);c.title=it[1];
+    c.onclick=function(){
+      var novo=!S[it[0]];c.disabled=true;
+      api.cfgToggle(it[0],novo).then(function(x){x=unwrap(x);S[it[0]]=(typeof x==="boolean")?x:novo;
+        c.className="sw"+(S[it[0]]?" on":"");c.setAttribute("aria-checked",!!S[it[0]]);r.className="row"+(S[it[0]]?" on":"");resumo()})
+        .catch(function(){}).then(function(){c.disabled=false});
+    };
+    r.appendChild(t);r.appendChild(c);r.dataset.q=(it[1]+" "+it[2]+" "+it[3]).toLowerCase();linhas.push(r);return r}
+  function build(){
+    A.textContent="";linhas=[];
+    SEC.forEach(function(sec){
+      var h=document.createElement("h2");h.textContent=sec[0];A.appendChild(h);
+      sec[1].forEach(function(it){A.appendChild(linha(it))});
+    });
+    /* modos do usuário ("modo estudo"…): não são liga/desliga, mas ficam à mão para rodar */
+    var h=document.createElement("h2");h.textContent="Seus modos (abrem vários itens de uma vez)";A.appendChild(h);
+    var box=document.createElement("div");A.appendChild(box);
+    (api.modosGet?api.modosGet():Promise.resolve({modos:{}})).then(function(d){
+      var ks=Object.keys((d&&d.modos)||{});
+      if(!ks.length){var v=document.createElement("div");v.className="vazio";v.textContent="Nenhum modo ainda.";box.appendChild(v)}
+      ks.forEach(function(k){
+        var r=document.createElement("div");r.className="row";
+        var t=document.createElement("div");t.className="t";var b=document.createElement("b");b.textContent=k;var s=document.createElement("span");s.textContent=(d.modos[k]||[]).join(" · ")||"sem itens";
+        var vi=document.createElement("i");vi.textContent="Por voz: “modo "+k+"”";t.appendChild(b);t.appendChild(s);t.appendChild(vi);
+        var go=document.createElement("button");go.textContent="▶ Rodar";go.onclick=function(){go.disabled=true;go.textContent="Abrindo…";api.modosRun(k).then(function(x){go.textContent=(x&&x.error)?"Erro":"Pronto";setTimeout(function(){go.disabled=false;go.textContent="▶ Rodar"},2500)})};
+        r.appendChild(t);r.appendChild(go);r.dataset.q=("modo "+k+" "+s.textContent).toLowerCase();linhas.push(r);box.appendChild(r)});
+      var ed=document.createElement("button");ed.textContent="Criar / editar modos…";ed.style.marginTop="4px";ed.onclick=function(){if(api.cfgOpen)api.cfgOpen("modos")};box.appendChild(ed);
+      filtra();
+    }).catch(function(){});
+    resumo();
+  }
+  function filtra(){var q=document.getElementById("busca").value.trim().toLowerCase();
+    linhas.forEach(function(r){r.classList.toggle("hide",!!q&&r.dataset.q.indexOf(q)<0)});
+    [].forEach.call(A.querySelectorAll("h2"),function(h){var n=h.nextElementSibling,vis=false;
+      while(n&&n.tagName!=="H2"){if(n.classList.contains("row")&&!n.classList.contains("hide"))vis=true;if(n.querySelector&&n.querySelector(".row:not(.hide)"))vis=true;n=n.nextElementSibling}
+      h.classList.toggle("hide",!!q&&!vis)})}
+  document.getElementById("busca").addEventListener("input",filtra);
+  function carrega(){
+    return api.cfgGet().then(function(r){var d=unwrap(r)||{};
+      SEC.forEach(function(s){s[1].forEach(function(it){S[it[0]]=valor(d,it)})});
+      build();filtra()});
+  }
+  window.addEventListener("focus",function(){carrega().catch(function(){})});   // mudou por voz com a janela aberta: atualiza
+  carrega().catch(function(){A.textContent="Não consegui carregar. Reinicie o Du-Du."});
+})();
+</script>
+</body>
+</html>

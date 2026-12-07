@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-sty="w7" style="--h:208;--s:72;--dk:0">
+<head><meta charset="utf-8"><title>Du-Du</title>
+<link rel="stylesheet" href="estilos.css"><script src="estilos.js"></script>
+<style>
+html,body{margin:0;width:100%;height:100%;background:transparent;overflow:hidden;user-select:none}
+#b{position:absolute;inset:8px;display:flex;align-items:center;justify-content:center;border-radius:50%;cursor:pointer;
+ background:var(--fb);border:var(--fbd);box-shadow:0 2px 6px rgba(0,0,0,.4);box-sizing:border-box;transition:transform .12s}
+#b:hover{transform:scale(1.08)}#b:active{transform:scale(.95)}
+#b img{width:82%;height:82%;object-fit:cover;object-position:50% 20%;border-radius:50%;pointer-events:none}
+#b .bub{width:62%;height:62%;pointer-events:none;color:#fff;overflow:visible;filter:drop-shadow(0 1px 1.5px rgba(0,0,0,.35))}
+#b .bub circle{fill:hsl(var(--h) calc(var(--s)*1%) 30%)}
+#b:hover .d1{animation:fd 1s ease-in-out infinite}#b:hover .d2{animation:fd 1s ease-in-out .15s infinite}#b:hover .d3{animation:fd 1s ease-in-out .3s infinite}
+@keyframes fd{0%,100%{transform:translateY(0)}40%{transform:translateY(-2.5px)}}
+@media (prefers-reduced-motion:reduce){#b:hover .d1,#b:hover .d2,#b:hover .d3{animation:none}}
+</style></head>
+<body><div id="b" title="Abrir o Du-Du"><svg class="bub" viewBox="0.2 -3 48 48" aria-hidden="true"><path d="M24 7C14.6 7 8 12.6 8 20.4c0 4.4 2.3 8.1 5.9 10.3-.3 2.6-1.5 4.7-3.2 6.2 3.4-.2 6.3-1.6 8.5-3.5 1.5.4 3.2.6 4.8.6 9.4 0 16-5.6 16-13.6S33.4 7 24 7z" fill="currentColor"/><circle class="d1" cx="17" cy="21" r="2.6" fill="#fff"/><circle class="d2" cx="24" cy="21" r="2.6" fill="#fff"/><circle class="d3" cx="31" cy="21" r="2.6" fill="#fff"/></svg></div>
+<script>
+(function(){
+  var b=document.getElementById("b"),orb=b.querySelector(".bub"),down=null,moved=false;
+  b.style.setProperty("--fb","linear-gradient(150deg,hsl(var(--h) calc(var(--s)*1%) 64%),var(--ac2,hsl(var(--h) calc(var(--s)*1%) 44%)))");b.style.setProperty("--fbd","0 solid transparent");
+  if(window.api&&window.api.onFab)window.api.onFab(function(p){
+    p=p||{};window.estiloApply(document.documentElement,p);
+    if(p.img){orb.style.display="none";var i=b.querySelector("img")||b.appendChild(document.createElement("img"));i.src=p.img}
+  });
+  b.addEventListener("mousedown",function(e){if(e.button!==0)return;down={x:e.screenX,y:e.screenY};moved=false;b.setPointerCapture&&0});
+  window.addEventListener("mousemove",function(e){
+    if(!down)return;var dx=e.screenX-down.x,dy=e.screenY-down.y;
+    if(!moved&&Math.abs(dx)+Math.abs(dy)<5)return;moved=true;
+    window.api.fabMove(dx,dy);down={x:e.screenX,y:e.screenY};
+  });
+  window.addEventListener("mouseup",function(){if(!down)return;down=null;if(moved)window.api.fabDrop();else window.api.fabClick()});
+  b.addEventListener("contextmenu",function(e){e.preventDefault();window.api.fabMenu()});
+})();
+</script></body></html>

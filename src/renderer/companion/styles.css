@@ -1,0 +1,40 @@
+/* ---- companion/styles.css — extraído de companion.html (visual 100% preservado) ---- */
+html,body{margin:0;height:100%;background:transparent;overflow:hidden;user-select:none;-webkit-user-select:none;font-family:"Segoe UI",system-ui,sans-serif}
+#root{position:absolute;inset:0;--cw:120px;--chh:150px;--pkx:0%}
+#ch{position:absolute;bottom:0;width:var(--cw);height:auto;cursor:pointer;transition:transform .38s cubic-bezier(.3,1.3,.5,1),opacity .4s,filter .4s;transform:translateX(var(--pkx));filter:drop-shadow(0 3px 5px rgba(0,0,0,.35));-webkit-user-drag:none}
+#root[data-side=right] #ch{right:0}#root[data-side=left] #ch{left:0}
+/* ✓ Mascote aparece na borda direita por padrão (px=0), peek move para fora */
+#root[data-side=right]{--px:52%}#root[data-side=left]{--px:-52%}
+#root[data-free][data-side]{--px:0%}
+/* ✓ peek: move personagem parcialmente para fora (comportamento "espreita") */
+#root.peek{--pkx:var(--px)}
+#root.sono #ch{opacity:.78;filter:drop-shadow(0 3px 5px rgba(0,0,0,.3)) saturate(.7)}
+#root.drag #ch{transition:none;cursor:grabbing}
+#ch.bob{animation:bob 3.6s ease-in-out infinite}
+@keyframes bob{0%,100%{translate:0 0}50%{translate:0 -3px}}
+#ch.hi{animation:hi .7s ease-out 1}
+@keyframes hi{0%{rotate:0deg}25%{rotate:-5deg}55%{rotate:4deg}100%{rotate:0deg}}
+#bub{position:absolute;bottom:calc(var(--chh) + 2px);width:min(320px,calc(100% - 16px));opacity:0;transform:translateY(8px) scale(.96);pointer-events:none;transition:opacity .2s,transform .2s;transform-origin:bottom right}
+#root[data-side=right] #bub{right:8px}#root[data-side=left] #bub{left:8px;transform-origin:bottom left}
+#bub.on{opacity:1;transform:none;pointer-events:auto}
+#bub .pill{position:relative;display:block;height:auto;padding:12px 16px;min-height:0;border:var(--pbd,2px solid rgba(255,255,255,.4));border-radius:var(--rad,16px);box-shadow:var(--psh,0 6px 18px rgba(0,0,0,.35));color:var(--tx,#fff);animation:none}
+#bub .pill>*{position:relative;z-index:3}
+#bub .pill>.gl,#bub .pill>.tn{position:absolute;z-index:0}#bub .pill>.tn{z-index:1}
+#bub .bt{font-size:14px;line-height:1.45;max-height:150px;overflow-y:auto;word-break:break-word;user-select:text;-webkit-user-select:text}
+#bub .bt.err{color:#ffb3a8}
+#bub .bx{display:none;position:absolute;top:4px;right:6px;z-index:5;width:22px;height:22px;padding:0;border:0;border-radius:50%;background:rgba(128,128,128,.35);color:inherit;font:700 15px/1 system-ui;cursor:pointer}
+#bub.sticky .bx{display:block}#bub.sticky .bt{padding-right:18px}
+#bub .bx:hover{background:rgba(128,128,128,.6)}
+#bub .bt::-webkit-scrollbar{width:6px}#bub .bt::-webkit-scrollbar-thumb{background:rgba(128,128,128,.5);border-radius:3px}
+#bub .row{display:none;margin-top:8px}
+#bub.chat .row{display:flex}
+#bub.chat .bt:empty{display:none}
+#q{flex:1;min-width:0;font:inherit;font-size:14px;color:var(--intx,var(--tx,#fff));background:var(--inbg,rgba(0,0,0,.22));border:var(--inbd,1px solid rgba(255,255,255,.35));border-radius:var(--inrad,10px);padding:7px 10px;outline:0;box-shadow:var(--insh,none)}
+#q::placeholder{color:var(--inph,rgba(255,255,255,.6))}
+#q:focus{box-shadow:var(--infoc,0 0 0 2px rgba(255,255,255,.45))}
+.tail{position:absolute;bottom:-14px;width:26px;height:16px;background:var(--tn,rgba(30,30,40,.9));clip-path:polygon(0 0,100% 0,100% 100%);z-index:2}
+#root[data-side=right] .tail{right:34px}#root[data-side=left] .tail{left:34px;transform:scaleX(-1)}
+#root[data-side=left] #bub .pill{clip-path:none}
+#root[data-lite] #ch.bob:not(.hi){animation:none}
+#root[data-lite] #bub.on~#ch.bob:not(.hi){animation:bob 3.6s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){#ch,#bub{transition:none}#ch.bob,#ch.hi{animation:none}}

@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html style="--h:210;--s:25;--dk:0" lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Comando</title>
+<link rel="stylesheet" href="../shared/estilos.css">
+<script src="../shared/estilos.js"></script>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div id="wrap">
+  <div id="onom" aria-hidden="true"><b class="o o0" data-t="やれやれだぜ">やれやれだぜ</b></div>
+  <div id="stage" class="hidden">
+    <div id="bubble" class="hidden" role="status"></div>
+    <div id="peek"><img id="ch" alt=""></div>
+  </div>
+  <div class="pill" id="pill">
+    <i class="gl"></i><i class="tn"></i><i class="jp"></i><i class="jv"></i><i class="sw"></i>
+    <div class="row">
+      <svg id="ic" class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"></svg><div id="orb" class="orb"></div>
+      <input id="q" class="q" maxlength="200" autocomplete="off" spellcheck="false" placeholder="Peça ao Du-Du: abrir um mangá, criar um lembrete…" aria-label="Comando">
+      <div class="pomo-badge hidden" id="pomoBadge" title="Pomodoro ativo">🍅 <span id="pomoTime">00:00</span></div>
+      <div class="wb"><button type="button" id="micb" title="Comando por voz: segure F1 e fale (ou clique no mic). Botão direito liga a escuta por “Dudu”" aria-pressed="false"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v3"/></svg></button><button type="button" id="pinb" title="Manter aberta (não some sozinha)" aria-pressed="false"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6l-1 6 3 3H7l3-3z"/><path d="M12 12v9"/></svg></button><button type="button" id="rstb" title="Reiniciar o Du-Du"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20 4v5h-5"/></svg></button><button type="button" id="minb" title="Minimizar (Esc)"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 12h12"/></svg></button></div>
+    </div>
+    <div id="sg" class="sg" role="listbox"></div>
+    <div id="rd" class="sg rd" aria-live="polite"></div>
+    <div id="m" role="status"></div>
+  </div>
+  <div id="gx" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+</div>
+<script src="renderer.js"></script>
+</body>
+</html>

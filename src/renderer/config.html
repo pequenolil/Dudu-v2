@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Configurações do Du-Du</title>
+<style>
+:root{--bg:#faf9f5;--tx:#1f1e1d;--mu:#7a776f;--bd:#dedbd2;--ac:#d97757;--cd:rgba(128,128,128,.08)}
+@media (prefers-color-scheme:dark){:root{--bg:#262523;--tx:#ecebe6;--mu:#9a968d;--bd:#3d3b37}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:14px "Segoe UI",system-ui,sans-serif;padding:20px 24px 30px}
+h1{font-size:20px;margin:0 0 2px}p.s{margin:0 0 6px;color:var(--mu)}
+h2{font-size:12px;margin:22px 0 8px;text-transform:uppercase;letter-spacing:.06em;color:var(--mu);border-bottom:1px solid var(--bd);padding-bottom:4px}
+.row{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:10px;background:var(--cd);margin-bottom:8px}
+.row .t{flex:1}.row b{display:block;font-weight:600}.row span{color:var(--mu);font-size:12px}
+button{font:inherit;color:var(--tx);background:transparent;border:1px solid var(--bd);border-radius:8px;padding:6px 14px;cursor:pointer}
+button:hover{border-color:var(--ac);color:var(--ac)}
+.rst{background:var(--ac);border-color:var(--ac);color:#fff}.rst:hover{filter:brightness(1.1);color:#fff}
+.sw{position:relative;width:42px;height:24px;border-radius:12px;background:rgba(128,128,128,.4);cursor:pointer;flex:none;border:0;padding:0}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:left .15s}
+.sw.on{background:var(--ac)}.sw.on::after{left:21px}.sw:hover{color:inherit}
+</style>
+</head>
+<body>
+<h1>Configurações</h1>
+<p class="s">Tudo do Du-Du num lugar só. Também dá para falar “configurações” na barra.</p>
+<button id="chaves" class="rst" style="width:100%;margin:10px 0 4px;padding:10px">🔑 Modelos de IA, Voz e Integrações</button>
+<div id="app"></div>
+<script>
+(function(){
+  var SEC=[
+    ["Janelas",[
+      ["o","ligadesliga","Liga/Desliga modos","Todos os modos e recursos que dá para ligar e desligar, numa tela só (também: “liga desliga” na barra)"],
+      ["o","apar","Aparência da barra","Estilo, cor, transparência e voz da Du-Du"],
+      ["o","mixer","Mixer de sons","Volume de cada som e presets"],
+      ["o","spot","Player do Spotify","Mini player flutuante"],
+      ["o","leitor","Leitor de mangá","Biblioteca e PDFs"],
+      ["o","atalho","Atalho da barra","Trocar a tecla que abre o Du-Du"],
+      ["o","modos","Modos","Seus modos salvos"],
+      ["o","tarefas","Tarefas","Listas de tarefas: as obrigatórias seguram jogos e Discord, as opcionais não"],
+      ["o","folga","Horário de folga","Quando jogos e Discord ficam liberados mesmo com tarefas pendentes"],
+      ["o","diario","Diário","Escreva seu dia; o Du-Du também anota o que você fez"]]],
+    ["Aparência",[
+      ["t","cursor","Cursores personalizados","O cursor do Windows acompanha o estilo da barra"],
+      ["t","capa","Cor da música","A barra usa a cor da capa do que toca no Spotify"],
+      ["t","nota","Estilo da barra nas notas","As notas ficam com a cara da barra"],
+      ["t","menus","Menus no estilo da barra","Modos, mixer, atalho e player"]]],
+    ["Recursos do Du-Du",[
+      ["t","wake","Ouvir quando eu chamo “Dudu”","Diga “Dudu” e o comando (fica tudo no seu PC). F1: aperte uma vez e fale. Por voz: “ativar/desativar wake word”"],
+      ["t","espiar","Comentar minha tela de vez em quando","Uma olhada a cada 30–60 min, com um comentário curto. Por voz: “assistir tela” / “parar de assistir tela”"],
+      ["t","desenho","Comentar meus desenhos","Com Clip Studio, Krita, Photoshop, SAI etc. em foco, comenta a arte; no horário de trabalho, a cada ~10 min. Por voz: “ligar/desligar comentários de desenho”"],
+      ["t","desenhoAviso","Avisar quando não estou desenhando","No horário de trabalho (tela Horário de folga), avisa uma vez por dia se nenhum programa de desenho estiver aberto. Por voz: “ligar/desligar aviso de desenho”"],
+      ["t","diarioAuto","Diário: registro automático","Anota no diário apps abertos, músicas, focos e jogos (fica só neste computador). Por voz: “diário automático ligar/desligar”"]]],
+    ["Jogos",[
+      ["t","compJogos","Companheiro aparece sozinho nos jogos","Ao abrir um jogo, o mascote liga sozinho só para aquele jogo. Por voz: “companheiro nos jogos ligar/desligar”"],
+      ["t","jogoCoach","Acompanhar partidas","Pergunta ao entrar numa partida (de qualquer jogo detectado) se o Du-Du deve acompanhar pela tela. Responda “sempre” ou “nunca” para ele lembrar daquele jogo"],
+      ["t","jogoCompanion","Dicas em outros jogos","Dicas gerais do Du-Du durante partidas de jogos que não são LoL (sem IA e sem print)"],
+      ["t","lolCartas","Cartas do Mayhem automáticas","No LoL ARAM Mayhem, comenta as cartas nos níveis 3, 7, 11 e 15 (tira um print da tela)"],
+      ["t","rocket","Rocket League pela tela","Comenta momentos do jogo com um print da tela, nas partidas acompanhadas"],
+      ["t","modo100","Modo 100% (teste)","Para testar: o Du-Du comenta tudo o que puder nos jogos, sem limites de frequência. Gasta mais tokens. Por voz: “modo 100% ligar/desligar”"]]],
+    ["Geral",[
+      ["t","pin","Sempre por cima","Notas ficam acima das outras janelas"],
+      ["t","spin","Player do Spotify por cima de tudo","Fixa o player sobre qualquer janela"],
+      ["t","login","Iniciar com o Windows","Abre o Du-Du ao ligar o computador"],
+      ["t","comp","Modo companheiro","O Du-Du vira um mascotinho na tela (arraste para onde quiser); clique nele para conversar. Por voz: “modo companheiro ligar/desligar”"],
+      ["t","guarda","Guarda de foco","Avisa (e pode fechar) jogos e Discord enquanto houver tarefas pendentes fora do horário de folga. Comandos: tarefa, feito, folga, liberar 30 min"],
+      ["c","fechar","Confirmar antes de fechar programas","Automático: só pergunta se o Du-Du não abriu o programa. Clique pra trocar (automático, sempre, nunca)"],
+      ["t","ml","Machine Learning Local (Economia de tokens, comandos offline e memória)","Opcional. Baixa um modelo pequeno (cerca de 120 MB) só ao ligar, roda no seu PC e libera a memória ao desligar. Aprende suas frases para rodar comandos sem gastar tokens, evita enviar prints repetidos e lembra de partidas anteriores. Comandos: ativar machine learning, desativar machine learning"],
+      ["t","mlCache","Reaproveitar respostas parecidas (ML local)","Pergunta quase igual a uma recente (até 7 dias) recebe a mesma resposta, sem gastar tokens. Nunca vale para hora, data, clima ou tela. Precisa do Machine Learning Local ligado"],
+      ["t","dev","Modo desenvolvedor","Reinicia sozinho quando o código muda (só rodando pelo Node). Ligar ou desligar reinicia o Du-Du"],
+      ["o","tutorial","Guia rápido","Os 4 passos para começar (também: comando “tutorial”)"],
+      ["o","diagnostico","Copiar diagnóstico","Copia versão, IA ativa e o fim dos registros (sem chaves de API) para colar junto com um bug","Copiar"],
+      ["o","reiniciar","Reiniciar o Du-Du","Fecha e abre de novo (pede confirmação no balão)","Reiniciar"]]]
+  ];
+  var A=document.getElementById("app"),S={};
+  /* Os 4 switches de Aparência gravam em appearance.* no config-store (o main aplica o efeito na hora). */
+  var APAR={cursor:"appearance.cursor",capa:"appearance.capa",nota:"appearance.nota",menus:"appearance.menus",jogoCoach:"games.gameCoachEnabled",jogoCompanion:"games.companionInGame",lolCartas:"games.lol.autoCards",rocket:"games.rocketLeague.on",ml:"mlEnabled",mlCache:"mlCacheRespostas"};
+  /* Switches com padrão ligado: ausente no config conta como ligado (igual ao código que lê). */
+  var ON_PADRAO={jogoCoach:1,jogoCompanion:1,lolCartas:1,rocket:1};
+  /* Lê um caminho com pontos (ex.: "games.lol.autoCards") do config inteiro. */
+  function pega(o,p){return p.split(".").reduce(function(a,k){return a&&a[k]},o)}
+  /* cfg:get / cfg:toggle devolvem { ok, data } (wrapper h() do ipc-registry): desembrulha. */
+  function unwrap(r){return (r&&typeof r==="object"&&"ok" in r)?(r.ok?r.data:null):r}
+  /* Lê o config inteiro e põe os switches de Aparência no formato plano que a tela usa (S.cursor etc.). */
+  function carrega(){
+    return window.api.cfgGet().then(function(r){
+      var d=unwrap(r)||{};
+      S=d;
+      for(var k in APAR)S[k]=ON_PADRAO[k]?pega(d,APAR[k])!==false:!!pega(d,APAR[k]);
+      build();
+    });
+  }
+  function alterna(k,v){
+    var chave=APAR[k]||k;
+    return window.api.cfgToggle(chave,v).then(function(){return carrega()});
+  }
+  document.getElementById("chaves").onclick=function(){window.api.cfgOpen("chaves")};
+  function build(){
+    A.textContent="";
+    SEC.forEach(function(sec){
+      var h=document.createElement("h2");h.textContent=sec[0];A.appendChild(h);
+      sec[1].forEach(function(it){
+        var r=document.createElement("div");r.className="row";
+        var t=document.createElement("div");t.className="t";var b=document.createElement("b");b.textContent=it[2];var s=document.createElement("span");s.textContent=it[3];t.appendChild(b);t.appendChild(s);r.appendChild(t);
+        var c;
+        if(it[0]==="o"){c=document.createElement("button");c.textContent=it[4]||"Abrir";if(it[1]==="reiniciar")c.className="rst";c.onclick=function(){window.api.cfgOpen(it[1])}}
+        else if(it[0]==="c"){c=document.createElement("button");c.textContent={auto:"Automático",sempre:"Sempre",nunca:"Nunca"}[S[it[1]]]||"Automático";c.onclick=function(){window.api.cfgToggle(it[1],true).then(carrega)}}
+        else{c=document.createElement("button");c.className="sw"+(S[it[1]]?" on":"");c.setAttribute("role","switch");c.setAttribute("aria-checked",!!S[it[1]]);c.title=it[2];
+          c.onclick=function(){alterna(it[1],!S[it[1]])}}
+        r.appendChild(c);A.appendChild(r)})})}
+  carrega();
+})();
+</script>
+</body>
+</html>

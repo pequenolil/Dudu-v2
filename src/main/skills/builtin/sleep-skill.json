@@ -1,0 +1,19 @@
+{
+  "id": "sleep_pc",
+  "name": "Suspender PC",
+  "description": "Coloca o computador em modo de suspensão (sleep).",
+  "version": "1.0",
+  "triggers": [
+    "suspender",
+    "suspende o pc",
+    "colocar para dormir",
+    "modo sleep",
+    "dorme computador"
+  ],
+  "action": {
+    "type": "shell",
+    "command": "rundll32.exe powrprof.dll,SetSuspendState 0,1,0",
+    "humor": "sono",
+    "successMessage": "Até logo! Vou suspender o PC agora… boa noite! 🌙"
+  }
+}

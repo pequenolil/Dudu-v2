@@ -1,0 +1,1162 @@
+/* Estilos da barra Du-Du. Usado pela barra (html[data-sty]) e pelos exemplos da janela Aparência (.pv[data-sty]).
+   Variáveis definidas por estilos.js: --h (matiz), --s (saturação %), --dk (0 claro / 1 escuro atrás), --au (opacidade escolhida).
+   Sombras: no máximo ~10px de alcance, para caber nos 14px de margem da janela (senão aparece uma "faixa preta" ao redor). */
+[data-sty]{--hs:var(--h) calc(var(--s)*1%);--a:var(--au,var(--a0,.5));--tx:#10243c;--mu:#6b7f9a;--er:#a31515;
+  --inh:30px;--inpr:34px;--inrad:4px;--sgbg:rgba(255,255,255,.7);--sgbd:rgba(0,0,0,.18);--ittx:#14253d;--itmu:#6a7c96;
+  --bbg:hsl(var(--h) 60% 96%);--bbd:hsl(var(--hs) 45%);--btx:#10243c;--bsh:0 2px 8px rgba(0,30,60,.3)}
+.pill{contain:paint;position:relative;box-sizing:border-box;padding:0 14px;overflow:hidden;-webkit-app-region:drag;color:var(--tx);
+  border:var(--pbd,1px solid rgba(0,0,0,.2));border-radius:var(--rad,12px);box-shadow:var(--psh,0 2px 8px rgba(0,0,0,.3));font-family:"Segoe UI",system-ui,sans-serif}
+.pill>.gl,.pill>.tn,.pill::before,.pill::after{content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;display:block}
+.pill>.gl{z-index:0;background:var(--shot,none) 0 0/580px 460px no-repeat fixed}
+.pill>.tn{z-index:1;background:var(--tn,none)}
+.pill::before{z-index:2;background:var(--gloss,none);box-shadow:var(--ring,none)}
+.pill::after{z-index:2;background:var(--deco,none)}
+.row,.sg,#m{position:relative;z-index:3}
+.row{display:flex;align-items:center;gap:12px;min-height:54px}
+.ic{display:none}
+.orb{flex:none;position:relative;width:var(--orbs,28px);height:var(--orbs,28px);border-radius:var(--orbr,50%);border:var(--orbbd,1px solid rgba(255,255,255,.85));
+  background:var(--orb,radial-gradient(circle at 50% 120%,hsl(var(--hs) 80%),hsl(var(--hs) 55%) 38%,hsl(var(--hs) 38%) 72%,hsl(var(--hs) 22%)));
+  box-shadow:var(--orbsh,0 0 8px hsl(var(--hs) 65% /.9),inset 0 -5px 7px hsl(var(--hs) 20% /.45))}
+.orb::before{content:"";position:absolute;left:12%;right:12%;top:6%;height:48%;border-radius:50%/60% 60% 40% 40%;background:linear-gradient(180deg,rgba(255,255,255,.95),rgba(255,255,255,.2));opacity:var(--orbgl,1)}
+.orb::after{content:"";position:absolute;left:32%;top:58%;width:36%;height:26%;border-radius:50%;background:rgba(255,255,255,.55);filter:blur(1px);opacity:var(--orbgl,1)}
+.ic.spin+.orb{animation:orbpulse .9s ease-in-out infinite}
+@keyframes orbpulse{0%,100%{transform:scale(1);filter:brightness(1)}50%{transform:scale(1.12);filter:brightness(1.25)}}
+.q{-webkit-app-region:no-drag;flex:1;min-width:0;box-sizing:border-box;height:var(--inh);padding:0 var(--inpr) 0 10px;border:var(--inbd,0);border-radius:var(--inrad);outline:0;
+  background:var(--inbg,transparent);color:var(--intx,var(--tx));box-shadow:var(--insh,none);font:inherit;font-size:15px}
+.q::placeholder{color:var(--inph,var(--mu));font-style:var(--inst,normal)}
+.q:focus{box-shadow:var(--infoc,var(--insh,none))}
+.sg{display:none;margin:0 -14px;padding:5px;border-top:1px solid var(--sgbd);background:var(--sgbg);-webkit-app-region:no-drag}
+.sg.on{display:block}
+.it{display:flex;justify-content:space-between;gap:12px;padding:5px 10px 5px 26px;border:1px solid transparent;border-radius:var(--itrad,4px);font-size:14px;color:var(--ittx);cursor:pointer}
+.it .tg{flex:none;font-size:11.5px;color:var(--itmu)}
+.it.sel,.it:hover{border-color:var(--itbd,transparent);background:var(--itsel);box-shadow:var(--itsh,none)}
+#bubble{background:var(--bbg)!important;border:1px solid var(--bbd)!important;color:var(--btx)!important;box-shadow:var(--bsh)!important;border-radius:var(--brad,12px)!important}
+#bubble::after{background:var(--bbg)!important;border-color:var(--bbd)!important}
+#bubble.err{color:var(--er)!important}
+#m{color:var(--mtx,var(--mu));padding:0 0 11px 40px}
+#m.err{color:var(--er)}
+
+/* ---------- Aero 2000 (Windows 7) ---------- */
+[data-sty=w7]{--a0:.46;--tx:#fff;--mu:#6b7f9a;--pbd:1px solid rgba(0,20,50,.75);--rad:9px;--psh:0 2px 8px rgba(0,25,60,.45);
+  --t1:hsl(var(--hs) calc(56% - var(--dk)*22%) / var(--a));--tn:linear-gradient(var(--t1),var(--t1));
+  --ring:inset 0 0 0 1px rgba(255,255,255,.7),inset 0 0 14px rgba(160,225,255,.35);
+  --gloss:radial-gradient(circle at 7% -10%,rgba(255,255,255,.95) 0 5%,rgba(255,255,255,.35) 14%,transparent 32%),linear-gradient(118deg,rgba(255,255,255,.34) 0 26%,transparent 26.3% 50%,rgba(255,255,255,.16) 50.3% 63%,transparent 63.3%),linear-gradient(180deg,rgba(255,255,255,.28),rgba(255,255,255,0) 46%,rgba(0,40,90,.12));
+  --deco:radial-gradient(circle at 32% 26%,rgba(255,255,255,.95) 0 6%,rgba(255,255,255,.15) 8% 56%,rgba(120,225,255,.4) 100%) no-repeat right 50px bottom -22px/44px 44px,radial-gradient(circle,rgba(255,255,255,.3),rgba(255,255,255,.06)) no-repeat right 110px bottom 6px/22px 22px;
+  --inbg:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'><circle cx='8' cy='8' r='5.2' fill='none' stroke='%232a69b3' stroke-width='2'/><path d='M12 12l5.5 5.5' stroke='%232a69b3' stroke-width='2.6' stroke-linecap='round'/></svg>") no-repeat right 8px center/17px,linear-gradient(#fff,#eef4fb);
+  --inbd:1px solid #5d7fae;--intx:#0d1b2e;--inph:#6b7f9a;--inst:italic;--insh:inset 0 1px 3px rgba(0,30,70,.35);--infoc:inset 0 1px 3px rgba(0,30,70,.3),0 0 0 2px rgba(90,190,255,.55);
+  --sgbg:linear-gradient(#fbfdff,#eaf1f9);--sgbd:rgba(0,25,60,.55);--itbd:#7da2ce;--itsel:linear-gradient(#fafdff 0,#dcebfc 49%,#c1dbfc 50%,#d6e8fd 100%);--itsh:inset 0 0 0 1px rgba(255,255,255,.75);
+  --mtx:#06223f;--bbg:linear-gradient(#fff,#dfeaf7);--bbd:#5f7ea8}
+[data-sty=w7] #m{text-shadow:0 0 7px #fff,0 0 3px #fff}
+
+/* ---------- Frutiger Aero (clássico): aqua + verde, brilho e bolhas ---------- */
+[data-sty=aero]{--a0:.5;--tx:#08283d;--mu:#4a7388;--pbd:1px solid rgba(255,255,255,.75);--rad:22px;--psh:0 3px 9px rgba(0,60,90,.35);
+  --t1:hsl(var(--hs) calc(64% - var(--dk)*28%) / var(--a));--t2:hsl(calc(var(--h) + 42) var(--s)% calc(52% - var(--dk)*24%) / var(--a));--tn:linear-gradient(180deg,var(--t1),var(--t2));
+  --ring:inset 0 1px 0 rgba(255,255,255,.95),inset 0 0 0 1px rgba(255,255,255,.25),inset 0 -14px 26px hsl(var(--hs) 70% /.25);
+  --gloss:linear-gradient(180deg,rgba(255,255,255,calc(.6 - var(--dk)*.36)),rgba(255,255,255,calc(.14 - var(--dk)*.1)) 50%,transparent 50.4%);
+  --deco:radial-gradient(circle at 32% 28%,rgba(255,255,255,.9) 0 6%,rgba(255,255,255,.2) 7% 58%,hsl(var(--hs) 75% /.35) 100%) no-repeat right 18px bottom -24px/50px 50px,radial-gradient(circle,rgba(255,255,255,.35),rgba(255,255,255,.06)) no-repeat right 80px bottom 4px/20px 20px,radial-gradient(120% 70% at 15% 130%,hsl(calc(var(--h) + 70) 70% 55% /.4),transparent 60%);
+  --inbg:rgba(255,255,255,.62);--inbd:1px solid rgba(255,255,255,.9);--intx:#08283d;--inrad:15px;--insh:inset 0 1px 3px rgba(0,60,90,.25);--inpr:12px;
+  --sgbg:rgba(255,255,255,.62);--sgbd:rgba(255,255,255,.7);--itbd:rgba(255,255,255,.8);--itrad:11px;--itsel:linear-gradient(rgba(255,255,255,.85),rgba(255,255,255,.3));--itmu:#4a7388;--mtx:#08283d;--brad:18px}
+
+/* ---------- Frutiger Aqua: água profunda, muitas bolhas ---------- */
+[data-sty=aqua]{--a0:.6;--tx:#f2fbff;--mu:#a9d4e6;--pbd:1px solid hsl(var(--hs) 82% /.65);--rad:16px;--psh:0 2px 8px hsl(var(--hs) 30% /.45);
+  --t1:hsl(var(--hs) calc(44% - var(--dk)*14%) / var(--a));--t2:hsl(calc(var(--h) - 14) var(--s)% calc(22% - var(--dk)*8%) / var(--a));--tn:linear-gradient(180deg,var(--t1),var(--t2));
+  --ring:inset 0 1px 0 rgba(255,255,255,.55),inset 0 -10px 22px hsl(var(--hs) 70% /.25);
+  --gloss:linear-gradient(180deg,rgba(255,255,255,.28),rgba(255,255,255,.04) 42%,transparent 42.4%),repeating-linear-gradient(104deg,rgba(255,255,255,.07) 0 12px,transparent 12px 34px);
+  --bub:radial-gradient(circle at 32% 28%,rgba(255,255,255,.85) 0 7%,rgba(255,255,255,.12) 9% 62%,rgba(255,255,255,.4) 100%);
+  --deco:var(--bub) no-repeat right 14px bottom -20px/46px 46px,var(--bub) no-repeat right 70px bottom 8px/18px 18px,var(--bub) no-repeat right 104px top 6px/12px 12px,var(--bub) no-repeat right 190px bottom -8px/26px 26px,var(--bub) no-repeat right 250px top 10px/9px 9px,var(--bub) no-repeat left 40% bottom -14px/30px 30px;
+  --inbg:rgba(255,255,255,.16);--inbd:1px solid rgba(255,255,255,.4);--intx:#fff;--inph:#bfe3f2;--inrad:14px;--inpr:12px;--insh:inset 0 1px 3px rgba(0,30,60,.4);
+  --sgbg:hsl(var(--hs) 18% /.8);--sgbd:rgba(255,255,255,.25);--ittx:#f2fbff;--itmu:#a9d4e6;--itrad:10px;--itsel:rgba(255,255,255,.2);--itbd:rgba(255,255,255,.35);--mtx:#e4f6ff;
+  --bbg:hsl(var(--hs) 24%);--bbd:rgba(255,255,255,.4);--btx:#f2fbff;--brad:16px;--bsh:0 2px 8px rgba(0,30,50,.4)}
+
+/* ---------- Frutiger Eco: verdes, folhas e luz do sol ---------- */
+[data-sty=eco]{--a0:.5;--tx:#12301a;--mu:#4c6e52;--pbd:1px solid rgba(255,255,255,.7);--rad:26px 8px 26px 8px;--psh:0 3px 9px rgba(20,70,30,.32);
+  --t1:hsl(var(--hs) calc(68% - var(--dk)*30%) / var(--a));--t2:hsl(calc(var(--h) + 38) var(--s)% calc(50% - var(--dk)*22%) / var(--a));--tn:linear-gradient(160deg,var(--t1),var(--t2));
+  --ring:inset 0 1px 0 rgba(255,255,255,.85),inset 0 -12px 22px hsl(calc(var(--h) + 30) 60% 40% /.22);
+  --gloss:radial-gradient(60% 130% at 94% -25%,rgba(255,252,200,calc(.9 - var(--dk)*.45)),transparent 62%),linear-gradient(180deg,rgba(255,255,255,calc(.3 - var(--dk)*.15)),transparent 45%);
+  --leaf:hsl(calc(var(--h) + 34) var(--s)% 38% /.45);
+  --deco:radial-gradient(ellipse 34px 12px at 4% 105%,var(--leaf) 0 100%,transparent 101%),radial-gradient(ellipse 26px 9px at 12% 112%,var(--leaf) 0 100%,transparent 101%),radial-gradient(ellipse 30px 11px at 99% 112%,var(--leaf) 0 100%,transparent 101%),radial-gradient(circle at 30% 26%,rgba(255,255,255,.9) 0 6%,rgba(255,255,255,.15) 8% 56%,rgba(190,255,200,.35) 100%) no-repeat right 60px bottom -20px/40px 40px;
+  --inbg:rgba(255,255,255,.62);--inbd:1px solid rgba(255,255,255,.9);--intx:#12301a;--inrad:11px;--inpr:12px;--insh:inset 0 1px 3px rgba(20,70,30,.28);
+  --sgbg:rgba(250,255,245,.7);--sgbd:rgba(255,255,255,.7);--itrad:9px;--itsel:linear-gradient(rgba(255,255,255,.9),hsl(var(--hs) 85% /.5));--itbd:rgba(255,255,255,.8);--itmu:#4c6e52;--mtx:#12301a;--brad:20px 8px 20px 8px}
+
+/* ---------- Dark Aero: vidro escuro com borda de neon ---------- */
+[data-sty=dark]{--a0:.72;--tx:#e8f1ff;--mu:#8da3c4;--pbd:1px solid hsl(var(--hs) 58% /.85);--rad:10px;--psh:0 0 9px hsl(var(--hs) 55% /.55);
+  --t1:hsl(var(--h) 38% 13% / var(--a));--t2:rgba(6,9,16,var(--a));--tn:linear-gradient(180deg,var(--t1),var(--t2));
+  --ring:inset 0 0 0 1px rgba(255,255,255,.07),inset 0 1px 0 rgba(255,255,255,.22),inset 0 0 18px hsl(var(--hs) 60% /.12);
+  --gloss:linear-gradient(180deg,rgba(255,255,255,.16),rgba(255,255,255,.02) 46%,transparent 46.4%);
+  --deco:linear-gradient(90deg,transparent,hsl(var(--hs) 62% /.95),transparent) no-repeat 50% 100%/70% 2px,radial-gradient(circle at 32% 28%,rgba(255,255,255,.5) 0 6%,rgba(255,255,255,.05) 8% 56%,hsl(var(--hs) 70% /.3) 100%) no-repeat right 40px bottom -22px/42px 42px;
+  --orbbd:1px solid hsl(var(--hs) 70% /.9);--orb:radial-gradient(circle at 50% 120%,hsl(var(--h) 85% 70%),hsl(var(--h) 70% 42%) 45%,hsl(var(--h) 60% 18%));--orbsh:0 0 9px hsl(var(--h) 80% 55% /.9);
+  --inbg:rgba(255,255,255,.07);--inbd:1px solid hsl(var(--hs) 55% /.5);--intx:#f0f6ff;--inrad:6px;--inpr:12px;--insh:inset 0 1px 3px rgba(0,0,0,.5);--infoc:0 0 0 2px hsl(var(--hs) 70% /.5);
+  --sgbg:rgba(8,12,22,.82);--sgbd:hsl(var(--hs) 50% /.4);--ittx:#e8f1ff;--itmu:#8da3c4;--itsel:hsl(var(--h) 70% 40% /.35);--itbd:hsl(var(--hs) 60% /.6);--mtx:#c9dcf7;
+  --bbg:rgb(12,17,28);--bbd:hsl(var(--hs) 58% /.7);--btx:#e8f1ff;--bsh:0 0 8px hsl(var(--hs) 55% /.45)}
+
+/* ---------- Technozen: calmo, mínimo, linhas finas ---------- */
+[data-sty=technozen]{--a0:.8;--tx:hsl(0 0% calc(12% + var(--dk)*82%));--mu:hsl(0 0% calc(46% + var(--dk)*18%));--pbd:1px solid hsl(var(--h) 10% 50% /.28);--rad:14px;--psh:0 2px 8px rgba(0,0,0,.2);
+  --t1:hsl(var(--h) 10% calc(95% - var(--dk)*77%) / var(--a));--tn:linear-gradient(var(--t1),var(--t1));
+  --gloss:linear-gradient(180deg,rgba(255,255,255,calc(.5 - var(--dk)*.42)),transparent 55%);
+  --deco:linear-gradient(90deg,transparent,hsl(var(--hs) 52%),transparent) no-repeat 50% 100%/46% 2px;
+  --orbs:14px;--orbr:50%;--orbgl:0;--orbbd:0;--orb:hsl(var(--hs) 52%);--orbsh:0 0 0 4px hsl(var(--hs) 52% /.2);
+  --inbg:transparent;--inbd:0;--inrad:0;--intx:var(--tx);--inph:var(--mu);--inpr:6px;--insh:none;--inh:34px;
+  --sgbg:hsl(var(--h) 10% calc(97% - var(--dk)*80%) /.85);--sgbd:hsl(var(--h) 10% 50% /.22);--ittx:var(--tx);--itmu:var(--mu);--itrad:8px;--itsel:hsl(var(--hs) 40% /.16);--mtx:var(--mu);
+  --bbg:hsl(var(--h) 10% calc(96% - var(--dk)*78%));--bbd:hsl(var(--h) 10% 50% /.3);--btx:var(--tx);--brad:12px}
+
+/* ---------- Frutiger Metro: plano, geométrico, cor viva ---------- */
+[data-sty=metro]{--a0:.95;--tx:#fff;--mu:rgba(255,255,255,.75);--pbd:0;--rad:0;--psh:0 2px 6px rgba(0,0,0,.3);
+  --t1:hsl(var(--hs) calc(42% - var(--dk)*10%) / var(--a));--tn:linear-gradient(var(--t1),var(--t1));
+  --gloss:linear-gradient(90deg,rgba(255,255,255,.22) 0 6px,transparent 6px);
+  --sq:linear-gradient(rgba(255,255,255,.16),rgba(255,255,255,.16));
+  --deco:var(--sq) no-repeat right 12px top 10px/14px 14px,var(--sq) no-repeat right 30px top 10px/14px 14px,var(--sq) no-repeat right 12px bottom 10px/14px 14px,linear-gradient(rgba(255,255,255,.1),rgba(255,255,255,.1)) no-repeat right 30px bottom 10px/14px 14px;
+  --orbs:26px;--orbr:0;--orbgl:0;--orbbd:0;--orb:#fff;--orbsh:inset 0 0 0 7px hsl(var(--hs) calc(42% - var(--dk)*10%));
+  --inbg:#fff;--inbd:0;--inrad:0;--intx:#111;--inph:#777;--inpr:10px;--insh:none;--infoc:0 0 0 2px hsl(var(--hs) 70%);--inh:32px;
+  --sgbg:hsl(var(--hs) 30%);--sgbd:rgba(255,255,255,.25);--ittx:#fff;--itmu:rgba(255,255,255,.7);--itrad:0;--itsel:hsl(var(--hs) 60%);--mtx:#fff;
+  --bbg:hsl(var(--hs) 42%);--bbd:transparent;--btx:#fff;--brad:0;--bsh:0 2px 6px rgba(0,0,0,.3)}
+
+/* ---------- DORFic: pôr do sol quente, sol com brilho e nuvens ---------- */
+[data-sty=dorfic]{--a0:.55;--tx:#3a1606;--mu:#8a5a3c;--pbd:1px solid rgba(255,240,210,.75);--rad:18px;--psh:0 3px 9px rgba(120,40,0,.35);
+  --t1:hsl(calc(var(--h) + 20) var(--s)% calc(68% - var(--dk)*28%) / var(--a));--t2:hsl(calc(var(--h) - 8) var(--s)% calc(48% - var(--dk)*20%) / var(--a));--tn:linear-gradient(180deg,var(--t1),var(--t2));
+  --ring:inset 0 1px 0 rgba(255,250,225,.9),inset 0 -12px 24px hsl(var(--hs) 60% /.25);
+  --gloss:radial-gradient(circle at 10% -8%,rgba(255,247,200,.95) 0 6%,rgba(255,220,150,.45) 16%,transparent 44%),linear-gradient(180deg,rgba(255,255,255,calc(.28 - var(--dk)*.14)),transparent 50%);
+  --deco:radial-gradient(ellipse 54px 16px at 78% 112%,rgba(255,255,255,.5) 0 100%,transparent 101%),radial-gradient(ellipse 36px 11px at 92% 106%,rgba(255,255,255,.45) 0 100%,transparent 101%),radial-gradient(ellipse 44px 12px at 30% 114%,rgba(255,255,255,.35) 0 100%,transparent 101%);
+  --orb:radial-gradient(circle at 40% 35%,#fffbe0,#ffd36b 40%,hsl(var(--hs) 55%) 85%);--orbsh:0 0 12px rgba(255,200,90,.95);
+  --inbg:rgba(255,250,240,.62);--inbd:1px solid rgba(255,245,225,.9);--intx:#3a1606;--inrad:12px;--inpr:12px;--insh:inset 0 1px 3px rgba(120,40,0,.25);
+  --sgbg:rgba(255,248,235,.68);--sgbd:rgba(255,240,210,.7);--itrad:10px;--itsel:linear-gradient(rgba(255,255,255,.85),rgba(255,210,150,.5));--itbd:rgba(255,235,200,.9);--itmu:#8a5a3c;--mtx:#3a1606;--brad:16px;--bbg:rgb(255,247,232);--bbd:hsl(var(--hs) 55%)}
+
+/* ---------- Frutiger Aurora: fitas de luz em movimento ---------- */
+[data-sty=aurora]{--a0:.78;--tx:#eaf6ff;--mu:#9bb7d6;--pbd:1px solid hsl(var(--hs) 60% /.45);--rad:16px;--psh:0 2px 8px hsl(var(--hs) 60% /.35);
+  --t1:hsl(calc(var(--h) + 100) 50% calc(9% + var(--dk)*0%) / var(--a));--tn:linear-gradient(var(--t1),var(--t1));
+  --ring:inset 0 1px 0 rgba(255,255,255,.22),inset 0 0 0 1px rgba(255,255,255,.05);
+  --gloss:linear-gradient(180deg,rgba(255,255,255,.13),transparent 45%);
+  --deco:radial-gradient(60% 90% at 20% 110%,hsl(var(--hs) 62% /.6),transparent 70%),radial-gradient(55% 80% at 62% 118%,hsl(calc(var(--h) + 55) var(--s)% 58% /.5),transparent 70%),radial-gradient(50% 90% at 95% 100%,hsl(calc(var(--h) + 115) var(--s)% 62% /.45),transparent 70%);
+  --orb:radial-gradient(circle at 50% 120%,hsl(calc(var(--h) + 55) 85% 70%),hsl(var(--h) 70% 45%) 50%,hsl(calc(var(--h) + 110) 60% 20%));--orbsh:0 0 10px hsl(var(--h) 80% 55% /.85);
+  --inbg:rgba(255,255,255,.08);--inbd:1px solid rgba(255,255,255,.22);--intx:#f4faff;--inrad:10px;--inpr:12px;--insh:inset 0 1px 3px rgba(0,0,0,.4);--infoc:0 0 0 2px hsl(var(--hs) 70% /.5);
+  --sgbg:rgba(8,14,26,.8);--sgbd:rgba(255,255,255,.18);--ittx:#eaf6ff;--itmu:#9bb7d6;--itrad:9px;--itsel:hsl(var(--hs) 60% /.3);--itbd:hsl(var(--hs) 60% /.5);--mtx:#cfe4f7;
+  --bbg:rgb(14,22,38);--bbd:hsl(var(--hs) 60% /.5);--btx:#eaf6ff;--brad:14px}
+[data-sty=aurora] .pill::after{background-size:200% 200%;animation:aur 28s ease-in-out infinite alternate}
+@keyframes aur{from{background-position:0 0,0 0,0 0}to{background-position:40% 20%,-30% 10%,25% -20%}}
+
+/* ---------- Vidro fosco simples ---------- */
+[data-sty=vidro]{--a0:.62;--tx:hsl(0 0% calc(12% + var(--dk)*82%));--mu:hsl(0 0% calc(46% + var(--dk)*18%));--pbd:1px solid rgba(128,128,128,.35);--rad:18px;--psh:0 2px 9px rgba(0,0,0,.25);
+  --t1:hsl(var(--hs) calc(96% - var(--dk)*78%) / var(--a));--tn:linear-gradient(var(--t1),var(--t1));
+  --orbs:22px;--orb:radial-gradient(circle at 50% 120%,hsl(var(--hs) 70%),hsl(var(--hs) 50%));--orbsh:none;--orbgl:.6;
+  --inbg:transparent;--inbd:0;--inrad:0;--intx:var(--tx);--inph:var(--mu);--inpr:6px;--insh:none;--inh:34px;
+  --sgbg:transparent;--sgbd:rgba(128,128,128,.25);--ittx:var(--tx);--itmu:var(--mu);--itrad:10px;--itsel:hsl(var(--hs) 55% /.2);--mtx:var(--mu);
+  --bbg:hsl(var(--hs) calc(96% - var(--dk)*78%));--bbd:rgba(128,128,128,.35);--btx:var(--tx);--brad:14px}
+
+/* ---------- Miguel (Kingdom Hearts): azul, prata, coração e Keyblade ---------- */
+[data-sty=miguel]{--a0:.75;--tx:#e8f4ff;--mu:#a8c8e5;--pbd:2px solid rgba(255,255,255,.5);--rad:16px;--psh:0 3px 12px rgba(30,90,180,.45);
+  --t1:hsl(var(--hs) calc(45% - var(--dk)*12%) / var(--a));--t2:hsl(calc(var(--h) - 15) var(--s)% calc(28% - var(--dk)*8%) / var(--a));--tn:linear-gradient(135deg,var(--t1),var(--t2));
+  --ring:inset 0 1px 0 rgba(255,255,255,.75),inset 0 -14px 28px hsl(var(--hs) 70% /.22);
+  --gloss:radial-gradient(ellipse 50% 40% at 50% -10%,rgba(255,255,255,.8),transparent 60%),linear-gradient(180deg,rgba(255,255,255,.25),transparent 50%);
+  --deco:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M12 2 L14 8 L20 9 L15 14 L17 21 L12 17.5 L7 21 L9 14 L4 9 L10 8 Z' fill='%23ffd700' opacity='.5'/></svg>") no-repeat right 20px top 8px/22px 22px,
+    linear-gradient(hsl(var(--hs) 70%),hsl(var(--hs) 70%)) no-repeat left 50px bottom 6px/48px 2.5px;
+  --orbs:32px;--orbbd:2px solid rgba(255,255,255,.8);--orbgl:0;--orbsh:0 0 10px hsl(var(--hs) 70% /.85);
+  --orb:radial-gradient(circle at 36% 35%,hsl(calc(var(--h) + 15) 85% 75%),hsl(var(--h) 75% 55%) 55%,hsl(calc(var(--h) - 8) 65% 30%));
+  --inbg:rgba(255,255,255,.12);--inbd:1px solid rgba(255,255,255,.35);--intx:#fff;--inrad:12px;--inpr:12px;--insh:inset 0 1px 3px rgba(0,30,90,.35);
+  --sgbg:hsl(calc(var(--h) - 5) 55% 18% /.88);--sgbd:rgba(255,255,255,.22);--ittx:#e8f4ff;--itmu:#a8c8e5;--itrad:10px;--itsel:hsl(var(--hs) 60% /.35);--itbd:hsl(var(--hs) 60% /.5);--mtx:#c8e0f7;
+  --bbg:hsl(calc(var(--h) - 5) 55% 22%);--bbd:rgba(255,255,255,.4);--btx:#e8f4ff;--brad:14px;--jp:"キングダムハーツ";--jpc:rgba(255,215,0,.85);--jpo:.9;--jpv:"心"}
+[data-sty=miguel]{--nbarbg:linear-gradient(135deg,hsl(var(--hs) 48%),hsl(calc(var(--h) - 15) var(--s)% 32%));--nbarink:#e8f4ff;--nk:1;--npaper:hsl(calc(var(--h) - 5) 55% 20%);--nbd:2px solid rgba(255,255,255,.4)}
+
+
+/* ---------- Cyber (Edgerunners): HUD vermelho/ciano, cantos cortados, scanlines ---------- */
+[data-sty=cyber]{--a0:.84;--tx:#ffe9ea;--mu:#d98a90;--cy:var(--ac2,hsl(calc(var(--h) + 180) 90% 62%));--pbd:1px solid hsl(var(--hs) 58% /.9);--rad:0;--psh:0 0 8px hsl(var(--hs) 60% /.4);
+  --t1:hsl(var(--h) 65% 14% / var(--a));--t2:rgba(10,4,8,var(--a));--tn:linear-gradient(100deg,var(--t1),var(--t2));
+  --gloss:repeating-linear-gradient(0deg,rgba(0,0,0,.2) 0 1px,transparent 1px 3px),linear-gradient(90deg,hsl(var(--hs) 55% /.35) 0 5px,transparent 5px),linear-gradient(115deg,transparent 60%,hsl(var(--hs) 60% /.14) 60.5% 72%,transparent 72.5%);
+  --deco:linear-gradient(var(--cy),var(--cy)) no-repeat right 14px top 7px/22px 2px,linear-gradient(var(--cy),var(--cy)) no-repeat right 14px top 7px/2px 10px,linear-gradient(hsl(var(--hs) 60%),hsl(var(--hs) 60%)) no-repeat left 14px bottom 6px/40px 2px,repeating-linear-gradient(90deg,hsl(var(--hs) 60% /.7) 0 3px,transparent 3px 7px) no-repeat right 40px bottom 7px/50px 3px;
+  --orbs:26px;--orbr:0;--orbbd:0;--orbgl:0;--orb:linear-gradient(135deg,hsl(var(--hs) 62%),hsl(var(--hs) 36%));--orbsh:none;
+  --inbg:rgba(0,0,0,.35);--inbd:1px solid hsl(var(--hs) 55% /.6);--intx:#fff2f3;--inph:#c7767d;--inrad:0;--inpr:10px;--insh:none;--infoc:0 0 0 1px var(--cy);--inh:32px;
+  --sgbg:rgba(10,4,8,.9);--sgbd:hsl(var(--hs) 55% /.6);--ittx:#ffe9ea;--itmu:var(--cy);--itrad:0;--itsel:linear-gradient(90deg,hsl(var(--h) 65% 38% /.75),hsl(var(--h) 65% 20% /.4));--itbd:hsl(var(--hs) 60%);--mtx:var(--cy);
+  --bbg:rgb(16,6,12);--bbd:hsl(var(--hs) 58%);--btx:#ffe9ea;--brad:0;--bsh:0 0 8px hsl(var(--hs) 60% /.4)}
+[data-sty=cyber] .pill{clip-path:polygon(0 0,calc(100% - 16px) 0,100% 16px,100% 100%,16px 100%,0 calc(100% - 16px))}
+[data-sty=cyber] .orb{clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%)}
+[data-sty=cyber] .q{text-transform:uppercase;letter-spacing:.06em;font-size:14px;font-family:"Bahnschrift","Segoe UI",sans-serif}
+[data-sty=cyber] .q::placeholder{text-transform:uppercase}
+
+
+/* Cyber: glitches (rajadas curtas; o resto do tempo fica parado). Deslocamentos <= 4px para caber na margem da janela. */
+[data-sty=cyber] .pill{animation:cybG 6.2s steps(1,end) infinite}
+[data-sty=cyber] .pill::before{animation:cybScan .9s steps(3,end) infinite}
+[data-sty=cyber] .pill>.tn::after{content:"";position:absolute;left:0;right:0;top:30%;height:7px;opacity:0;
+  background:linear-gradient(90deg,transparent,var(--cy),transparent);mix-blend-mode:screen;animation:cybTear 5.1s steps(1,end) infinite}
+[data-sty=cyber] .q{animation:cybTxt 4.3s steps(1,end) infinite}
+[data-sty=cyber] .orb{animation:cybOrb 3.7s steps(1,end) infinite}
+html:has(.ic.spin)[data-sty=cyber] .pill{animation-duration:1.3s}
+html:has(.ic.spin)[data-sty=cyber] .q{animation-duration:.9s}
+@keyframes cybG{
+ 0%,85%,100%{transform:none;filter:none}
+ 86%{transform:translate(-3px,0);filter:drop-shadow(3px 0 0 rgba(0,255,240,.75)) drop-shadow(-3px 0 0 rgba(255,20,70,.75))}
+ 87%{transform:translate(4px,1px);filter:drop-shadow(-3px 0 0 rgba(0,255,240,.75)) drop-shadow(3px 0 0 rgba(255,20,70,.75))}
+ 88%{transform:translate(-2px,-1px);filter:hue-rotate(40deg) brightness(1.4)}
+ 89%{transform:none;filter:none}
+ 93%{transform:translate(2px,0);filter:drop-shadow(2px 0 0 rgba(0,255,240,.7))}
+ 94%{transform:none;filter:none}}
+@keyframes cybScan{from{background-position:0 0,0 0,0 0}to{background-position:0 3px,0 0,0 0}}
+@keyframes cybTear{0%,60%,100%{opacity:0}61%{opacity:.55;top:22%;transform:translateX(-6px)}62%{opacity:.35;top:58%;transform:translateX(8px)}63%{opacity:0}
+ 90%{opacity:.5;top:74%;transform:translateX(5px)}91%{opacity:0}}
+@keyframes cybTxt{0%,80%,100%{text-shadow:none}
+ 81%{text-shadow:3px 0 rgba(0,255,240,.85),-3px 0 rgba(255,20,70,.85)}
+ 83%{text-shadow:-2px 0 rgba(0,255,240,.85),2px 0 rgba(255,20,70,.85);transform:translateX(1px)}
+ 85%{text-shadow:none;transform:none}}
+@keyframes cybOrb{0%,92%,100%{opacity:1}93%{opacity:.25}94%{opacity:1}95%{opacity:.4}96%{opacity:1}}
+
+
+/* ---------- Cyber Mínimo: preto chapado, contorno branco fino, sombra coral deslocada, bloco verde-menta ---------- */
+[data-sty=cmin]{--a0:.96;--cor:hsl(var(--hs) 62%);--mint:var(--ac2,hsl(calc(var(--h) + 135) 85% 66%));--tx:#f4f4ee;--mu:#8a8a86;
+  --pbd:1.5px solid #f4f4ee;--rad:0;--psh:5px 5px 0 hsl(var(--hs) 62% /.9);
+  --t1:rgba(10,10,11,var(--a));--tn:linear-gradient(var(--t1),var(--t1));
+  --gloss:linear-gradient(112deg,transparent 78%,hsl(var(--hs) 62% /.85) 78.2% 86%,transparent 86.2%);
+  --deco:linear-gradient(#f4f4ee,#f4f4ee) no-repeat left 52px top 8px/26px 1.5px,linear-gradient(#f4f4ee,#f4f4ee) no-repeat right 12px bottom 8px/34px 1.5px,linear-gradient(var(--mint),var(--mint)) no-repeat right 12px top 8px/8px 8px;
+  --orbs:30px;--orbr:0;--orbgl:0;--orbbd:1.5px solid #f4f4ee;--orbsh:none;
+  --orb:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M1.5 12Q12 3 22.5 12Q12 21 1.5 12Z' fill='%23000'/><circle cx='12' cy='12' r='4.4' fill='none' stroke='%23fff' stroke-width='1.6'/><circle cx='12' cy='12' r='1.5' fill='%23fff'/></svg>") center/78% no-repeat,var(--mint);
+  --inbg:transparent;--inbd:0;--inrad:0;--intx:#f4f4ee;--inph:#8a8a86;--inpr:10px;--insh:inset 0 -1.5px 0 #f4f4ee;--infoc:inset 0 -2px 0 var(--mint);--inh:32px;
+  --sgbg:rgba(10,10,11,.97);--sgbd:#f4f4ee;--ittx:#f4f4ee;--itmu:var(--mint);--itrad:0;--itsel:var(--cor);--itbd:transparent;--mtx:var(--mint);
+  --bbg:rgb(10,10,11);--bbd:#f4f4ee;--btx:#f4f4ee;--brad:0;--bsh:4px 4px 0 hsl(var(--hs) 62% /.9)}
+[data-sty=cmin] .q{caret-color:var(--mint);letter-spacing:.02em}
+[data-sty=cmin] .it.sel,[data-sty=cmin] .it:hover{color:#0a0a0b}
+[data-sty=cmin] .it.sel .tg,[data-sty=cmin] .it:hover .tg{color:#0a0a0b}
+
+
+/* Cyber Mínimo: glitches mais discretos */
+[data-sty=cmin] .pill{animation:cminG 7.3s steps(1,end) infinite}
+[data-sty=cmin] .pill>.tn::after{content:"";position:absolute;left:0;right:0;top:40%;height:5px;opacity:0;background:var(--mint);mix-blend-mode:screen;animation:cybTear 6.1s steps(1,end) infinite}
+[data-sty=cmin] .orb{animation:cybOrb 4.6s steps(1,end) infinite}
+[data-sty=cmin] .q{animation:cybTxt 5.2s steps(1,end) infinite}
+html:has(.ic.spin)[data-sty=cmin] .pill{animation-duration:1.5s}
+@keyframes cminG{0%,88%,100%{transform:none;filter:none}
+ 89%{transform:translate(-3px,0);filter:drop-shadow(3px 0 0 var(--mint)) drop-shadow(-3px 0 0 hsl(var(--hs) 62%))}
+ 90%{transform:translate(3px,1px);filter:drop-shadow(-3px 0 0 var(--mint))}
+ 91%{transform:none;filter:none}
+ 95%{transform:translate(2px,0);filter:drop-shadow(2px 0 0 var(--mint))}
+ 96%{transform:none;filter:none}}
+/* rajada ao abrir a barra (classe .gb posta pelo comando.html por ~0,6 s) */
+html.gb[data-sty=cyber] .pill,html.gb[data-sty=cmin] .pill{animation:cybBurst .55s steps(1,end) 1}
+html.gb[data-sty=cyber] .q,html.gb[data-sty=cmin] .q{animation:cybTxtB .55s steps(1,end) 1}
+@keyframes cybBurst{
+ 0%{transform:translate(-4px,0);filter:drop-shadow(4px 0 0 rgba(0,255,240,.8)) drop-shadow(-4px 0 0 rgba(255,20,70,.8))}
+ 12%{transform:translate(4px,1px);filter:drop-shadow(-4px 0 0 rgba(0,255,240,.8)) drop-shadow(4px 0 0 rgba(255,20,70,.8))}
+ 24%{transform:none;filter:none}
+ 36%{transform:translate(-2px,-1px);filter:hue-rotate(50deg) brightness(1.5)}
+ 48%{transform:translate(3px,0);filter:drop-shadow(3px 0 0 rgba(0,255,240,.8))}
+ 60%{transform:none;filter:none}
+ 78%{transform:translate(-2px,0);filter:drop-shadow(2px 0 0 rgba(255,20,70,.8))}
+ 100%{transform:none;filter:none}}
+@keyframes cybTxtB{0%{text-shadow:4px 0 rgba(0,255,240,.9),-4px 0 rgba(255,20,70,.9)}20%{text-shadow:-3px 0 rgba(0,255,240,.9),3px 0 rgba(255,20,70,.9)}40%,100%{text-shadow:none}55%{text-shadow:2px 0 rgba(0,255,240,.9)}70%{text-shadow:none}}
+
+/* ---------- Papel (baseado no wallpaper): papel kraft, aquarela, tinta e pinceladas brancas ---------- */
+[data-sty=papel]{--a0:.95;--ink:hsl(30 30% calc(17% + var(--dk)*66%));--red:var(--ac2,hsl(5 52% 48%));--tx:var(--ink);--mu:hsl(30 18% calc(46% + var(--dk)*14%));
+  --pbd:1.5px solid var(--ink);--rad:14px 10px 16px 9px/10px 15px 9px 14px;--psh:3px 3px 0 hsl(var(--h) 45% 50% /.5);
+  --t1:hsl(var(--h) 42% calc(83% - var(--dk)*58%) / var(--a));--tn:linear-gradient(var(--t1),var(--t1));
+  --gloss:radial-gradient(ellipse 130px 16px at 9% 2%,rgba(255,255,255,calc(.85 - var(--dk)*.6)),transparent 72%),radial-gradient(ellipse 70px 9px at 33% 9%,rgba(255,255,255,calc(.6 - var(--dk)*.45)),transparent 70%),radial-gradient(ellipse 90px 12px at 96% 100%,rgba(255,255,255,calc(.55 - var(--dk)*.4)),transparent 70%),url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .35 0 0 0 0 .25 0 0 0 0 .12 0 0 0 .2 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+  --deco:radial-gradient(circle,hsl(5 60% 62% /.5) 0 60%,transparent 62%) no-repeat left 52px bottom 9px/9px 9px,radial-gradient(circle,hsl(5 60% 62% /.5) 0 60%,transparent 62%) no-repeat left 66px bottom 7px/7px 7px,linear-gradient(var(--red),var(--red)) no-repeat right 14px bottom 7px/46px 2px;
+  --orbs:30px;--orbbd:1.5px solid var(--ink);--orbgl:0;--orbsh:2px 2px 0 hsl(var(--h) 45% 45% /.45);
+  --orb:radial-gradient(circle at 38% 34%,hsl(var(--h) 90% 76%),hsl(var(--h) 80% 55%) 70%);
+  --inbg:hsl(var(--h) 55% calc(95% - var(--dk)*70%) /.75);--inbd:1.5px solid var(--ink);--inrad:6px 8px 5px 9px;--intx:var(--ink);--inph:var(--mu);--inst:italic;--inpr:10px;--insh:none;--infoc:0 0 0 2px hsl(var(--h) 85% 58% /.7);--inh:32px;
+  --sgbg:hsl(var(--h) 42% calc(88% - var(--dk)*64%) /.97);--sgbd:var(--ink);--ittx:var(--ink);--itmu:var(--red);--itrad:7px 9px 6px 8px;--itsel:hsl(var(--h) 88% 62% /.6);--itbd:var(--ink);--mtx:var(--ink);
+  --bbg:hsl(var(--h) 42% calc(88% - var(--dk)*64%));--bbd:var(--ink);--btx:var(--ink);--brad:12px 9px 13px 8px;--bsh:2px 2px 0 hsl(var(--h) 45% 50% /.5)}
+[data-sty=papel] .pill,[data-sty=papel] #bubble{font-family:"Yu Mincho","Hiragino Mincho ProN",Georgia,serif}
+[data-sty=papel] .it.sel .tg,[data-sty=papel] .it:hover .tg{color:var(--ink)}
+
+
+/* ---------- Bocchi: minimalista e monocromático (uma cor só), preto com faixas inclinadas, olho que pisca ---------- */
+[data-sty=bocchi]{--a0:.96;--k:hsl(var(--h) 30% 6%);--c1:hsl(var(--hs) 54%);--c2:hsl(var(--hs) 38%);--tx:hsl(var(--h) 25% 92%);--mu:hsl(var(--h) 14% 58%);
+  --pbd:0;--rad:3px;--psh:0 2px 8px rgba(0,0,0,.45);
+  --t1:hsl(var(--h) 30% 5% / var(--a));--tn:linear-gradient(var(--t1),var(--t1));
+  --gloss:linear-gradient(98deg,var(--c1) 0 74px,transparent 74.6px),linear-gradient(98deg,transparent 0 84px,var(--c2) 84.6px 92px,transparent 92.6px);
+  --deco:linear-gradient(98deg,transparent 0 calc(100% - 22px),var(--c2) calc(100% - 21.4px) 100%),linear-gradient(var(--c1),var(--c1)) no-repeat left 100px bottom 0/26px 2px;
+  --orbs:34px;--orbr:50%;--orbbd:2px solid var(--k);--orbgl:0;--orbsh:none;
+  --orb:radial-gradient(circle at 34% 34%,#fff 0 13%,transparent 14%),radial-gradient(circle at 64% 68%,#fff 0 6%,transparent 7%),var(--k);
+  --inbg:transparent;--inbd:0;--inrad:0;--intx:var(--tx);--inph:var(--mu);--inpr:8px;--insh:inset 0 -2px 0 var(--c2);--infoc:inset 0 -2px 0 var(--c1);--inh:32px;
+  --sgbg:hsl(var(--h) 30% 5% /.97);--sgbd:var(--c2);--ittx:var(--tx);--itmu:var(--mu);--itrad:0;--itsel:var(--c1);--itbd:transparent;--mtx:var(--c1);
+  --bbg:hsl(var(--h) 30% 5%);--bbd:var(--c1);--btx:var(--tx);--brad:3px;--bsh:0 2px 8px rgba(0,0,0,.4)}
+[data-sty=bocchi] .row{padding-left:2px}
+[data-sty=bocchi] .orb{animation:bocBlink 5.4s steps(1,end) infinite}
+[data-sty=bocchi] .it.sel,[data-sty=bocchi] .it:hover{color:hsl(var(--h) 30% 6%)}
+[data-sty=bocchi] .it.sel .tg,[data-sty=bocchi] .it:hover .tg{color:hsl(var(--h) 30% 6%)}
+@keyframes bocBlink{0%,94%,100%{transform:scaleY(1)}95%,97%{transform:scaleY(.12)}}
+[data-sty=bocchil]{--a0:.96;--k:hsl(var(--h) 30% 6%);--c1:hsl(var(--hs) 54%);--c2:hsl(var(--hs) 38%);--tx:hsl(var(--h) 25% 92%);--mu:hsl(var(--h) 14% 58%);
+  --pbd:0;--rad:3px;--psh:0 2px 8px rgba(0,0,0,.45);
+  --t1:hsl(var(--h) 30% 5% / var(--a));--tn:linear-gradient(var(--t1),var(--t1));
+  --gloss:linear-gradient(98deg,var(--c1) 0 74px,transparent 74.6px),linear-gradient(98deg,transparent 0 84px,var(--c2) 84.6px 92px,transparent 92.6px);
+  --deco:linear-gradient(98deg,transparent 0 calc(100% - 22px),var(--c2) calc(100% - 21.4px) 100%),linear-gradient(var(--c1),var(--c1)) no-repeat left 100px bottom 0/26px 2px;
+  --orbs:34px;--orbr:50%;--orbbd:2px solid var(--k);--orbgl:0;--orbsh:none;
+  --orb:radial-gradient(circle at 34% 34%,#fff 0 13%,transparent 14%),radial-gradient(circle at 64% 68%,#fff 0 6%,transparent 7%),var(--k);
+  --inbg:transparent;--inbd:0;--inrad:0;--intx:var(--tx);--inph:var(--mu);--inpr:8px;--insh:inset 0 -2px 0 var(--c2);--infoc:inset 0 -2px 0 var(--c1);--inh:32px;
+  --sgbg:hsl(var(--h) 30% 5% /.97);--sgbd:var(--c2);--ittx:var(--tx);--itmu:var(--mu);--itrad:0;--itsel:var(--c1);--itbd:transparent;--mtx:var(--c1);
+  --bbg:hsl(var(--h) 30% 5%);--bbd:var(--c1);--btx:var(--tx);--brad:3px;--bsh:0 2px 8px rgba(0,0,0,.4)}
+[data-sty=bocchil] .row{padding-left:2px}
+[data-sty=bocchil] .orb{animation:bocBlink 5.4s steps(1,end) infinite}
+[data-sty=bocchil] .it.sel,[data-sty=bocchil] .it:hover{color:hsl(var(--h) 30% 6%)}
+[data-sty=bocchil] .it.sel .tg,[data-sty=bocchil] .it:hover .tg{color:hsl(var(--h) 30% 6%)}
+[data-sty=bocchil]{--jp:"結束バンド";--jp2:"ぼっち・ざ・ろっく！";--jpc:var(--c2);--jpo:1;--jpi:4px 30px auto auto}
+[data-sty=bocchil]{--jpv:"音"}
+[data-sty=bocchil]{--nk:1;--nbarbg:linear-gradient(98deg,hsl(var(--hs) 54%) 0 90px,transparent 90.6px),hsl(var(--h) 30% 5%);--nbarink:#f4f4ee;--npaper:hsl(var(--h) 30% 7%);--nline:hsl(var(--h) 30% 24%);--nbarc:hsl(var(--h) 40% 22%)}
+/* Bocchi claro: mesmo desenho, papel claro e tinta escura */
+[data-sty=bocchil]{--tx:hsl(var(--h) 30% 10%);--mu:hsl(var(--h) 12% 40%);--psh:0 2px 8px rgba(0,0,0,.28);--pbd:1px solid hsl(var(--h) 18% 78%);
+  --t1:hsl(var(--h) 30% 97% / var(--a));--sgbg:hsl(var(--h) 30% 97% /.98);--mtx:var(--c2);
+  --bbg:#fff;--btx:hsl(var(--h) 30% 10%);--bsh:0 2px 8px rgba(0,0,0,.22);--jpc:var(--c2)}
+[data-sty=bocchil] .it.sel,[data-sty=bocchil] .it:hover{color:hsl(var(--h) 30% 8%)}
+[data-sty=bocchil]{--nk:0;--nbarbg:linear-gradient(98deg,hsl(var(--hs) 54%) 0 90px,transparent 90.6px),hsl(var(--h) 30% 94%);--nbarink:hsl(var(--h) 30% 10%);--npaper:hsl(var(--h) 30% 97%);--nink:hsl(var(--h) 30% 10%);--nmu:hsl(var(--h) 12% 40%);--nline:hsl(var(--h) 22% 82%);--nbarc:hsl(var(--h) 40% 90%)}
+
+
+/* ---------- Tatami: psicodélico, cores chapadas, traço torto e colagem (inspirado em Tatami Galaxy) ---------- */
+[data-sty=tatami]{--a0:.96;--pur:hsl(calc(var(--h) + 193) 72% 30%);--pink:hsl(calc(var(--h) + 250) 100% 58%);--cyan:hsl(calc(var(--h) + 118) 95% 58%);--yel:hsl(calc(var(--h) - 22) 100% 60%);
+  --tx:hsl(calc(var(--h) + 193) 70% 18%);--mu:hsl(calc(var(--h) + 250) 55% 36%);
+  --pbd:2.5px solid var(--pur);--rad:18px 6px 20px 8px/8px 18px 7px 20px;--psh:4px 4px 0 hsl(calc(var(--h) + 193) 72% 30% /.85);
+  --t1:hsl(var(--h) 92% 58% / var(--a));--tn:linear-gradient(var(--t1),var(--t1));
+  --gloss:radial-gradient(circle,hsl(calc(var(--h) + 250) 100% 50% /.2) 1.1px,transparent 1.6px) 0 0/7px 7px;
+  --bal:radial-gradient(ellipse 9px 12px at 50% 50%,#fff 0 82%,var(--pur) 86% 100%);
+  --deco:radial-gradient(circle,var(--yel) 0 20%,var(--pink) 22% 62%,transparent 64%) no-repeat right 70px bottom -16px/46px 46px,
+    linear-gradient(135deg,var(--cyan) 50%,transparent 50.5%) no-repeat right 0 top 0/34px 34px,
+    linear-gradient(var(--pur),var(--pur)) no-repeat right 0 bottom 0/9px 55%,
+    var(--bal) no-repeat right 120px top 4px/22px 26px,
+    radial-gradient(circle,var(--pink) 0 90%,transparent 92%) no-repeat right 150px bottom 6px/12px 12px;
+  --orbs:32px;--orbbd:2.5px solid var(--pur);--orbgl:0;--orbsh:2px 2px 0 var(--pur);
+  --orb:radial-gradient(circle,var(--yel) 0 24%,transparent 26%),repeating-conic-gradient(var(--pink) 0 30deg,hsl(calc(var(--h) + 250) 100% 76%) 30deg 60deg);
+  --inbg:hsl(calc(var(--h) - 12) 100% 94%);--inbd:2.5px solid var(--pur);--inrad:10px 6px 11px 5px;--intx:var(--tx);--inph:var(--mu);--inst:italic;--inpr:10px;--insh:none;--infoc:0 0 0 3px var(--pink);--inh:32px;
+  --sgbg:hsl(calc(var(--h) - 12) 100% 92%);--sgbd:var(--pur);--ittx:var(--tx);--itmu:hsl(calc(var(--h) + 118) 80% 30%);--itrad:8px 5px 9px 6px;--itsel:var(--pink);--itbd:var(--pur);--mtx:var(--tx);
+  --bbg:hsl(calc(var(--h) - 12) 100% 92%);--bbd:var(--pur);--btx:var(--tx);--brad:14px 6px 16px 7px;--bsh:3px 3px 0 hsl(calc(var(--h) + 193) 72% 30% /.8)}
+[data-sty=tatami] .q{font-weight:600}
+[data-sty=tatami] .it.sel,[data-sty=tatami] .it:hover{color:#fff}
+[data-sty=tatami] .it.sel .tg,[data-sty=tatami] .it:hover .tg{color:#fff}
+[data-sty=tatami] #bubble{border-width:2.5px!important}
+[data-sty=tatami] .ic.spin+.orb{animation:tatHop .5s ease-in-out infinite}
+@keyframes tatHop{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-4px) rotate(25deg)}}
+
+
+/* letras japonesas decorativas (elemento .jp; texto e posição por estilo) */
+.pill>.jp,#note>.jp{position:absolute;z-index:2;pointer-events:none;display:var(--jpd,block);inset:var(--jpi,3px 16px auto auto);white-space:nowrap;
+  font:var(--jpf,600 11px/1.2 "Yu Gothic","Meiryo","Hiragino Sans","MS Gothic",sans-serif);letter-spacing:.22em;color:var(--jpc,var(--mu));opacity:var(--jpo,.85)}
+.pill>.jv,#note>.jv{position:absolute;z-index:2;pointer-events:none;top:50%;transform:translateY(-50%);right:2px;writing-mode:vertical-rl;font:var(--jpvf,700 11px/1 "Yu Gothic","Meiryo",sans-serif);letter-spacing:.25em;color:var(--jpc,var(--mu));opacity:calc(var(--jpo,.85) + .1)}
+.pill>.jv::before,#note>.jv::before{content:var(--jpv,none)}
+.pill>.jp::before,#note>.jp::before{content:var(--jp,none)}
+.pill>.jp::after,#note>.jp::after{content:var(--jp2,none);margin-left:1em;opacity:.7}
+[data-sty=w7]{--jp:"エアロ";--jp2:"透明";--jpc:#0d2a4d;--jpo:.8;--jpi:2px 30px auto auto}
+[data-sty=aero]{--jp:"フルーティガーエアロ";--jp2:"空と泡";--jpc:#0b4a66;--jpo:.8;--jpi:3px 20px auto auto}
+[data-sty=aqua]{--jp:"水の中";--jp2:"泡";--jpc:#d4f1ff;--jpo:.8}
+[data-sty=eco]{--jp:"自然";--jp2:"森と光";--jpc:#1d5a2a;--jpo:.8;--jpi:3px 26px auto auto}
+[data-sty=dark]{--jp:"暗闇";--jp2:"システム";--jpc:hsl(var(--hs) 70%);--jpo:.855}
+[data-sty=technozen]{--jp:"静";--jp2:"テクノ禅";--jpo:.85;--jpi:3px 18px auto auto}
+[data-sty=metro]{--jp:"メトロ";--jp2:"平面";--jpc:#fff;--jpo:.85;--jpi:3px 60px auto auto}
+[data-sty=dorfic]{--jp:"夕焼け";--jp2:"夢の国";--jpc:#7a3410;--jpo:.85;--jpi:3px 24px auto auto}
+[data-sty=aurora]{--jp:"オーロラ";--jp2:"光の帯";--jpc:#bfe8ff;--jpo:.85}
+[data-sty=cyber]{--jp:"エッジランナーズ";--jpc:var(--cy);--jpo:.85;--jpi:3px 44px auto auto}
+[data-sty=cmin]{--jp:"電脳";--jp2:"目";--jpc:var(--mint);--jpo:.9;--jpi:2px 34px auto auto}
+[data-sty=papel]{--jp:"星の子学園";--jp2:"夏の記憶";--jpc:var(--ink);--jpo:.8;--jpf:500 10px/1.2 "Yu Mincho","Hiragino Mincho ProN",serif;--jpi:3px 30px auto auto}
+[data-sty=bocchi]{--jp:"結束バンド";--jp2:"ぼっち・ざ・ろっく！";--jpc:var(--c2);--jpo:1;--jpi:4px 30px auto auto}
+[data-sty=tatami]{--jp:"四畳半神話大系";--jpc:var(--pur);--jpo:.855;--jpf:700 10px/1.2 "Yu Gothic","Meiryo",sans-serif;--jpi:2px 72px auto auto}
+[data-sty=vidro]{--jp:"ガラス";--jpo:.8;--jpi:3px 18px auto auto}
+
+[data-sty=w7]{--jpv:"窓"}
+[data-sty=aero]{--jpv:"空"}
+[data-sty=aqua]{--jpv:"水"}
+[data-sty=eco]{--jpv:"森"}
+[data-sty=dark]{--jpv:"闇"}
+[data-sty=technozen]{--jpv:"禅"}
+[data-sty=metro]{--jpv:"面"}
+[data-sty=dorfic]{--jpv:"夢"}
+[data-sty=aurora]{--jpv:"光"}
+[data-sty=cyber]{--jpv:"夜"}
+[data-sty=cmin]{--jpv:"目"}
+[data-sty=papel]{--jpv:"夏"}
+[data-sty=bocchi]{--jpv:"音"}
+[data-sty=tatami]{--jpv:"四畳半"}
+[data-sty=vidro]{--jpv:"硝子"}
+
+
+/* ---------- Quadra: quadra de tênis (preto, branco, verde-limão, bolas amarelas e cerca de arame) ---------- */
+[data-sty=quadra]{--a0:.97;--blk:#0b0b0b;--ball:hsl(calc(var(--h) - 34) 96% 62%);--wire:hsl(var(--h) 62% 28% /.5);--tx:var(--blk);--mu:hsl(var(--h) 60% 22%);
+  --pbd:3px solid var(--blk);--rad:4px;--psh:4px 4px 0 var(--blk);
+  --t1:hsl(var(--h) 88% 58% / var(--a));--tn:linear-gradient(var(--t1),var(--t1));
+  --gloss:repeating-linear-gradient(45deg,transparent 0 7px,var(--wire) 7px 8.6px),repeating-linear-gradient(-45deg,transparent 0 7px,var(--wire) 7px 8.6px);
+  --b:radial-gradient(circle,var(--ball) 0 92%,transparent 94%);
+  --deco:var(--b) no-repeat left 10px bottom 3px/12px 12px,var(--b) no-repeat left 30px bottom -3px/14px 14px,var(--b) no-repeat left 56px bottom 4px/9px 9px,var(--b) no-repeat left 84px bottom -2px/12px 12px,
+    var(--b) no-repeat right 14px bottom -3px/14px 14px,var(--b) no-repeat right 40px bottom 3px/10px 10px,var(--b) no-repeat right 66px bottom -2px/12px 12px,var(--b) no-repeat right 96px bottom 4px/8px 8px;
+  --orbs:32px;--orbbd:3px solid var(--blk);--orbgl:0;--orbsh:2px 2px 0 var(--blk);
+  --orb:radial-gradient(circle at 34% 30%,#fff 0 9%,transparent 10%),radial-gradient(circle,var(--ball) 0 100%);
+  --inbg:#fff;--inbd:3px solid var(--blk);--inrad:2px;--intx:var(--blk);--inph:#555;--inpr:10px;--insh:none;--infoc:0 0 0 3px var(--ball);--inh:32px;
+  --sgbg:#fff;--sgbd:var(--blk);--ittx:var(--blk);--itmu:#444;--itrad:0;--itsel:var(--blk);--itbd:var(--blk);--mtx:var(--blk);
+  --bbg:#fff;--bbd:var(--blk);--btx:var(--blk);--brad:4px;--bsh:3px 3px 0 var(--blk);
+  --jp:"テニスコート";--jp2:"ボール";--jpv:"球";--jpc:var(--blk);--jpo:.85;--jpi:2px 34px auto auto}
+[data-sty=quadra] .q{font-weight:700}
+[data-sty=quadra] .it.sel,[data-sty=quadra] .it:hover{color:var(--ball)}
+[data-sty=quadra] .it.sel .tg,[data-sty=quadra] .it:hover .tg{color:#fff}
+[data-sty=quadra] .ic.spin+.orb{animation:tatHop .5s ease-in-out infinite}
+
+
+/* Tatami animado: traço que "ferve" (cantos e sombra mudando em poucos quadros), colagem tremendo, flor girando, pontilhado andando, quique elástico */
+[data-sty=tatami] .pill{animation:tatBoil .9s steps(1,end) infinite,tatBounce 7.5s ease-in-out infinite}
+[data-sty=tatami] .q{animation:tatBoilQ .9s steps(1,end) infinite}
+[data-sty=tatami] .pill::after,[data-sty=quadra] .pill::after{animation:tatJit .6s steps(1,end) infinite}
+[data-sty=tatami] .pill::before{animation:tatDots 1.2s steps(6) infinite}
+[data-sty=tatami] .pill>.jp,[data-sty=tatami] .pill>.jv,[data-sty=quadra] .pill>.jp,#note>.jp{animation:tatJit .7s steps(1,end) infinite}
+[data-sty=tatami] .orb{animation:tatSpin 5s steps(30) infinite}
+html:has(.ic.spin)[data-sty=tatami] .orb{animation:tatHop .5s ease-in-out infinite}
+@keyframes tatBoil{
+ 0%{border-radius:18px 6px 20px 8px/8px 18px 7px 20px;box-shadow:4px 4px 0 hsl(calc(var(--h) + 193) 72% 30% /.85)}
+ 33%{border-radius:15px 9px 18px 6px/10px 15px 9px 18px;box-shadow:3px 5px 0 hsl(calc(var(--h) + 193) 72% 30% /.85)}
+ 66%{border-radius:20px 5px 16px 9px/7px 20px 6px 16px;box-shadow:5px 3px 0 hsl(calc(var(--h) + 193) 72% 30% /.85)}}
+@keyframes tatBoilQ{0%{border-radius:10px 6px 11px 5px}33%{border-radius:8px 8px 10px 7px}66%{border-radius:11px 5px 9px 8px}}
+@keyframes tatBounce{0%,88%,100%{transform:none}91%{transform:scale(1.018,.965)}94%{transform:scale(.99,1.03)}97%{transform:scale(1.006,.992)}}
+@keyframes tatJit{0%{transform:translate(0,0)}33%{transform:translate(1px,-1px) rotate(.3deg)}66%{transform:translate(-1px,1px) rotate(-.3deg)}}
+@keyframes tatDots{to{background-position:7px 7px}}
+@keyframes tatSpin{to{transform:rotate(360deg)}}
+
+
+/* ---------- estilo aplicado às notas (Lembretes): paleta por estilo + moldura, brilho e enfeites ---------- */
+[data-sty]{--nk:0;--npaper:hsl(var(--h) 35% calc(93% - var(--nk)*84%));--nink:hsl(var(--h) 30% calc(13% + var(--nk)*80%));--nmu:hsl(var(--h) 18% calc(40% + var(--nk)*24%));--nline:hsl(var(--h) 30% calc(78% - var(--nk)*58%));
+  --nbarc:hsl(var(--hs) calc(72% - var(--nk)*40%));--nfield:rgba(255,255,255,calc(.7 - var(--nk)*.6));--nbarbg:var(--nbarc);--nbarink:var(--nink)}
+[data-sty=w7]{--nbarbg:linear-gradient(180deg,rgba(255,255,255,.5),transparent 50%),hsl(var(--hs) 58%);--nbarink:#0d2a4d;--nbarc:hsl(var(--hs) 70%)}
+[data-sty=aero]{--nbarbg:linear-gradient(180deg,rgba(255,255,255,.55),transparent 50%),linear-gradient(90deg,hsl(var(--hs) 66%),hsl(calc(var(--h) + 42) var(--s)% 58%));--nbarink:#08283d}
+[data-sty=aqua]{--nk:1;--nbarbg:linear-gradient(180deg,hsl(var(--hs) 44%),hsl(calc(var(--h) - 14) var(--s)% 24%));--nbarink:#f2fbff;--npaper:hsl(var(--h) 30% 14%)}
+[data-sty=eco]{--nbarbg:linear-gradient(120deg,hsl(var(--hs) 66%),hsl(calc(var(--h) + 38) var(--s)% 52%));--nbarink:#12301a}
+[data-sty=dark]{--nk:1;--nbarbg:hsl(var(--h) 38% 13%);--nbarink:#e8f1ff;--nbd:1px solid hsl(var(--hs) 58%);--npaper:rgb(10,13,22)}
+[data-sty=technozen]{--nbarbg:hsl(var(--h) 10% 90%);--nbd:1px solid hsl(var(--h) 10% 50% /.28);--npaper:hsl(var(--h) 10% 96%)}
+[data-sty=metro]{--nbarbg:hsl(var(--hs) 42%);--nbarink:#fff;--nbarc:hsl(var(--hs) 42%)}
+[data-sty=dorfic]{--nbarbg:linear-gradient(180deg,hsl(calc(var(--h) + 20) var(--s)% 68%),hsl(calc(var(--h) - 8) var(--s)% 52%));--nbarink:#3a1606;--npaper:hsl(calc(var(--h) + 8) 60% 93%)}
+[data-sty=aurora]{--nk:1;--nbarbg:radial-gradient(60% 200% at 20% 120%,hsl(var(--hs) 62% /.7),transparent 70%),radial-gradient(60% 200% at 80% 130%,hsl(calc(var(--h) + 115) var(--s)% 62% /.55),transparent 70%),hsl(calc(var(--h) + 100) 50% 9%);--nbarink:#eaf6ff;--npaper:hsl(calc(var(--h) + 100) 50% 8%)}
+[data-sty=cyber]{--nk:1;--nbarbg:linear-gradient(100deg,hsl(var(--h) 65% 20%),rgb(10,4,8));--nbarink:#ffe9ea;--nbd:1px solid hsl(var(--hs) 58%);--npaper:rgb(14,6,10);--nink:#ffe9ea;--nmu:#d98a90;--nline:hsl(var(--h) 40% 24%);--nbarc:hsl(var(--h) 60% 18%)}
+[data-sty=cmin]{--nk:1;--nbarbg:#0a0a0b;--nbarink:#f4f4ee;--nbd:1.5px solid #f4f4ee;--npaper:#0a0a0b;--nink:#f4f4ee;--nmu:#8a8a86;--nline:#34343a;--nbarc:#15151a}
+[data-sty=papel]{--nbarbg:hsl(var(--h) 42% 78%);--nbarink:hsl(30 30% 17%);--npaper:hsl(var(--h) 42% 88%);--nbd:1.5px solid hsl(30 30% 17%)}
+[data-sty=bocchi]{--nk:1;--nbarbg:linear-gradient(98deg,hsl(var(--hs) 54%) 0 90px,transparent 90.6px),hsl(var(--h) 30% 5%);--nbarink:#f4f4ee;--npaper:hsl(var(--h) 30% 7%);--nline:hsl(var(--h) 30% 24%);--nbarc:hsl(var(--h) 40% 22%)}
+[data-sty=tatami]{--nbarbg:hsl(var(--h) 92% 58%);--nbarink:hsl(calc(var(--h) + 193) 70% 18%);--npaper:hsl(calc(var(--h) - 12) 100% 92%);--nink:hsl(calc(var(--h) + 193) 70% 18%);--nmu:hsl(calc(var(--h) + 250) 55% 36%);--nline:hsl(calc(var(--h) + 193) 40% 70%);--nbd:3px solid hsl(calc(var(--h) + 193) 72% 30%);--nbarc:hsl(var(--h) 92% 62%)}
+[data-sty=quadra]{--nbarbg:hsl(var(--h) 88% 58%);--nbarink:#0b0b0b;--npaper:#fff;--nink:#0b0b0b;--nmu:#444;--nline:#ccc;--nbd:3px solid #0b0b0b;--nbarc:hsl(var(--h) 88% 62%)}
+[data-sty=dmc]{--nk:1;--nbarbg:linear-gradient(180deg,hsl(var(--h) 58% 20%),hsl(var(--h) 55% 9%));--nbarink:#f3ece8;--nbd:2px solid hsl(var(--h) 55% 24%);--npaper:hsl(var(--h) 30% 7%);--nink:#f1e9e4;--nmu:#b08a86;--nline:hsl(var(--h) 40% 20%);--nbarc:hsl(var(--h) 55% 16%)}
+html.nsty body{background:var(--npaper)}
+html.nsty #note{position:relative;border:var(--pbd,0);background:var(--npaper);overflow:hidden}
+html.nsty #note::before{content:"";position:absolute;inset:0;pointer-events:none;background:var(--gloss,none);box-shadow:var(--ring,none);z-index:0}
+html.nsty #note::after{content:"";position:absolute;inset:0;pointer-events:none;background:var(--deco,none);z-index:0}
+html.nsty #note>header,html.nsty #list,html.nsty #sp,html.nsty #f{position:relative;z-index:1}
+html.nsty header{background:var(--nbarbg);color:var(--nbarink);border-bottom:var(--nbd,1px solid var(--nline))}
+html.nsty #list{padding-right:22px}
+#note>.jp,#note>.jv{display:none}
+html.nsty #note>.jp{display:block;inset:auto 14px 6px auto;z-index:0}
+html.nsty #note>.jv{display:block;top:58%;right:6px;z-index:0}
+
+
+/* ---------- DMC: painel vinho sujo, linha de sangue, letras góticas e caixa de texto cinza (inspirado em Devil May Cry 3) ---------- */
+[data-sty=dmc]{--a0:.95;--blood:hsl(var(--h) 82% 40%);--tx:#f3ece8;--mu:#a98a86;--mono:"Consolas","Lucida Console","Courier New",monospace;--gothic:"Garamond","Palatino Linotype","Georgia",serif;
+  --pbd:3px solid hsl(var(--h) 55% 24%);--rad:2px;--psh:0 2px 8px rgba(0,0,0,.6);
+  --t1:hsl(var(--h) 58% 15% / var(--a));--t2:hsl(var(--h) 55% 6% / var(--a));--tn:linear-gradient(180deg,var(--t1),var(--t2));
+  --ring:inset 0 0 0 1px rgba(0,0,0,.7),inset 0 0 22px rgba(0,0,0,.65),inset 0 1px 0 hsl(var(--h) 60% 35% /.5);
+  --gloss:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.75' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .5 -.12'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"),linear-gradient(90deg,transparent,hsl(var(--h) 85% 38% /.9) 18%,hsl(var(--h) 85% 38% /.9) 82%,transparent) no-repeat 0 100%/100% 2px;
+  --dr:linear-gradient(var(--blood),var(--blood));
+  --deco:var(--dr) no-repeat left 14% top 0/3px 13px,radial-gradient(circle,var(--blood) 0 90%,transparent 92%) no-repeat left calc(14% - 2px) top 10px/7px 8px,
+    var(--dr) no-repeat left 41% top 0/3px 7px,radial-gradient(circle,var(--blood) 0 90%,transparent 92%) no-repeat left calc(41% - 1px) top 5px/5px 6px,
+    var(--dr) no-repeat left 73% top 0/3px 16px,radial-gradient(circle,var(--blood) 0 90%,transparent 92%) no-repeat left calc(73% - 2px) top 13px/7px 8px;
+  --orbs:30px;--orbbd:1px solid hsl(var(--h) 80% 14%);--orbgl:1;--orbsh:0 0 9px hsl(var(--h) 90% 45% /.85);
+  --orb:radial-gradient(circle at 36% 30%,hsl(var(--h) 100% 78%),hsl(var(--h) 90% 48%) 45%,hsl(var(--h) 90% 22%));
+  --inbg:rgba(22,22,22,.92);--inbd:2px solid #4a4747;--inrad:1px;--intx:#e9e4e1;--inph:#8f8a87;--inpr:10px;--insh:inset 0 0 12px rgba(0,0,0,.8);--infoc:inset 0 0 12px rgba(0,0,0,.8),0 0 0 1px var(--blood);--inh:32px;
+  --sgbg:rgba(14,10,10,.96);--sgbd:hsl(var(--h) 55% 24%);--ittx:#f3ece8;--itmu:hsl(var(--h) 75% 58%);--itrad:0;--itsel:linear-gradient(90deg,hsl(var(--h) 78% 30%),hsl(var(--h) 60% 12% /.2));--itbd:transparent;--mtx:#d8cfcb;
+  --bbg:rgb(24,23,23);--bbd:#4a4747;--btx:#e9e4e1;--brad:2px;--bsh:0 2px 8px rgba(0,0,0,.6);
+  --jp:"DEVIL MAY CRY 3";--jp2:"STYLISH";--jpv:"SSS";--jpc:hsl(var(--h) 75% 55%);--jpo:.85;--jpf:italic 700 11px/1.2 var(--gothic);--jpi:3px 30px auto auto}
+[data-sty=dmc] .q{font-family:var(--mono);font-size:14px;letter-spacing:.06em}
+[data-sty=dmc] .it{font-family:var(--gothic);font-style:italic;font-weight:700;font-size:16px;letter-spacing:.01em;border-left:3px solid transparent}
+[data-sty=dmc] .it.sel,[data-sty=dmc] .it:hover{border-left-color:var(--blood)}
+[data-sty=dmc] .it .tg{font-family:var(--mono);font-style:normal;font-weight:400;font-size:11px}
+[data-sty=dmc] #bubble,[data-sty=dmc] #m{font-family:var(--mono)}
+[data-sty=dmc] .orb{animation:dmcPulse 2.6s ease-in-out infinite}
+@keyframes dmcPulse{0%,100%{box-shadow:0 0 6px hsl(var(--h) 90% 45% /.6)}50%{box-shadow:0 0 13px hsl(var(--h) 95% 55% /.95)}}
+
+
+/* ---------- Windows XP (Luna): barra de título azul, botão Iniciar verde, campo branco, menu clássico ---------- */
+[data-sty=xp]{--a0:.97;--xpg:linear-gradient(180deg,hsl(var(--h) 100% 60%) 0,hsl(var(--h) 100% 46%) 10%,hsl(var(--h) 100% 46%) 45%,hsl(var(--h) 92% 50%) 85%,hsl(var(--h) 100% 36%) 100%);
+  --tx:#fff;--mu:#5a6b86;--pbd:1px solid hsl(var(--h) 100% 28%);--rad:9px 9px 4px 4px;--psh:0 2px 8px rgba(0,0,0,.45);
+  --tn:var(--xpg);--ring:inset 0 1px 0 rgba(255,255,255,.55),inset 0 0 0 1px rgba(255,255,255,.12);
+  --gloss:linear-gradient(180deg,rgba(255,255,255,.28),transparent 34%);
+  --deco:linear-gradient(135deg,#ea8a6e,#c63a1a) no-repeat right 9px top 5px/11px 11px,linear-gradient(#fff,#fff) no-repeat right 8px top 4px/13px 13px,
+    linear-gradient(135deg,#6fa2ff,#2a62df) no-repeat right 25px top 5px/11px 11px,linear-gradient(#fff,#fff) no-repeat right 24px top 4px/13px 13px,
+    linear-gradient(135deg,#6fa2ff,#2a62df) no-repeat right 41px top 5px/11px 11px,linear-gradient(#fff,#fff) no-repeat right 40px top 4px/13px 13px;
+  --orbs:30px;--orbr:4px 12px 12px 4px;--orbbd:1px solid #1c5d1c;--orbgl:0;--orbsh:0 1px 2px rgba(0,0,0,.5);
+  --orb:linear-gradient(#f25022,#f25022) 24% 20%/22% 22% no-repeat,linear-gradient(#7fba00,#7fba00) 54% 22%/22% 22% no-repeat,linear-gradient(#00a4ef,#00a4ef) 22% 52%/22% 22% no-repeat,linear-gradient(#ffb900,#ffb900) 52% 54%/22% 22% no-repeat,linear-gradient(180deg,#6fd36f,#3c9a3c 45%,#2c8a2c 55%,#1f6e1f);
+  --inbg:#fff;--inbd:1px solid #7f9db9;--inrad:2px;--intx:#000;--inph:#6d7a8c;--inpr:8px;--insh:inset 1px 1px 2px rgba(0,0,0,.25);--infoc:inset 1px 1px 2px rgba(0,0,0,.25),0 0 0 1px #fff;--inh:28px;
+  --sgbg:#fff;--sgbd:hsl(var(--h) 100% 28%);--ittx:#000;--itmu:#6d7a8c;--itrad:0;--itsel:#316ac5;--itbd:transparent;--mtx:#000;
+  --bbg:#ffffe1;--bbd:#000;--btx:#000;--brad:9px;--bsh:1px 1px 3px rgba(0,0,0,.4);
+  --jp:"Windows XP";--jp2:"Luna";--jpv:"XP";--jpc:#fff;--jpo:.85;--jpf:italic 700 11px/1.2 Trebuchet MS,Tahoma,sans-serif;--jpi:4px 66px auto auto}
+[data-sty=xp] .pill,[data-sty=xp] .q,[data-sty=xp] .it,[data-sty=xp] #bubble{font-family:Tahoma,"Segoe UI",Verdana,sans-serif}
+[data-sty=xp] .it{font-size:13px;padding:4px 10px 4px 26px}
+[data-sty=xp] .it.sel,[data-sty=xp] .it:hover{color:#fff}
+[data-sty=xp] .it.sel .tg,[data-sty=xp] .it:hover .tg{color:#dfe8ff}
+[data-sty=xp] .pill>.jp{text-shadow:1px 1px 1px rgba(0,0,40,.6)}
+[data-sty=xp]{--nk:0;--nbarbg:var(--xpg);--nbarink:#fff;--nbd:3px solid hsl(var(--h) 100% 38%);--npaper:#ece9d8;--nink:#000;--nmu:#5a5a5a;--nline:#aca899;--nbarc:#e3dfcc}
+html.nsty[data-sty=xp] header{font-weight:700;text-shadow:1px 1px 1px rgba(0,0,40,.6)}
+
+/* JoJo: cores chapadas de capa do Araki, rosa x cobalto, cume de montanha branco, cinto de triângulos */
+[data-sty=jojo]{--a0:1;--ink:#150a2c;--pk:hsl(calc(var(--h) + 130) 92% 58%);--gr:hsl(calc(var(--h) - 82) 70% 46%);--or:#ff7a1a;--tq:#19b6c4;
+  --tx:#fff;--mu:#ffd3ea;--pbd:3px solid var(--ink);--rad:6px;--psh:3px 3px 0 var(--ink);
+  --tn:linear-gradient(162deg,var(--pk) 0 33%,#fff 33% 36%,hsl(var(--h) 85% 38%) 36%);
+  --ring:inset 0 0 0 1px rgba(255,255,255,.25);--gloss:none;
+  --deco:linear-gradient(115deg,transparent 0 40%,#fff 40% 46%,transparent 46%) no-repeat right 70px bottom 0/60px 6px,
+    repeating-linear-gradient(135deg,var(--or) 0 5px,var(--tq) 5px 10px,var(--ink) 10px 11px) no-repeat left 0 bottom 0/100% 5px;
+  --orbs:32px;--orbr:50%;--orbbd:3px solid var(--ink);--orbgl:0;--orbsh:2px 2px 0 var(--ink);
+  --orb:radial-gradient(circle at 50% 50%,var(--or) 0 14%,transparent 15%),repeating-linear-gradient(45deg,var(--tq) 0 5px,var(--pk) 5px 10px);
+  --inbg:#150a2c;--inbd:3px solid var(--or);--inrad:3px;--intx:#fff;--inph:#ff9fd0;--inpr:10px;--insh:none;--infoc:0 0 0 2px var(--tq);--inh:30px;
+  --sgbg:#150a2c;--sgbd:var(--ink);--ittx:#fff;--itmu:#ff9fd0;--itrad:0;--itsel:var(--pk);--itbd:var(--or);--mtx:#fff;
+  --bbg:#fff;--bbd:var(--ink);--btx:var(--ink);--brad:4px;--bsh:3px 3px 0 var(--ink);
+  --jp:"無駄無駄";--jp2:"ゴゴゴ";--jpv:"オラオラ";--jpc:#fff;--jpo:.95;--jpf:900 11px/1.2 "Yu Gothic","Meiryo",sans-serif;--jpi:3px 30px auto auto}
+[data-sty=jojo] .pill>.jp{-webkit-text-stroke:2.5px var(--ink);paint-order:stroke fill;font-style:italic;animation:jojoG 1.4s ease-in-out infinite}
+[data-sty=jojo] .q{font-weight:800;letter-spacing:.02em}
+[data-sty=jojo] .it.sel,[data-sty=jojo] .it:hover{color:#fff;text-shadow:1px 1px 0 var(--ink)}
+[data-sty=jojo] .it.sel .tg,[data-sty=jojo] .it:hover .tg{color:var(--ink)}
+@keyframes jojoG{0%,100%{transform:translate(0,0) skewX(-6deg)}50%{transform:translate(1px,-1px) skewX(-6deg)}}
+[data-sty=jojo]{--nk:0;--nbarbg:var(--pk);--nbarink:#fff;--nbd:3px solid var(--ink);--npaper:#fff;--nink:#150a2c;--nmu:#5b3f8f;--nline:#d9c8f0;--nbarc:hsl(var(--h) 85% 45%)}
+html.nsty[data-sty=jojo] header{font-weight:900;text-shadow:2px 2px 0 var(--ink)}
+/* Pop Fever: verde vivo, contorno branco grosso e roxo, tudo colorido */
+[data-sty=pop]{--a0:1;--pp:#5a2fa0;--yl:#ffd400;--rd:#e8203f;--bl:#1c8fe6;--pu:#a066e8;
+  --tx:#fff;--mu:#2a5a1c;--pbd:3px solid var(--pp);--rad:18px;--psh:0 3px 0 var(--pp);
+  --tn:linear-gradient(180deg,hsl(var(--h) 72% 62%),hsl(var(--h) 75% 46%));
+  --ring:inset 0 0 0 3px #fff;--gloss:linear-gradient(180deg,rgba(255,255,255,.35),transparent 40%);
+  --d:radial-gradient(circle,var(--c) 0 4px,#fff 4px 5.5px,var(--pp) 5.5px 7px,transparent 7.5px);
+  --deco:radial-gradient(circle,var(--rd) 0 4px,#fff 4px 5.5px,var(--pp) 5.5px 7px,transparent 7.5px) no-repeat right 14px bottom 3px/14px 14px,
+    radial-gradient(circle,var(--yl) 0 4px,#fff 4px 5.5px,var(--pp) 5.5px 7px,transparent 7.5px) no-repeat right 32px bottom 3px/14px 14px,
+    radial-gradient(circle,var(--bl) 0 4px,#fff 4px 5.5px,var(--pp) 5.5px 7px,transparent 7.5px) no-repeat right 50px bottom 3px/14px 14px,
+    radial-gradient(circle,var(--pu) 0 4px,#fff 4px 5.5px,var(--pp) 5.5px 7px,transparent 7.5px) no-repeat right 68px bottom 3px/14px 14px;
+  --orbs:34px;--orbr:50% 50% 46% 46%;--orbbd:3px solid var(--pp);--orbgl:0;--orbsh:0 0 0 3px #fff,0 3px 0 3px var(--pp);
+  --orb:radial-gradient(ellipse at 34% 28%,#fff 0 12%,transparent 14%),radial-gradient(circle at 45% 40%,#ff6b82,var(--rd) 62%,#a00a2a);
+  --inbg:#fff;--inbd:3px solid var(--pp);--inrad:12px;--intx:#2a1560;--inph:#8b6ccf;--inpr:12px;--insh:none;--infoc:0 0 0 3px var(--yl);--inh:30px;
+  --sgbg:#fff;--sgbd:var(--pp);--ittx:#2a1560;--itmu:#8b6ccf;--itrad:10px;--itsel:var(--yl);--itbd:var(--pp);--mtx:#fff;
+  --bbg:#fff;--bbd:var(--pp);--btx:#2a1560;--brad:16px;--bsh:0 3px 0 var(--pp);
+  --jp:"わくわく";--jp2:"にぎやか";--jpv:"♪";--jpc:var(--yl);--jpo:1;--jpf:900 12px/1.2 "Arial Rounded MT Bold","Trebuchet MS","Yu Gothic",sans-serif;--jpi:3px 34px auto auto}
+[data-sty=pop] .pill>.jp{-webkit-text-stroke:3px var(--pp);paint-order:stroke fill}
+[data-sty=pop] .pill>.jp::after{color:var(--rd)}
+[data-sty=pop] .q{font-weight:800}
+[data-sty=pop] .it{font-weight:700}
+[data-sty=pop] .it.sel,[data-sty=pop] .it:hover{color:#2a1560}
+[data-sty=pop] .ic.spin+.orb{animation:tatHop .5s ease-in-out infinite}
+[data-sty=pop] .orb{animation:popJel 2.6s ease-in-out infinite}
+@keyframes popJel{0%,100%{transform:scale(1,1)}45%{transform:scale(1.08,.92)}70%{transform:scale(.95,1.06)}}
+[data-sty=pop]{--nk:0;--nbarbg:hsl(var(--h) 72% 52%);--nbarink:#fff;--nbd:3px solid var(--pp);--npaper:#fff;--nink:#2a1560;--nmu:#6a4fb0;--nline:#d8cdf2;--nbarc:hsl(var(--h) 72% 56%)}
+html.nsty[data-sty=pop] header{font-weight:800;text-shadow:0 2px 0 var(--pp)}
+/* JoJo: onomatopeias que saem da barra (#onom fica fora do .pill, nas margens da janela) */
+#onom{display:none;position:fixed;inset:0;z-index:9;pointer-events:none;overflow:hidden}
+html[data-sty=jojo] #onom{display:block}
+#onom .o{position:absolute;font:900 italic 21px/1 "Yu Gothic","Meiryo","Arial Black",sans-serif;color:#fff;-webkit-text-stroke:4px #150a2c;paint-order:stroke fill;text-shadow:2px 2px 0 hsl(calc(var(--h) + 130) 92% 58%);white-space:nowrap;animation:onQ .2s steps(2,end) infinite}
+@keyframes onQ{0%{translate:0 0}50%{translate:1px -1px}100%{translate:-1px 1px}}
+@keyframes onPop{0%{scale:0;opacity:0}55%{scale:1.45;opacity:1}100%{scale:1}}
+html.jb #onom .o{animation:onPop .38s cubic-bezier(.2,1.5,.4,1) backwards,onQ .2s steps(2,end) .38s infinite}
+/* economia: janela oculta = animações pausadas; notas só animam com o mouse em cima */
+html.pz *,html.pz *::before,html.pz *::after,html.nsty:not(:hover) *,html.nsty:not(:hover) *::before,html.nsty:not(:hover) *::after{animation-play-state:paused!important}
+/* menus (Modos, atalho): a mesma paleta das notas, com moldura, faixa lateral e enfeite do estilo */
+html.wsty{--bg:var(--npaper);--pn:color-mix(in srgb,var(--npaper) 90%,var(--nink));--bd:var(--nline);--tx:var(--nink);--mu:var(--nmu);--er:#c0302a;--ac:hsl(var(--h) calc(var(--s)*1%) 46%);color-scheme:light}
+html.wsty body{position:relative;border:var(--pbd,0);background:var(--npaper);color:var(--nink)}
+html.wsty body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;background:var(--gloss,none);opacity:.5}
+html.wsty body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;background:var(--deco,none)}
+html.wsty body>*{position:relative;z-index:1}
+html.wsty .row{min-height:0;position:static;z-index:auto;gap:8px}
+html.wsty aside{background:var(--nbarbg);color:var(--nbarink);border-right:var(--nbd,1px solid var(--nline))}
+html.wsty aside h1{color:var(--nbarink);opacity:.85}
+html.wsty .mod:hover{background:color-mix(in srgb,var(--nbarink) 14%,transparent)}
+html.wsty .mod.on{background:color-mix(in srgb,var(--nbarink) 24%,transparent)}
+html.wsty input,html.wsty button,html.wsty .item{border-radius:var(--inrad,8px)}
+html.wsty aside button:not(.mod){background:color-mix(in srgb,var(--nbarink) 14%,transparent);border-color:color-mix(in srgb,var(--nbarink) 45%,transparent);color:var(--nbarink)}
+html.wsty button.pri{color:#fff;text-shadow:0 1px 0 rgba(0,0,0,.25)}
+html.wsty #k{border-color:var(--nbarc,var(--bd))}
+html.wsty[data-sty=xp] body,html.wsty[data-sty=xp] input,html.wsty[data-sty=xp] button{font-family:Tahoma,"Segoe UI",Verdana,sans-serif}
+html.wsty[data-sty=jojo] h1,html.wsty[data-sty=pop] h1{font-weight:900;font-style:italic}
+@media (prefers-reduced-motion:reduce){.ic.spin+.orb{animation:none!important}[data-sty=aurora] .pill::after{animation:none}[data-sty=cyber] .pill,[data-sty=cyber] .pill::before,[data-sty=cyber] .pill>.tn::after,[data-sty=cyber] .q,[data-sty=cyber] .orb,[data-sty=cmin] .pill,[data-sty=cmin] .pill>.tn::after,[data-sty=cmin] .orb,[data-sty=bocchi] .orb,[data-sty=bocchil] .orb,[data-sty=cmin] .q,html.gb .pill,html.gb .q,[data-sty=tatami] .pill,[data-sty=tatami] .q,[data-sty=tatami] .orb,[data-sty=tatami] .pill::before,[data-sty=tatami] .pill::after,[data-sty=quadra] .pill::after,[data-sty=tatami] .pill>.jp,[data-sty=tatami] .pill>.jv,[data-sty=quadra] .pill>.jp,[data-sty=jojo] .pill>.jp,[data-sty=pop] .orb,[data-sty=pop] .ic.spin+.orb,#note>.jp{animation:none!important}}
+
+html.nsty[data-sty=quadra] #note::before{opacity:.3}
+html.nsty[data-sty=tatami] #note::before{opacity:.5}
+html.nsty[data-sty=bocchi] #note::before,html.nsty[data-sty=bocchil] #note::before,html.nsty[data-sty=cmin] #note::before,html.nsty[data-sty=cyber] #note::before{opacity:.5}
+
+/* medidor de créditos do ElevenLabs (barra e janela Aparência): cada estilo dá o seu formato pelas variáveis --cg* */
+.cred{display:none;flex:none;flex-direction:column;gap:3px;width:80px;position:relative;z-index:3;-webkit-app-region:no-drag;color:var(--cgtx,var(--tx));font:700 10px/1 "Segoe UI",system-ui,sans-serif;letter-spacing:.2px}
+.cred.on{display:flex}
+.cred b{display:flex;justify-content:space-between;gap:4px;font-weight:inherit;text-shadow:var(--cgts,none);white-space:nowrap}
+.cred b em{font-style:normal;opacity:.7;font-weight:600}
+.cred .tk{display:block;position:relative;height:var(--cgh,7px);border-radius:var(--cgr,99px);background:var(--cgbg,rgba(0,0,0,.22));border:var(--cgbd,1px solid rgba(255,255,255,.55));box-shadow:var(--cgsh,inset 0 1px 2px rgba(0,0,0,.35));overflow:hidden;transform:var(--cgtf,none)}
+.cred .fl{display:block;height:100%;width:var(--cgp,0%);background:var(--cgf,linear-gradient(180deg,rgba(255,255,255,.5) 0 45%,transparent 46%),linear-gradient(90deg,hsl(var(--h) 85% 62%),hsl(var(--h) 80% 44%)));border-radius:inherit;transition:width .6s ease}
+.cred.low .fl{background:var(--cgfl,linear-gradient(180deg,rgba(255,255,255,.45) 0 45%,transparent 46%),linear-gradient(90deg,#ff9a5c,#e0332b))}
+.cred.low b{color:var(--cglow,inherit)}
+.pv .cred,.cred.big{width:auto;max-width:360px}
+.cred.big{font-size:12px;gap:5px}
+.cred.big .tk{height:calc(var(--cgh,7px)*1.5)}
+/* estilos */
+[data-sty=xp]{--cgh:11px;--cgr:3px;--cgbg:#fff;--cgbd:1px solid #686868;--cgsh:inset 1px 1px 0 #9a9a9a;--cgtx:#fff;--cgts:0 1px 1px #0a2a6a;
+  --cgf:repeating-linear-gradient(90deg,transparent 0 6px,#fff 6px 8px),linear-gradient(180deg,#9be58a 0,#3fb81f 45%,#2d9a14 55%,#6fd35a 100%);--cgfl:repeating-linear-gradient(90deg,transparent 0 6px,#fff 6px 8px),linear-gradient(180deg,#ffb08a,#e0481f 50%,#c02f0f)}
+[data-sty=w7],[data-sty=aero],[data-sty=aqua]{--cgh:10px;--cgbg:rgba(255,255,255,.28);--cgbd:1px solid rgba(255,255,255,.8);--cgsh:inset 0 1px 3px rgba(0,40,80,.45),0 1px 0 rgba(255,255,255,.5);--cgts:0 1px 0 rgba(255,255,255,.8)}
+[data-sty=eco]{--cgts:0 1px 0 rgba(255,255,255,.8);--cgbg:rgba(255,255,255,.3)}
+[data-sty=dark]{--cgbg:rgba(0,10,25,.6);--cgbd:1px solid hsl(var(--h) 90% 55%/.8);--cgsh:0 0 6px hsl(var(--h) 95% 55%/.55);--cgtx:#dff4ff}
+[data-sty=technozen],[data-sty=vidro]{--cgh:4px;--cgbg:rgba(120,130,140,.25);--cgbd:0;--cgsh:none;--cgf:hsl(var(--h) 55% 48%);--cgfl:#d2603a}
+[data-sty=metro]{--cgh:6px;--cgr:0;--cgbd:0;--cgbg:rgba(255,255,255,.35);--cgsh:none;--cgf:hsl(var(--h) 90% 52%);--cgfl:#e0332b}
+[data-sty=dorfic],[data-sty=aurora]{--cgh:8px;--cgbg:rgba(255,255,255,.3);--cgts:0 1px 0 rgba(255,255,255,.6)}
+[data-sty=cyber]{--cgh:9px;--cgr:0;--cgbg:#12040a;--cgbd:1px solid #ff2a45;--cgsh:0 0 6px #ff2a4580;--cgtx:#7df9ff;--cgts:0 0 5px #00e5ff;--cgtf:skewX(-18deg);
+  --cgf:repeating-linear-gradient(90deg,#00e5ff 0 5px,transparent 5px 7px);--cgfl:repeating-linear-gradient(90deg,#ff2a45 0 5px,transparent 5px 7px)}
+[data-sty=cmin]{--cgh:3px;--cgr:0;--cgbg:#2a2a2a;--cgbd:0;--cgsh:none;--cgtx:#ff6f5e;--cgf:#ff6f5e;--cgfl:#fff}
+[data-sty=papel]{--cgh:9px;--cgr:6px 3px 7px 3px/3px 6px 3px 6px;--cgbg:hsl(40 50% 90%);--cgbd:1.5px solid var(--ink);--cgsh:1px 1px 0 hsl(var(--h) 45% 50%/.5);--cgtx:var(--ink);--cgts:none;
+  --cgf:repeating-linear-gradient(115deg,hsl(var(--h) 70% 52%) 0 4px,hsl(var(--h) 75% 62%) 4px 7px);--cgfl:repeating-linear-gradient(115deg,#b3402b 0 4px,#cf5c44 4px 7px)}
+[data-sty=bocchi],[data-sty=bocchil]{--cgh:5px;--cgr:0;--cgbg:rgba(128,128,128,.28);--cgbd:0;--cgsh:none;--cgtf:skewX(-22deg);
+  --cgf:repeating-linear-gradient(120deg,hsl(var(--h) 80% 62%) 0 5px,hsl(var(--h) 80% 48%) 5px 9px);--cgfl:repeating-linear-gradient(120deg,#e0332b 0 5px,#a81f19 5px 9px)}
+[data-sty=tatami]{--cgh:10px;--cgr:3px 6px 4px 7px;--cgbg:#fff8;--cgbd:2px solid #1a1a1a;--cgsh:2px 2px 0 #1a1a1a;--cgtx:inherit;--cgf:repeating-linear-gradient(90deg,hsl(var(--h) 92% 52%) 0 8px,hsl(calc(var(--h) + 150) 80% 55%) 8px 16px);--cgfl:#ff3b3b}
+[data-sty=quadra]{--cgh:9px;--cgr:0;--cgbg:#000;--cgbd:2px solid #fff;--cgsh:none;--cgtx:#000;--cgf:linear-gradient(90deg,hsl(var(--h) 88% 55%),#d6ff3a);--cgfl:#ff5a1f}
+[data-sty=dmc]{--cgh:5px;--cgr:0;--cgbg:#1a0508;--cgbd:1px solid #7a1522;--cgsh:none;--cgtx:#e8c9a0;--cgf:linear-gradient(90deg,#5c0a14,#c0182c);--cgfl:linear-gradient(90deg,#c0182c,#ff4a4a)}
+[data-sty=jojo]{--cgh:11px;--cgr:0;--cgbg:#fff;--cgbd:3px solid var(--ink);--cgsh:3px 3px 0 var(--ink);--cgtf:skewX(-14deg);--cgtx:inherit;
+  --cgf:linear-gradient(162deg,#ff4fa3 0 55%,#fff 55% 62%,hsl(var(--h) 85% 40%) 62%);--cgfl:linear-gradient(162deg,#ff9a1f 0 55%,#fff 55% 62%,#c8102e 62%)}
+[data-sty=pop]{--cgh:12px;--cgr:99px;--cgbg:#fff;--cgbd:2.5px solid #fff;--cgsh:0 0 0 2px #6b2fb3;--cgtx:inherit;
+  --cgf:linear-gradient(90deg,#ff4d6d 0 20%,#ffd23f 20% 40%,#3ddc84 40% 60%,#3d8bff 60% 80%,#a259ff 80%);--cgfl:linear-gradient(90deg,#ff4d6d,#ff4d6d)}
+[data-sty=aqua]{--cgtx:#0a4a78;--cgts:0 1px 0 rgba(255,255,255,.9)}
+
+/* painel da leitura de textos: usa as cores da lista de sugestões de cada estilo */
+.rd{max-height:150px;overflow-y:auto;scrollbar-width:thin;padding:6px}
+.rd .it{display:block;padding:5px 10px;line-height:1.4;cursor:var(--cur-a,default);opacity:.62;transition:opacity .25s,background .25s}
+.rd .it.pas{opacity:.34}
+.rd .it.sel{opacity:1;font-weight:600}
+.rd .it:hover:not(.sel){border-color:transparent;background:none;box-shadow:none}
+
+/* cursores do mouse de cada estilo (vêm de estilos.js, na cor escolhida) */
+[data-sty],[data-sty] body{cursor:var(--cur-a,auto)}
+[data-sty] .q,[data-sty] input[type=text],[data-sty] input:not([type]),[data-sty] input[type=password],[data-sty] textarea{cursor:var(--cur-t,text)}
+[data-sty] .it,[data-sty] button,[data-sty] a,[data-sty] select,[data-sty] label,[data-sty] .mod,[data-sty] .card,[data-sty] [role=button],[data-sty] [role=option]{cursor:var(--cur-p,pointer)}
+.rd .it,.rd .it:hover{cursor:var(--cur-a,default)}
+.rd .it .pt{display:block;margin-top:2px;font-size:12px;font-weight:400;font-style:italic;color:var(--itmu,inherit);opacity:.95}
+.rd .it.sel .pt{color:inherit;opacity:.92}
+
+/* ===== animações de cada estilo =====
+   html.ab = barra acabou de abrir (≈1 s) · html.bz = pensando · html.kp = acabou de digitar (só JoJo)
+   .sw é uma camada extra dentro da barra, usada pelos brilhos e efeitos de cada estilo */
+.pill>.sw{display:none;position:absolute;inset:0;z-index:2;pointer-events:none;border-radius:inherit;overflow:hidden}
+.pill>.sw::before,.pill>.sw::after{content:"";position:absolute;pointer-events:none}
+[data-sty=w7] .pill>.sw,[data-sty=aero] .pill>.sw,[data-sty=aqua] .pill>.sw,[data-sty=eco] .pill>.sw,[data-sty=dorfic] .pill>.sw,[data-sty=dark] .pill>.sw,[data-sty=xp] .pill>.sw,[data-sty=bocchi] .pill>.sw,[data-sty=bocchil] .pill>.sw,[data-sty=dmc] .pill>.sw,[data-sty=jojo] .pill>.sw{display:block}
+@keyframes swp{0%{transform:translateX(-130%) skewX(-14deg);opacity:1}100%{transform:translateX(340%) skewX(-14deg);opacity:1}}
+@keyframes swpI{0%{transform:translateX(-130%) skewX(-14deg);opacity:1}12%{transform:translateX(340%) skewX(-14deg);opacity:1}13%,100%{transform:translateX(340%) skewX(-14deg);opacity:0}}
+/* vidro (Windows 7, Aero, Aqua, Eco, Dorfic, Dark): faixa de brilho que passa ao abrir e de tempos em tempos */
+[data-sty=w7] .pill>.sw::before,[data-sty=aero] .pill>.sw::before,[data-sty=aqua] .pill>.sw::before,[data-sty=eco] .pill>.sw::before,[data-sty=dorfic] .pill>.sw::before,[data-sty=dark] .pill>.sw::before{top:-20%;bottom:-20%;left:0;width:34%;opacity:0;transform:translateX(-130%) skewX(-14deg);background:linear-gradient(105deg,transparent 28%,var(--swc,rgba(255,255,255,.55)) 50%,transparent 72%)}
+[data-sty=w7] .pill>.sw::before{animation:swpI 12s ease-in-out 3s infinite}
+[data-sty=aero] .pill>.sw::before{animation:swpI 9s ease-in-out 2s infinite}
+[data-sty=aqua] .pill>.sw::before{animation:swpI 8s ease-in-out 2s infinite}
+[data-sty=eco] .pill>.sw::before{--swc:rgba(255,246,190,.6);animation:swpI 13s ease-in-out 4s infinite}
+[data-sty=dorfic] .pill>.sw::before{--swc:rgba(255,226,170,.6);animation:swpI 11s ease-in-out 3s infinite}
+[data-sty=dark] .pill>.sw::before{--swc:hsl(var(--h) 100% 70%/.38);animation:swpI 10s ease-in-out 3s infinite}
+html.ab[data-sty=w7] .pill>.sw::before,html.ab[data-sty=aero] .pill>.sw::before,html.ab[data-sty=aqua] .pill>.sw::before,html.ab[data-sty=eco] .pill>.sw::before,html.ab[data-sty=dorfic] .pill>.sw::before,html.ab[data-sty=dark] .pill>.sw::before{animation:swp .8s ease-out}
+/* entradas */
+@keyframes aOpenGlass{0%{opacity:0;transform:translateY(7px) scale(.97)}100%{opacity:1;transform:none}}
+@keyframes aOpenXP{0%{opacity:0;transform:scale(.88)}70%{opacity:1;transform:scale(1.012)}100%{transform:none}}
+@keyframes aOpenWipe{0%{clip-path:inset(0 100% 0 0)}100%{clip-path:inset(0 0 0 0)}}
+@keyframes aOpenBoc{0%{clip-path:polygon(0 0,0 0,-22% 100%,-22% 100%)}100%{clip-path:polygon(0 0,125% 0,103% 100%,-22% 100%)}}
+@keyframes aOpenSun{0%{opacity:0;filter:brightness(.7) saturate(.8);transform:translateY(8px)}100%{opacity:1;filter:none;transform:none}}
+@keyframes aOpenPaper{0%{opacity:0;transform:perspective(520px) rotateX(-58deg)}100%{opacity:1;transform:perspective(520px) rotateX(0)}}
+@keyframes aOpenNeon{0%{opacity:0}12%{opacity:.9}20%{opacity:.15}34%{opacity:1}44%{opacity:.5}58%,100%{opacity:1}}
+@keyframes aOpenJelly{0%{transform:scale(.78,1.2);opacity:0}45%{transform:scale(1.1,.9);opacity:1}70%{transform:scale(.97,1.04)}100%{transform:none}}
+@keyframes aOpenBlood{0%{transform:translateX(-5px)}20%{transform:translateX(6px)}40%{transform:translateX(-3px)}60%{transform:translateX(2px)}100%{transform:none}}
+@keyframes aOpenDrop{0%{transform:translateY(-38px)}38%{transform:translateY(0)}54%{transform:translateY(-13px)}68%{transform:translateY(0)}80%{transform:translateY(-4px)}100%{transform:translateY(0)}}
+html.ab[data-sty=w7] .pill,html.ab[data-sty=aero] .pill,html.ab[data-sty=aqua] .pill,html.ab[data-sty=technozen] .pill,html.ab[data-sty=vidro] .pill,html.ab[data-sty=aurora] .pill,html.ab[data-sty=eco] .pill{animation:aOpenGlass .42s cubic-bezier(.2,.9,.3,1)}
+html.ab[data-sty=xp] .pill{animation:aOpenXP .3s cubic-bezier(.2,.9,.3,1)}
+html.ab[data-sty=metro] .pill{animation:aOpenWipe .34s cubic-bezier(.7,0,.2,1)}
+html.ab[data-sty=bocchi] .pill,html.ab[data-sty=bocchil] .pill{animation:aOpenBoc .4s cubic-bezier(.7,0,.2,1)}
+html.ab[data-sty=dorfic] .pill{animation:aOpenSun .6s ease-out}
+html.ab[data-sty=papel] .pill{transform-origin:50% 0;animation:aOpenPaper .45s cubic-bezier(.2,.9,.3,1)}
+html.ab[data-sty=dark] .pill{animation:aOpenNeon .55s steps(1,end)}
+html.ab[data-sty=pop] .pill{animation:aOpenJelly .5s ease-out}
+html.ab[data-sty=dmc] .pill{animation:aOpenBlood .3s steps(2,end)}
+html.ab[data-sty=quadra] .orb{animation:aOpenDrop .75s cubic-bezier(.3,0,.4,1)}
+/* movimento contínuo */
+@keyframes aqRing{0%{box-shadow:0 0 0 0 hsl(var(--h) 90% 70%/.7)}100%{box-shadow:0 0 0 9px hsl(var(--h) 90% 70%/0)}}
+[data-sty=aqua] .orb{animation:aqRing 3.2s ease-out infinite}
+@keyframes ecoSway{0%,100%{transform:translateY(0)}50%{transform:translateY(-2px)}}
+[data-sty=eco] .orb{animation:ecoSway 4s ease-in-out infinite}
+@keyframes darkNeon{0%,100%{box-shadow:0 0 5px hsl(var(--h) 95% 55%/.45)}50%{box-shadow:0 0 10px hsl(var(--h) 100% 62%/.8)}}
+[data-sty=dark] .pill{animation:darkNeon 3.6s ease-in-out infinite}
+html.ab[data-sty=dark] .pill{animation:aOpenNeon .55s steps(1,end)}
+@keyframes wOrbGlow{0%,100%{filter:brightness(1)}50%{filter:brightness(1.18)}}
+[data-sty=w7] .orb,[data-sty=aero] .orb,[data-sty=technozen] .orb{animation:wOrbGlow 4.5s ease-in-out infinite}
+@keyframes cloudDrift{to{background-position:420px 0}}
+[data-sty=dorfic] .pill>.sw::after{inset:0;opacity:.5;background:radial-gradient(ellipse 60px 14px at 30px 70%,rgba(255,255,255,.55),transparent 70%) 0 0/220px 100% repeat-x,radial-gradient(ellipse 44px 10px at 130px 28%,rgba(255,255,255,.4),transparent 70%) 0 0/260px 100% repeat-x;animation:cloudDrift 40s linear infinite}
+@keyframes bocStripe{0%{transform:translateX(-30%) skewX(-24deg);opacity:0}8%{opacity:.8}30%{transform:translateX(420%) skewX(-24deg);opacity:0}100%{transform:translateX(420%) skewX(-24deg);opacity:0}}
+[data-sty=bocchi] .pill>.sw::before,[data-sty=bocchil] .pill>.sw::before{top:0;bottom:0;left:0;width:7px;background:hsl(var(--h) 85% 62%);box-shadow:12px 0 0 hsl(var(--h) 85% 62%/.55);animation:bocStripe 7s ease-in-out 2s infinite}
+@keyframes dmcFlash{0%{opacity:.55}100%{opacity:0}}
+[data-sty=dmc] .pill>.sw::before{inset:0;background:radial-gradient(ellipse at 20% 50%,#c0182c,transparent 70%);opacity:0}
+html.ab[data-sty=dmc] .pill>.sw::before{animation:dmcFlash .45s ease-out}
+/* pensando (html.bz) */
+@keyframes xpMar{from{transform:translateX(0)}to{transform:translateX(670px)}}
+[data-sty=xp] .pill>.sw::before{left:-84px;bottom:4px;width:78px;height:9px;opacity:0;border-radius:2px;background:repeating-linear-gradient(90deg,#3fb81f 0 7px,transparent 7px 9px)}
+html.bz[data-sty=xp] .pill>.sw::before{opacity:1;animation:xpMar 1.15s linear infinite}
+@keyframes thinkBar{from{background-position:0 0}to{background-position:28px 0}}
+html.bz[data-sty=metro] .pill::after{background:repeating-linear-gradient(90deg,#fff 0 10px,transparent 10px 20px) 0 100%/100% 3px no-repeat;animation:thinkBar .5s linear infinite;opacity:.9}
+html.bz[data-sty=technozen] .pill::after,html.bz[data-sty=vidro] .pill::after{background:linear-gradient(90deg,transparent,hsl(var(--h) 60% 55%),transparent) 0 100%/40% 2px no-repeat;animation:thinkSlide 1.2s ease-in-out infinite alternate}
+@keyframes thinkSlide{from{background-position:-20% 100%}to{background-position:120% 100%}}
+/* ===== JoJo melhorado =====
+   abertura: flash invertido ("ZA WARUDO") + tremida; linhas de velocidade; tracejado à mão que fica tremendo; aura que pulsa; laranja/ciano girando no orbe */
+[data-sty=jojo]{--gloss:repeating-linear-gradient(118deg,transparent 0 4px,rgba(21,10,44,.13) 4px 5px)}
+@keyframes jojoHatch{0%{background-position:0 0}50%{background-position:2px -1px}100%{background-position:-1px 2px}}
+[data-sty=jojo] .pill::before{animation:jojoHatch .5s steps(1,end) infinite}
+@keyframes jojoAura{0%,100%{box-shadow:3px 3px 0 var(--ink),0 0 0 0 transparent}50%{box-shadow:3px 3px 0 var(--ink),0 0 9px 1px hsl(calc(var(--h) + 130) 95% 62%/.75)}}
+[data-sty=jojo] .pill{animation:jojoAura 2.6s ease-in-out infinite}
+@keyframes jojoOrb{to{transform:rotate(360deg)}}
+[data-sty=jojo] .orb{animation:jojoOrb 9s steps(36,end) infinite}
+html.bz[data-sty=jojo] .orb{animation-duration:1.1s}
+@keyframes jojoZW{0%{filter:invert(1) hue-rotate(170deg) contrast(1.5);transform:translate(-14px,0) skewX(-12deg) scale(1.04)}7%{filter:invert(1) hue-rotate(170deg) contrast(1.5);transform:translate(9px,-3px) skewX(8deg)}14%{filter:none;transform:translate(-6px,2px) skewX(-6deg)}24%{transform:translate(4px,-2px) skewX(4deg)}36%{transform:translate(-2px,1px)}50%{filter:brightness(1.35) saturate(1.3)}100%{filter:none;transform:none}}
+html.jb[data-sty=jojo] .pill{animation:jojoZW .7s steps(1,end) 1,jojoAura 2.6s ease-in-out .7s infinite}
+html.jb[data-sty=jojo] .pill{animation-timing-function:cubic-bezier(.2,.8,.3,1),ease-in-out}
+/* linhas de velocidade: giram devagar atrás do texto; ao abrir, estouram; pensando, rodam rápido */
+@keyframes jojoRays{to{transform:rotate(360deg)}}
+@keyframes jojoBurst{0%{transform:scale(.2) rotate(0);opacity:1}100%{transform:scale(1.4) rotate(40deg);opacity:0}}
+[data-sty=jojo] .pill>.sw::before{left:-30%;top:-240%;width:160%;height:580%;opacity:.0;background:repeating-conic-gradient(from 0deg at 50% 50%,transparent 0 5deg,rgba(255,255,255,.34) 5deg 6.4deg,transparent 6.4deg 12deg,rgba(25,182,196,.35) 12deg 13.2deg);transform-origin:50% 50%}
+html.jb[data-sty=jojo] .pill>.sw::before{animation:jojoBurst .6s ease-out}
+html.bz[data-sty=jojo] .pill>.sw::before{opacity:.5;animation:jojoRays 3s linear infinite}
+/* tremida curta a cada tecla */
+html.kp[data-sty=jojo] .pill{transform:translate(1px,-1px) skewX(-.6deg)}
+/* a cada ~9 s a barra dá um "dom!" sozinha */
+@keyframes jojoDom{0%,92%,100%{transform:none}93%{transform:translate(2px,-2px) skewX(-2deg)}95%{transform:translate(-2px,1px)}97%{transform:translate(1px,0)}}
+[data-sty=jojo] .row{animation:jojoDom 9s steps(1,end) 3s infinite}
+@media (prefers-reduced-motion:reduce){.pill,.pill>.sw::before,.pill>.sw::after,.pill::before,.pill::after,.orb,.row{animation:none!important}}
+
+/* JoJo: um único "やれやれだぜ" grande, na faixa livre embaixo da barra */
+#onom .o0{left:50%;bottom:5px;line-height:1.1;translate:-50% 0;transform:rotate(-3.5deg) skewX(-8deg);font-size:58px;letter-spacing:.04em;color:#fff;-webkit-text-stroke:9px #150a2c;paint-order:stroke fill;
+  text-shadow:4px 4px 0 hsl(calc(var(--h) + 130) 92% 58%),7px 7px 0 #150a2c}
+@keyframes onBig{0%{scale:0 0;opacity:0}45%{scale:1.35 1.2;opacity:1}70%{scale:.94 1}100%{scale:1}}
+@keyframes onBigQ{0%,100%{translate:-50% 0}50%{translate:calc(-50% + 1.5px) -1.5px}}
+#onom .o0{animation:onBigQ 1.6s steps(2,end) infinite}
+html.jb #onom .o0{animation:onBig .5s cubic-bezier(.2,1.4,.4,1) backwards,onBigQ 1.6s steps(2,end) .5s infinite}
+
+/* JoJo: やれやれだぜ com preenchimento arco-íris que corre pelas letras */
+#onom .o0{color:#150a2c}
+#onom .o0::after{content:attr(data-t);position:absolute;left:0;top:0;white-space:nowrap;-webkit-text-stroke:0;text-shadow:none;
+  background:linear-gradient(100deg,#ff2d55,#ff9500,#ffe600,#34e36b,#19d3ff,#5b6bff,#c13cff,#ff2d55,#ff9500,#ffe600) 0 0/200% 100%;
+  -webkit-background-clip:text;background-clip:text;color:transparent;animation:onRainbow 2.4s linear infinite}
+@keyframes onRainbow{to{background-position:-200% 0}}
+html.pz #onom .o0::after{animation-play-state:paused}
+@media (prefers-reduced-motion:reduce){#onom .o0::after{animation:none}}
+
+/* Mosaico: balão vermelho, texto branco condensado, azulejos e flor */
+[data-sty=mosaico]{--a0:.97;--mol:#b9b43a;--mrs:#f5a3a6;--mdk:#2a1f1f;--mcr:#f4f3f1;--mfl:#ffd21f;
+  --tx:#fff;--mu:#ffd9d6;--pbd:0 solid transparent;--rad:12px;--psh:0 6px 16px hsl(var(--h) 80% 20% /.28);
+  --t1:hsl(var(--h) 100% 55% / var(--a));--tn:linear-gradient(var(--t1),var(--t1));
+  --gloss:radial-gradient(circle,#fff3 1px,transparent 1.5px) 0 0/6px 6px;
+  --deco:linear-gradient(var(--mol),var(--mol)) no-repeat right 46px top 0/22px 22px,
+    linear-gradient(var(--mrs),var(--mrs)) no-repeat right 24px top 0/22px 22px,
+    linear-gradient(var(--mdk),var(--mdk)) no-repeat right 0 top 0/24px 22px,
+    linear-gradient(#fff6c8,#fff6c8) no-repeat right 0 bottom 0/18px 18px,
+    linear-gradient(var(--mrs),var(--mrs)) no-repeat right 18px bottom 0/14px 14px;
+  --orbs:32px;--orbbd:1.5px solid var(--mdk);--orbgl:0;--orbsh:none;
+  --orb:radial-gradient(circle,var(--mdk) 0 18%,transparent 20%),repeating-conic-gradient(var(--mfl) 0 22.5deg,#ffb400 22.5deg 45deg);
+  --inbg:transparent;--inbd:0 solid transparent;--inrad:0;--intx:#fff;--inph:#ffd9d6;--inst:normal;--inpr:10px;--insh:inset 0 -2px 0 #fff;--infoc:inset 0 -3px 0 #fff;--inh:32px;
+  --sgbg:var(--mcr);--sgbd:var(--mdk);--ittx:var(--mdk);--itmu:#7a6e6e;--itrad:6px;--itsel:hsl(var(--h) 100% 55%);--itbd:var(--mdk);--mtx:var(--mdk);
+  --bbg:var(--mcr);--bbd:var(--mdk);--btx:var(--mdk);--brad:12px;--bsh:3px 3px 0 var(--mdk)}
+[data-sty=mosaico] .q{font-family:"Bahnschrift Condensed","Arial Narrow","Arial",sans-serif;font-weight:700;text-transform:uppercase;letter-spacing:.04em}
+[data-sty=mosaico] .it.sel,[data-sty=mosaico] .it:hover{color:#fff}
+[data-sty=mosaico] .it.sel .tg,[data-sty=mosaico] .it:hover .tg{color:#fff}
+[data-sty=mosaico] #bubble{border-width:2px!important}
+[data-sty=mosaico]{--nbarbg:hsl(var(--h) 100% 55%);--nbarink:#fff;--npaper:#f4f3f1;--nink:#2a1f1f;--nmu:#7a6e6e;--nline:#d9d4d0;--nbd:2px solid #2a1f1f;--nbarc:hsl(var(--h) 100% 60%)}
+[data-sty=mosaico]{--cgh:10px;--cgr:4px;--cgbg:#fffc;--cgbd:2px solid #2a1f1f;--cgsh:2px 2px 0 #2a1f1f;--cgtx:inherit;--cgf:repeating-linear-gradient(90deg,hsl(var(--h) 100% 55%) 0 10px,#b9b43a 10px 20px,#f5a3a6 20px 30px);--cgfl:#ffd21f}
+
+/* ================= Família Frutiger redesenhada + novos estilos ================= */
+/* ---- DORFic: anéis laranja concêntricos, sol no canto ---- */
+[data-sty=dorfic]{--a0:.62;--rad:22px;--pbd:1px solid rgba(255,236,190,.85);
+  --t1:hsl(calc(var(--h) + 26) 100% calc(64% - var(--dk)*26%) / var(--a));--t2:hsl(calc(var(--h) - 6) 95% calc(46% - var(--dk)*18%) / var(--a));--tn:linear-gradient(100deg,var(--t1),var(--t2));
+  --gloss:linear-gradient(180deg,rgba(255,255,255,.34),rgba(255,255,255,.04) 48%,transparent 48.4%);
+  --deco:repeating-radial-gradient(circle at 96% 50%,rgba(255,244,205,.5) 0 2px,transparent 2px 15px);
+  --orb:radial-gradient(circle at 50% 50%,#fff8d0 0 18%,#ffc24a 34%,#ff8a1f 70%,#e55a00);--orbsh:0 0 0 3px rgba(255,215,130,.55),0 0 0 7px rgba(255,170,70,.35),0 0 16px rgba(255,170,50,.9)}
+[data-sty=dorfic] .pill>.sw::after{display:none}
+/* ---- Aurora: fitas translúcidas que se cruzam ---- */
+[data-sty=aurora]{--rad:18px;--t1:hsl(calc(var(--h) + 110) 55% 8% / var(--a));
+  --deco:linear-gradient(112deg,transparent 14%,hsl(var(--hs) 80% /.5) 30%,hsl(calc(var(--h) + 40) 85% 62% /.35) 44%,transparent 58%),linear-gradient(68deg,transparent 30%,hsl(calc(var(--h) + 90) 85% 66% /.4) 48%,hsl(calc(var(--h) + 140) 80% 62% /.3) 62%,transparent 76%),linear-gradient(158deg,transparent 40%,hsl(calc(var(--h) + 20) 90% 70% /.28) 56%,transparent 68%)}
+/* ---- Eco: folha com orvalho ---- */
+[data-sty=eco]{--rad:34px 6px 34px 6px;--a0:.55;
+  --t1:hsl(calc(var(--h) + 20) 70% calc(68% - var(--dk)*30%) / var(--a));--t2:hsl(calc(var(--h) - 4) 62% calc(40% - var(--dk)*18%) / var(--a));--tn:linear-gradient(165deg,var(--t1),var(--t2));
+  --deco:linear-gradient(172deg,transparent 48%,rgba(255,255,255,.28) 48.4% 49.4%,transparent 50%) no-repeat 0 0/100% 100%,radial-gradient(circle at 34% 28%,#fff 0 9%,rgba(255,255,255,.2) 12% 60%,rgba(200,255,200,.5) 100%) no-repeat right 70px top 8px/13px 13px,radial-gradient(circle at 34% 28%,#fff 0 9%,rgba(255,255,255,.2) 12% 60%,rgba(200,255,200,.5) 100%) no-repeat right 120px bottom 7px/9px 9px,radial-gradient(circle at 34% 28%,#fff 0 9%,rgba(255,255,255,.2) 12% 60%,rgba(200,255,200,.5) 100%) no-repeat right 30px bottom 9px/11px 11px,radial-gradient(ellipse 60px 18px at 6% 118%,hsl(calc(var(--h) + 30) 70% 30% /.5) 0 100%,transparent 101%)}
+/* ---- Metro: listras azuis verticais, círculos concêntricos e redemoinho ---- */
+[data-sty=metro]{--a0:.97;--rad:0;
+  --t1:hsl(var(--hs) calc(60% - var(--dk)*14%) / var(--a));--t2:hsl(calc(var(--h) - 10) 90% calc(36% - var(--dk)*10%) / var(--a));--tn:linear-gradient(180deg,var(--t1),var(--t2));
+  --gloss:linear-gradient(180deg,rgba(255,255,255,.3),transparent 46%);
+  --deco:repeating-linear-gradient(90deg,rgba(255,255,255,.1) 0 22px,transparent 22px 44px),repeating-radial-gradient(circle at 90% 50%,rgba(255,255,255,.35) 0 2px,transparent 2px 9px),radial-gradient(ellipse 90px 30px at 70% 120%,rgba(255,255,255,.35),transparent 70%);
+  --orbs:26px;--orbr:50%;--orbgl:0;--orbbd:2px solid #fff;--orb:radial-gradient(circle,#fff 0 30%,transparent 32%),hsl(var(--h) 95% 45%);--orbsh:0 0 0 3px rgba(255,255,255,.35)}
+/* ---- Technozen: cápsula branca lustrosa, curva verde e pontos de luz ---- */
+[data-sty=technozen]{--a0:.9;--rad:28px;--pbd:1px solid rgba(255,255,255,.9);--psh:0 3px 10px rgba(0,60,40,.28);
+  --t1:hsl(0 0% calc(99% - var(--dk)*78%) / var(--a));--t2:hsl(var(--h) 14% calc(88% - var(--dk)*70%) / var(--a));--tn:linear-gradient(180deg,var(--t1),var(--t2));
+  --ring:inset 0 1px 0 #fff,inset 0 -8px 14px hsl(var(--h) 25% 60% /.18);
+  --gloss:linear-gradient(180deg,rgba(255,255,255,.85),rgba(255,255,255,.1) 52%,transparent 52.4%);
+  --deco:radial-gradient(ellipse 52% 150% at 30% 135%,transparent 60%,hsl(var(--hs) 65% 52% /.8) 61% 64%,transparent 65%),radial-gradient(circle,rgba(255,255,255,.95) 0 38%,transparent 42%) no-repeat right 40px top 9px/6px 6px,radial-gradient(circle,rgba(255,255,255,.95) 0 38%,transparent 42%) no-repeat right 70px bottom 8px/9px 9px,radial-gradient(circle,hsl(var(--hs) 65% 60% /.55) 0 38%,transparent 42%) no-repeat right 100px top 12px/5px 5px;
+  --orbs:20px;--orbbd:2px solid #fff;--orb:radial-gradient(circle at 35% 30%,#fff 0 12%,hsl(var(--hs) 70% 62%) 40%,hsl(var(--h) 75% 34%));--orbsh:0 1px 4px rgba(0,60,40,.5);
+  --inbg:rgba(255,255,255,.7);--inbd:1px solid hsl(var(--h) 20% 70% /.5);--inrad:999px;--inpr:14px;--insh:inset 0 1px 3px rgba(0,50,40,.2);--inh:30px}
+/* ---- Dark Aero: preto com raios de luz verde-limão ---- */
+[data-sty=dark]{--rad:12px;--pbd:1px solid hsl(var(--hs) 70% 50% /.8);--psh:0 0 10px hsl(var(--hs) 80% 50% /.5);
+  --t1:rgba(10,12,8,var(--a));--t2:rgba(2,3,2,var(--a));--tn:linear-gradient(180deg,var(--t1),var(--t2));
+  --deco:linear-gradient(104deg,transparent 52%,hsl(var(--h) 95% 55% /.55) 52.4% 53.2%,transparent 53.8%),linear-gradient(104deg,transparent 60%,hsl(var(--h) 95% 55% /.35) 60.4% 62%,transparent 62.6%),linear-gradient(104deg,transparent 80%,hsl(var(--h) 100% 60% /.5) 80.4% 81%,transparent 81.6%),linear-gradient(90deg,transparent,hsl(var(--h) 95% 55% /.9),transparent) no-repeat 50% 100%/60% 2px;
+  --orb:radial-gradient(circle at 40% 30%,#f4ffd0,hsl(var(--h) 90% 50%) 45%,hsl(var(--h) 80% 16%));--orbsh:0 0 12px hsl(var(--h) 95% 50% /.95)}
+/* ---- Vector Garden: rosa, flores e borboletas vetoriais ---- */
+[data-sty=garden]{--a0:.62;--tx:#4a1230;--mu:#a05a7e;--pbd:1px solid rgba(255,255,255,.9);--rad:26px;--psh:0 3px 10px rgba(150,40,90,.35);
+  --t1:hsl(calc(var(--h) + 4) 90% calc(88% - var(--dk)*40%) / var(--a));--t2:hsl(calc(var(--h) - 8) 85% calc(72% - var(--dk)*34%) / var(--a));--tn:linear-gradient(170deg,var(--t1),var(--t2));
+  --ring:inset 0 1px 0 #fff,inset 0 -10px 20px hsl(var(--h) 80% 60% /.2);
+  --gloss:linear-gradient(180deg,rgba(255,255,255,.55),transparent 50%);
+  --fl:radial-gradient(circle,#ffd54a 0 16%,transparent 18%),repeating-conic-gradient(hsl(var(--h) 85% 66%) 0 36deg,hsl(var(--h) 90% 82%) 36deg 72deg);
+  --deco:radial-gradient(circle,#ffd54a 0 16%,transparent 18%) no-repeat right 22px top 50%/12px 12px,radial-gradient(ellipse 44px 14px at 82% 112%,hsl(120 40% 46% /.5) 0 100%,transparent 101%),radial-gradient(circle at 12% 50%,transparent 0 11px,hsl(var(--h) 80% 60% /.45) 11.5px 13px,transparent 13.5px),radial-gradient(circle at 18% 130%,transparent 0 14px,hsl(var(--h) 80% 60% /.35) 14.5px 16px,transparent 16.5px),radial-gradient(circle at 96% -10%,transparent 0 18px,hsl(var(--h) 80% 60% /.4) 18.5px 20px,transparent 20.5px);
+  --orbs:30px;--orbr:50%;--orbgl:0;--orbbd:0;--orb:radial-gradient(circle,#ffd54a 0 20%,transparent 22%),repeating-conic-gradient(hsl(var(--h) 85% 62%) 0 36deg,hsl(var(--h) 90% 84%) 36deg 72deg);--orbsh:0 1px 4px rgba(150,40,90,.5);
+  --inbg:rgba(255,255,255,.7);--inbd:1px solid rgba(255,255,255,.95);--intx:#4a1230;--inph:#b47898;--inrad:16px;--inpr:12px;--insh:inset 0 1px 3px rgba(150,40,90,.25);
+  --sgbg:rgba(255,246,250,.78);--sgbd:rgba(255,255,255,.8);--ittx:#4a1230;--itmu:#a05a7e;--itrad:12px;--itsel:linear-gradient(rgba(255,255,255,.9),hsl(var(--h) 90% 82% /.7));--itbd:rgba(255,255,255,.9);--mtx:#4a1230;--bbg:rgb(255,240,247);--bbd:hsl(var(--h) 70% 70%);--btx:#4a1230;--brad:18px}
+/* ---- Metal Heart: cromado azul-petróleo com estilhaços ---- */
+[data-sty=metal]{--a0:.9;--tx:#e8fffd;--mu:#8cc2bf;--pbd:1px solid hsl(var(--h) 60% 75% /.9);--rad:8px 22px 8px 22px;--psh:0 3px 10px rgba(0,30,30,.55);
+  --t1:hsl(var(--h) 60% 10% / var(--a));--t2:hsl(var(--h) 70% 22% / var(--a));--tn:linear-gradient(180deg,hsl(var(--h) 70% 34% / var(--a)) 0,hsl(var(--h) 80% 12% / var(--a)) 46%,hsl(var(--h) 60% 6% / var(--a)) 54%,hsl(var(--h) 70% 26% / var(--a)) 100%);
+  --ring:inset 0 1px 0 rgba(255,255,255,.7),inset 0 -1px 0 rgba(255,255,255,.2),inset 0 0 0 1px rgba(255,255,255,.08);
+  --gloss:linear-gradient(180deg,rgba(255,255,255,.4),rgba(255,255,255,.04) 47%,transparent 47.4%);
+  --deco:linear-gradient(118deg,transparent 58%,rgba(255,255,255,.2) 58.2% 66%,transparent 66.2%),linear-gradient(62deg,transparent 70%,hsl(var(--h) 90% 70% /.35) 70.2% 80%,transparent 80.2%),linear-gradient(132deg,transparent 86%,rgba(255,255,255,.3) 86.2% 94%,transparent 94.2%),linear-gradient(98deg,transparent 30%,rgba(255,255,255,.08) 30.2% 40%,transparent 40.2%);
+  --orbs:28px;--orbr:50%;--orbgl:0;--orbbd:1px solid rgba(255,255,255,.85);--orb:radial-gradient(circle at 34% 28%,#fff 0 7%,hsl(var(--h) 80% 78%) 18%,hsl(var(--h) 80% 36%) 52%,#02181a 76%,hsl(var(--h) 70% 52%));--orbsh:0 0 10px hsl(var(--h) 90% 60% /.8);
+  --inbg:linear-gradient(180deg,rgba(0,10,12,.7),rgba(0,30,32,.55));--inbd:1px solid hsl(var(--h) 60% 70% /.7);--intx:#e8fffd;--inph:#6aa5a2;--inrad:4px 14px 4px 14px;--inpr:12px;--insh:inset 0 1px 3px rgba(0,0,0,.6);--infoc:0 0 0 2px hsl(var(--h) 90% 60% /.5);
+  --sgbg:rgba(2,18,20,.9);--sgbd:hsl(var(--h) 60% 70% /.5);--ittx:#e8fffd;--itmu:#8cc2bf;--itrad:4px 10px 4px 10px;--itsel:linear-gradient(hsl(var(--h) 70% 36% /.7),hsl(var(--h) 80% 16% /.7));--itbd:hsl(var(--h) 60% 70% /.7);--mtx:#bfe9e6;--bbg:linear-gradient(#17606a,#04191c);--bbd:hsl(var(--h) 60% 70%);--btx:#e8fffd;--brad:6px 14px 6px 14px}
+/* ---- Mononoke: chamas psicodélicas, dourado e olhos vermelhos ---- */
+[data-sty=mononoke]{--a0:.9;--tx:#fff;--mu:#cdb8ff;--pbd:2px solid #e3b13a;--rad:6px;--psh:0 0 0 1px #1b0f3d,0 3px 12px rgba(120,20,160,.6);
+  --t1:rgba(24,14,66,var(--a));--tn:radial-gradient(60% 200% at 6% 120%,#ff3d7a 0,transparent 70%),radial-gradient(45% 190% at 38% -30%,#3fe0c0 0,transparent 68%),radial-gradient(50% 200% at 70% 130%,#ff6a2a 0,transparent 70%),radial-gradient(45% 190% at 96% -20%,#b04cff 0,transparent 70%),linear-gradient(100deg,rgba(24,14,66,var(--a)),rgba(60,14,90,var(--a)) 55%,rgba(20,24,80,var(--a)));
+  --ring:inset 0 0 0 1px rgba(255,255,255,.18),inset 0 0 22px rgba(10,5,40,.55);
+  --gloss:repeating-linear-gradient(78deg,rgba(255,255,255,.05) 0 2px,transparent 2px 9px),linear-gradient(180deg,rgba(10,5,40,0),rgba(10,5,40,.3));
+  --deco:radial-gradient(circle at 50% 50%,#ff1f2d 0 38%,#fff 40% 44%,#33d6e0 46% 62%,transparent 64%) no-repeat right 100px top 50%/18px 18px,linear-gradient(90deg,transparent,#e3b13a 20%,#e3b13a 80%,transparent) no-repeat 50% 100%/80% 2px;
+  --orbs:26px;--orbr:50%;--orbgl:0;--orbbd:2px solid #33d6e0;--orb:radial-gradient(circle at 50% 50%,#fff 0 9%,#ff1f2d 12% 60%,#9a0014);--orbsh:0 0 0 2px #1b0f3d,0 0 12px rgba(255,40,60,.9);
+  --inbg:rgba(18,8,52,.78);--inbd:1px solid #e3b13a;--intx:#fff;--inph:#b9a3f0;--inrad:3px;--inpr:12px;--insh:inset 0 1px 4px rgba(0,0,0,.6);--infoc:0 0 0 2px rgba(51,214,224,.6);
+  --sgbg:rgba(22,12,58,.94);--sgbd:#e3b13a;--ittx:#fff;--itmu:#cdb8ff;--itrad:3px;--itsel:linear-gradient(90deg,rgba(255,61,122,.5),rgba(160,60,255,.5));--itbd:#e3b13a;--mtx:#e9defc;--bbg:linear-gradient(#3a1670,#1b0f3d);--bbd:#e3b13a;--btx:#fff;--brad:3px;--bsh:0 0 8px rgba(160,60,255,.5)}
+/* ---- Aero 7 transparente: vidro quase invisível, só as bordas e os reflexos ---- */
+[data-sty=w7t]{--a0:.14;--tx:#fff;--mu:#e4f1ff;--pbd:1px solid rgba(255,255,255,.85);--rad:9px;--psh:0 0 0 1px rgba(0,20,50,.7),0 2px 10px rgba(0,25,60,.35);
+  --t1:hsl(var(--hs) 60% 50% / var(--a));--tn:linear-gradient(var(--t1),var(--t1));
+  --ring:inset 0 0 0 1px rgba(255,255,255,.55),inset 0 0 18px rgba(255,255,255,.18);
+  --gloss:radial-gradient(circle at 7% -10%,rgba(255,255,255,.7) 0 5%,rgba(255,255,255,.22) 14%,transparent 32%),linear-gradient(118deg,rgba(255,255,255,.3) 0 26%,transparent 26.3% 50%,rgba(255,255,255,.12) 50.3% 63%,transparent 63.3%),linear-gradient(180deg,rgba(255,255,255,.2),rgba(255,255,255,0) 46%);
+  --deco:radial-gradient(circle,rgba(255,255,255,.22),rgba(255,255,255,.04)) no-repeat right 60px bottom 6px/20px 20px;
+  --orbbd:1px solid rgba(255,255,255,.9);--orbsh:0 0 10px rgba(150,220,255,.8);
+  --inbg:rgba(255,255,255,.88);--inbd:1px solid #5d7fae;--intx:#0d1b2e;--inph:#6b7f9a;--inst:italic;--insh:inset 0 1px 3px rgba(0,30,70,.35);--infoc:0 0 0 2px rgba(90,190,255,.55);
+  --sgbg:rgba(240,247,255,.82);--sgbd:rgba(0,25,60,.5);--itbd:#7da2ce;--itsel:linear-gradient(#fafdff 0,#dcebfc 49%,#c1dbfc 50%,#d6e8fd 100%);--mtx:#fff;--bbg:rgba(235,243,252,.9);--bbd:#5f7ea8}
+[data-sty=w7t] #m{text-shadow:0 0 7px rgba(0,30,70,.9),0 0 3px rgba(0,30,70,.9)}
+/* japonês, notas e janelas dos novos */
+[data-sty=garden]{--jp:"花園";--jp2:"ベクター";--jpc:#b0306f;--jpo:.8;--jpv:"花"}
+[data-sty=metal]{--jp:"金属";--jp2:"ハート";--jpc:#9fe8e3;--jpo:.8;--jpv:"鋼"}
+[data-sty=mononoke]{--jp:"物の怪";--jp2:"妖";--jpc:#e3b13a;--jpo:.9;--jpv:"怪"}
+[data-sty=w7t]{--jp:"エアロ";--jp2:"透明";--jpc:#fff;--jpo:.8;--jpv:"窓"}
+[data-sty=garden]{--nbarbg:linear-gradient(180deg,hsl(var(--h) 90% 86%),hsl(var(--h) 80% 70%));--nbarink:#4a1230;--npaper:hsl(var(--h) 80% 96%)}
+[data-sty=metal]{--nk:1;--nbarbg:linear-gradient(180deg,hsl(var(--h) 70% 34%),hsl(var(--h) 80% 10%));--nbarink:#e8fffd;--npaper:hsl(var(--h) 60% 7%)}
+[data-sty=mononoke]{--nk:1;--nbarbg:linear-gradient(100deg,#3a1670,#7a1c80 55%,#16205a);--nbarink:#fff;--nbd:2px solid #e3b13a;--npaper:#150c38}
+[data-sty=w7t]{--nbarbg:linear-gradient(180deg,rgba(255,255,255,.5),transparent 50%),hsl(var(--hs) 58% /.55);--nbarink:#0d2a4d;--nbarc:hsl(var(--hs) 70%)}
+[data-sty=garden],[data-sty=w7t]{--cgbg:rgba(255,255,255,.3);--cgts:0 1px 0 rgba(255,255,255,.7);--cgh:8px}
+[data-sty=metal],[data-sty=mononoke]{--cgbg:rgba(0,10,14,.6);--cgbd:1px solid hsl(var(--h) 80% 60% /.8);--cgtx:#e8fffd;--cgh:8px}
+
+/* ---------- Miami Vice: neon anos 80, pôr do sol rosa e ciano ---------- */
+[data-sty=miami]{--a0:.9;--tx:#fff;--mu:#ffd0ee;--pbd:2px solid #2de2e6;--rad:6px 22px 6px 22px;--psh:0 0 0 1px #ff4fa3,0 0 14px rgba(45,226,230,.75),0 0 26px rgba(255,79,163,.55);
+  --t1:rgba(40,12,80,var(--a));--tn:linear-gradient(100deg,rgba(32,10,70,var(--a)) 0,rgba(110,24,120,var(--a)) 45%,rgba(255,79,163,var(--a)) 82%,rgba(255,150,90,var(--a)));
+  --ring:inset 0 0 0 1px rgba(255,255,255,.25),inset 0 -12px 22px rgba(45,226,230,.22);
+  --gloss:linear-gradient(180deg,rgba(255,255,255,.2),transparent 45%),repeating-linear-gradient(0deg,rgba(255,255,255,.05) 0 1px,transparent 1px 4px);
+  --deco:radial-gradient(circle at 50% 50%,#ffe14d 0,#ff9a4d 45%,#ff4fa3 100%) no-repeat right 92px top 50%/34px 34px,repeating-linear-gradient(0deg,transparent 0 3px,rgba(60,10,90,.7) 3px 5px) no-repeat right 92px top 50%/34px 34px,linear-gradient(90deg,transparent,#2de2e6,transparent) no-repeat 50% 100%/80% 2px,repeating-linear-gradient(90deg,rgba(45,226,230,.16) 0 1px,transparent 1px 26px) no-repeat 0 100%/100% 9px;
+  --orbs:26px;--orbr:50%;--orbgl:0;--orbbd:2px solid #2de2e6;--orb:repeating-linear-gradient(0deg,transparent 0 5px,rgba(60,10,90,.75) 5px 7px),radial-gradient(circle,#ffe14d,#ff9a4d 50%,#ff4fa3);--orbsh:0 0 12px rgba(255,79,163,.95),0 0 0 2px rgba(60,10,90,.8);
+  --inbg:rgba(24,6,56,.72);--inbd:1px solid #2de2e6;--intx:#fff;--inph:#c7a8f0;--inrad:3px 14px 3px 14px;--inpr:12px;--insh:inset 0 1px 4px rgba(0,0,0,.6);--infoc:0 0 0 2px rgba(255,79,163,.7),0 0 10px rgba(45,226,230,.8);
+  --sgbg:rgba(28,8,64,.94);--sgbd:#2de2e6;--ittx:#fff;--itmu:#ffd0ee;--itrad:3px 10px 3px 10px;--itsel:linear-gradient(90deg,rgba(255,79,163,.6),rgba(45,226,230,.4));--itbd:#2de2e6;--mtx:#ffd0ee;--bbg:linear-gradient(#ff4fa3,#7a1a8a);--bbd:#2de2e6;--btx:#fff;--brad:3px 12px 3px 12px;--bsh:0 0 8px rgba(255,79,163,.6)}
+[data-sty=miami]{--jp:"マイアミ";--jp2:"バイス";--jpc:#2de2e6;--jpo:.85;--jpv:"夜"}
+[data-sty=miami]{--nk:1;--nbarbg:linear-gradient(100deg,#2a0c58,#8a2090 55%,#ff4fa3);--nbarink:#fff;--nbd:2px solid #2de2e6;--npaper:#1a0838}
+[data-sty=miami]{--cgbg:rgba(24,6,56,.6);--cgbd:1px solid #2de2e6;--cgsh:0 0 6px rgba(45,226,230,.6);--cgtx:#fff;--cgh:8px}
+
+/* ---------- Cyber Mínimo, versão Capri (Edgerunners 2): olho redondo azul com aro verde e pálpebra preta pontuda;
+   glitches de blocos duros vermelho/verde/branco, contorno roxo e granulado branco ---------- */
+:is([data-sty=cmin],[data-sty=capri],[data-sty=cyber]){--capg:#2dff74;--capr:#ff2a52;--capp:#9b5cff;--capb:#1f6bff;
+}
+[data-eye=capri]{--orb:var(--mint);--orbbd:1.5px solid #f4f4ee;--orbs:34px}
+[data-eye=capri] .orb::before{content:"";position:absolute;inset:0;left:0;right:0;top:0;height:auto;border-radius:0;opacity:1;
+  background:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='50 21 640 640'><g transform='translate(740,0) scale(-1,1)'><polygon points='563,34 550,33 489,57 447,81 377,134 319,189 286,215 272,213 192,171 187,165 152,147 138,146 154,176 165,186 226,267 228,277 212,299 199,326 190,360 189,391 170,425 168,439 155,472 142,521 126,625 129,649 137,648 166,628 196,617 332,603 396,585 451,558 463,559 556,611 562,608 548,570 521,516 521,507 572,435 574,425 583,413 613,337 613,122 602,123 594,113 572,46' fill='%23050509'/><circle cx='360' cy='388' r='122' fill='%230a2f8f'/><circle cx='360' cy='388' r='106' fill='%231668dc'/><circle cx='360' cy='388' r='50' fill='%23f4f6ff'/></g></svg>") center/100% no-repeat}
+[data-eye=capri] .orb::after{content:"";position:absolute;left:24.6%;top:30.4%;width:51.9%;height:51.9%;border-radius:50%;border:1.5px solid color-mix(in srgb,var(--mint) 82%,#000);background:none;filter:none;opacity:1}
+:is([data-sty=cmin],[data-sty=capri]) .orb{animation:capBlink 10.8s steps(1,end) infinite}
+/* o olho pisca como o da Bocchi (pálpebra fecha em ~0,2 s, volta; a cada ~5 s), com um piscar duplo de vez em quando */
+@keyframes capBlink{0%,100%{transform:scaleY(1)}
+ 47%{transform:scaleY(.12)}48.6%{transform:scaleY(1)}
+ 93.5%{transform:scaleY(.12)}94.8%{transform:scaleY(1)}
+ 96%{transform:scaleY(.12)}97.3%{transform:scaleY(1)}}
+@keyframes capEye{
+ 0%,100%{transform:none;filter:none}
+ 22%{transform:scaleY(.08)}
+ 24%{transform:none}
+ 40%{transform:translate(-2px,0);filter:hue-rotate(-60deg) saturate(1.6)}
+ 41%{transform:translate(2px,1px) scaleY(.12);filter:none}
+ 42%{transform:none;filter:none}
+ 64%{transform:scaleY(.08)}
+ 66%{transform:scaleY(.5)}
+ 68%{transform:none}
+ 89%{transform:translate(-2px,0);filter:hue-rotate(-60deg) saturate(1.6)}
+ 90%{transform:translate(2px,1px) scaleY(.12);filter:none}
+ 91%{transform:none;filter:none}
+ 95%{transform:translate(1px,-1px);filter:invert(1) hue-rotate(180deg)}
+ 96%{transform:none;filter:none}}
+/* a barra: deslocamentos com contornos vermelho/verde/roxo (nunca passam de 4px: cabem na margem da janela) */
+:is([data-sty=cmin],[data-sty=capri],[data-sty=cyber]) .pill{animation:capG 3.3s steps(1,end) infinite}
+@keyframes capG{0%,38%,100%{transform:none;filter:none}
+ 39%{transform:translate(3px,0);filter:drop-shadow(-3px 0 0 var(--capp)) drop-shadow(3px 0 0 var(--capr));border-color:var(--capp)}
+ 40%{transform:translate(-3px,1px);filter:drop-shadow(3px 0 0 var(--capg));border-color:var(--capg)}
+ 41%{transform:none;filter:none}
+ 62%{transform:translate(1px,0);opacity:.55}
+ 63%{transform:none;opacity:1}
+ 88%{transform:none;filter:none}
+ 89%{transform:translate(-3px,0);filter:drop-shadow(3px 0 0 var(--capg)) drop-shadow(-3px 0 0 var(--capr));border-color:var(--capr)}
+ 90%{transform:translate(3px,1px);filter:drop-shadow(-2px 0 0 var(--capp)) drop-shadow(2px 0 0 var(--capr));border-color:var(--capp)}
+ 91%{transform:translate(-1px,-1px);filter:drop-shadow(0 2px 0 var(--capp));border-color:var(--capg)}
+ 92%{transform:none;filter:none}
+ 96%{transform:translate(2px,0);filter:drop-shadow(-2px 0 0 var(--capg));border-color:var(--capr)}
+ 97%{transform:none;filter:none}}
+/* estilhaços de blocos chapados (vermelho, branco, verde) que pulam de lugar */
+:is([data-sty=cmin],[data-sty=capri],[data-sty=cyber]) .pill>.tn::after{top:0;height:auto;bottom:0;mix-blend-mode:normal;opacity:0;
+  background:linear-gradient(var(--capr),var(--capr)) no-repeat,linear-gradient(#fff,#fff) no-repeat,linear-gradient(var(--capg),var(--capg)) no-repeat;
+  background-size:0 0,0 0,0 0;transform:none;animation:capShard 3.3s steps(1,end) infinite}
+@keyframes capShard{0%,38%,92%,100%{opacity:0}
+ 39%{opacity:1;background-size:16% 28%,0 0,6% 48%;background-position:30% 14%,0 0,70% 70%}
+ 40%{opacity:1;background-size:0 0,22% 12%,12% 22%;background-position:0 0,56% 88%,10% 20%}
+ 41%{opacity:0}
+ 62%{opacity:1;background-size:34% 8%,0 0,0 0;background-position:20% 46%,0 0,0 0}
+ 63%{opacity:0}
+ 89%{opacity:1;background-size:22% 34%,10% 16%,7% 55%;background-position:12% 30%,72% 8%,93% 60%}
+ 90%{opacity:1;background-size:30% 18%,16% 26%,5% 40%;background-position:58% 82%,18% 96%,44% 6%}
+ 91%{opacity:1;background-size:12% 60%,0 0,18% 14%;background-position:78% 20%,0 0,28% 92%}
+ 96%{opacity:1;background-size:0 0,26% 12%,0 0;background-position:0 0,34% 50%,0 0}
+ 97%{opacity:0}}
+/* granulado branco (a neve do fundo da Capri), só durante as rajadas */
+:is([data-sty=cmin],[data-sty=capri],[data-sty=cyber]) .pill>.tn::before{content:"";position:absolute;inset:0;border-radius:inherit;opacity:0;
+  background:radial-gradient(circle,#fff 0 .9px,transparent 1.4px) 0 0/9px 11px,radial-gradient(circle,#fff 0 .7px,transparent 1.2px) 4px 5px/13px 7px;
+  animation:capSnow 3.3s steps(1,end) infinite}
+@keyframes capSnow{0%,38%,92%,100%{opacity:0}
+ 39%{opacity:.26;background-position:0 0,4px 5px}40%{opacity:.18;background-position:5px 3px,9px 1px}41%{opacity:0}
+ 62%{opacity:.16;background-position:2px 6px,6px 2px}63%{opacity:0}
+ 89%{opacity:.26;background-position:0 0,4px 5px}90%{opacity:.18;background-position:3px 6px,9px 1px}91%{opacity:.26;background-position:6px 2px,1px 9px}
+ 96%{opacity:.16;background-position:2px 4px,7px 3px}97%{opacity:0}}
+:is([data-sty=cmin],[data-sty=capri],[data-sty=cyber]) .q{animation:capTxt 3.1s steps(1,end) infinite}
+@keyframes capTxt{0%,28%,100%{text-shadow:none;transform:none}
+ 29%{text-shadow:3px 0 var(--capr),-3px 0 var(--capg);transform:skewX(-14deg)}
+ 30%{text-shadow:-2px 0 var(--capp),2px 0 var(--capr);transform:skewX(8deg) translateX(2px)}
+ 32%{text-shadow:none;transform:none}
+ 66%{text-shadow:2px 0 var(--capg);transform:translateX(-2px)}
+ 67%{text-shadow:none;transform:none}
+ 81%{text-shadow:3px 0 var(--capr),-3px 0 var(--capg)}
+ 83%{text-shadow:-2px 0 var(--capp),2px 0 var(--capr);transform:skewX(-10deg) translateX(1px)}
+ 85%{text-shadow:none;transform:none}}
+/* rajada ao abrir a barra */
+html.gb:is([data-sty=cmin],[data-sty=capri],[data-sty=cyber]) .pill{animation:capBurst .55s steps(1,end) 1}
+html.gb:is([data-sty=cmin],[data-sty=capri],[data-sty=cyber]) .pill>.tn::after{animation:capShardB .55s steps(1,end) 1}
+html.gb:is([data-sty=cmin],[data-sty=capri],[data-sty=cyber]) .pill>.tn::before{animation:capSnowB .55s steps(1,end) 1}
+html.gb:is([data-sty=cmin],[data-sty=capri],[data-sty=cyber]) .q{animation:capTxtB .55s steps(1,end) 1}
+@keyframes capBurst{
+ 0%{transform:translate(-4px,0);filter:drop-shadow(4px 0 0 var(--capg)) drop-shadow(-4px 0 0 var(--capr))}
+ 12%{transform:translate(4px,1px);filter:drop-shadow(-4px 0 0 var(--capp)) drop-shadow(4px 0 0 var(--capr))}
+ 24%{transform:none;filter:none}
+ 36%{transform:translate(-2px,-1px);filter:drop-shadow(0 2px 0 var(--capp))}
+ 48%{transform:translate(3px,0);filter:drop-shadow(3px 0 0 var(--capg))}
+ 60%{transform:none;filter:none}
+ 78%{transform:translate(-2px,0);filter:drop-shadow(2px 0 0 var(--capr))}
+ 100%{transform:none;filter:none}}
+@keyframes capShardB{0%{opacity:1;background-size:26% 40%,12% 20%,8% 60%;background-position:10% 20%,80% 10%,90% 70%}
+ 12%{opacity:1;background-size:34% 20%,18% 30%,6% 44%;background-position:60% 80%,14% 94%,40% 8%}
+ 24%{opacity:1;background-size:14% 66%,0 0,20% 16%;background-position:82% 16%,0 0,24% 90%}
+ 36%{opacity:0}
+ 48%{opacity:1;background-size:0 0,28% 14%,0 0;background-position:0 0,30% 50%,0 0}
+ 60%,100%{opacity:0}}
+@keyframes capSnowB{0%,12%,24%,48%{opacity:.26}6%,18%,36%{opacity:.16}60%,100%{opacity:0}}
+@keyframes capTxtB{0%{text-shadow:4px 0 var(--capr),-4px 0 var(--capg)}20%{text-shadow:-3px 0 var(--capp),3px 0 var(--capr)}40%,100%{text-shadow:none}55%{text-shadow:2px 0 var(--capg)}70%{text-shadow:none}}
+@media (prefers-reduced-motion:reduce){:is([data-sty=cmin],[data-sty=capri],[data-sty=cyber]) .pill,:is([data-sty=cmin],[data-sty=capri],[data-sty=cyber]) .orb,:is([data-sty=cmin],[data-sty=capri],[data-sty=cyber]) .q,:is([data-sty=cmin],[data-sty=capri],[data-sty=cyber]) .pill>.tn::before,:is([data-sty=cmin],[data-sty=capri],[data-sty=cyber]) .pill>.tn::after,html.gb:is([data-sty=cmin],[data-sty=capri],[data-sty=cyber]) .pill,html.gb:is([data-sty=cmin],[data-sty=capri],[data-sty=cyber]) .q{animation:none!important}}
+
+
+/* ---------- Capri HUD (Edgerunners 2): painel escuro, borda ciano chanfrada, acento vermelho, fonte monoespaçada ---------- */
+[data-sty=capri]{--a0:.93;--tx:#e8f6ff;--mu:#6fdcf0;--cy:#27e3ff;--mint:#2dff74;--cor:#ff2a52;
+  --pbd:0 solid transparent;--rad:0;--psh:none;
+  --t1:rgba(5,16,22,var(--a));--tn:linear-gradient(180deg,rgba(6,22,30,var(--a)),rgba(4,10,16,var(--a)));
+  --ring:inset 0 0 0 2px #27e3ff,inset 0 0 16px rgba(39,227,255,.28);
+  --gloss:linear-gradient(135deg,transparent 0 18.4px,#27e3ff 18.4px 21.2px,transparent 21.2px) top left/30px 30px no-repeat,linear-gradient(-45deg,transparent 0 18.4px,#27e3ff 18.4px 21.2px,transparent 21.2px) bottom right/30px 30px no-repeat;
+  --deco:linear-gradient(#ff2a52,#ff2a52) no-repeat left 6px top 32px/3px calc(100% - 44px),linear-gradient(#27e3ff,#27e3ff) no-repeat right 40px bottom 5px/20px 2px;
+  --orbs:34px;--orbr:0;--orbgl:0;--orbbd:1.5px solid #27e3ff;--orbsh:0 0 8px rgba(39,227,255,.55);--orb:var(--mint);
+  --inbg:transparent;--inbd:0;--inrad:0;--intx:#e8f6ff;--inph:#4fa9bd;--inpr:10px;--insh:inset 0 -1px 0 rgba(39,227,255,.5);--infoc:inset 0 -2px 0 #27e3ff;--inh:32px;
+  --sgbg:rgba(4,14,20,.97);--sgbd:#27e3ff;--ittx:#e8f6ff;--itmu:#27e3ff;--itrad:0;--itsel:#27e3ff;--itbd:transparent;--mtx:#27e3ff;
+  --bbg:#06141a;--bbd:#27e3ff;--btx:#27e3ff;--brad:0;--bsh:0 0 6px rgba(39,227,255,.4)}
+[data-sty=capri] .pill{clip-path:polygon(28px 0,100% 0,100% calc(100% - 28px),calc(100% - 28px) 100%,0 100%,0 28px)}
+[data-sty=capri] .q{font-family:"Cascadia Mono","Consolas","Courier New",monospace;font-size:14px;caret-color:#27e3ff;caret-shape:block}
+[data-sty=capri] .q::placeholder{font-family:inherit}
+[data-sty=capri] .it.sel,[data-sty=capri] .it:hover{color:#031015}
+[data-sty=capri] .it.sel .tg,[data-sty=capri] .it:hover .tg{color:#031015}
+[data-sty=capri]{--jp:"> CAPRI:";--jpc:#ffe94a;--jpo:1;--jpi:1px auto auto 76px;--jpv:""}
+[data-sty=capri]{--nk:1;--nbarbg:linear-gradient(100deg,#06202a,#0a0e14);--nbarink:#e8f6ff;--nbd:1px solid #27e3ff;--npaper:#071118;--nink:#e8f6ff;--nmu:#6fdcf0;--nline:#12404c;--nbarc:#0a2a35}
+[data-sty=capri]{--cgbg:rgba(4,16,22,.7);--cgbd:1px solid #27e3ff;--cgsh:0 0 6px rgba(39,227,255,.5);--cgtx:#27e3ff;--cgh:8px;--cgr:0}
+
+/* ---------- Persona 5: vermelho, preto e branco, cortes inclinados e letras de recorte ---------- */
+[data-sty=p5]{--a0:.97;--pr:hsl(var(--h) 100% 45%);--pr2:hsl(var(--h) 100% 34%);--tx:#fff;--mu:#ffb3b8;--pbd:0 solid transparent;--rad:0;--psh:none;
+  --tn:linear-gradient(104deg,var(--pr) 0 23.2%,var(--pw,#fff) 23.2% 24.1%,#0a0a0a 24.1% 88%,var(--pr) 88% 88.9%,#0a0a0a 88.9% 100%);
+  --ring:none;
+  --gloss:repeating-linear-gradient(104deg,transparent 0 9px,rgba(255,255,255,.035) 9px 10px),linear-gradient(180deg,rgba(255,255,255,.1),transparent 18%);
+  --deco:linear-gradient(104deg,transparent 0 26%,var(--pr) 26% 26.7%,transparent 26.7%) no-repeat 0 0/100% 100%,linear-gradient(176deg,var(--pw,#fff) 0 3px,transparent 3px) no-repeat 0 0/100% 100%,linear-gradient(176deg,transparent calc(100% - 4px),var(--pr) calc(100% - 4px)) no-repeat 0 0/100% 100%;
+  --orbs:34px;--orbr:0;--orbgl:0;--orbbd:0 solid transparent;--orb:var(--po,#fff);--orbsh:none;
+  --inbg:rgba(0,0,0,.35);--inbd:0 solid transparent;--intx:#fff;--inph:#d98a90;--inrad:0;--inpr:12px;--insh:none;--infoc:inset 0 -3px 0 #fff;--inh:34px;
+  --sgbg:#0a0a0a;--sgbd:var(--pr);--ittx:#fff;--itmu:#ffb3b8;--itrad:0;--itsel:#fff;--itbd:var(--pr);--mtx:#fff;
+  --bbg:var(--pr);--bbd:#fff;--btx:#fff;--brad:0;--bsh:3px 3px 0 #000;
+  --jp:var(--pjp,"REBEL");--jpc:#fff;--jpo:.9;--jpi:2px auto auto 70px;--jpv:""}
+[data-sty=p5] .pill{clip-path:polygon(16px 0,100% 0,calc(100% - 20px) 100%,0 100%)}
+[data-sty=p5] .orb{clip-path:polygon(var(--shape,50% 0,62% 36%,100% 36%,69% 58%,81% 94%,50% 72%,19% 94%,31% 58%,0 36%,38% 36%));animation:p5Spin 6s linear infinite}
+[data-sty=p5] .q{font-family:"Arial Black","Segoe UI Black","Impact",system-ui,sans-serif;font-weight:900;font-style:italic;font-size:16px;letter-spacing:.01em;text-shadow:2px 2px 0 var(--pr2);caret-color:#fff}
+[data-sty=p5] .q::placeholder{font-style:italic;font-weight:900;text-shadow:none}
+[data-sty=p5] .pill>.jp{font:900 italic 10px/1 "Arial Black","Segoe UI Black",sans-serif;letter-spacing:.14em;background:#fff;color:#000;padding:2px 6px;transform:rotate(-3deg);text-shadow:none}
+[data-sty=p5] .it{font-style:italic;font-weight:800}
+[data-sty=p5] .it.sel,[data-sty=p5] .it:hover{color:#000;transform:skewX(-8deg) translateX(4px);box-shadow:-5px 0 0 var(--pr)}
+[data-sty=p5] .it.sel .tg,[data-sty=p5] .it:hover .tg{color:var(--pr)}
+@keyframes p5Spin{0%,88%{rotate:0deg;scale:1}92%{rotate:-18deg;scale:1.18}96%{rotate:14deg;scale:1.1}100%{rotate:0deg;scale:1}}
+html.ab[data-sty=p5] .pill{animation:aOpenBoc .32s cubic-bezier(.7,0,.2,1)}
+@media (prefers-reduced-motion:reduce){[data-sty=p5] .orb{animation:none}}
+[data-sty=p5]{--nk:1;--nbarbg:linear-gradient(104deg,var(--pr) 0 70%,#0a0a0a 70%);--nbarink:#fff;--nbd:2px solid #fff;--npaper:#0d0d0d;--nink:#fff;--nmu:#c9c9c9;--nline:#3a3a3a;--nbarc:var(--pr)}
+[data-sty=p5]{--cgbg:#000;--cgbd:2px solid #fff;--cgsh:none;--cgtx:#fff;--cgh:9px;--cgr:0;--cgf:linear-gradient(90deg,var(--pr),#fff);--cgfl:#fff}
+
+/* Persona 5: um estilo por personagem (cor, forma do ícone e etiqueta) */
+[data-sty=p5][data-pv=joker]{--pw:#fff;--po:#fff;--shape:50% 0,62% 36%,100% 36%,69% 58%,81% 94%,50% 72%,19% 94%,31% 58%,0 36%,38% 36%;--pjp:"REBEL";}
+[data-sty=p5][data-pv=skull]{--pr:#ffd400;--pr2:#8f7600;--pw:#fff;--po:#fff;--shape:58% 0,18% 55%,46% 55%,36% 100%,82% 40%,54% 40%;--pjp:"SKULL";}
+[data-sty=p5][data-pv=mona]{--pr:#2d6bff;--pr2:#143f9f;--pw:#ffd400;--po:#fff;--shape:0 0,32% 26%,68% 26%,100% 0,100% 55%,80% 100%,20% 100%,0 55%;--pjp:"MONA";}
+[data-sty=p5][data-pv=panther]{--pr:#ff2f86;--pr2:#a3134f;--pw:#fff;--po:#fff;--shape:50% 0,60% 38%,100% 50%,60% 62%,50% 100%,40% 62%,0 50%,40% 38%;--pjp:"PANTHER";}
+[data-sty=p5][data-pv=fox]{--pr:#1f46d6;--pr2:#0d2490;--pw:#e6ecff;--po:#fff;--shape:0 0,35% 35%,65% 35%,100% 0,86% 60%,50% 100%,14% 60%;--pjp:"FOX";}
+[data-sty=p5][data-pv=queen]{--pr:#c9ced8;--pr2:#6b7080;--pw:#7a0f1f;--po:#111;--shape:0 100%,0 30%,25% 60%,50% 0,75% 60%,100% 30%,100% 100%;--pjp:"QUEEN";}
+[data-sty=p5][data-pv=oracle]{--pr:#27d36f;--pr2:#0f7a3f;--pw:#fff;--po:#fff;--shape:25% 4%,75% 4%,100% 50%,75% 96%,25% 96%,0 50%;--pjp:"ORACLE";}
+[data-sty=p5][data-pv=noir]{--pr:#d9a521;--pr2:#7a5a08;--pw:#fff;--po:#1a1200;--shape:50% 0,60% 20%,85% 15%,80% 40%,100% 50%,80% 60%,85% 85%,60% 80%,50% 100%,40% 80%,15% 85%,20% 60%,0 50%,20% 40%,15% 15%,40% 20%;--pjp:"NOIR";}
+[data-sty=p5][data-pv=crow]{--pr:#a50f22;--pr2:#5c0711;--pw:#ffd24a;--po:#ffd24a;--shape:50% 0,100% 100%,50% 74%,0 100%;--pjp:"CROW";}
+[data-sty=p5][data-pv=violet]{--pr:#8a3fd1;--pr2:#4a1c80;--pw:#ffd9f5;--po:#fff;--shape:50% 0,63% 25%,93% 25%,76% 50%,93% 75%,63% 75%,50% 100%,37% 75%,7% 75%,24% 50%,7% 25%,37% 25%;--pjp:"VIOLET";}
+
+/* glitches que saem do formato da barra (Cyber Mínimo): fragmentos num elemento #gx por fora da pílula (a janela tem 14px de margem) */
+[data-sty=cmin] #gx{display:block}
+#gx i{position:absolute;opacity:0;mix-blend-mode:normal}
+#gx i:nth-child(1){background:var(--capr);animation:gx1 3.3s steps(1,end) infinite}
+html.gb #gx i:nth-child(1){animation:gxB1 .55s steps(1,end) 1}
+@keyframes gx1{0%,100%{opacity:0}39%{opacity:1;left:22%;top:-9px;width:64px;height:7px}40%{opacity:0}40%{opacity:1;left:58%;top:-6px;width:30px;height:4px}41%{opacity:0}89%{opacity:1;left:10%;top:-11px;width:90px;height:5px}90%{opacity:0}90%{opacity:1;left:70%;top:-8px;width:40px;height:8px}91%{opacity:0}96%{opacity:1;left:44%;top:-5px;width:22px;height:4px}97%{opacity:0}}
+@keyframes gxB1{0%{opacity:1;left:22%;top:-9px;width:64px;height:7px}6%{opacity:0}12%{opacity:1;left:58%;top:-6px;width:30px;height:4px}18%{opacity:0}24%{opacity:1;left:10%;top:-11px;width:90px;height:5px}30%{opacity:0}36%{opacity:1;left:70%;top:-8px;width:40px;height:8px}42%{opacity:0}48%{opacity:1;left:44%;top:-5px;width:22px;height:4px}54%{opacity:0}100%{opacity:0}}
+#gx i:nth-child(2){background:var(--capg);animation:gx2 3.3s steps(1,end) infinite}
+html.gb #gx i:nth-child(2){animation:gxB2 .55s steps(1,end) 1}
+@keyframes gx2{0%,100%{opacity:0}39%{opacity:1;left:64%;top:calc(100% + 1px);width:36px;height:7px}40%{opacity:0}40%{opacity:1;left:18%;top:calc(100% + 3px);width:54px;height:4px}41%{opacity:0}62%{opacity:1;left:40%;top:calc(100% + 3px);width:70px;height:3px}63%{opacity:0}90%{opacity:1;left:80%;top:calc(100% + 2px);width:28px;height:8px}91%{opacity:0}91%{opacity:1;left:30%;top:calc(100% + 4px);width:60px;height:5px}92%{opacity:0}}
+@keyframes gxB2{0%{opacity:1;left:64%;top:calc(100% + 1px);width:36px;height:7px}6%{opacity:0}12%{opacity:1;left:18%;top:calc(100% + 3px);width:54px;height:4px}18%{opacity:0}24%{opacity:1;left:40%;top:calc(100% + 3px);width:70px;height:3px}30%{opacity:0}36%{opacity:1;left:80%;top:calc(100% + 2px);width:28px;height:8px}42%{opacity:0}48%{opacity:1;left:30%;top:calc(100% + 4px);width:60px;height:5px}54%{opacity:0}100%{opacity:0}}
+#gx i:nth-child(3){background:#fff;animation:gx3 3.3s steps(1,end) infinite}
+html.gb #gx i:nth-child(3){animation:gxB3 .55s steps(1,end) 1}
+@keyframes gx3{0%,100%{opacity:0}39%{opacity:1;left:-10px;top:18%;width:16px;height:3px}40%{opacity:0}41%{opacity:1;left:-8px;top:62%;width:12px;height:2px}42%{opacity:0}89%{opacity:1;left:-11px;top:40%;width:20px;height:3px}90%{opacity:0}91%{opacity:1;left:calc(100% - 6px);top:12%;width:16px;height:3px}92%{opacity:0}96%{opacity:1;left:calc(100% - 2px);top:70%;width:10px;height:3px}97%{opacity:0}}
+@keyframes gxB3{0%{opacity:1;left:-10px;top:18%;width:16px;height:3px}6%{opacity:0}12%{opacity:1;left:-8px;top:62%;width:12px;height:2px}18%{opacity:0}24%{opacity:1;left:-11px;top:40%;width:20px;height:3px}30%{opacity:0}36%{opacity:1;left:calc(100% - 6px);top:12%;width:16px;height:3px}42%{opacity:0}48%{opacity:1;left:calc(100% - 2px);top:70%;width:10px;height:3px}54%{opacity:0}100%{opacity:0}}
+#gx i:nth-child(4){background:var(--capp);animation:gx4 3.3s steps(1,end) infinite}
+html.gb #gx i:nth-child(4){animation:gxB4 .55s steps(1,end) 1}
+@keyframes gx4{0%,100%{opacity:0}39%{opacity:1;left:calc(100% - 5px);top:38%;width:15px;height:13px}40%{opacity:0}40%{opacity:1;left:-9px;top:55%;width:12px;height:16px}41%{opacity:0}89%{opacity:1;left:calc(100% - 6px);top:60%;width:16px;height:9px}90%{opacity:0}90%{opacity:1;left:-10px;top:22%;width:13px;height:7px}91%{opacity:0}}
+@keyframes gxB4{0%{opacity:1;left:calc(100% - 5px);top:38%;width:15px;height:13px}6%{opacity:0}12%{opacity:1;left:-9px;top:55%;width:12px;height:16px}18%{opacity:0}24%{opacity:1;left:calc(100% - 6px);top:60%;width:16px;height:9px}30%{opacity:0}36%{opacity:1;left:-10px;top:22%;width:13px;height:7px}42%{opacity:0}100%{opacity:0}}
+#gx i:nth-child(5){background:var(--mint);animation:gx5 3.3s steps(1,end) infinite}
+html.gb #gx i:nth-child(5){animation:gxB5 .55s steps(1,end) 1}
+@keyframes gx5{0%,100%{opacity:0}62%{opacity:1;left:74%;top:-7px;width:26px;height:3px}63%{opacity:0}63%{opacity:1;left:12%;top:calc(100% + 4px);width:20px;height:3px}64%{opacity:0}91%{opacity:1;left:52%;top:-10px;width:12px;height:6px}92%{opacity:0}97%{opacity:1;left:88%;top:calc(100% + 2px);width:24px;height:4px}98%{opacity:0}}
+@keyframes gxB5{0%{opacity:1;left:74%;top:-7px;width:26px;height:3px}6%{opacity:0}12%{opacity:1;left:12%;top:calc(100% + 4px);width:20px;height:3px}18%{opacity:0}24%{opacity:1;left:52%;top:-10px;width:12px;height:6px}30%{opacity:0}36%{opacity:1;left:88%;top:calc(100% + 2px);width:24px;height:4px}42%{opacity:0}100%{opacity:0}}
+#gx i:nth-child(6){background:var(--capr);animation:gx6 3.3s steps(1,end) infinite}
+html.gb #gx i:nth-child(6){animation:gxB6 .55s steps(1,end) 1}
+@keyframes gx6{0%,100%{opacity:0}40%{opacity:1;left:4%;top:calc(100% + 2px);width:24px;height:5px}41%{opacity:0}62%{opacity:1;left:calc(100% - 4px);top:-5px;width:14px;height:8px}63%{opacity:0}90%{opacity:1;left:36%;top:calc(100% + 5px);width:44px;height:3px}91%{opacity:0}95%{opacity:1;left:2%;top:-6px;width:18px;height:4px}96%{opacity:0}}
+@keyframes gxB6{0%{opacity:1;left:4%;top:calc(100% + 2px);width:24px;height:5px}6%{opacity:0}12%{opacity:1;left:calc(100% - 4px);top:-5px;width:14px;height:8px}18%{opacity:0}24%{opacity:1;left:36%;top:calc(100% + 5px);width:44px;height:3px}30%{opacity:0}36%{opacity:1;left:2%;top:-6px;width:18px;height:4px}42%{opacity:0}100%{opacity:0}}
+html.mini #gx{display:none!important}
+@media (prefers-reduced-motion:reduce){#gx i{animation:none!important}}
+
+/* movimento ambiente: respiração do orbe e um brilho que passeia pela barra. :where() deixa a regra com especificidade mínima: os estilos que já têm animação própria não mudam. */
+:where(html) .orb{animation:ambOrb 4.6s ease-in-out infinite}
+:where(html) .pill>.tn::before{content:"";position:absolute;inset:0;border-radius:inherit;opacity:1;background:linear-gradient(105deg,transparent 42%,rgba(255,255,255,.17) 50%,transparent 58%) -150% 0/260% 100% no-repeat;animation:ambSheen 8s ease-in-out infinite}
+@keyframes ambOrb{0%,100%{transform:scale(1);filter:brightness(1)}50%{transform:scale(1.07);filter:brightness(1.14)}}
+@keyframes ambSheen{0%,55%{background-position:-150% 0}100%{background-position:250% 0}}
+@media (prefers-reduced-motion:reduce){:where(html) .orb,:where(html) .pill>.tn::before{animation:none}}
+
+/* ======================================================================
+   Estilos novos: Game Boy · VHS · Windows 11 · Retrowave
+   (Game Boy e VHS têm glitch com som: ver comando.html, sons-barra/)
+   ====================================================================== */
+
+/* ---------- Game Boy: LCD verde de 4 tons (#0f380f #306230 #8bac0f #9bbc0f), pixels grossos, canto inferior direito curvo ---------- */
+[data-sty=gameboy]{--a0:1;--tx:#0f380f;--mu:#306230;--pbd:4px solid #0f380f;--rad:3px 3px 22px 3px;--psh:4px 4px 0 #306230;
+  --t1:#9bbc0f;--tn:linear-gradient(var(--t1),var(--t1));--ring:inset 0 0 0 2px #8bac0f;
+  --gloss:repeating-linear-gradient(0deg,rgba(15,56,15,.10) 0 1px,transparent 1px 3px),repeating-linear-gradient(90deg,rgba(15,56,15,.10) 0 1px,transparent 1px 3px);
+  --deco:linear-gradient(#306230,#306230) no-repeat 12px 6px/22px 3px,linear-gradient(#306230,#306230) no-repeat 12px 11px/22px 3px,linear-gradient(#0f380f,#0f380f) no-repeat right 14px bottom 7px/7px 7px;
+  --orbs:28px;--orbr:0;--orbgl:0;--orbbd:3px solid #0f380f;--orbsh:none;
+  --orb:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8' shape-rendering='crispEdges'><rect x='2' y='2' width='1' height='2' fill='%230f380f'/><rect x='5' y='2' width='1' height='2' fill='%230f380f'/><rect x='1' y='5' width='1' height='1' fill='%230f380f'/><rect x='2' y='6' width='4' height='1' fill='%230f380f'/><rect x='6' y='5' width='1' height='1' fill='%230f380f'/></svg>") center/100% 100% no-repeat,#8bac0f;
+  --inbg:#8bac0f;--inbd:3px solid #0f380f;--inrad:0;--intx:#0f380f;--inph:#306230;--inpr:10px;--insh:none;--infoc:0 0 0 2px #0f380f;--inh:32px;
+  --sgbg:#9bbc0f;--sgbd:#0f380f;--ittx:#0f380f;--itmu:#306230;--itrad:0;--itsel:#0f380f;--itbd:#0f380f;--mtx:#0f380f;
+  --bbg:#9bbc0f;--bbd:#0f380f;--btx:#0f380f;--brad:0;--bsh:3px 3px 0 #306230;
+  --jp:"DOT MATRIX";--jp2:"STEREO";--jpc:#306230;--jpo:.95;--jpi:0 44px auto auto;--jpf:700 8px/1.2 "Courier New",monospace}
+[data-sty=gameboy] .orb{image-rendering:pixelated}
+[data-sty=gameboy] .pill,[data-sty=gameboy] .q,[data-sty=gameboy] .it,[data-sty=gameboy] #bubble{font-family:"Lucida Console","Courier New",monospace}
+[data-sty=gameboy] .q{text-transform:uppercase;letter-spacing:.04em;font-size:14px;caret-color:#0f380f}
+[data-sty=gameboy] .q::placeholder{text-transform:uppercase}
+[data-sty=gameboy] .it.sel,[data-sty=gameboy] .it:hover{color:#9bbc0f}
+[data-sty=gameboy] .it.sel .tg,[data-sty=gameboy] .it:hover .tg{color:#8bac0f}
+[data-sty=gameboy]{--nk:0;--nbarbg:#306230;--nbarink:#9bbc0f;--nbd:3px solid #0f380f;--npaper:#9bbc0f;--nink:#0f380f;--nmu:#306230;--nline:#8bac0f;--nbarc:#306230}
+[data-sty=gameboy]{--cgh:8px;--cgr:0;--cgbg:#8bac0f;--cgbd:2px solid #0f380f;--cgsh:none;--cgtx:#0f380f;--cgf:#0f380f;--cgfl:#306230}
+/* glitch do LCD: duas rajadas curtas por ciclo (forte ~70%, fraca ~88%); o som acompanha (comando.html, PT.gbG) */
+[data-sty=gameboy] .pill{animation:gbG 8s steps(1,end) infinite}
+html:has(.ic.spin)[data-sty=gameboy] .pill{animation-duration:2s}
+@keyframes gbG{0%,69%,73%,87%,90%,100%{transform:none;filter:none}
+ 70%{transform:translate(3px,0);filter:contrast(1.7) brightness(.8)}
+ 71%{transform:translate(-3px,1px);filter:brightness(.55) contrast(1.5)}
+ 72%{transform:translate(0,-1px);filter:contrast(1.4) brightness(1.15)}
+ 88%{transform:translate(2px,0);filter:contrast(1.5)}
+ 89%{transform:translate(-1px,0);filter:brightness(.7)}}
+html.ab[data-sty=gameboy] .pill{animation:gbOpen .36s steps(5,end) 1}
+@keyframes gbOpen{from{clip-path:inset(0 0 100% 0)}to{clip-path:inset(0 0 0 0)}}
+
+/* ---------- VHS: fita velha, scanlines, cores sangrando (vermelho/ciano), "▶ PLAY" ---------- */
+[data-sty=vhs]{--a0:.92;--tx:#f2f2f2;--mu:#a9a9b8;--pbd:1px solid rgba(255,255,255,.4);--rad:2px;--psh:0 0 0 1px #000,0 2px 10px rgba(0,0,0,.5);
+  --t1:rgba(14,14,24,var(--a));--tn:linear-gradient(var(--t1),var(--t1));--ring:inset 0 0 18px rgba(0,0,0,.6);
+  --gloss:repeating-linear-gradient(0deg,rgba(255,255,255,.07) 0 1px,transparent 1px 3px),linear-gradient(90deg,rgba(255,0,60,.12),transparent 18%,transparent 82%,rgba(0,200,255,.12));
+  --deco:linear-gradient(180deg,transparent,rgba(255,255,255,.16),transparent) no-repeat 0 78%/100% 8px,linear-gradient(#fff,#fff) no-repeat right 14px bottom 8px/30px 2px;
+  --orbs:22px;--orbr:50%;--orbgl:0;--orbbd:2px solid #fff;--orb:radial-gradient(circle,#ff2d3d 0 45%,#a00018 75%);--orbsh:0 0 10px rgba(255,45,61,.8);
+  --inbg:transparent;--inbd:0;--inrad:0;--intx:#f2f2f2;--inph:#a9a9b8;--inpr:10px;--insh:inset 0 -2px 0 rgba(255,255,255,.7);--infoc:inset 0 -2px 0 #ff2d3d;--inh:32px;
+  --sgbg:rgba(10,10,18,.96);--sgbd:rgba(255,255,255,.3);--ittx:#f2f2f2;--itmu:#ffb0bd;--itrad:0;--itsel:rgba(255,255,255,.14);--itbd:transparent;--mtx:#f2f2f2;
+  --bbg:rgb(14,14,24);--bbd:rgba(255,255,255,.5);--btx:#f2f2f2;--brad:2px;--bsh:2px 2px 0 rgba(255,0,60,.6);
+  --jp:"▶ PLAY";--jp2:"SP 0:00:00";--jpc:#fff;--jpo:.95;--jpi:3px 16px auto auto;--jpf:700 11px/1.2 "Lucida Console","Courier New",monospace}
+[data-sty=vhs] .pill,[data-sty=vhs] .q,[data-sty=vhs] .it,[data-sty=vhs] #bubble{font-family:"Lucida Console","Courier New",monospace;text-shadow:1px 0 rgba(255,0,60,.55),-1px 0 rgba(0,220,255,.55)}
+[data-sty=vhs] .pill>.jp{text-shadow:1.5px 0 rgba(255,0,60,.85),-1.5px 0 rgba(0,220,255,.85)}
+[data-sty=vhs] .q{caret-color:#ff2d3d;font-size:14px}
+[data-sty=vhs]{--nk:1;--nbarbg:#15151f;--nbarink:#f2f2f2;--nbd:1px solid rgba(255,255,255,.4);--npaper:#0e0e18}
+[data-sty=vhs]{--cgh:6px;--cgr:0;--cgbg:rgba(255,255,255,.15);--cgbd:1px solid rgba(255,255,255,.4);--cgsh:none;--cgtx:#fff}
+/* glitch de tracking: rajada forte ~61% e fraca ~88% (o som acompanha: PT.vhsG) */
+[data-sty=vhs] .pill{animation:vhsG 7.5s steps(1,end) infinite}
+html:has(.ic.spin)[data-sty=vhs] .pill{animation-duration:2s}
+@keyframes vhsG{0%,60%,66%,87%,90%,100%{transform:none;filter:none}
+ 61%{transform:translate(-3px,0) skewX(-4deg);filter:drop-shadow(3px 0 0 rgba(255,0,60,.8)) drop-shadow(-3px 0 0 rgba(0,220,255,.8))}
+ 62%{transform:translate(3px,0) skewX(3deg);filter:drop-shadow(-3px 0 0 rgba(255,0,60,.8))}
+ 63%{transform:none;filter:none}
+ 64%{transform:translate(-2px,0);filter:brightness(1.6)}
+ 65%{transform:none;filter:none}
+ 88%{transform:translate(2px,0) skewX(2deg);filter:drop-shadow(2px 0 0 rgba(0,220,255,.8))}
+ 89%{transform:none;filter:none}}
+html.ab[data-sty=vhs] .pill{animation:vhsOpen .6s steps(1,end) 1}
+@keyframes vhsOpen{0%{transform:translate(-4px,0) skewX(-6deg);filter:drop-shadow(4px 0 0 rgba(255,0,60,.8)) drop-shadow(-4px 0 0 rgba(0,220,255,.8))}
+ 15%{transform:translate(4px,1px) skewX(4deg);filter:brightness(1.7)}
+ 30%{transform:none;filter:none}
+ 45%{transform:translate(-2px,0);filter:drop-shadow(2px 0 0 rgba(0,220,255,.8))}
+ 60%,100%{transform:none;filter:none}}
+
+/* ---------- Windows 11: Mica/acrílico, cantos de 8 px, traço fino, pílula de destaque, logo em 4 quadrados ---------- */
+[data-sty=w11]{--a0:.9;--tx:hsl(0 0% calc(9% + var(--dk)*89%));--mu:hsl(0 0% calc(38% + var(--dk)*28%));
+  --pbd:1px solid hsl(0 0% calc(78% - var(--dk)*60%) / .95);--rad:8px;--psh:0 2px 10px rgba(0,0,0,.28);
+  --t1:hsl(210 20% calc(96% - var(--dk)*77%) / var(--a));--tn:linear-gradient(var(--t1),var(--t1));
+  --ring:inset 0 0 0 1px rgba(255,255,255,calc(.55 - var(--dk)*.5));
+  --gloss:linear-gradient(180deg,rgba(255,255,255,calc(.5 - var(--dk)*.44)),transparent 42%);
+  --deco:linear-gradient(hsl(var(--hs) 48%),hsl(var(--hs) 48%)) no-repeat 50% calc(100% - 3px)/30px 3px;
+  --orbs:24px;--orbr:0;--orbgl:0;--orbbd:0;--orbsh:none;
+  --orb:linear-gradient(hsl(var(--hs) 50%),hsl(var(--hs) 50%)) 0 0/46% 46% no-repeat,linear-gradient(hsl(var(--hs) 50%),hsl(var(--hs) 50%)) 100% 0/46% 46% no-repeat,linear-gradient(hsl(var(--hs) 50%),hsl(var(--hs) 50%)) 0 100%/46% 46% no-repeat,linear-gradient(hsl(var(--hs) 50%),hsl(var(--hs) 50%)) 100% 100%/46% 46% no-repeat;
+  --inbg:hsl(0 0% calc(100% - var(--dk)*84%) / .72);--inbd:1px solid hsl(0 0% calc(84% - var(--dk)*64%));--inrad:4px;--intx:var(--tx);--inph:var(--mu);--inpr:12px;--insh:inset 0 -1px 0 hsl(0 0% calc(55% - var(--dk)*20%));--infoc:inset 0 -2px 0 hsl(var(--hs) 48%);--inh:32px;
+  --sgbg:hsl(210 20% calc(98% - var(--dk)*84%) / .97);--sgbd:hsl(0 0% calc(82% - var(--dk)*62%));--ittx:var(--tx);--itmu:var(--mu);--itrad:4px;--itsel:hsl(0 0% calc(var(--dk)*100%) / .08);--itbd:transparent;--itsh:inset 3px 0 0 hsl(var(--hs) 48%);--mtx:var(--tx);
+  --bbg:hsl(210 20% calc(97% - var(--dk)*78%));--bbd:hsl(0 0% calc(80% - var(--dk)*60%));--btx:var(--tx);--brad:8px;--bsh:0 2px 8px rgba(0,0,0,.28)}
+[data-sty=w11] .pill,[data-sty=w11] .q,[data-sty=w11] .it,[data-sty=w11] #bubble{font-family:"Segoe UI Variable Text","Segoe UI",system-ui,sans-serif}
+[data-sty=w11] .q{caret-color:hsl(var(--hs) 48%)}
+[data-sty=w11]{--nk:0;--nbarbg:hsl(210 20% calc(93% - var(--dk)*75%));--nbarink:var(--tx);--npaper:hsl(210 15% calc(99% - var(--dk)*86%));--nbd:1px solid hsl(0 0% calc(80% - var(--dk)*60%))}
+[data-sty=w11]{--cgh:6px;--cgr:3px;--cgbg:hsl(0 0% calc(85% - var(--dk)*60%));--cgbd:0;--cgsh:none;--cgtx:var(--tx)}
+html.ab[data-sty=w11] .pill{animation:w11Open .24s cubic-bezier(.1,.9,.2,1) 1}
+@keyframes w11Open{from{opacity:0;transform:translateY(8px) scale(.97)}to{opacity:1;transform:none}}
+
+/* ---------- Retrowave: roxo-noite, grade neon ciano, sol listrado, contorno rosa ---------- */
+[data-sty=retrowave]{--a0:.94;--tx:#fff;--mu:#f0b6ff;--pbd:2px solid #ff2bd6;--rad:4px;--psh:0 0 0 1px #2a0a4a,0 0 12px rgba(255,43,214,.7),0 0 22px rgba(0,229,255,.4);
+  --t1:rgba(26,6,52,var(--a));--tn:linear-gradient(180deg,rgba(20,4,48,var(--a)) 0,rgba(58,12,92,var(--a)) 62%,rgba(150,20,130,var(--a)));
+  --ring:inset 0 0 0 1px rgba(0,229,255,.55);--gloss:linear-gradient(180deg,rgba(255,255,255,.12),transparent 40%);
+  --deco:repeating-linear-gradient(90deg,rgba(0,229,255,.28) 0 1px,transparent 1px 22px) no-repeat 0 100%/100% 12px,repeating-linear-gradient(0deg,rgba(0,229,255,.28) 0 1px,transparent 1px 4px) no-repeat 0 100%/100% 12px,linear-gradient(90deg,transparent,#00e5ff,transparent) no-repeat 50% 100%/90% 2px;
+  --orbs:26px;--orbr:50%;--orbgl:0;--orbbd:2px solid #00e5ff;--orb:repeating-linear-gradient(0deg,transparent 0 5px,rgba(26,6,52,.8) 5px 7px),radial-gradient(circle,#ffe14d,#ff7a3d 55%,#ff2bd6);--orbsh:0 0 12px rgba(255,43,214,.9);
+  --inbg:rgba(10,2,30,.7);--inbd:1px solid #00e5ff;--inrad:2px;--intx:#fff;--inph:#c9a0f0;--inpr:12px;--insh:inset 0 1px 4px rgba(0,0,0,.6);--infoc:0 0 0 2px rgba(255,43,214,.7),0 0 10px rgba(0,229,255,.8);
+  --sgbg:rgba(22,4,46,.95);--sgbd:#ff2bd6;--ittx:#fff;--itmu:#00e5ff;--itrad:2px;--itsel:linear-gradient(90deg,rgba(255,43,214,.55),rgba(0,229,255,.3));--itbd:#00e5ff;--mtx:#f0b6ff;
+  --bbg:linear-gradient(#2a0a4a,#5a1470);--bbd:#00e5ff;--btx:#fff;--brad:3px;--bsh:0 0 8px rgba(255,43,214,.7);
+  --jp:"RETROWAVE";--jp2:"1984";--jpc:#00e5ff;--jpo:.9;--jpi:3px 16px auto auto}
+[data-sty=retrowave] .q{font-style:italic;letter-spacing:.04em;text-shadow:0 0 6px rgba(255,43,214,.7);caret-color:#00e5ff}
+[data-sty=retrowave]{--nk:1;--nbarbg:linear-gradient(100deg,#1a0838,#5a1470 60%,#ff2bd6);--nbarink:#fff;--nbd:2px solid #00e5ff;--npaper:#16062e}
+[data-sty=retrowave]{--cgh:8px;--cgbg:rgba(20,4,48,.6);--cgbd:1px solid #00e5ff;--cgsh:0 0 6px rgba(0,229,255,.6);--cgtx:#fff}
+@media (prefers-reduced-motion:reduce){[data-sty=gameboy] .pill,[data-sty=vhs] .pill{animation:none}}
+
+/* Dudu: traço de caneta torto, amarelo-limão, vermelho chapado e preto (ilustrações do Dudu); legenda em caixinha tipo "Game day" */
+[data-sty=dudu]{--a0:1;--ink:#111;--ye:#ffe11e;--rd:#ff1e1e;--br:#b05f3a;--tx:#fff;--mu:#ffe11e;
+  --pbd:3px solid var(--ink);--rad:14px 10px 15px 9px/10px 15px 9px 14px;--psh:4px 4px 0 var(--ink);
+  --tn:linear-gradient(var(--rd),var(--rd));--ring:none;--gloss:none;
+  --deco:linear-gradient(var(--ink),var(--ink)) no-repeat left 14px bottom 0/38px 3px,linear-gradient(var(--ink),var(--ink)) no-repeat right 20px bottom 0/22px 3px,linear-gradient(var(--ye),var(--ye)) no-repeat left 0 top 0/100% 5px;
+  --orbs:34px;--orbr:50%;--orbbd:3px solid var(--ink);--orbgl:0;--orbsh:2px 2px 0 var(--ink);
+  --orb:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 34 34'><g fill='none' stroke='%23140c06' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'><polyline points='6,10.5 15,15.5 6,20.5'/><polyline points='28,10.5 19,15.5 28,20.5'/></g><ellipse cx='17' cy='25.5' rx='2.4' ry='1.6' fill='%23ff7a8a'/></svg>") center/100% 100% no-repeat,var(--ye);
+  --inbg:#fff;--inbd:3px solid var(--ink);--inrad:2px;--intx:var(--ink);--inph:#6b6b6b;--inpr:10px;--insh:3px 3px 0 var(--ink);--infoc:0 0 0 3px var(--ye);--inh:30px;
+  --sgbg:#fff;--sgbd:var(--ink);--ittx:var(--ink);--itmu:#6b6b6b;--itrad:0;--itsel:var(--ye);--itbd:var(--ink);--mtx:var(--ink);
+  --bbg:#fff;--bbd:var(--ink);--btx:var(--ink);--brad:2px;--bsh:3px 3px 0 var(--ink);
+  --jp:"Game day";--jp2:"Moving forward";--jpv:"♟";--jpc:var(--ink);--jpo:1;--jpf:700 11px/1.2 "Segoe Print","Bradley Hand","Comic Sans MS",cursive;--jpi:7px 120px auto auto}
+[data-sty=dudu] .pill>.jp{display:none}
+[data-sty=dudu] .q{font-weight:700}
+[data-sty=dudu] .it.sel,[data-sty=dudu] .it:hover{color:var(--ink);outline:2px solid var(--ink)}
+[data-sty=dudu] .it.sel .tg,[data-sty=dudu] .it:hover .tg{color:var(--ink)}
+@keyframes duduB{0%,100%{border-radius:14px 10px 15px 9px/10px 15px 9px 14px}33%{border-radius:11px 14px 10px 15px/14px 10px 15px 10px}66%{border-radius:15px 9px 13px 11px/9px 14px 11px 15px}}
+@keyframes duduBlink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.15)}}
+[data-sty=dudu] .pill{animation:duduB 1.1s steps(1,end) infinite}
+[data-sty=dudu] .orb{animation:duduBlink 6s steps(1,end) infinite}
+@media (prefers-reduced-motion:reduce){[data-sty=dudu] .pill,[data-sty=dudu] .orb{animation:none}}
+[data-sty=dudu]{--nk:0;--nbarbg:var(--rd);--nbarink:#fff;--nbd:3px solid #111;--npaper:#fff;--nink:#111;--nmu:#6b6b6b;--nline:#ddd;--nbarc:#ff1e1e}
+html.nsty[data-sty=dudu] header{font-weight:800;text-shadow:2px 2px 0 #111}
+[data-sty=dudu]{--cgh:11px;--cgr:2px;--cgbg:#fff;--cgbd:3px solid var(--ink);--cgsh:3px 3px 0 var(--ink);--cgtx:inherit;--cgf:var(--ye);--cgfl:var(--rd)}
+
+/* Olho do Dudu (Cyber Mínimo · olho Dudu): rosto amarelo de olhos fechados e boquinha rosa, traço grosso */
+[data-eye=dudu]{--orbr:50%;--orb:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 34 34'><polyline points='11,9 24,17 11,25' fill='none' stroke='%23140c06' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/></svg>") center/100% 100% no-repeat,#ffe11e;--orbbd:2px solid #111;--orbs:34px;--orbgl:0;--orbsh:none}
+[data-eye=dudu] .orb::before,[data-eye=dudu] .orb::after{display:none}

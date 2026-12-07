@@ -1,0 +1,75 @@
+# electron-builder config — Du-Du v2
+appId: com.local.dudu
+productName: Du-Du
+copyright: "Du-Du Desktop Companion"
+
+# asar enabled for production (code not exposed)
+asar: true
+
+# Files packed inside asar
+files:
+  - "src/**/*"
+  - "!src/**/*.md"
+  # F7: só Windows x64. O onnxruntime-node traz binários de macOS/Linux/ARM (~234 MB) que nunca rodam aqui.
+  - "!node_modules/onnxruntime-node/bin/napi-v*/darwin/**"
+  - "!node_modules/onnxruntime-node/bin/napi-v*/linux/**"
+  - "!node_modules/onnxruntime-node/bin/napi-v*/win32/arm64/**"
+  # Verificado em @huggingface/transformers 4.3.2 (dist/transformers.node.cjs): o build Node já traz o código web embutido e só
+  # carrega onnxruntime-node (via createRequire) + onnxruntime-common + sharp. O onnxruntime-web (~145 MB, ~86 MB de .wasm) só é
+  # citado em comentário e numa URL de CDN do modo navegador — nunca é lido no Electron. Mantemos onnxruntime-common (leve) e o Windows x64.
+  # Se o ML local ou o Whisper pararem de carregar SÓ no .exe, apague a linha do onnxruntime-web e gere de novo.
+  - "!node_modules/onnxruntime-web/**"
+  # fontes TypeScript e scripts de build do onnxruntime-node não são usados em runtime (só dist/ e bin/)
+  - "!node_modules/onnxruntime-node/lib/**"
+  - "!node_modules/onnxruntime-node/script/**"
+  - "!node_modules/@img/sharp-wasm32/**"
+  - "!node_modules/**/*.map"
+
+# Binários nativos precisam estar FORA do asar (onnxruntime.dll e a libvips do sharp são carregadas do disco)
+asarUnpack:
+  - "node_modules/onnxruntime-node/bin/**"
+  - "node_modules/onnxruntime-node/dist/**"
+  - "node_modules/sharp/**"
+  - "node_modules/@img/sharp-win32-x64/**"
+
+# Binary / large assets outside asar (accessible via process.resourcesPath)
+extraResources:
+  - from: "assets/personagens"
+    to: "personagens"
+    filter: ["**/*"]
+  - from: "assets/sons"
+    to: "sons"
+    # F7: a chuva original tem ~479 MB (mais da metade do instalador). Fica fora do .exe;
+    # coloque uma versão curta em assets/sons/chuva (ex.: chuva-1h.mp3, ~29 MB — veja o comando no resumo).
+    filter: ["**/*", "!chuva/Soothing rain*"]
+  - from: "assets/sons-barra"
+    to: "sons-barra"
+    filter: ["**/*"]
+  - from: "assets/cursores"
+    to: "cursores"
+    filter: ["**/*"]
+  - from: "assets/universo-dudu.txt"
+    to: "universo-dudu.txt"
+  - from: "assets/som-abrir.mp3"
+    to: "som-abrir.mp3"
+  - from: "assets/build/icon.png"
+    to: "build/icon.png"
+  - from: "assets/build/tray.png"
+    to: "build/tray.png"
+
+win:
+  target:
+    - nsis
+    - portable
+  icon: "assets/build/icon.png"
+
+# Auto-update: electron-updater lê o latest.yml publicado no GitHub Releases
+publish:
+  provider: github
+  owner: pequenolil
+  repo: Dudu-v2
+
+nsis:
+  oneClick: false
+  allowToChangeInstallationDirectory: true
+  perMachine: false

@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html style="--h:210;--s:25;--dk:0" lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Tokens & Créditos</title>
+<link rel="stylesheet" href="shared/estilos.css">
+<script src="shared/estilos.js"></script>
+<style>
+  html, body { margin: 0; background: #121216; overflow-x: hidden; overflow-y: auto; }
+  body { padding: 20px; font-family: system-ui, "Segoe UI", sans-serif; color: #e0e0e0; }
+  .container { max-width: 400px; }
+  h1 { margin: 0 0 20px 0; font-size: 20px; font-weight: 600; color: #fff; }
+  .meter-group { margin-bottom: 24px; }
+  .meter-label { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; font-size: 14px; }
+  .meter-label strong { font-weight: 600; color: #fff; }
+  .meter-label em { color: #aaa; font-style: normal; font-size: 12px; }
+  .bar-container { position: relative; width: 100%; height: 24px; background: rgba(255, 255, 255, 0.1); border-radius: 6px; overflow: hidden; border: 1px solid rgba(255, 255, 255, 0.15); }
+  .bar-fill { position: absolute; top: 0; left: 0; height: 100%; background: linear-gradient(90deg, #2a7f62, #48a868); transition: width 0.3s ease; display: flex; align-items: center; justify-content: center; }
+  .bar-fill.cred { background: linear-gradient(90deg, #d97706, #f59e0b); }
+  .bar-text { position: relative; z-index: 2; width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 600; color: #fff; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5); }
+  .btn-refresh { margin-top: 20px; padding: 10px 16px; background: rgba(74, 144, 226, 0.9); border: 1px solid rgba(74, 144, 226, 1); border-radius: 6px; color: #fff; font-size: 14px; font-weight: 600; cursor: pointer; transition: background 0.2s; -webkit-app-region: no-drag; }
+  .btn-refresh:hover { background: rgba(74, 144, 226, 1); }
+  .btn-refresh:active { background: rgba(59, 125, 185, 1); }
+  .footer { margin-top: 20px; font-size: 12px; color: #888; text-align: center; }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>🔋 Tokens & Créditos</h1>
+  
+  <div class="meter-group">
+    <div class="meter-label">
+      <strong>Tokens (Claude)</strong>
+      <em id="tkLabel">0 / 0</em>
+    </div>
+    <div class="bar-container">
+      <div class="bar-fill" id="tkBar" style="width: 0%">
+        <div class="bar-text" id="tkPercent">0%</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="meter-group">
+    <div class="meter-label">
+      <strong>Créditos (OpenRouter)</strong>
+      <em id="credLabel">0 / 0</em>
+    </div>
+    <div class="bar-container">
+      <div class="bar-fill cred" id="credBar" style="width: 0%">
+        <div class="bar-text" id="credPercent">0%</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="meter-group">
+    <div class="meter-label">
+      <strong>Prints para a IA (hoje)</strong>
+      <em id="visLabel">0 / 0</em>
+    </div>
+    <div class="bar-container">
+      <div class="bar-fill" id="visBar" style="width: 0%">
+        <div class="bar-text" id="visPercent">0%</div>
+      </div>
+    </div>
+    <div class="meter-label" style="margin-top:6px"><em id="visJogo">Jogo: —</em></div>
+  </div>
+
+  <div class="meter-group">
+    <div class="meter-label"><strong>Uso por provedor</strong></div>
+    <div id="provList" style="font-size:12px;line-height:1.6;color:#ccc">—</div>
+  </div>
+
+  <button class="btn-refresh" id="refreshBtn">🔄 Atualizar agora</button>
+  
+  <div class="footer">
+    Atualizado automaticamente a cada 5s
+  </div>
+</div>
+
+<script>
+(function() {
+  var tkLabel = document.getElementById('tkLabel');
+  var tkBar = document.getElementById('tkBar');
+  var tkPercent = document.getElementById('tkPercent');
+  var credLabel = document.getElementById('credLabel');
+  var credBar = document.getElementById('credBar');
+  var credPercent = document.getElementById('credPercent');
+  var refreshBtn = document.getElementById('refreshBtn');
+
+  function updateDisplay(data) {
+    if (data && data.tk) {
+      var tkUsed = data.tk.used || 0;
+      var tkTotal = data.tk.total || 1;
+      var tkPct = Math.min(100, Math.round((tkUsed / tkTotal) * 100));
+      tkLabel.textContent = tkUsed + ' / ' + tkTotal;
+      tkBar.style.width = tkPct + '%';
+      tkPercent.textContent = tkPct + '%';
+    }
+    if (data && data.visao) {
+      var v = data.visao, teto = v.tetoDiario || 0;
+      var vPct = teto ? Math.min(100, Math.round((v.hoje / teto) * 100)) : 0;
+      document.getElementById('visLabel').textContent = v.hoje + (teto ? ' / ' + teto : ' (sem teto)');
+      document.getElementById('visBar').style.width = vPct + '%';
+      document.getElementById('visPercent').textContent = teto ? vPct + '%' : '—';
+      document.getElementById('visJogo').textContent = 'Jogo: ' + v.jogoUltimaHora + ' / ' + v.maxPorHora + ' na última hora' +
+        (v.sessao != null ? ' · sessão ' + v.sessao + ' / ' + v.maxPorSessao : ' · sem sessão de jogo');
+    }
+    if (data && data.provedores) {
+      var NOMES = { claude: 'Claude', gemini: 'Gemini', openrouter: 'OpenRouter', ollama: 'Ollama (local)' };
+      var box = document.getElementById('provList');
+      box.textContent = '';
+      Object.keys(data.provedores).forEach(function(k) {
+        var p = data.provedores[k];
+        if (!p.configurado && k !== 'ollama') return;
+        var d = document.createElement('div');
+        var b = document.createElement('strong'); b.textContent = NOMES[k] || k; b.style.color = '#fff';
+        d.appendChild(b);
+        d.appendChild(document.createTextNode(': ' + (p.linha || '—') + (p.pausado ? ' · ⚠ ' + p.pausado : '')));
+        box.appendChild(d);
+      });
+      if (!box.childNodes.length) box.textContent = 'Nenhuma IA configurada.';
+    }
+    if (data && data.cred) {
+      var credUsed = Math.floor(data.cred.used || 0);
+      var credTotal = Math.floor(data.cred.total || 1);
+      var credPct = Math.min(100, Math.round((credUsed / credTotal) * 100));
+      credLabel.textContent = credUsed + ' / ' + credTotal;
+      credBar.style.width = credPct + '%';
+      credPercent.textContent = credPct + '%';
+    }
+  }
+
+  function refresh() {
+    if (window.api && window.api.cmdTkRefresh) {
+      window.api.cmdTkRefresh().then(updateDisplay).catch(function() {});
+    }
+  }
+
+  // Auto-refresh a cada 5 segundos
+  setInterval(refresh, 5000);
+
+  // Atualizar imediatamente ao carregar
+  if (window.api && window.api.onTokensReady) {
+    window.api.onTokensReady(function() { refresh(); });
+  } else {
+    setTimeout(refresh, 100);
+  }
+
+  // Botão de atualização manual
+  if (refreshBtn) {
+    refreshBtn.addEventListener('click', function() {
+      refreshBtn.disabled = true;
+      refreshBtn.textContent = '⏳ Atualizando...';
+      refresh();
+      setTimeout(function() {
+        refreshBtn.disabled = false;
+        refreshBtn.textContent = '🔄 Atualizar agora';
+      }, 500);
+    });
+  }
+
+  // Aplica tema ao carregar
+  document.addEventListener('DOMContentLoaded', function() {
+    if (window.api && window.api.onNoteTheme) {
+      window.api.onNoteTheme(function(look) {
+        if (look && window.estiloApply) {
+          window.estiloApply(document.documentElement, look);
+        }
+      });
+    }
+  });
+})();
+</script>
+</body>
+</html>

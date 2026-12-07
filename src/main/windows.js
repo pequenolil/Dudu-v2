@@ -1,0 +1,871 @@
+﻿'use strict';
+/**
+ * @module windows
+ * @description BrowserWindow factory + manager for Du-Du v2.
+ *
+ * Windows: command, companion (transparent + alwaysOnTop 'screen-saver'),
+ *          settings, onboarding.
+ */
+const path = require('path');
+const { BrowserWindow, screen, nativeTheme } = require('electron');
+const paths = require('./utils/paths');
+const state = require('./state-store');
+const config = require('./config-store');
+
+let _command = null;
+let _companion = null;
+let _settings = null;
+let _onboarding = null;
+
+let _aparencia = null;
+let _shortcut = null;
+let _comandos = null;
+let _config = null;
+let _diario = null;
+let _folga = null;
+let _mixer = null;
+let _modos = null;
+let _tarefas = null;
+let _spotifyWin = null;
+let _notes = null;
+let _leitor = null;
+let _reiniciar = null;
+let _fab = null;
+let _player = null;
+let _tokens = null;
+let _tutorial = null;
+const _timers = new Map();
+
+/* Estado da barra de comando: decide se ela pode sumir sozinha (blur). */
+let _cmdPinned = false;    // fixada pelo usuário (não some sozinha)
+let _cmdRunning = false;   // executando um comando
+let _cmdTour = false;      // tour rodando
+let _cmdTyping = false;   // há texto digitado na barra: não some sozinha
+let _cmdTalk = false;      // Du-Du falando (a barra mostra só o balão)
+let _onChange = null;      // callback: algo de estado (companheiro etc.) mudou → atualizar o Tray
+let _playerP = null;       // promessa da janela do player já carregada
+
+const PRELOAD = path.join(__dirname, '..', 'preload', 'preload.js');
+/* Leitor de mangá: preload próprio (só leitorApi, sem a API da barra). */
+const LEITOR_PRELOAD = path.join(__dirname, '..', 'preload', 'leitor-preload.js');
+
+/* ---- Factories ---- */
+
+function _createCommand() {
+  const { x, y, width, height } = screen.getPrimaryDisplay().workArea;
+  const win = new BrowserWindow({
+    width: 580, height: 86,
+    x: Math.round(x + (width - 580) / 2), y: Math.round(y + height * 0.22),
+    transparent: true, frame: false, resizable: false,
+    maximizable: false, minimizable: false,
+    skipTaskbar: true, alwaysOnTop: true, hasShadow: false, show: false,
+    // ✓ Pré-aquece a janela (GPU/fontes/CSS rasterizados) antes do primeiro atalho: elimina o leve engasgo
+    paintWhenInitiallyHidden: true,
+    webPreferences: {
+      preload: PRELOAD, contextIsolation: true, nodeIntegration: false, sandbox: false,
+      backgroundThrottling: false   // a escuta por "Dudu" continua captando o microfone com a barra escondida
+      // webSecurity fica no padrão (ligado): sprites vêm por dudu-asset:// e os sons da barra por Data URL
+    }
+  });
+  win.setMenu(null);
+  win.setAlwaysOnTop(true, 'screen-saver');
+  win.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
+  win.loadFile(paths.rendererHtml('command', 'index.html'))
+    .catch(e => console.error('[windows] command/index.html:', e.message));
+  win.webContents.on('console-message', (_e, level, msg, line, src) => {
+    if (level >= 2) console.error(`[renderer:command L${line}] ${msg}  (${src})`);
+    else if (level === 1) console.warn(`[renderer:command L${line}] ${msg}  (${src})`);
+  });
+  win.webContents.on('did-fail-load', (_e, code, desc, url) => {
+    console.error(`[windows] command did-fail-load: ${code} ${desc} — ${url}`);
+  });
+  // some sozinha ao perder o foco, a menos que esteja fixada, executando comando, no tour ou falando
+  win.on('blur', () => {
+    if (!win.isDestroyed() && !_cmdPinned && !_cmdRunning && !_cmdTour && !_cmdTalk && !_cmdTyping) {
+      win.hide();
+    }
+  });
+  win.on('closed', () => { _command = null; });
+  return win;
+}
+
+function _createCompanion() {
+  const { x, y, width, height } = screen.getPrimaryDisplay().workArea;
+  // ✓ Tamanho fixo da janela companion (igual ao projeto original: 420x460)
+  const companionW = 420, companionH = 460;
+  // ✓ Posição: borda direita da tela, 30px do fundo (área visível)
+  const companionX = x + width - companionW;
+  const companionY = y + height - companionH - 30;
+  
+  const win = new BrowserWindow({
+    width: companionW, height: companionH,
+    x: companionX, y: companionY,
+    transparent: true, frame: false, resizable: false,
+    maximizable: false, minimizable: false,
+    skipTaskbar: true, alwaysOnTop: true, hasShadow: false, show: false,
+    focusable: false,
+    webPreferences: {
+      preload: PRELOAD, contextIsolation: true, nodeIntegration: false, sandbox: false,
+      backgroundThrottling: false   // overlay por cima de jogos: sem congelar animação/balão quando perde o foco
+      // webSecurity fica no padrão (ligado): sprites vêm por dudu-asset://
+    }
+  });
+  win.setAlwaysOnTop(true, 'screen-saver');
+  win.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
+  win.setIgnoreMouseEvents(true, { forward: true });
+  win.setFocusable(false);
+  /* Overlay do jogo: o mascote continua visível por cima do jogo (clique atravessa, Ctrl clica) */
+  try { require('./game/game-overlay').register('companion', win, { visivelEmJogo: true }); } catch (e) { console.error('[windows] overlay.register:', e.message); }
+  win.loadFile(paths.rendererHtml('companion', 'index.html'))
+    .catch(e => console.error('[windows] companion/index.html:', e.message));
+  
+  win.webContents.on('console-message', (_e, level, msg, line, src) => {
+    if (level >= 2) console.error(`[renderer:companion L${line}] ${msg}  (${src})`);
+    else if (level === 1) console.warn(`[renderer:companion L${line}] ${msg}  (${src})`);
+  });
+  win.webContents.on('did-fail-load', (_e, code, desc, url) => {
+    console.error(`[windows] companion did-fail-load: ${code} ${desc} — ${url}`);
+  });
+  win.on('closed', () => { _companion = null; });
+  return win;
+}
+
+function _createSettings() {
+  const win = new BrowserWindow({
+    width: 760, height: 600, minWidth: 640, minHeight: 480,
+    center: true, frame: true, resizable: true, skipTaskbar: false, show: false,
+    backgroundColor: nativeTheme.shouldUseDarkColors ? '#1a1a1a' : '#f5f5f5',
+    webPreferences: { preload: PRELOAD, contextIsolation: true, nodeIntegration: false, sandbox: false }
+  });
+  win.setMenu(null);   // sem barra de menu nativa (Arquivo/Editar/...) na janela de configurações
+  win.loadFile(paths.rendererHtml('settings', 'index.html'))
+    .catch(e => console.error('[windows] settings/index.html:', e.message));
+  win.on('close', e => { e.preventDefault(); win.hide(); });
+  win.on('closed', () => { _settings = null; });
+  return win;
+}
+
+function _createOnboarding() {
+  const win = new BrowserWindow({
+    width: 580, height: 500, center: true,
+    frame: false, resizable: false, skipTaskbar: false, show: false,
+    backgroundColor: '#1a1a2e',
+    webPreferences: { preload: PRELOAD, contextIsolation: true, nodeIntegration: false, sandbox: false }
+  });
+  win.loadFile(paths.rendererHtml('onboarding', 'index.html'))
+    .catch(e => console.error('[windows] onboarding/index.html:', e.message));
+  win.on('closed', () => { _onboarding = null; });
+  return win;
+}
+
+/* ---- Public API ---- */
+
+function createAll() {
+  _command    = _createCommand();
+  _companion  = _createCompanion();
+  _settings   = _createSettings();
+  _onboarding = _createOnboarding();
+}
+
+function getCommand()    { return _command; }
+function getCompanion()  { return _companion; }
+function getSettings()   { return _settings; }
+function getOnboarding() { return _onboarding; }
+
+function openSettings() {
+  if (!_settings || _settings.isDestroyed()) _settings = _createSettings();
+  _settings.show(); _settings.focus();
+}
+
+function openOnboarding() {
+  if (!_onboarding || _onboarding.isDestroyed()) _onboarding = _createOnboarding();
+  _onboarding.show(); _onboarding.focus();
+}
+
+/* Caminho único dos HTMLs auxiliares: src/renderer/<arquivo> (o mesmo que a barra usa). */
+const _rendererFile = (file) => path.join(paths.srcRoot(), '..', 'renderer', file);
+/* Fundo escuro antes do primeiro paint: evita a tela branca enquanto o HTML carrega. */
+const AUX_BG = '#121216';
+
+function openAparencia() {
+  if (_aparencia && !_aparencia.isDestroyed()) { _aparencia.show(); _aparencia.focus(); return; }
+  _aparencia = new BrowserWindow({
+    width: 860, height: 700, minWidth: 560, minHeight: 440,
+    autoHideMenuBar: true, title: 'Aparência da barra', icon: paths.iconPath(), backgroundColor: AUX_BG,
+    webPreferences: { preload: PRELOAD, contextIsolation: true, nodeIntegration: false, sandbox: false }
+  });
+  _aparencia.setMenu(null); _auxTema(_aparencia);
+  _aparencia.loadFile(_rendererFile('aparencia.html'));
+}
+
+function openShortcut() {
+  if (_shortcut && !_shortcut.isDestroyed()) { _shortcut.focus(); return; }
+  _shortcut = new BrowserWindow({
+    width: 440, height: 310, resizable: false, minimizable: false, maximizable: false, alwaysOnTop: true,
+    autoHideMenuBar: true, title: 'Atalho do comando rápido', icon: paths.iconPath(), backgroundColor: AUX_BG,
+    webPreferences: { preload: PRELOAD, contextIsolation: true, nodeIntegration: false, sandbox: false }
+  });
+  _shortcut.setMenu(null); _auxTema(_shortcut);
+  _shortcut.loadFile(_rendererFile('atalho.html'));
+}
+
+function openComandos(termo) {
+  const qs = String(termo || '');
+  if (_comandos && !_comandos.isDestroyed()) {
+    _comandos.show(); _comandos.focus();
+    try { _comandos.webContents.executeJavaScript(`window.__q && window.__q(${JSON.stringify(qs)})`); } catch (_) {}
+    return;
+  }
+  _comandos = new BrowserWindow({
+    width: 760, height: 700, minWidth: 480, minHeight: 420, autoHideMenuBar: true, title: 'Comandos do Du-Du', icon: paths.iconPath(), backgroundColor: AUX_BG,
+    webPreferences: { preload: PRELOAD, contextIsolation: true, nodeIntegration: false, sandbox: false }
+  });
+  _comandos.setMenu(null); _auxTema(_comandos);
+  _comandos.on('closed', () => { _comandos = null; });
+  _comandos.loadFile(_rendererFile('comandos.html'), { query: qs ? { q: qs } : {} });
+}
+
+/* Liga/Desliga modos: todos os liga/desliga do Du-Du numa tela só (liga-desliga.html). */
+let _ligaDesliga = null;
+function openLigaDesliga() {
+  if (_ligaDesliga && !_ligaDesliga.isDestroyed()) { _ligaDesliga.show(); _ligaDesliga.focus(); return; }
+  _ligaDesliga = new BrowserWindow({
+    width: 560, height: 760, minWidth: 420, minHeight: 360, autoHideMenuBar: true, title: 'Liga/Desliga modos — Du-Du', icon: paths.iconPath(), backgroundColor: AUX_BG,
+    webPreferences: { preload: PRELOAD, contextIsolation: true, nodeIntegration: false, sandbox: false }
+  });
+  _ligaDesliga.setMenu(null); _auxTema(_ligaDesliga);
+  _ligaDesliga.on('closed', () => { _ligaDesliga = null; });
+  _ligaDesliga.loadFile(_rendererFile('liga-desliga.html'));
+}
+
+function openConfig() {
+  if (_config && !_config.isDestroyed()) { _config.show(); _config.focus(); return; }
+  _config = new BrowserWindow({
+    width: 560, height: 720, minWidth: 420, minHeight: 360, autoHideMenuBar: true, title: 'Configurações do Du-Du', icon: paths.iconPath(), backgroundColor: AUX_BG,
+    webPreferences: { preload: PRELOAD, contextIsolation: true, nodeIntegration: false, sandbox: false }
+  });
+  _config.setMenu(null); _auxTema(_config);
+  _config.loadFile(_rendererFile('config.html'));
+}
+
+/* Guia rápido (tutorial.html): abre sozinho na primeira execução e pelo tray / comando "tutorial".
+ * Fechar a janela (X, Pular ou Concluir) marca tutorialVisto, para não abrir de novo sozinho. */
+function openTutorial() {
+  if (_tutorial && !_tutorial.isDestroyed()) { _tutorial.show(); _tutorial.focus(); return; }
+  _tutorial = new BrowserWindow({
+    width: 540, height: 440, resizable: false, minimizable: false, maximizable: false, autoHideMenuBar: true,
+    title: 'Guia rápido do Du-Du', icon: paths.iconPath(), backgroundColor: AUX_BG,
+    webPreferences: { preload: PRELOAD, contextIsolation: true, nodeIntegration: false, sandbox: false }
+  });
+  const w = _tutorial;
+  w.setMenu(null); _auxTema(w);
+  w.on('closed', () => {
+    if (_tutorial === w) _tutorial = null;
+    try { config.set('tutorialVisto', true); } catch (_) {}
+  });
+  w.loadFile(_rendererFile('tutorial.html'));
+}
+
+function closeTutorial() {
+  if (_tutorial && !_tutorial.isDestroyed()) _tutorial.close();
+}
+
+function openDiario() {
+  if (_diario && !_diario.isDestroyed()) { _diario.show(); _diario.focus(); return; }
+  _diario = new BrowserWindow({
+    width: 780, height: 600, minWidth: 540, minHeight: 420, autoHideMenuBar: true, title: 'Diário do Du-Du', icon: paths.iconPath(), backgroundColor: AUX_BG,
+    webPreferences: { preload: PRELOAD, contextIsolation: true, nodeIntegration: false, sandbox: false }
+  });
+  _diario.setMenu(null); _auxTema(_diario);
+  _diario.loadFile(_rendererFile('diario.html'));
+}
+
+
+/* Telas auxiliares: recebem o tema ativo da barra (buildLook) ao terminar de carregar, sem resetar a barra. */
+function _auxTema(win) {
+  if (!win || win.isDestroyed()) return;
+  win.webContents.once('did-finish-load', () => {
+    try {
+      if (win.isDestroyed()) return;
+      const { buildLook } = require('./utils/bar-look');
+      win.webContents.send('note:theme', Object.assign({ menus: true }, buildLook(state.get('barEstilo', undefined))));
+    } catch (_) {}
+  });
+}
+
+/* Janela do quadro de lembretes (para enviar o formulário do lembrete: cmd:fill). */
+function getNotes() { return _notes; }
+
+/* Quadro de lembretes (post-its flutuantes): notes.html (importado do index.html original). */
+function openNotes() {
+  if (_notes && !_notes.isDestroyed()) { _notes.show(); _notes.focus(); return; }
+  _notes = new BrowserWindow({
+    width: 380, height: 520, minWidth: 300, minHeight: 300, frame: false, skipTaskbar: true, show: true, alwaysOnTop: false, autoHideMenuBar: true, title: 'Lembretes', icon: paths.iconPath(), backgroundColor: AUX_BG,
+    webPreferences: { preload: PRELOAD, contextIsolation: true, nodeIntegration: false, sandbox: false }
+  });
+  _notes.setMenu(null);
+  _notes.loadFile(_rendererFile('notes.html'));
+  _notes.on('closed', () => { _notes = null; });
+  /* Pin ativo: clicar fora não esconde/minimiza os Lembretes; fica por cima de tudo */
+  try { if (state.get('pinned', false)) _notes.setAlwaysOnTop(true, 'screen-saver'); } catch (_) {}
+  _notes.on('blur', () => {
+    if (!_notes || _notes.isDestroyed()) return;
+    if (state.get('pinned', false)) { try { _notes.setAlwaysOnTop(true, 'screen-saver'); } catch (_) {} }
+  });
+  /* estilo da barra nas notas (opcional, ligado na janela Aparência: "nota") */
+  _notes.webContents.once('did-finish-load', () => pushNoteTheme());
+}
+
+/* note:theme → notas: { on, estilo, cor, cor2, wh, ws }. on=false devolve o visual padrão das notas. */
+function pushNoteTheme() {
+  try {
+    if (!_notes || _notes.isDestroyed()) return;
+    const state = require('./state-store'), config = require('./config-store');
+    const on = !!state.get('noteSty', false);   // mesmo campo que aparencia:set grava ("Aplicar o estilo também ao Lembretes")
+    const estilo = String(state.get('barEstilo') || config.get('appearance.style', 'cmin'));
+    if (!on) return;   // notas sem o estilo da barra: não envia tema padrão (mantém o visual original)
+    const { buildLook } = require('./utils/bar-look');
+    _notes.webContents.send('note:theme', Object.assign({ on: true }, buildLook(estilo), { dark: false }));
+  } catch (_) {}
+}
+
+/* Leitor de mangá / PDF: janela própria com renderer/leitor (lógica migrada do leitor.js antigo). */
+function openLeitor(serie, vol) {
+  if (_leitor && !_leitor.isDestroyed()) {
+    _leitor.show(); _leitor.focus();
+    if (serie) _leitor.webContents.send('open-request', { serie: String(serie), vol: vol || null });
+    return;
+  }
+  _leitor = new BrowserWindow({
+    width: 1200, height: 850, backgroundColor: '#141418', autoHideMenuBar: true, title: 'Leitor de mangá', icon: paths.iconPath(),
+    webPreferences: { preload: LEITOR_PRELOAD, contextIsolation: true, nodeIntegration: false, sandbox: true }
+  });
+  _leitor.setMenu(null);
+  _leitor.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  _leitor.on('closed', () => { _leitor = null; try { require('./features/leitor-pdf').setWindow(null); } catch (_) {} });
+  try { require('./features/leitor-pdf').setWindow(_leitor); } catch (_) {}
+  _leitor.loadFile(_rendererFile(path.join('leitor', 'index.html')));
+  if (serie) _leitor.webContents.once('did-finish-load', () => {
+    if (_leitor && !_leitor.isDestroyed()) _leitor.webContents.send('open-request', { serie: String(serie), vol: vol || null });
+  });
+}
+
+function openFolga() {
+  if (_folga && !_folga.isDestroyed()) { _folga.show(); _folga.focus(); return; }
+  _folga = new BrowserWindow({
+    width: 640, height: 640, minWidth: 520, minHeight: 440, autoHideMenuBar: true, title: 'Horário de folga', icon: paths.iconPath(), backgroundColor: AUX_BG,
+    webPreferences: { preload: PRELOAD, contextIsolation: true, nodeIntegration: false, sandbox: false }
+  });
+  _folga.setMenu(null); _auxTema(_folga);
+  _folga.loadFile(_rendererFile('folga.html'));
+}
+
+function openMixer() {
+  if (_mixer && !_mixer.isDestroyed()) { _mixer.show(); _mixer.focus(); return; }
+  _mixer = new BrowserWindow({
+    width: 440, height: 600, minWidth: 340, minHeight: 360, autoHideMenuBar: true, title: 'Mixer de sons', icon: paths.iconPath(), backgroundColor: AUX_BG,
+    webPreferences: { preload: PRELOAD, contextIsolation: true, nodeIntegration: false, sandbox: false }
+  });
+  _mixer.setMenu(null); _auxTema(_mixer);
+  _mixer.loadFile(_rendererFile('mixer.html'));
+}
+
+function openModos() {
+  if (_modos && !_modos.isDestroyed()) { _modos.show(); _modos.focus(); return; }
+  _modos = new BrowserWindow({
+    width: 780, height: 560, minWidth: 560, minHeight: 420, autoHideMenuBar: true, title: 'Modos', icon: paths.iconPath(), backgroundColor: AUX_BG,
+    webPreferences: { preload: PRELOAD, contextIsolation: true, nodeIntegration: false, sandbox: false }
+  });
+  _modos.setMenu(null); _auxTema(_modos);
+  _modos.loadFile(_rendererFile('modos.html'));
+}
+function openTokens() {
+   if (_tokens && !_tokens.isDestroyed()) { _tokens.show(); _tokens.focus(); return; }
+   _tokens = new BrowserWindow({
+     width: 440, height: 560, minWidth: 360, minHeight: 320, autoHideMenuBar: true, title: 'Tokens & Créditos', icon: paths.iconPath(), backgroundColor: AUX_BG,
+     webPreferences: { preload: PRELOAD, contextIsolation: true, nodeIntegration: false, sandbox: false }
+   });
+   _tokens.setMenu(null); _auxTema(_tokens);
+   _tokens.loadFile(_rendererFile('tokens.html'));
+   _tokens.on('closed', () => { _tokens = null; });
+}
+ 
+
+
+/* Página "funções" (comando "funções" na barra): o que o Du-Du faz e como pedir. */
+let _funcoes = null;
+function openFuncoes() {
+  if (_funcoes && !_funcoes.isDestroyed()) { _funcoes.show(); _funcoes.focus(); return; }
+  _funcoes = new BrowserWindow({
+    width: 680, height: 640, minWidth: 480, minHeight: 400, autoHideMenuBar: true, title: 'Funções do Du-Du', icon: paths.iconPath(), backgroundColor: AUX_BG,
+    webPreferences: { preload: PRELOAD, contextIsolation: true, nodeIntegration: false, sandbox: false }
+  });
+  _funcoes.setMenu(null); _auxTema(_funcoes);
+  _funcoes.on('closed', () => { _funcoes = null; });
+  _funcoes.loadFile(_rendererFile('funcoes.html'));
+}
+
+function openTarefas() {
+  if (_tarefas && !_tarefas.isDestroyed()) { _tarefas.show(); _tarefas.focus(); return; }
+  _tarefas = new BrowserWindow({
+    width: 820, height: 680, minWidth: 460, minHeight: 420, autoHideMenuBar: true, title: 'Tarefas', icon: paths.iconPath(), backgroundColor: AUX_BG,
+    webPreferences: { preload: PRELOAD, contextIsolation: true, nodeIntegration: false, sandbox: false }
+  });
+  _tarefas.setMenu(null); _auxTema(_tarefas);
+  _tarefas.loadFile(_rendererFile('tarefas.html'));
+}
+
+let _programas = null;
+function openProgramas() {
+   if (_programas && !_programas.isDestroyed()) { _programas.show(); _programas.focus(); return; }
+   _programas = new BrowserWindow({
+     width: 760, height: 600, minWidth: 500, minHeight: 400, autoHideMenuBar: true, title: 'Programas Mapeados', icon: paths.iconPath(), backgroundColor: AUX_BG,
+     webPreferences: { preload: PRELOAD, contextIsolation: true, nodeIntegration: false, sandbox: false }
+   });
+   _programas.setMenu(null); _auxTema(_programas);
+   _programas.on('closed', () => { _programas = null; });
+   _programas.loadFile(_rendererFile('programas.html'));
+}
+
+/* Garante que a janela flutuante nasça dentro da área de trabalho (workArea), visível e com foco. */
+function _dentroDaArea(w, h) {
+  const wa = screen.getPrimaryDisplay().workArea;
+  return {
+    x: Math.max(wa.x, Math.min(wa.x + wa.width - w, wa.x + wa.width - w - 20)),
+    y: Math.max(wa.y, Math.min(wa.y + wa.height - h, wa.y + wa.height - h - 20))
+  };
+}
+
+function getSpotify() { return _spotifyWin; }
+
+/* ✕ do mini player: fecha só a janela do Spotify. */
+function closeSpotify() {
+  if (_spotifyWin && !_spotifyWin.isDestroyed()) _spotifyWin.close();
+  _spotifyWin = null;
+}
+
+/* ✦ liga/desliga o vidro: transparent/material só valem na criação, então recria a janela na mesma posição. */
+function reopenSpotify() {
+  const w = _spotifyWin;
+  if (!w || w.isDestroyed()) return;
+  try { const b = w.getBounds(); state.set('spotPos', { x: b.x, y: b.y }); } catch (_) {}
+  _spotifyWin = null;
+  w.destroy();
+  setTimeout(openSpotify, 80);
+}
+
+function openSpotify() {
+  if (_spotifyWin && !_spotifyWin.isDestroyed()) { _mostra(_spotifyWin); return; }
+  /* medidas do player da v1: expandido 280x340 (mínimo 200x200); minimizado = faixa de 30 px de altura, largura >= 160 (mínimo 100x20) */
+  const szr = state.get('spotSize', null);
+  const sz = (szr && isFinite(szr.w) && isFinite(szr.h)) ? szr : { w: 280, h: 340 };
+  const mini = !!state.get('spotMini', false);
+  const W = Math.max(mini ? 160 : 200, sz.w), H = mini ? 30 : sz.h;
+  const sp0 = state.get('spotPos', null), p = (sp0 && isFinite(sp0.x) && isFinite(sp0.y)) ? sp0 : _dentroDaArea(W, H);
+  /* vidro borrado Aero/Acrylic (✦): só no Windows; desligado = vidro transparente liso */
+  const bloom = !!state.get('spotBloom', false) && process.platform === 'win32';
+  _spotifyWin = new BrowserWindow({
+    width: W, height: H, x: Math.round(p.x), y: Math.round(p.y), frame: false,
+    ...(bloom ? { transparent: false, backgroundColor: '#00000000', backgroundMaterial: 'acrylic', roundedCorners: true } : { transparent: true }),
+    resizable: !mini, minWidth: mini ? 100 : 200, minHeight: mini ? 20 : 200,
+    show: !_emJogo(),   // em jogo: aparece sem foco no ready-to-show maximizable: false, skipTaskbar: true, alwaysOnTop: true, hasShadow: false, icon: paths.iconPath(),
+    webPreferences: { preload: PRELOAD, contextIsolation: true, nodeIntegration: false, sandbox: false }
+  });
+  if (bloom) { try { _spotifyWin.setBackgroundMaterial('acrylic'); } catch (_) {} }
+  _spotifyWin.setMenu(null);
+  _spotifyWin.setAlwaysOnTop(true, state.get('spotPin', false) ? 'screen-saver' : 'floating');
+  _spotifyWin.on('moved', () => { try { const b = _spotifyWin.getBounds(); state.set('spotPos', { x: b.x, y: b.y }); } catch (_) {} });
+  _spotifyWin.on('closed', () => { _spotifyWin = null; });
+  try { require('./game/game-overlay').registerFlutuante(_spotifyWin); } catch (_) {}   // em jogo: não rouba foco nem clique
+  _spotifyWin.once('ready-to-show', () => { if (_spotifyWin && !_spotifyWin.isDestroyed()) _mostra(_spotifyWin); });
+  _spotifyWin.loadFile(_rendererFile('spotify.html'))
+    .catch(e => console.error('[windows] spotify.html:', e.message));
+}
+
+function openReiniciar(titulo, acao, modo, sub) {
+  if (_reiniciar && !_reiniciar.isDestroyed()) { _reiniciar.close(); }
+  const wa = screen.getPrimaryDisplay().workArea, W = 360, H = 240;
+  _reiniciar = new BrowserWindow({
+    width: W, height: H, x: Math.round(wa.x + (wa.width - W) / 2), y: Math.round(wa.y + (wa.height - H) / 2),
+    frame: false, transparent: true, resizable: false, maximizable: false, minimizable: false, skipTaskbar: true, alwaysOnTop: true, hasShadow: false,
+    webPreferences: { preload: PRELOAD, contextIsolation: true, nodeIntegration: false, sandbox: false }
+  });
+  const w = _reiniciar;
+  w.setMenu(null);
+  w.on('closed', () => { if (_reiniciar === w) _reiniciar = null; });
+  w.setAlwaysOnTop(true, 'screen-saver');
+  const query = {};
+  if (titulo) query.t = String(titulo).slice(0, 60);
+  if (modo) query.m = modo;
+  if (sub) query.s = String(sub).slice(0, 40);
+  _reiniciar.loadFile(path.join(paths.srcRoot(), 'renderer', 'reiniciar.html'), { query });
+}
+
+/* "NO" / Esc: fecha a janela de confirmação sem fazer nada. */
+function closeReiniciar() {
+  if (_reiniciar && !_reiniciar.isDestroyed()) _reiniciar.close();
+}
+
+function openFab() {
+  if (_fab && !_fab.isDestroyed()) return;
+  const wa = screen.getPrimaryDisplay().workArea, S = 64;
+  _fab = new BrowserWindow({
+    width: S, height: S, x: wa.x + wa.width - S - 24, y: wa.y + wa.height - S - 90,
+    frame: false, transparent: true, resizable: false, maximizable: false, minimizable: false, skipTaskbar: true, alwaysOnTop: true, hasShadow: false, focusable: false,
+    webPreferences: { preload: PRELOAD, contextIsolation: true, nodeIntegration: false, sandbox: false }
+  });
+  _fab.setAlwaysOnTop(true, 'floating');
+  _fab.setMenu(null);
+  _fab.loadFile(path.join(paths.srcRoot(), 'renderer', 'fab.html'));
+}
+
+let _ytm = null;
+/* Mini Player do YouTube Music: janela pequena, sem moldura, sempre por cima (ytmusic.html). */
+const _emJogo = () => { try { return require('./game/game-overlay').isGameMode(); } catch (_) { return false; } };
+/* Mostra uma janela; durante um jogo, sem tirar o foco dele (o teclado continua no jogo). */
+function _mostra(w) {
+  const jogo = _emJogo();
+  if (jogo) { if (!w.isVisible()) w.showInactive(); return; }
+  w.show(); w.focus();
+}
+
+function openYtMusic() {
+  if (_ytm && !_ytm.isDestroyed()) {
+    /* já aberto: traz para frente, visível, e garante que continue dentro da área de trabalho */
+    if (_ytm.isMinimized()) _ytm.restore();
+    const b = _ytm.getBounds(), p = _dentroDaArea(b.width, b.height);
+    _ytm.setBounds({ x: Math.round(p.x), y: Math.round(p.y), width: b.width, height: b.height });
+    _mostra(_ytm); return;
+  }
+  const W = 420, H = 520, p = _dentroDaArea(W, H);
+  _ytm = new BrowserWindow({
+    show: !_emJogo(),
+    width: W, height: H, x: Math.round(p.x), y: Math.round(p.y),
+    frame: false, transparent: false, backgroundColor: '#0d0f14', resizable: true, maximizable: false, minimizable: true,
+    skipTaskbar: true, alwaysOnTop: true, hasShadow: false, icon: paths.iconPath(),
+    webPreferences: { preload: PRELOAD, contextIsolation: true, nodeIntegration: false, sandbox: false, webviewTag: true }
+  });
+  _ytm.setAlwaysOnTop(true, 'floating');
+  _ytm.setMenu(null);
+  /* <webview> só para o YouTube Music: sem preload, sem Node, isolado; outro endereço não é anexado. */
+  _ytm.webContents.on('will-attach-webview', (e, wp, params) => {
+    delete wp.preload;
+    wp.nodeIntegration = false;
+    wp.contextIsolation = true;
+    wp.sandbox = true;
+    if (!/^https:\/\/music\.youtube\.com(\/|$)/.test(String(params.src || ''))) e.preventDefault();
+  });
+  /* Dentro do mini navegador: YouTube Music e o login do Google abrem ali mesmo; qualquer outro link
+   * (ou janela nova) vai para o navegador padrão, em vez de virar tela branca ou janela solta. */
+  _ytm.webContents.on('did-attach-webview', (_e, guest) => {
+    const { shell } = require('electron');
+    const interno = (u) => { try { const h = new URL(u).hostname; return /(^|\.)(youtube\.com|google\.com|google\.com\.br|gstatic\.com|youtu\.be)$/.test(h); } catch (_) { return false; } };
+    guest.setWindowOpenHandler(({ url }) => {
+      if (interno(url)) { try { guest.loadURL(url); } catch (_) {} }
+      else if (/^https?:/.test(url)) shell.openExternal(url).catch(() => {});
+      return { action: 'deny' };
+    });
+    guest.on('will-navigate', (ev, url) => {
+      if (interno(url)) return;
+      ev.preventDefault();
+      if (/^https?:/.test(url)) shell.openExternal(url).catch(() => {});
+    });
+    /* Ctrl+R / F5 recarregam; Alt+← volta (atalhos de navegador que o webview não tem sozinho) */
+    guest.on('before-input-event', (ev, inp) => {
+      if (inp.type !== 'keyDown') return;
+      if (inp.key === 'F5' || (inp.control && String(inp.key).toLowerCase() === 'r')) { ev.preventDefault(); guest.reload(); }
+      else if (inp.alt && inp.key === 'ArrowLeft' && guest.canGoBack()) { ev.preventDefault(); guest.goBack(); }
+    });
+  });
+  _ytm.once('ready-to-show', () => { if (_ytm && !_ytm.isDestroyed()) _mostra(_ytm); });
+  _auxTema(_ytm);   // mesmo estilo da barra (estiloJanela no ytmusic.html)
+  _ytm.on('closed', () => { _ytm = null; _ytmAltura = 0; });
+  try { require('./game/game-overlay').registerFlutuante(_ytm); } catch (_) {}   // em jogo: não rouba foco nem clique
+  _ytm.loadFile(_rendererFile('ytmusic.html'))
+    .catch(e => console.error('[windows] ytmusic.html:', e.message));
+  _mostra(_ytm);
+}
+
+function closeYtMusic() {
+  if (_ytm && !_ytm.isDestroyed()) _ytm.close();
+  _ytm = null;
+}
+
+/* 📌 do mini player: liga/desliga "sempre por cima". */
+function ytmPin(on) {
+  if (!_ytm || _ytm.isDestroyed()) return;
+  _ytm.setAlwaysOnTop(!!on, 'floating');
+}
+
+/* "−" do mini player: recolhe para só a barra (28 px) e expande de volta na altura de antes. */
+let _ytmAltura = 0;
+function ytmCompacto(on) {
+  if (!_ytm || _ytm.isDestroyed()) return;
+  const b = _ytm.getBounds();
+  if (on) {
+    _ytmAltura = b.height > 60 ? b.height : (_ytmAltura || 520);
+    _ytm.setMinimumSize(200, 28);
+    _ytm.setBounds({ x: b.x, y: b.y, width: b.width, height: 28 });
+    _ytm.setResizable(false);
+  } else {
+    _ytm.setResizable(true);
+    _ytm.setBounds({ x: b.x, y: b.y, width: b.width, height: _ytmAltura || 520 });
+    _ytm.setMinimumSize(260, 200);
+  }
+}
+
+/* Abre um endereço do YouTube Music (busca, playlist) dentro do mini player; abre a janela se precisar. */
+function ytmIr(url) {
+  const manda = () => { try { if (_ytm && !_ytm.isDestroyed()) _ytm.webContents.send('ytm:ir', url); } catch (_) {} };
+  if (_ytm && !_ytm.isDestroyed() && !_ytm.webContents.isLoading()) { openYtMusic(); manda(); return true; }
+  openYtMusic();
+  if (_ytm && !_ytm.isDestroyed()) _ytm.webContents.once('did-finish-load', () => setTimeout(manda, 1500));
+  return true;
+}
+function ytmAberto() { return !!(_ytm && !_ytm.isDestroyed()); }
+
+function openTimer(info) {
+  const id = String(info.id);
+  const ex = _timers.get(id);
+  if (ex && !ex.isDestroyed()) { ex.show(); return; }
+  const wa = screen.getPrimaryDisplay().workArea;
+  const w = new BrowserWindow({
+    width: 250, height: 84, x: wa.x + wa.width - 280, y: wa.y + 20 + _timers.size * 96,
+    frame: false, transparent: true, resizable: false, maximizable: false, skipTaskbar: true,
+    alwaysOnTop: true, hasShadow: false, icon: paths.iconPath(),
+    webPreferences: { preload: PRELOAD, contextIsolation: true, nodeIntegration: false, sandbox: false }
+  });
+  w.setAlwaysOnTop(true, 'floating');
+  w.setMenu(null);   // timer: sem barra de menu (já estava)
+  w.loadFile(path.join(paths.srcRoot(), 'renderer', 'timer.html'), { query: { id, name: String(info.name || '') } });
+  w.on('closed', () => { _timers.delete(id); });
+  _timers.set(id, w);
+}
+
+/* Fecha um timer flutuante pelo id (botão ✕ do timer.html). */
+function closeTimer(id) {
+  const w = _timers.get(String(id));
+  if (w && !w.isDestroyed()) w.close();
+  _timers.delete(String(id));
+}
+
+/* Janela oculta com player.html: é ela que realmente toca o som ambiente (Web Audio/<audio>). */
+function getPlayerWin() {
+  if (_player && !_player.isDestroyed() && _playerP) return _playerP;
+  _player = new BrowserWindow({ show: false, width: 100, height: 100, webPreferences: { preload: PRELOAD, backgroundThrottling: false, contextIsolation: true, nodeIntegration: false, sandbox: false } });
+  const w = _player;
+  w.on('closed', () => { if (_player === w) { _player = null; _playerP = null; } });   // (antes também zerava _tokens por engano)
+  _playerP = w.loadFile(_rendererFile('player.html')).then(() => w);
+  return _playerP;
+}
+
+/* Barra de comando: mostrar sempre reseta o balão (sai do modo \"só balão\") e põe o foco no input. */
+/* Beta Fechada: saudação única (a primeira vez que a barra abre). Marca no state para não repetir. */
+function betaSaudacao() {
+  try {
+    if (state.get('betaSaudou', false)) return null;
+    state.set('betaSaudou', true);
+    const host = require('os').hostname();
+    return 'Oi, ' + host + '! Você está na Beta do Du-Du\. Alguns recursos ainda estão em desenvolvimento: a IA em tempo real nos jogos, comandos de voz e overlay pode instabilizar\. Se encontrar problemas, é só digitar "reportar bug" e descrever o que aconteceu\. Quer que eu te chame de outro jeito? Diga “me chama de” e o nome que preferir. Para ver tudo que sei fazer, digite “funções”.';
+  } catch (_) { return null; }
+}
+
+/* Coloca a janela ACIMA de jogos em tela cheia / sem borda (mesmo nível do main.js antigo):
+ * setAlwaysOnTop(true, 'screen-saver') + setVisibleOnAllWorkspaces(visibleOnFullScreen). */
+function raiseOverlay(win) {
+  try {
+    if (!win || win.isDestroyed()) return;
+    win.setAlwaysOnTop(true, 'screen-saver');
+    win.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
+  } catch (_) {}
+}
+
+function showCommand(opts) {
+  const manter = !!(opts && opts.manter);   // true: só mostra (não limpa a barra; ex.: ouviu "Dudu" e está escrito "Pois não?")
+  const c = _command;
+  if (!c || c.isDestroyed()) return;
+  c.setAlwaysOnTop(true, 'screen-saver', 1);   // nível 1: acima do LoL Borderless no Windows 11
+  c.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
+  c.show();
+  try {   // abre no monitor onde está o cursor, no mesmo ponto do main.js antigo
+    const wa = screen.getDisplayNearestPoint(screen.getCursorScreenPoint()).workArea;
+    const w = c.getSize()[0];
+    c.setPosition(Math.round(wa.x + (wa.width - w) / 2), Math.round(wa.y + wa.height * 0.22));
+  } catch (_) {}
+  c.moveTop();
+  c.setAlwaysOnTop(true, 'screen-saver', 1);   // reafirma depois de mostrar/focar
+  c.moveTop();
+  c.focus();
+  if (manter) return;
+  c.webContents.send('cmd:reset');
+  _greetDaily(c);   // saudação só na primeira abertura do dia
+}
+
+const _MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+
+/* Estação do ano no Hemisfério Sul (Brasil): verão 21/12–19/03, outono 20/03–20/06, inverno 21/06–22/09, primavera 23/09–20/12. */
+function _estacao(d) {
+  const v = (d.getMonth() + 1) * 100 + d.getDate();
+  if (v >= 1221 || v <= 319) return 'verão';
+  if (v <= 620) return 'outono';
+  if (v <= 922) return 'inverno';
+  return 'primavera';
+}
+
+/* Domingo de Páscoa (algoritmo de Meeus/Jones/Butcher, calendário gregoriano). */
+function _pascoa(ano) {
+  const a = ano % 19, b = Math.floor(ano / 100), c = ano % 100;
+  const dd = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3);
+  const h = (19 * a + b - dd - g + 15) % 30, i = Math.floor(c / 4), k = c % 4;
+  const l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451);
+  const mes = Math.floor((h + l - 7 * m + 114) / 31), dia = ((h + l - 7 * m + 114) % 31) + 1;
+  return new Date(ano, mes - 1, dia);
+}
+
+/* Feriado / data comemorativa do Brasil para a data (ou '' se não houver). */
+function _feriado(d) {
+  const ano = d.getFullYear(), mm = d.getMonth() + 1, dd = d.getDate();
+  const fixos = {
+    '1-1': 'Ano Novo', '21-4': 'Dia de Tiradentes', '1-5': 'Dia do Trabalho', '12-6': 'Dia dos Namorados',
+    '7-9': 'Dia da Independência do Brasil', '12-10': 'Dia das Crianças e de Nossa Senhora Aparecida', '31-10': 'Halloween',
+    '2-11': 'Finados', '15-11': 'Proclamação da República', '20-11': 'Dia da Consciência Negra',
+    '24-12': 'Véspera de Natal', '25-12': 'Natal', '31-12': 'Véspera de Ano Novo'
+  };
+  if (fixos[dd + '-' + mm]) return fixos[dd + '-' + mm];
+  const p = _pascoa(ano), alvo = new Date(ano, mm - 1, dd).getTime(), DIA = 86400000;
+  const moveis = [[-47, 'Carnaval'], [-2, 'Sexta-Feira Santa'], [0, 'Páscoa'], [60, 'Corpus Christi']];
+  for (const [off, nome] of moveis) {
+    if (new Date(p.getFullYear(), p.getMonth(), p.getDate() + off).getTime() === alvo) return nome;
+  }
+  return '';
+}
+
+/* Texto da saudação: "Bom dia, Lil! Agora são 09:00, terça-feira, 21 de abril, outono — hoje é Dia de Tiradentes!" */
+function saudacaoTexto(d) {
+  d = d || new Date();
+  const h = d.getHours();
+  const g = h < 5 ? 'Boa madrugada' : h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite';
+  let nick = String(config.get('user.nickname', '') || state.get('nomeUsuario', '') || '').trim();
+  if (nick) nick = nick.charAt(0).toUpperCase() + nick.slice(1);
+  const hora = String(h).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+  let dia = ''; try { dia = d.toLocaleDateString('pt-BR', { weekday: 'long' }); } catch (_) {}
+  const data = d.getDate() + ' de ' + _MESES[d.getMonth()] + ', ' + _estacao(d);
+  const fer = _feriado(d);
+  return g + (nick ? ', ' + nick : '') + '! Agora são ' + hora + (dia ? ', ' + dia : '') + ', ' + data +
+    (fer ? ' — hoje é ' + fer + '!' : '.');
+}
+
+/* Primeira abertura do dia: bom dia/tarde/noite + hora + dia da semana + data + mês + estação (+ feriado) */
+function _greetDaily(c, force) {
+  try {
+    if (!c || c.isDestroyed()) return false;
+    if (!force && config.get('bomDia', true) === false) return false;   // "bomDia": false desliga
+    const d = new Date();
+    const hoje = d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
+    if (!force && state.get('saudouDia', '') === hoje) return false;
+    state.set('saudouDia', hoje);
+    c.webContents.send('cmd:greet', saudacaoTexto(d), d.getHours() < 5 ? 'sono' : 'feliz');
+    return true;
+  } catch (_) { return false; }
+}
+
+/* Saudação única por inicialização do processo: Beta Fechada (1ª vez) ou saudação do horário.
+ * Chamada só pelo index.js no did-finish-load do boot; nunca ao abrir/focar a barra. */
+function greetOnBoot(c) {
+  if (!c || c.isDestroyed()) return;
+  const beta = betaSaudacao();
+  if (beta) { c.webContents.send('cmd:greet', beta, 'feliz'); return; }
+  _greetDaily(c);
+}
+
+function toggleCommand() {
+  /* Igual ao toggleCmd() antigo: com o modo companheiro ligado (ou em jogo), o atalho / clique no
+   * mascote abre o CHAT do companheiro (balão por cima do jogo) em vez da barra no meio da tela. */
+  try {
+    const emJogo = require('./game/game-overlay').isGameMode();
+    if (require('./features/companion').ativo() && _companion && !_companion.isDestroyed()) {   // inclui o companheiro automático do jogo
+      raiseOverlay(_companion);
+      require('./features/companion').openChat();
+      return;
+    }
+  } catch (_) {}
+  const c = _command;
+  if (!c || c.isDestroyed()) return;
+  // ✓ SEMPRE chama showCommand(): nunca deixa a barra "presa" fechada
+  showCommand();
+}
+
+function setCmdPinned(v)  { _cmdPinned = !!v; }
+function setCmdRunning(v) { _cmdRunning = !!v; }
+function setCmdTour(v)    { _cmdTour = !!v; }
+let _talkSeguranca = null;   // se o renderer sumir sem avisar o fim da fala, destrava sozinho
+let _talkOcultaT = null;
+function setCmdTalk(v) {
+  _cmdTalk = !!v;
+  clearTimeout(_talkSeguranca); _talkSeguranca = null;
+  clearTimeout(_talkOcultaT);   _talkOcultaT = null;
+  if (_cmdTalk) {
+    _talkSeguranca = setTimeout(() => { _cmdTalk = false; }, 90000);
+    return;
+  }
+  // Fala acabou: se a barra já perdeu o foco durante a fala (clicou fora), ela some agora (com um respiro para o balão)
+  _talkOcultaT = setTimeout(() => {
+    const w = _command;
+    if (w && !w.isDestroyed() && w.isVisible() && !w.isFocused()
+        && !_cmdPinned && !_cmdRunning && !_cmdTour && !_cmdTalk && !_cmdTyping) w.hide();
+  }, 1600);
+}
+function setCmdTyping(v)  { _cmdTyping = !!v; }
+
+/* Registra quem quer ser avisado de mudanças (ex.: reconstruir o menu do Tray). */
+function onChange(fn) { _onChange = typeof fn === 'function' ? fn : null; }
+function emitChange() { try { if (_onChange) _onChange(); } catch (_) {} }
+
+
+function broadcast(channel, payload) {
+  const allWins = [_command, _companion, _settings, _onboarding, _aparencia, _shortcut, _comandos, _config, _diario, _folga, _mixer, _modos, _tarefas, _programas, _spotifyWin, _notes, _leitor, _reiniciar, _fab, _player, _tokens, _tutorial, ..._timers.values()];
+  for (const win of allWins) {
+    try { if (win && !win.isDestroyed()) win.webContents.send(channel, payload); } catch (_) {}
+  }
+}
+
+/**
+ * Hides the onboarding window and shows command + companion windows.
+ * Called after the user clicks "Começar a usar".
+ */
+function showApp() {
+  if (_onboarding && !_onboarding.isDestroyed()) _onboarding.hide();
+  if (!_command   || _command.isDestroyed())   _command   = _createCommand();
+  if (!_companion || _companion.isDestroyed()) _companion = _createCompanion();
+  _command.show();
+  // companheiro NUNCA é mostrado enquanto compOn estiver desativado (config é a fonte da verdade)
+  if (config.get('compOn', false) === true && _companion && !_companion.isDestroyed()) _companion.showInactive();
+}
+
+/* Garante a janela do companheiro (recria se foi fechada). Retorna a janela. */
+function ensureCompanion() {
+  if (!_companion || _companion.isDestroyed()) _companion = _createCompanion();
+  return _companion;
+}
+
+function destroyAll() {
+  const allWins = [_command, _companion, _settings, _onboarding, _aparencia, _shortcut, _comandos, _config, _diario, _folga, _mixer, _modos, _tarefas, _programas, _spotifyWin, _notes, _leitor, _reiniciar, _fab, _player, _tokens, _tutorial, ..._timers.values()];
+  for (const win of allWins) {
+    try { if (win && !win.isDestroyed()) win.destroy(); } catch (_) {}
+  }
+  _command = _companion = _settings = _onboarding = _aparencia = _shortcut = _comandos = _config = _diario = _folga = _mixer = _modos = _tarefas = _programas = _spotifyWin = _notes = _leitor = _reiniciar = _fab = _player = _tokens = _tutorial = null;
+  _timers.clear();
+}
+
+module.exports = {
+  createAll, getCommand, getCompanion, getSettings, getOnboarding, openSettings, openOnboarding, showApp, broadcast, destroyAll,
+  openAparencia, openShortcut, openComandos, openConfig, openLigaDesliga, openDiario, openFolga, openMixer, openModos, openTokens, openTarefas, openProgramas, openSpotify, reopenSpotify, getSpotify, closeSpotify, openYtMusic, closeYtMusic, ytmPin, ytmCompacto, ytmIr, ytmAberto, openNotes, getNotes, openFuncoes, betaSaudacao, openLeitor, pushNoteTheme, openReiniciar, closeReiniciar, openFab, openTimer, closeTimer, getPlayerWin,
+  openTutorial, closeTutorial,
+  raiseOverlay, showCommand, toggleCommand, greetOnBoot, saudacaoTexto, setCmdPinned, setCmdRunning, setCmdTour, setCmdTalk, setCmdTyping, onChange, emitChange, ensureCompanion
+};
+
+
+
+
+
+

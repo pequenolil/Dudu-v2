@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Atalho do comando rápido</title>
+<style>
+:root{--bg:#faf9f5;--tx:#1f1e1d;--mu:#7a7770;--bd:#d9d6cc;--ac:#d97757;--er:#b3261e}
+@media (prefers-color-scheme:dark){:root{--bg:#2b2927;--tx:#ecebe6;--mu:#9a978f;--bd:#45423e;--er:#ee7b72}}
+html,body{margin:0;height:100%}
+body{box-sizing:border-box;background:var(--bg);color:var(--tx);font-family:system-ui,"Segoe UI",sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:20px;text-align:center}
+p{margin:0;color:var(--mu);font-size:.9rem;line-height:1.45}
+#k{font-size:1.5rem;font-weight:600;padding:14px 22px;border:2px dashed var(--bd);border-radius:12px;min-width:260px}
+#k.on{border-color:var(--ac)}
+#s{min-height:1.3em;font-size:.9rem}
+#s.err{color:var(--er)}
+.r{display:flex;gap:8px}
+button{font:inherit;font-size:.85rem;color:var(--tx);background:transparent;border:1px solid var(--bd);border-radius:8px;padding:6px 12px;cursor:pointer}
+button:hover{border-color:var(--tx)}
+button:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+</style>
+<link rel="stylesheet" href="estilos.css">
+<script src="estilos.js"></script>
+</head>
+<body>
+<p>Pressione a combinação de teclas que você quer usar.<br>Use pelo menos Ctrl, Alt ou Shift junto com outra tecla. Esc cancela.</p>
+<div id="k">…</div>
+<div id="s" role="status"></div>
+<div class="r"><button type="button" id="rs">Restaurar padrão</button><button type="button" id="cc">Cancelar</button></div>
+<script>
+(function(){
+  if(window.estiloJanela)window.estiloJanela();
+  var k=document.getElementById("k"),s=document.getElementById("s"),busy=false;
+  var NAMES={Control:"Ctrl",Super:"Win",Space:"Espaço",Return:"Enter",Up:"↑",Down:"↓",Left:"←",Right:"→"};
+  function pretty(a){return String(a).split("+").map(function(x){return NAMES[x]||x}).join(" + ")}
+  var KEYS={Space:"Space",Enter:"Return",Tab:"Tab",Backspace:"Backspace",Delete:"Delete",Insert:"Insert",Home:"Home",End:"End",PageUp:"PageUp",PageDown:"PageDown",ArrowUp:"Up",ArrowDown:"Down",ArrowLeft:"Left",ArrowRight:"Right",Minus:"-",Equal:"=",Comma:",",Period:".",Slash:"/",Backquote:"`",Semicolon:";",Quote:"'",BracketLeft:"[",BracketRight:"]",Backslash:"\\"};
+  function keyOf(code){
+    var m;
+    if((m=/^Key([A-Z])$/.exec(code)))return m[1];
+    if((m=/^Digit(\d)$/.exec(code)))return m[1];
+    if(/^F([1-9]|1\d|2[0-4])$/.test(code))return code;
+    return KEYS[code]||null;
+  }
+  function accelOf(ev){
+    var key=keyOf(ev.code);if(!key)return null;
+    var mods=[];
+    if(ev.ctrlKey)mods.push("Control");if(ev.altKey)mods.push("Alt");if(ev.shiftKey)mods.push("Shift");if(ev.metaKey)mods.push("Super");
+    if(!mods.length)return null;
+    return mods.concat(key).join("+");
+  }
+  window.api.shortcutGet().then(function(a){k.textContent=pretty(a)});
+  document.addEventListener("keydown",async function(ev){
+    if(ev.repeat||busy)return;
+    var plain=!ev.ctrlKey&&!ev.altKey&&!ev.shiftKey&&!ev.metaKey;
+    if(ev.key==="Escape"&&plain){window.api.shortcutClose();return}
+    if(["Control","Alt","Shift","Meta"].indexOf(ev.key)>=0)return;
+    ev.preventDefault();
+    var a=accelOf(ev);
+    if(!a){s.className="err";s.textContent="Use pelo menos Ctrl, Alt ou Shift junto com outra tecla.";return}
+    busy=true;k.textContent=pretty(a);k.className="on";s.className="";s.textContent="Registrando…";
+    var r;
+    try{r=await window.api.shortcutSet(a)}catch(x){r={error:"Algo deu errado. Tente de novo."}}
+    if(r.error){s.className="err";s.textContent=r.error;k.className="";busy=false;window.api.shortcutGet().then(function(c){k.textContent=pretty(c)});return}
+    s.textContent="Pronto! Novo atalho: "+pretty(a);
+    setTimeout(function(){window.api.shortcutClose()},900);
+  });
+  document.getElementById("rs").addEventListener("click",async function(){
+    var a=await window.api.shortcutReset();k.textContent=pretty(a);k.className="";s.className="";s.textContent="Atalho padrão restaurado.";
+  });
+  document.getElementById("cc").addEventListener("click",function(){window.api.shortcutClose()});
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,233 @@
+﻿<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Aparência da barra</title>
+<link rel="stylesheet" href="estilos.css">
+<script src="estilos.js"></script>
+<style>
+:root{--bg:#eaf3fb;--tx:#10243a;--mu:#587089;--bd:rgba(255,255,255,.75);--ac:#1d8fe0;--ac2:#35c28a;--pn:rgba(255,255,255,.55);--pn2:rgba(255,255,255,.38)}
+@media (prefers-color-scheme:dark){:root{--bg:#0b1624;--tx:#e6f1fb;--mu:#8fa8c2;--bd:rgba(255,255,255,.16);--ac:#4db4ff;--ac2:#4fe0a8;--pn:rgba(20,36,58,.6);--pn2:rgba(255,255,255,.05)}}
+*{box-sizing:border-box}
+body{margin:0;color:var(--tx);font:14px "Segoe UI",system-ui,sans-serif;padding:22px 26px 34px;min-height:100vh;background:radial-gradient(60% 40% at 12% -5%,rgba(53,194,138,.35),transparent 70%),radial-gradient(55% 45% at 95% 5%,rgba(29,143,224,.35),transparent 70%),radial-gradient(60% 40% at 60% 105%,rgba(255,150,200,.25),transparent 70%),var(--bg);background-attachment:fixed}
+h1{font-size:24px;margin:0 0 4px;font-weight:600;letter-spacing:-.01em}h2{font-size:12px;margin:26px 0 10px;text-transform:uppercase;letter-spacing:.12em;color:var(--mu);display:flex;align-items:center;gap:10px}h2::after{content:'';flex:1;height:1px;background:linear-gradient(90deg,var(--bd),transparent)}
+p.s{margin:0;color:var(--mu)}
+#grid{display:block}
+.gh{margin:20px 0 10px;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--ac);font-weight:600}
+.gh:first-child{margin-top:0}
+.gg{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
+.card{border:1px solid var(--bd);border-radius:16px;padding:7px;cursor:pointer;background:linear-gradient(180deg,var(--pn),var(--pn2));box-shadow:0 2px 10px rgba(10,40,80,.12),inset 0 1px 0 rgba(255,255,255,.5);transition:transform .15s,box-shadow .15s}
+.card:hover{transform:translateY(-2px);box-shadow:0 6px 16px rgba(10,40,80,.22),inset 0 1px 0 rgba(255,255,255,.6)}.card.on{border-color:var(--ac);box-shadow:0 0 0 2px var(--ac),0 6px 18px rgba(29,143,224,.35)}
+.pv{position:relative;height:104px;border-radius:11px;overflow:hidden;display:flex;align-items:center;padding:0 14px;background:var(--wp,linear-gradient(135deg,#6aa7d8,#d98aa7)) center/cover}
+.pv .pill{width:100%;-webkit-app-region:no-drag;pointer-events:none}
+.pv .pill>.gl{background:var(--wp,none) center/cover}
+.pv *,.pv *::before,.pv *::after{animation:none!important}
+.pv .row{min-height:46px}.pv .q{font-size:12px;display:flex;align-items:center;color:var(--inph,var(--mu))}
+.card b{display:block;margin:8px 4px 0}.card span{color:var(--mu);font-size:12px;margin:0 4px}
+.sw{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.dot{width:28px;height:28px;border-radius:50%;border:2px solid rgba(128,128,128,.4);cursor:pointer;padding:0}
+.dot.on{outline:2px solid var(--ac);outline-offset:2px}
+.auto{border:1px solid var(--bd);border-radius:999px;padding:5px 14px;cursor:pointer;background:linear-gradient(180deg,var(--pn),var(--pn2));color:var(--tx);font:inherit;box-shadow:inset 0 1px 0 rgba(255,255,255,.5)}
+.auto:hover{border-color:var(--ac)}.auto.on{border-color:var(--ac);background:linear-gradient(180deg,var(--ac),var(--ac2));color:#fff}
+label.r{display:flex;gap:10px;align-items:center;margin:6px 0}
+input[type=range]{width:220px}
+button.b{margin-top:16px;padding:9px 22px;border-radius:999px;border:1px solid rgba(255,255,255,.6);background:linear-gradient(180deg,rgba(255,255,255,.35),transparent 50%),linear-gradient(180deg,var(--ac),#1366b0);color:#fff;font:inherit;cursor:pointer;box-shadow:0 3px 10px rgba(29,143,224,.45),inset 0 1px 0 rgba(255,255,255,.6)}
+button.b:hover{filter:brightness(1.08)}
+select,input:not([type=checkbox]):not([type=range]){border:1px solid var(--bd);border-radius:10px;padding:5px 9px;background:var(--pn);color:var(--tx);font:inherit}
+input[type=checkbox]{accent-color:var(--ac)}input[type=range]{accent-color:var(--ac)}
+</style>
+</head>
+<body>
+<h1>Aparência da barra</h1>
+<p class="s">Escolha o estilo e a cor. A cor automática segue o seu papel de parede.</p>
+<h2>Estilo</h2><div id="grid"></div>
+<h2>Cor principal</h2>
+<div class="sw" id="sw"></div>
+<h2>Cor de destaque (olho e detalhes do Cyber e do Cyber Mínimo)</h2>
+<div class="sw" id="sw2"></div>
+<h2>Do seu papel de parede</h2><div class="sw" id="pal"></div>
+<h2>Ajustes</h2>
+<label class="r"><input type="checkbox" id="nota"> Aplicar o estilo também ao Lembretes (as notas)</label>
+<label class="r"><input type="checkbox" id="menus"> Aplicar também aos menus (Modos e atalho)</label>
+<label class="r"><input type="checkbox" id="aleat"> Tema aleatório a cada vez que a barra abre</label>
+<label class="r"><input type="checkbox" id="ja"> Textos da barra em japonês (etiquetas e frase inicial)</label>
+<label class="r"><input type="checkbox" id="tela"> Vidro real: borrar e adaptar ao que está atrás da barra</label>
+<label class="r">Opacidade <input type="range" id="op" min="25" max="100" step="5"> <span id="opv"></span> <button class="auto" id="opa">automática</button></label>
+<button class="b" id="test">Mostrar a barra agora</button>
+<h2>Voz da Du-Du</h2>
+<label class="r"><input type="checkbox" id="vozon"> Falar as respostas em voz alta</label>
+<label class="r">Idioma <select id="vozlang"><option value="pt">Português</option><option value="en">English</option><option value="ja">日本語</option></select>
+ Voz <select id="vozsel"></select> <button class="auto" id="voztest">Ouvir</button></label>
+<label class="r">Motor <select id="vozmotor"><option value="windows">Voz do Windows</option><option value="eleven">ElevenLabs (online)</option><option value="fish">Fish Audio (online, Gohan)</option><option value="local">Local (no seu PC, grátis)</option></select></label>
+<div id="localbox" style="display:none">
+<label class="r">Servidor <select id="loctipo"><option value="xtts">XTTS (entende português)</option><option value="gsv">GPT-SoVITS</option></select> endereço <input id="locurl" size="26" maxlength="40" placeholder="padrão: http://127.0.0.1:8020"></label>
+<label class="r">Voz de referência <input id="locref" size="40" maxlength="300" placeholder="XTTS: nome do falante · GPT-SoVITS: caminho do .wav"></label>
+<label class="r">Texto da referência <input id="locreft" size="40" maxlength="300" placeholder="só GPT-SoVITS: o que se fala no áudio"></label>
+<p class="s" id="locinfo"></p>
+</div>
+<div id="fishbox" style="display:none">
+<label class="r">ID da voz do Fish Audio <input id="fishid" size="34" maxlength="40" placeholder="ex.: f8f4f6ebba814970998f60c7f78503f2"></label>
+<label class="r">Chave do Fish Audio <input id="fishkey" type="password" size="22" maxlength="200" placeholder="cole a chave aqui" autocomplete="off" spellcheck="false"> <button class="auto" id="fishkeysave">Salvar chave</button></label>
+<p class="s" id="fishinfo"></p>
+</div>
+<div id="elvbox" style="display:none">
+<label class="r">Voz do ElevenLabs <select id="elvsel"></select> ou ID <input id="elvid" size="22" maxlength="40" placeholder="ID da voz"></label>
+<label class="r">Chave do ElevenLabs <input id="elvkey" type="password" size="22" maxlength="200" placeholder="cole a chave aqui" autocomplete="off" spellcheck="false"> <button class="auto" id="elvkeysave">Salvar chave</button></label>
+<div id="elvcred" style="margin:6px 0;padding:12px 14px;border-radius:8px;background:var(--wp,linear-gradient(135deg,#6aa7d8,#d98aa7)) center/cover;max-width:380px"><div class="cred big on" id="elvcg"><b><span id="elvcn"></span><em id="elvcp"></em></b><span class="tk"><i class="fl"></i></span></div></div>
+<p class="s" id="elvinfo"></p>
+</div>
+<label class="r">Velocidade <input type="range" id="vozrate" min="60" max="160" step="5"> <span id="vozratev"></span></label>
+<label class="r">Tom <input type="range" id="vozpitch" min="50" max="200" step="5"> <span id="vozpitchv"></span></label>
+<label class="r">Estilo <button class="auto" data-vp="100,100">Normal</button><button class="auto" data-vp="130,100">Suave</button><button class="auto" data-vp="170,108">Infantil</button><button class="auto" data-vp="200,115">Bem aguda</button><button class="auto" data-vp="145,118" title="Garoto esperto: agudo médio, ágil e despreocupado (só o tom, não a voz do personagem)">Killua</button></label>
+<label class="r">Volume <input type="range" id="vozvol" min="20" max="100" step="5"> <span id="vozvolv"></span></label>
+<p class="s" id="vozaviso"></p>
+<details style="margin-top:8px"><summary class="s" id="vozresumo" style="cursor:pointer">Vozes instaladas</summary><div class="s" id="vozlista" style="margin-top:6px;line-height:1.6"></div></details>
+<script>
+(function(){
+  var S=null,grid=document.getElementById("grid");
+  var PRE=["#e5484d","#f76b15","#f5b301","#46a758","#12a594","#3e63dd","#8e4ec6","#d6409f"];
+  function opts(id){return{estilo:id,cor:S.cor,cor2:S.cor2,wh:S.wh,ws:S.ws,dark:S.dark,alpha:S.opac||null}}
+  function render(){
+    grid.textContent="";
+    var GR=[["Windows",["xp","w7","w7t","w11"]],["Vidro e Frutiger",["aero","aqua","eco","dorfic","aurora","dark","garden","metal","vidro"]],["Minimalistas",["technozen","metro","cmin","cmin2","cmin3","bocchi","bocchil"]],["Anime e arte",["cyber","papel","tatami","mosaico","quadra","dudu","jojo","pop","mononoke","miami","capri","castelo"]],["Persona 5",["p5","p5skull","p5mona","p5panther","p5fox","p5queen","p5oracle","p5noir","p5crow","p5violet"]],["Jogos",["dmc","gameboy"]],["Retrô",["vhs","retrowave"]]];
+    var listed={};GR.forEach(function(g){g[1].forEach(function(i){listed[i]=1})});
+    var extra=Object.keys(window.ESTILOS).filter(function(i){return!listed[i]});if(extra.length)GR.push(["Outros",extra]);
+    GR.forEach(function(g){
+      var ids=g[1].filter(function(i){return window.ESTILOS[i]});if(!ids.length)return;
+      var h=document.createElement("h3");h.textContent=g[0];h.className="gh";grid.appendChild(h);
+      var gg=document.createElement("div");gg.className="gg";grid.appendChild(gg);
+      ids.forEach(function(id){
+        var d=window.ESTILOS[id],c=document.createElement("div");c.className="card"+(S.estilo===id?" on":"");
+        c.innerHTML='<div class="pv"><div class="pill"><i class="gl"></i><i class="tn"></i><i class="jp"></i><i class="jv"></i><div class="row"><div class="orb"></div><div class="q">Peça ao Du-Du…</div></div></div></div><b></b><span></span>';
+        c.querySelector("b").textContent=d.n;c.querySelector("span").textContent=d.d;
+        window.estiloApply(c.querySelector(".pv"),opts(id));
+        c.onclick=function(){set({estilo:id})};gg.appendChild(c);
+      });
+    });
+    var sw=document.getElementById("sw");sw.textContent="";
+    var au=document.createElement("button");au.className="auto"+(S.cor?"":" on");au.textContent="Automática (wallpaper)";au.onclick=function(){set({cor:null})};sw.appendChild(au);
+    PRE.forEach(function(c){sw.appendChild(dot(c))});
+    var ci=document.createElement("input");ci.type="color";ci.value=S.cor||"#3e63dd";ci.title="Outra cor";ci.onchange=function(){set({cor:ci.value})};sw.appendChild(ci);
+    var s2=document.getElementById("sw2");s2.textContent="";
+    var a2=document.createElement("button");a2.className="auto"+(S.cor2?"":" on");a2.textContent="Automática";a2.onclick=function(){set({cor2:null})};s2.appendChild(a2);
+    ["#5ff3ff","#b6ff6a","#a8ff8f","#ffe14d","#ff7ac8","#ffffff","#ff5a4d"].forEach(function(c){s2.appendChild(dot(c,"cor2"))});
+    var c2=document.createElement("input");c2.type="color";c2.value=S.cor2||"#5ff3ff";c2.title="Outra cor";c2.onchange=function(){set({cor2:c2.value})};s2.appendChild(c2);
+    var pal=document.getElementById("pal");pal.textContent="";
+    (S.palette||[]).forEach(function(c){pal.appendChild(dot(c))});
+    if(!(S.palette||[]).length)pal.textContent="Não consegui ler o papel de parede.";
+    if(S.wpEngine){var n=document.createElement("span");n.style.cssText="color:var(--mu);font-size:12px;margin-left:6px";n.textContent="Wallpaper Engine detectado: as cores vêm do que está na tela.";pal.appendChild(n)}
+    document.getElementById("tela").checked=!!S.tela;document.getElementById("ja").checked=!!S.ja;document.getElementById("nota").checked=!!S.nota;document.getElementById("menus").checked=S.menus!==false;document.getElementById("aleat").checked=!!S.aleat;
+    vozRender();elvRender();isLoadingVoz=false;
+    var op=document.getElementById("op");op.value=Math.round((S.opac||.6)*100);document.getElementById("opv").textContent=S.opac?Math.round(S.opac*100)+"%":"auto";
+    if(S.wp)document.documentElement.style.setProperty("--wp","url("+S.wp+")");
+  }
+  function dot(c,k){k=k||"cor";var b=document.createElement("button");b.className="dot"+(S[k]&&S[k].toLowerCase()===c.toLowerCase()?" on":"");b.style.background=c;b.title=c;b.onclick=function(){var p={};p[k]=c;set(p)};return b}
+  var VRE={pt:/^pt/i,en:/^en/i,ja:/^ja/i},VNOME={pt:"português",en:"inglês",ja:"japonês"},VAMOSTRA={pt:"Oi! Eu sou o Du-Du.",en:"Hi! I'm Du-Du.",ja:"こんにちは！ドゥドゥです。"};
+  function vozes(l){try{return speechSynthesis.getVoices().filter(function(v){return VRE[l].test(v.lang)})}catch(e){return[]}}
+  function vozRender(){isLoadingVoz=true;
+    var v=S.voz||{},l=v.lang||"pt";
+    document.getElementById("vozon").checked=!!v.on;document.getElementById("vozlang").value=l;
+    var sel=document.getElementById("vozsel");sel.textContent="";
+    var o=document.createElement("option");o.value="";o.textContent="Automática";sel.appendChild(o);
+    vozes(l).forEach(function(x){var e=document.createElement("option");e.value=x.name;e.textContent=x.name;sel.appendChild(e)});
+    sel.value=(v.nomes&&v.nomes[l])||"";
+    [["rate",1.08],["pitch",1.7],["vol",.9]].forEach(function(k){var val=v[k[0]]||k[1];document.getElementById("voz"+k[0]).value=Math.round(val*100);document.getElementById("voz"+k[0]+"v").textContent=Math.round(val*100)+"%"});
+    var all=[];try{all=speechSynthesis.getVoices()}catch(e){}
+    document.getElementById("vozresumo").textContent="Vozes instaladas ("+all.length+")";
+    document.getElementById("vozlista").textContent=all.length?all.map(function(x){return x.name+" — "+x.lang}).join("\n"):"Nenhuma voz encontrada (o Windows ainda pode estar carregando: reabra a janela).";
+    document.getElementById("vozlista").style.whiteSpace="pre-line";
+    document.getElementById("vozaviso").textContent=vozes(l).length?(l==="pt"?"":"As respostas são traduzidas para falar em "+VNOME[l]+" (as mais comuns direto; as outras pela IA, se estiver configurada)."):"Nenhuma voz de "+VNOME[l]+" instalada no Windows. Instale em Configurações > Hora e idioma > Fala. Sem ela, a Du-Du fala em inglês (traduzido) se houver voz de inglês, ou fica quieta.";
+  }
+  var ELVERR={"sem-chave":"Falta a chave: ponha \"elevenKey\" no config.json.","chave":"O ElevenLabs recusou a chave (confira o elevenKey).","creditos":"Acabaram os créditos ou o limite do plano.","limite":"Limite mensal do Du-Du atingido (elevenLimite).","rede":"Sem conexão com o ElevenLabs.","longo":"Frase longa demais (elevenMax).","vazio":"Nada para falar."};
+  function elvErro(c){return ELVERR[c]||("Erro do ElevenLabs ("+c+").")}
+  function elvCred(c){
+    var box=document.getElementById("elvcred"),g=document.getElementById("elvcg");
+    if(!c||!(c.limite>0)||!S){box.style.display="none";return}
+    box.style.display="";window.estiloApply(box,{estilo:S.estilo,cor:S.cor,cor2:S.cor2});
+    var pc=Math.max(0,Math.min(100,Math.round(c.resta/c.limite*100))),f=function(n){return n.toLocaleString("pt-BR")};
+    document.getElementById("elvcn").textContent="Restam "+f(c.resta)+" de "+f(c.limite)+" créditos"+(c.fonte==="local"?" (estimado)":"");
+    document.getElementById("elvcp").textContent=pc+"%";g.style.setProperty("--cgp",pc+"%");g.classList.toggle("low",pc<=20);
+  }
+  var elvCarregado=false;
+  function elvRender(){
+    var v=S.voz||{},box=document.getElementById("elvbox"),fb=document.getElementById("fishbox"),fish=v.motor==="eleven"&&v.provedor==="fish",loc=v.motor==="eleven"&&v.provedor==="local",lb=document.getElementById("localbox");
+    document.getElementById("vozmotor").value=v.motor==="eleven"?(loc?"local":fish?"fish":"eleven"):"windows";
+    fb.style.display=fish?"block":"none";lb.style.display=loc?"block":"none";box.style.display=(v.motor==="eleven"&&!fish&&!loc)?"block":"none";
+    if(loc){document.getElementById("loctipo").value=v.localTipo==="gsv"?"gsv":"xtts";document.getElementById("locurl").value=v.localUrl||"";document.getElementById("locref").value=v.localRef||"";document.getElementById("locreft").value=v.localRefTexto||"";var lt=v.elevenOk?"Pronto. Ligue o servidor no PC antes. Se ele estiver desligado, o Du-Du usa o Fish ou o ElevenLabs (se configurados). Teste com o comando teste voz.":"Falta a voz de referência.";if(v.elevenErro)lt+=" Última falha: "+(({"local-off":"servidor local desligado ou endereço errado","http-vazio":"o servidor devolveu áudio vazio"})[v.elevenErro]||v.elevenErro)+".";document.getElementById("locinfo").textContent=lt;return}
+    if(fish){document.getElementById("fishid").value=v.fishId||"";var ft=v.elevenOk?"Pronto. Para ouvir, use o botão Ouvir ou o comando teste voz.":"Falta a chave do Fish Audio e o ID da voz (campos acima).";if(v.elevenErro)ft+=" Última falha: "+(({"chave":"o Fish Audio recusou a chave","creditos":"limite ou saldo do Fish Audio","rede":"sem conexão","sem-chave":"falta chave ou ID"})[v.elevenErro]||v.elevenErro)+".";document.getElementById("fishinfo").textContent=ft;return}
+    if(v.motor!=="eleven")return;
+    document.getElementById("elvid").value=v.elevenId||"";
+    var t=v.elevenOk?"Pronto. Gasto neste mês pela Du-Du: "+(v.elevenUsoMes||0)+" caracteres. Tom não vale aqui; velocidade e volume sim.":"Falta a chave (\"elevenKey\" no config.json) e a voz (escolha acima ou cole o ID, ou use \"elevenVoz\" no config.json).";
+    if(v.elevenErro)t+=" Última falha: "+elvErro(v.elevenErro);
+    document.getElementById("elvinfo").textContent=t;
+    elvCred(v.cred);window.api.elevenCreditos(false).then(function(c){if(c&&!c.erro)elvCred(c)}).catch(function(){});
+    if(!elvCarregado){elvCarregado=true;
+      window.api.elevenVozes().then(function(r){
+        var sel=document.getElementById("elvsel");sel.textContent="";var o=document.createElement("option");o.value="";o.textContent=(r&&r.vozes)?"Escolha uma voz":"(não consegui listar: cole o ID)";sel.appendChild(o);
+        ((r&&r.vozes)||[]).forEach(function(x){var e=document.createElement("option");e.value=x.id;e.textContent=x.nome;sel.appendChild(e)});
+        sel.value=(S.voz&&S.voz.elevenId)||"";
+      });
+    }
+  }
+  var isLoadingVoz=false;function vozSet(p){if(isLoadingVoz)return;set({voz:p})}
+  document.getElementById("vozmotor").onchange=function(){var m=this.value;vozSet(m==="windows"?{motor:"windows"}:{motor:"eleven",provedor:m==="fish"?"fish":m==="local"?"local":"eleven"})};
+  document.getElementById("loctipo").onchange=function(){vozSet({localTipo:this.value})};
+  document.getElementById("locurl").onchange=function(){vozSet({localUrl:this.value})};
+  document.getElementById("locref").onchange=function(){vozSet({localRef:this.value})};
+  document.getElementById("locreft").onchange=function(){vozSet({localRefTexto:this.value})};
+  document.getElementById("fishid").onchange=function(){vozSet({fishId:this.value})};
+  document.getElementById("fishkeysave").onclick=function(){
+    var inp=document.getElementById("fishkey"),info=document.getElementById("fishinfo");
+    window.api.fishChave(inp.value).then(function(r){
+      if(r&&r.ok){inp.value="";window.api.aparenciaGet().then(function(x){S=x;elvRender();document.getElementById("fishinfo").textContent="Chave salva. "+document.getElementById("fishinfo").textContent})}
+      else info.textContent=({formato:"Essa chave não parece válida (sem espaços, ao menos 20 caracteres).",arquivo:"O config.json da pasta de dados tem erro de sintaxe; não mexi nele.",gravar:"Não consegui gravar o arquivo."})[r&&r.erro]||"Não consegui salvar a chave."
+    })
+  };
+  document.getElementById("elvsel").onchange=function(){document.getElementById("elvid").value=this.value;vozSet({elevenId:this.value})};
+  document.getElementById("elvkeysave").onclick=function(){
+    var inp=document.getElementById("elvkey"),info=document.getElementById("elvinfo");
+    window.api.elevenChave(inp.value).then(function(r){
+      if(r&&r.ok){inp.value="";window.api.aparenciaGet().then(function(x){S=x;elvRender();document.getElementById("elvinfo").textContent="Chave salva. "+document.getElementById("elvinfo").textContent})}
+      else info.textContent=({formato:"Essa chave não parece válida (sem espaços, ao menos 20 caracteres).",arquivo:"O config.json da pasta de dados tem erro de sintaxe; não mexi nele.",gravar:"Não consegui gravar o arquivo."})[r&&r.erro]||"Não consegui salvar a chave."
+    })
+  };
+  document.getElementById("elvid").onchange=function(){vozSet({elevenId:this.value})};
+  try{speechSynthesis.onvoiceschanged=function(){if(S)vozRender()}}catch(e){}
+  document.getElementById("vozon").onchange=function(){vozSet({on:this.checked})};
+  document.getElementById("vozlang").onchange=function(){vozSet({lang:this.value})};
+  document.getElementById("vozsel").onchange=function(){var n={};n[(S.voz&&S.voz.lang)||"pt"]=this.value;vozSet({nomes:n})};
+  ["rate","pitch","vol"].forEach(function(k){document.getElementById("voz"+k).onchange=function(){var p={};p[k]=this.value/100;vozSet(p)}});
+  Array.prototype.forEach.call(document.querySelectorAll("[data-vp]"),function(b){b.onclick=function(){var x=b.getAttribute("data-vp").split(",");vozSet({pitch:x[0]/100,rate:x[1]/100});setTimeout(function(){document.getElementById("voztest").click()},300)}});
+  document.getElementById("voztest").onclick=function(){
+    var v0=S.voz||{},l0=v0.lang||"pt";
+    if(v0.motor==="eleven"){
+      window.api.cmdEleven(VAMOSTRA[l0],l0).then(function(r){
+        if(!r||!r.audio){document.getElementById("elvinfo").textContent="Falhou: "+elvErro(r&&r.erro);return}
+        var au=new Audio("data:audio/mpeg;base64,"+r.audio);au.volume=Math.min(1,v0.vol||.9);au.playbackRate=Math.max(.7,Math.min(1.25,v0.rate||1));au.play();
+        window.api.aparenciaGet().then(function(x){S=x;elvRender()});
+      });
+      return;
+    }
+    try{var v=S.voz||{},l=v.lang||"pt",u=new SpeechSynthesisUtterance(VAMOSTRA[l]),x=vozes(l),nm=v.nomes&&v.nomes[l];
+      u.voice=x.find(function(y){return y.name===nm})||x[0]||null;u.lang=l==="en"?"en-US":l==="ja"?"ja-JP":"pt-BR";u.rate=v.rate||1;u.pitch=v.pitch||1.7;u.volume=v.vol||.9;
+      speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}
+  };
+  async function set(p){S=await window.api.aparenciaSet(p);render()}
+  document.getElementById("nota").onchange=function(){set({nota:this.checked})};
+  document.getElementById("menus").onchange=function(){set({menus:this.checked})};
+  document.getElementById("aleat").onchange=function(){set({aleat:this.checked})};
+  document.getElementById("ja").onchange=function(){set({ja:this.checked})};
+  document.getElementById("tela").onchange=function(){set({tela:this.checked})};
+  document.getElementById("op").onchange=function(){set({opac:this.value/100})};
+  document.getElementById("opa").onclick=function(){set({opac:0})};
+  document.getElementById("test").onclick=function(){window.api.aparenciaSet({testar:true})};
+  window.api.aparenciaGet().then(function(x){S=x;render()});
+})();
+</script>
+</body>
+</html>
+
+
+
+
+

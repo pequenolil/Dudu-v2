@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Player</title></head><body>
+<script>
+// várias camadas ao mesmo tempo (música + chuva…): cada som tem seu próprio <audio>, playlist e volume
+var L={};
+function clamp(v){return Math.max(0,Math.min(1,v))}
+/* play() rejeitado (ex.: arquivo não decodificado) é tratado pelo evento "error" do <audio>, que faz o fallback. */
+function ir(c,n){c.i=n%c.lista.length;c.a.src=c.lista[c.i];c.a.loop=c.lista.length===1;var p=c.a.play();if(p&&p.catch)p.catch(function(){})}
+window.tocar=function(nome,l,v){
+  window.parar(nome);
+  var c={a:new Audio(),lista:l.slice(),i:0,falhas:0};c.a.volume=clamp(v);L[nome]=c;
+  c.a.addEventListener("ended",function(){if(c.lista.length>1)ir(c,c.i+1)});
+  /* fallback: se uma faixa falha, tenta a próxima (inclusive em som de arquivo único, que então para sem loop de erro) */
+  c.a.addEventListener("playing",function(){c.falhas=0});
+  c.a.addEventListener("error",function(){
+    if(L[nome]!==c)return;   // já foi parado ou trocado
+    c.falhas++;
+    if(c.falhas>=c.lista.length){console.warn("[player] nenhuma faixa de \""+nome+"\" pôde ser tocada");return}
+    setTimeout(function(){if(L[nome]===c)ir(c,c.i+1)},300)});
+  ir(c,0)};
+window.parar=function(nome){
+  var ks=nome?[nome]:Object.keys(L);
+  ks.forEach(function(k){var c=L[k];if(!c)return;clearInterval(c.t);try{c.a.pause();c.a.removeAttribute("src");c.a.load()}catch(e){}delete L[k]})};
+window.vol=function(v,nome){(nome?[nome]:Object.keys(L)).forEach(function(k){if(L[k]){clearInterval(L[k].t);L[k].a.volume=clamp(v)}})};
+window.fade=function(nome,alvo,ms,parar){(nome?[nome]:Object.keys(L)).forEach(function(k){var c=L[k];if(!c)return;clearInterval(c.t);var v0=c.a.volume,t0=Date.now();c.t=setInterval(function(){var p=Math.min(1,(Date.now()-t0)/Math.max(1,ms));c.a.volume=clamp(v0+(alvo-v0)*p);if(p>=1){clearInterval(c.t);if(parar)window.parar(k)}},50)})};
+window.ativos=function(){return Object.keys(L)};
+</script></body></html>

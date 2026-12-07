@@ -1,0 +1,1561 @@
+diff -ruN -x '*.md' -x '*.txt' -x '*.py' -x '*.bat' -x tests -x assets a/electron-builder.yml b/electron-builder.yml
+--- a/electron-builder.yml	2026-12-06 19:25:23.629245619 -0300
++++ b/electron-builder.yml	2026-12-06 19:25:23.629308313 -0300
+@@ -27,6 +27,8 @@
+     filter: ["**/*"]
+   - from: "assets/universo-dudu.txt"
+     to: "universo-dudu.txt"
++  - from: "assets/som-abrir.mp3"
++    to: "som-abrir.mp3"
+   - from: "assets/build/icon.png"
+     to: "build/icon.png"
+   - from: "assets/build/tray.png"
+@@ -38,6 +40,12 @@
+     - portable
+   icon: "assets/build/icon.png"
+ 
++# Auto-update: electron-updater lê o latest.yml publicado no GitHub Releases
++publish:
++  provider: github
++  owner: pequenolil
++  repo: Dudu-v2
++
+ nsis:
+   oneClick: false
+   allowToChangeInstallationDirectory: true
+diff -ruN -x '*.md' -x '*.txt' -x '*.py' -x '*.bat' -x tests -x assets a/package.json b/package.json
+--- a/package.json	2026-12-06 19:25:23.629128818 -0300
++++ b/package.json	2026-12-06 19:25:23.629277019 -0300
+@@ -12,7 +12,8 @@
+   },
+   "dependencies": {
+     "@huggingface/transformers": "^4.3.2",
+-    "electron-store": "8.2.0"
++    "electron-store": "8.2.0",
++    "electron-updater": "^6.3.9"
+   },
+   "devDependencies": {
+     "electron": "^33.2.0",
+diff -ruN -x '*.md' -x '*.txt' -x '*.py' -x '*.bat' -x tests -x assets a/src/main/capture/window-detect.js b/src/main/capture/window-detect.js
+--- a/src/main/capture/window-detect.js	2026-12-06 19:25:23.643711561 -0300
++++ b/src/main/capture/window-detect.js	2026-12-06 19:25:23.635353032 -0300
+@@ -10,6 +10,7 @@
+  *   getForegroundWindow()   — returns { title, processName, pid }
+  *   getOpenWindows()        — returns [{ title, processName, pid }]
+  *   isSensitiveWindow(title, patterns) — regex check against sensitive patterns
++ *   podeCapturar()          — { ok, motivo, fg }: filtro único antes de qualquer print (falha FECHADA)
+  */
+ const pool = require('../utils/powershell-pool');
+ 
+@@ -29,9 +30,10 @@
+ $h = [FG]::GetForegroundWindow()
+ $sb = New-Object Text.StringBuilder 256
+ [void][FG]::GetWindowText($h, $sb, 256)
+-$pid = 0; [void][FG]::GetWindowThreadProcessId($h, [ref]$pid)
+-$p = ''; try { $p = (Get-Process -Id $pid -ErrorAction SilentlyContinue).ProcessName } catch {}
+-"$($sb.ToString())|$p|$pid"
++# $PID é variável automática (PID do próprio PowerShell) — por isso $procId
++[uint32]$procId = 0; [void][FG]::GetWindowThreadProcessId($h, [ref]$procId)
++$p = ''; try { $p = (Get-Process -Id $procId -ErrorAction SilentlyContinue).ProcessName } catch {}
++"$($sb.ToString())|$p|$procId"
+ `.trim();
+ 
+ const PS_OPEN_WINDOWS = `
+@@ -96,4 +98,22 @@
+   return false;
+ }
+ 
+-module.exports = { getForegroundWindow, getOpenWindows, isSensitiveWindow };
++/**
++ * Filtro único antes de tirar print da tela (comentários, veja comigo, módulos de jogo).
++ * Falha FECHADA: sem título conhecido da janela em foco (erro, timeout, título vazio) não captura;
++ * título que bate com screenCapture.sensitivePatterns também não.
++ * @param {{ timeoutMs?: number }} [opts]
++ * @returns {Promise<{ ok: boolean, motivo: ''|'sem-titulo'|'sensivel', fg: { title: string, processName: string, pid: number }|null }>}
++ */
++async function podeCapturar(opts = {}) {
++  let fg = null;
++  try { fg = await getForegroundWindow({ timeoutMs: opts.timeoutMs || 5000 }); } catch (_) {}
++  const title = fg && fg.title ? String(fg.title).trim() : '';
++  if (!title) return { ok: false, motivo: 'sem-titulo', fg };
++  let pats = [];
++  try { pats = require('../config-store').get('screenCapture.sensitivePatterns', []) || []; } catch (_) {}
++  if (isSensitiveWindow(title, pats)) return { ok: false, motivo: 'sensivel', fg };
++  return { ok: true, motivo: '', fg };
++}
++
++module.exports = { getForegroundWindow, getOpenWindows, isSensitiveWindow, podeCapturar };
+diff -ruN -x '*.md' -x '*.txt' -x '*.py' -x '*.bat' -x tests -x assets a/src/main/config-store.js b/src/main/config-store.js
+--- a/src/main/config-store.js	2026-12-06 19:25:23.639206860 -0300
++++ b/src/main/config-store.js	2026-12-06 19:25:23.630050285 -0300
+@@ -14,7 +14,8 @@
+ /** Dot-paths that hold API secrets */
+ const SECRET_PATHS = [
+   'ai.gemini.key', 'ai.claude.key', 'ai.openrouter.key',
+-  'tts.eleven.key', 'tts.fish.key'
++  'tts.eleven.key', 'tts.fish.key',
++  'feedback.discordWebhook'   // quem tem a URL consegue postar no canal: tratado como segredo
+ ];
+ // já estava, apenas confirmando que OpenRouter key está incluída
+ 
+@@ -73,7 +74,7 @@
+   compOn: false,
+   mlEnabled: true,
+    user: { nickname: '', language: 'pt-BR' },
+-   feedback: { discordWebhook: '<URL DO WEBHOOK REMOVIDA>' },
++   feedback: { discordWebhook: '' },   // sem URL no código: vem das Configurações ou de DUDU_FEEDBACK_WEBHOOK
+    programs: {}
+ };
+ 
+diff -ruN -x '*.md' -x '*.txt' -x '*.py' -x '*.bat' -x tests -x assets a/src/main/features/companion.js b/src/main/features/companion.js
+--- a/src/main/features/companion.js	2026-12-06 19:25:23.642282295 -0300
++++ b/src/main/features/companion.js	2026-12-06 19:25:23.633979296 -0300
+@@ -30,6 +30,7 @@
+ const config  = require('../config-store');
+ const state   = require('../state-store');
+ const paths   = require('../utils/paths');
++const assetProtocol = require('../utils/asset-protocol');
+ 
+ /** Monta payload de tema com as chaves que estilos.js / companion/renderer.js esperam. */
+ function _buildThemePayload() {
+@@ -68,7 +69,7 @@
+     const estado = mt
+       ? mt[1].toLowerCase().replace('í', 'i').replace('dormindo', 'sono')
+       : 'idle';
+-    const url = pathToFileURL(path.join(paths.personagensDir(), f)).href;
++    const url = assetProtocol.url('personagens', f);   // dudu-asset:// (as janelas não usam mais file://)
+     (out[nome] = out[nome] || {})[estado] = url;
+   }
+   // discard characters without an idle sprite
+diff -ruN -x '*.md' -x '*.txt' -x '*.py' -x '*.bat' -x tests -x assets a/src/main/features/diary.js b/src/main/features/diary.js
+--- a/src/main/features/diary.js	2026-12-06 19:25:23.643374739 -0300
++++ b/src/main/features/diary.js	2026-12-06 19:25:23.635026893 -0300
+@@ -204,7 +204,7 @@
+   const system = `Você é Du-Du, assistente mascote. Faça um resumo carinhoso e breve do dia do usuário
+ com base nas entradas do diário. Máximo 3 frases. Sem listas.`;
+   try {
+-    return await aiRouter.callLight(system, `Entradas do dia ${target}:\n${excerpt}`, { maxTokens: 150 });
++    return await aiRouter.callTextLight(system, [{ role: 'user', content: `Entradas do dia ${target}:\n${excerpt}` }], { maxTokens: 150 });
+   } catch (_) {
+     return 'Não consegui gerar o resumo agora. Tente mais tarde.';
+   }
+diff -ruN -x '*.md' -x '*.txt' -x '*.py' -x '*.bat' -x tests -x assets a/src/main/features/english-corrector.js b/src/main/features/english-corrector.js
+--- a/src/main/features/english-corrector.js	2026-12-06 19:25:23.642597708 -0300
++++ b/src/main/features/english-corrector.js	2026-12-06 19:25:23.634265702 -0300
+@@ -48,7 +48,7 @@
+ async function _doCorrect(text) {
+   if (!text || !text.trim()) return { original: text, corrected: text, diff: 'Texto vazio.' };
+ 
+-  const raw = await aiRouter.callLight(SYSTEM_PROMPT, text.trim(), { maxTokens: 500 });
++  const raw = await aiRouter.callTextLight(SYSTEM_PROMPT, [{ role: 'user', content: text.trim() }], { maxTokens: 500 });
+   let corrected = text;
+   let diff = '';
+   try {
+diff -ruN -x '*.md' -x '*.txt' -x '*.py' -x '*.bat' -x tests -x assets a/src/main/features/feedback-webhook.js b/src/main/features/feedback-webhook.js
+--- a/src/main/features/feedback-webhook.js	2026-12-06 19:25:23.642891328 -0300
++++ b/src/main/features/feedback-webhook.js	2026-12-06 19:25:23.634553609 -0300
+@@ -6,6 +6,9 @@
+  * - Envia um Embed formatado ao Discord
+  * - Cooldown de 15s entre reportes
+  * - Sem expor chaves de API
++ * - Mostra ao usuário TUDO o que vai ser enviado e só envia se ele confirmar
++ * - A URL do webhook NÃO fica no código: vem das Configurações (feedback.discordWebhook,
++ *   guardada criptografada) ou da variável de ambiente DUDU_FEEDBACK_WEBHOOK
+  */
+ 
+ const os = require('os');
+@@ -40,11 +43,10 @@
+  */
+ function getFocusedGame() {
+   try {
+-    // Para versão simplificada, retorna 'unknown'
+-    // Em produção, consultaria o guard.getGameInFocus() ou similar
+-    return 'unknown';
++    const g = require('../game/game-detector').current();   // lazy: evita require circular
++    return (g && (g.name || g.processName)) || 'nenhum';
+   } catch (_) {
+-    return 'unknown';
++    return 'desconhecido';
+   }
+ }
+ 
+@@ -54,10 +56,38 @@
+  */
+ function getActiveAI() {
+   try {
+-    const provider = config.get('ai.provider', 'gemini');
+-    return provider;
++    // Provedor efetivo (resolve 'auto' pelas chaves configuradas), não só o valor salvo
++    return require('../ai/ai-router').currentProvider() || 'nenhum';
+   } catch (_) {
+-    return 'unknown';
++    return 'desconhecido';
++  }
++}
++
++/** URL do webhook: Configurações primeiro, depois variável de ambiente. '' se não houver. */
++function _webhookUrl() {
++  const cfg = String(config.get('feedback.discordWebhook', '') || '').trim();
++  if (cfg) return cfg;
++  return String(process.env.DUDU_FEEDBACK_WEBHOOK || '').trim();
++}
++
++/** Mostra o que vai ser enviado e pergunta. @returns {Promise<boolean>} */
++async function _confirmaEnvio(tipoLegivel, campos) {
++  try {
++    const { dialog } = require('electron');
++    const detalhe = campos.map(([k, v]) => k + ':\n' + v).join('\n\n');
++    const r = await dialog.showMessageBox({
++      type: 'question',
++      title: 'Enviar relatório do Du-Du?',
++      message: 'Vou enviar este ' + tipoLegivel + ' para o desenvolvedor (canal do Discord). Confere?',
++      detail: detalhe + '\n\nNenhuma chave de API é enviada.',
++      buttons: ['Enviar', 'Cancelar'],
++      defaultId: 0,
++      cancelId: 1,
++      noLink: true
++    });
++    return r.response === 0;
++  } catch (_) {
++    return false;   // sem como perguntar = não envia
+   }
+ }
+ 
+@@ -74,12 +104,10 @@
+     if (now - _lastReportTime < COOLDOWN_MS) {
+       return { ok: false, msg: `Aguarde ${Math.ceil((COOLDOWN_MS - (now - _lastReportTime)) / 1000)}s antes de enviar outro relatório.` };
+     }
+-    _lastReportTime = now;
+ 
+-    let webhookUrl = config.get('feedback.discordWebhook', '');
+-    // Fallback: usar URL padrão se estiver vazio
+-    if (!webhookUrl || !webhookUrl.trim()) {
+-      webhookUrl = '<URL DO WEBHOOK REMOVIDA>';
++    const webhookUrl = _webhookUrl();
++    if (!webhookUrl) {
++      return { ok: false, msg: 'O envio de relatórios não está configurado. Cole o Discord Webhook nas Configurações.' };
+     }
+ 
+     const msg = String(message || '').trim().slice(0, 500);
+@@ -94,6 +122,19 @@
+     const focusedGame = getFocusedGame();
+     const recentErrors = getRecentErrors();
+ 
++    // Mostrar ao usuário exatamente o que vai sair, e só seguir se ele confirmar
++    const tipoLegivel = type === 'bug' ? 'relatório de bug' : (type === 'complaint' ? 'reclamação' : 'feedback');
++    const confirmou = await _confirmaEnvio(tipoLegivel, [
++      ['Mensagem', msg],
++      ['Versão', version],
++      ['Sistema', osInfo],
++      ['IA ativa', activeAI],
++      ['Jogo em foco', focusedGame],
++      ['Erros recentes', recentErrors]
++    ]);
++    if (!confirmou) return { ok: false, msg: 'Envio cancelado. Nada foi enviado.' };
++    _lastReportTime = Date.now();
++
+     // Montar Embed
+     const color = type === 'bug' ? 0xFF0000 : (type === 'complaint' ? 0xFFAA00 : 0x0099FF);
+     const title = type === 'bug' ? '🐛 Bug Report' : (type === 'complaint' ? '😤 Complaint' : '💡 Feedback');
+diff -ruN -x '*.md' -x '*.txt' -x '*.py' -x '*.bat' -x tests -x assets a/src/main/features/screen-comments.js b/src/main/features/screen-comments.js
+--- a/src/main/features/screen-comments.js	2026-12-06 19:25:23.642382932 -0300
++++ b/src/main/features/screen-comments.js	2026-12-06 19:25:23.634073332 -0300
+@@ -26,7 +26,7 @@
+ const capture     = require('../capture/screen-capture');
+ const winDetect   = require('../capture/window-detect');
+ const aiRouter    = require('../ai/ai-router');
+-const tts         = require('../tts/tts-manager');
++const { falar }   = require('../tts/falar');
+ const companion   = require('./companion');
+ const detector    = require('../game/game-detector');
+ const ml          = require('../ai/ml-brain');
+@@ -74,16 +74,11 @@
+   if (_busy) return;
+   if (!state.get('espiar.on', true) && !force) return;
+ 
+-  const sensPatterns = config.get('screenCapture.sensitivePatterns', []);
+-
+-  // 1. Check foreground window
+-  let fgTitle = '';
+-  try {
+-    const fg = await winDetect.getForegroundWindow({ timeoutMs: 5000 });
+-    fgTitle = fg.title || '';
+-  } catch (_) {}
+-
+-  if (fgTitle && winDetect.isSensitiveWindow(fgTitle, sensPatterns)) {
++  // 1. Check foreground window — falha FECHADA: sem título conhecido ou janela sensível = não captura
++  //    (antes, se a detecção falhasse, o título vinha vazio e o print saía mesmo assim)
++  const chk = await winDetect.podeCapturar({ timeoutMs: 5000 });
++  const fgTitle = (chk.fg && chk.fg.title) || '';
++  if (!chk.ok) {
+     _scheduleNext();
+     return;
+   }
+@@ -131,20 +126,8 @@
+     if (ult.length > 4) ult.length = 4;
+     state.set('espiar.ult', ult);
+ 
+-    // 5. Speak via TTS (non-blocking, best-effort)
+-    let audioPayload = null;
+-    try {
+-      audioPayload = await tts.speak(comment.trim(), 'pt');
+-    } catch (_) {}
+-
+-    // 6. Display in companion
+-    companion.say(comment.trim(), 'animado', false, 8000);
+-
+-    // If TTS succeeded, the companion renderer will play audio when it receives cmd:speak.
+-    // We re-send via the COMP_SAY channel — the renderer handles audio internally if
+-    // an audio payload is included. For now we rely on the renderer's own TTS call.
+-    // (Full audio injection will be wired in ipc-registry.js at Phase 8.)
+-    void audioPayload; // suppress unused-variable warning
++    // 5. Balão na hora + voz em paralelo (antes o áudio era gerado e descartado, e o balão esperava a síntese)
++    falar(comment.trim(), 'animado', { ms: 8000 });
+ 
+   } catch (err) {
+     // Non-fatal — just skip this cycle
+diff -ruN -x '*.md' -x '*.txt' -x '*.py' -x '*.bat' -x tests -x assets a/src/main/features/watch-together.js b/src/main/features/watch-together.js
+--- a/src/main/features/watch-together.js	2026-12-06 19:25:23.643532194 -0300
++++ b/src/main/features/watch-together.js	2026-12-06 19:25:23.635170022 -0300
+@@ -23,7 +23,7 @@
+ const capture   = require('../capture/screen-capture');
+ const winDetect = require('../capture/window-detect');
+ const aiRouter  = require('../ai/ai-router');
+-const tts       = require('../tts/tts-manager');
++const { falar } = require('../tts/falar');
+ const companion = require('./companion');
+ 
+ /* ---- Known video player process names ---- */
+@@ -77,10 +77,10 @@
+     return;
+   }
+ 
+-  // Verify a video player is still in front
+-  let fgWin = null;
+-  try { fgWin = await winDetect.getForegroundWindow({ timeoutMs: 4000 }); } catch (_) {}
+-  if (!fgWin) { _scheduleNext(); return; }
++  // Verify a video player is still in front — mesmo filtro de janela sensível dos comentários de tela
++  const chk = await winDetect.podeCapturar({ timeoutMs: 4000 });
++  const fgWin = chk.fg;
++  if (!chk.ok || !fgWin) { _scheduleNext(); return; }
+ 
+   const procLower = (fgWin.processName || '').toLowerCase();
+   const inPlayer  = VIDEO_PROCESSES.has(procLower) ||
+@@ -122,10 +122,8 @@
+     _comments.unshift({ t: Date.now(), txt: comment.trim().slice(0, 200) });
+     if (_comments.length > 8) _comments.length = 8;
+ 
+-    companion.say(comment.trim(), 'animado', false, 7000);
+-
+-    // Best-effort TTS (errors are swallowed — companion renderer calls TTS too)
+-    tts.speak(comment.trim(), 'pt').catch(() => {});
++    // Balão + voz (antes o áudio era gerado e jogado fora: gastava crédito sem tocar)
++    falar(comment.trim(), 'animado', { ms: 7000 });
+ 
+   } catch (_) {
+     // Non-fatal
+diff -ruN -x '*.md' -x '*.txt' -x '*.py' -x '*.bat' -x tests -x assets a/src/main/game/game-coach.js b/src/main/game/game-coach.js
+--- a/src/main/game/game-coach.js	2026-12-06 19:25:23.639835159 -0300
++++ b/src/main/game/game-coach.js	2026-12-06 19:25:23.630680854 -0300
+@@ -21,9 +21,7 @@
+  */
+ const config    = require('../config-store');
+ const detector  = require('./game-detector');
+-const tts       = require('../tts/tts-manager');
+-const windows   = require('../windows');
+-const companion = require('../features/companion');
++const { falar } = require('../tts/falar');
+ 
+ const SUPORTADOS = {
+   lol:      { name: 'League of Legends', processes: ['league of legends', 'leagueclientux'] },
+@@ -60,14 +58,7 @@
+ }
+ 
+ function _fala(msg, humor) {
+-  try { companion.say(msg, humor || 'animado', false, 8000); } catch (_) {}
+-  tts.speak(msg, 'pt').then((r) => {
+-    if (!r || !r.audio) return;
+-    const cmd = windows.getCommand();
+-    if (cmd && !cmd.isDestroyed()) {
+-      cmd.webContents.send('tts:play', { audio: r.audio, local: !!r.local, tom: r.tom || 1 });
+-    }
+-  }).catch(() => {});
++  falar(msg, humor || 'animado');
+ }
+ 
+ function _emite() {
+@@ -170,10 +161,12 @@
+   if (!t) return null;
+   if (RE_ON.test(t)) {
+     setEnabled(true);
++    start();   // garante os ouvintes do detector (start() não duplica se já estiverem lá)
+     return { msg: 'Acompanhamento de jogo ligado. Pergunto quando você entrar numa partida.', humor: 'feliz' };
+   }
+   if (RE_OFF.test(t)) {
+-    stop();
++    // Não chama stop(): ele remove os ouvintes do detector e o "modo gamer on" não voltava.
++    // setEnabled(false) já limpa sessão e pergunta pendente; _onGameStart ignora com isEnabled() falso.
+     setEnabled(false);
+     return { msg: 'Acompanhamento de jogo desligado.', humor: 'ok' };
+   }
+diff -ruN -x '*.md' -x '*.txt' -x '*.py' -x '*.bat' -x tests -x assets a/src/main/game/generic-game-module.js b/src/main/game/generic-game-module.js
+--- a/src/main/game/generic-game-module.js	2026-12-06 19:25:23.639906943 -0300
++++ b/src/main/game/generic-game-module.js	2026-12-06 19:25:23.630750230 -0300
+@@ -16,8 +16,7 @@
+ const detector  = require('./game-detector');
+ const knowledge = require('./game-knowledge');
+ const overlay   = require('./game-overlay');
+-const tts       = require('../tts/tts-manager');
+-const windows   = require('../windows');
++const { falar } = require('../tts/falar');
+ 
+ let _tipTimer = null;
+ let _companionSay = null;
+@@ -49,17 +48,7 @@
+ 
+   _lastTip = now;
+   overlay.showBriefly('companion', 6000);
+-  _companionSay(tip, 'animado');
+-  // Disparar TTS automaticamente se habilitado
+-  if (config.get('tts.enabled', true)) {
+-    tts.speak(tip, 'pt').then((r) => {
+-      if (!r || !r.audio) return;
+-      const cmd = windows.getCommand();
+-      if (cmd && !cmd.isDestroyed()) {
+-        cmd.webContents.send('tts:play', { audio: r.audio, local: !!r.local, tom: r.tom || 1 });
+-      }
+-    }).catch(() => {});
+-  }
++  falar(tip, 'animado', { say: _companionSay });   // balão + voz (respeita tts.enabled)
+ }
+ 
+ function _scheduleNext() {
+diff -ruN -x '*.md' -x '*.txt' -x '*.py' -x '*.bat' -x tests -x assets a/src/main/game/lol-module.js b/src/main/game/lol-module.js
+--- a/src/main/game/lol-module.js	2026-12-06 19:25:23.639407226 -0300
++++ b/src/main/game/lol-module.js	2026-12-06 19:25:23.630249933 -0300
+@@ -32,6 +32,8 @@
+ const claude    = require('../ai/claude-client');
+ const aiRouter  = require('../ai/ai-router');
+ const screen    = require('../capture/screen-capture');
++const { falar } = require('../tts/falar');
++const windowDetect = require('../capture/window-detect');
+ 
+ /* ---- Live Client Data API (cert autoassinado da Riot: rejectUnauthorized:false, como o main.js antigo) ---- */
+ const LOL_HOST = '127.0.0.1';
+@@ -159,17 +161,7 @@
+   /* Balão por cima do LoL (League of Legends.exe em tela cheia/sem borda): screen-saver + visível em tela cheia */
+   try { companion.showBriefly(8000); } catch (_) {}
+   overlay.showBriefly('companion', 8000);
+-  _companionSay(text, 'animado');
+-  // Disparar TTS automaticamente se habilitado
+-  if (config.get('tts.enabled', true)) {
+-    tts.speak(text, 'pt').then((r) => {
+-      if (!r || !r.audio) return;
+-      const cmd = require('../windows').getCommand();
+-      if (cmd && !cmd.isDestroyed()) {
+-        cmd.webContents.send('tts:play', { audio: r.audio, local: !!r.local, tom: r.tom || 1 });
+-      }
+-    }).catch(() => {});
+-  }
++  falar(text, 'animado', { say: _companionSay });   // balão + voz (respeita tts.enabled)
+ }
+ 
+ 
+@@ -396,6 +388,9 @@
+  */
+ async function _comentaCartas(forca, info) {
+   try {
++    /* Mesmo filtro dos comentários de tela: janela em foco desconhecida ou sensível = sem print */
++    const chk = await windowDetect.podeCapturar({ timeoutMs: 5000 });
++    if (!chk.ok) return forca ? 'Não tirei o print: não consegui confirmar que a janela em foco é segura.' : '';
+     const shot = await screen.captureScreen({ width: 1280, quality: 70 });
+     const b64 = shot && shot.b64;
+     if (!b64) return forca ? 'Não consegui tirar o print da tela.' : '';
+diff -ruN -x '*.md' -x '*.txt' -x '*.py' -x '*.bat' -x tests -x assets a/src/main/game/rocket-module.js b/src/main/game/rocket-module.js
+--- a/src/main/game/rocket-module.js	2026-12-06 19:25:23.639712856 -0300
++++ b/src/main/game/rocket-module.js	2026-12-06 19:25:23.630561042 -0300
+@@ -16,10 +16,8 @@
+ const windowDetect = require('../capture/window-detect');
+ const screen    = require('../capture/screen-capture');
+ const aiRouter  = require('../ai/ai-router');
+-const companion = require('../features/companion');
+-const tts       = require('../tts/tts-manager');
++const { falar } = require('../tts/falar');
+ const ml        = require('../ai/ml-brain');
+-const windows   = require('../windows');
+ 
+ const CFG_PADRAO = { on: true, min: 90, max: 150, gap: 4, maxFalas: 8, chance: [60, 100] };
+ 
+@@ -40,14 +38,7 @@
+ }
+ 
+ function _fala(msg) {
+-  try { companion.say(msg, 'animado', false, 8000); } catch (_) {}
+-  tts.speak(msg, 'pt').then((r) => {
+-    if (!r || !r.audio) return;
+-    const cmd = windows.getCommand();
+-    if (cmd && !cmd.isDestroyed()) {
+-      cmd.webContents.send('tts:play', { audio: r.audio, local: !!r.local, tom: r.tom || 1 });
+-    }
+-  }).catch(() => {});
++  falar(msg, 'animado');
+ }
+ 
+ /** Tira o print e pede a leitura à IA. Retorna '' se não houver nada a comentar. */
+@@ -82,8 +73,9 @@
+   _busy = true;
+   try {
+     if (_sessao.mudo || Date.now() < _sessao.next) return;
+-    const fg = await windowDetect.getForegroundWindow({ timeoutMs: 6000 });
+-    if (!/rocketleague/i.test(String(fg.processName || ''))) return;   // só com o jogo em foco
++    const chk = await windowDetect.podeCapturar({ timeoutMs: 6000 });   // filtro de janela sensível (falha fechada)
++    const fg = chk.fg || {};
++    if (!chk.ok || !/rocketleague/i.test(String(fg.processName || ''))) return;   // só com o jogo em foco
+     _sessao.next = Date.now() + (c.min + Math.random() * Math.max(0, c.max - c.min)) * 1000;
+     if (_sessao.n >= c.maxFalas || Date.now() - _sessao.ult < c.gap * 60000 || Math.random() * 100 >= _sessao.p) return;
+     const r = await comenta(false);
+diff -ruN -x '*.md' -x '*.txt' -x '*.py' -x '*.bat' -x tests -x assets a/src/main/index.js b/src/main/index.js
+--- a/src/main/index.js	2026-12-06 19:25:23.639025080 -0300
++++ b/src/main/index.js	2026-12-06 19:25:23.629859605 -0300
+@@ -27,6 +27,10 @@
+ // Sem isso, o contexto nasce "suspended" e tocaB64/sfx ficam silenciosos.
+ app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
+ 
++/* ---- Protocolo dudu-asset:// (sprites sem file://, com webSecurity ligado): registro ANTES do ready ---- */
++const assetProtocol = require('./utils/asset-protocol');
++assetProtocol.registrarEsquema();
++
+ /* ---- Permissões de sessão ----
+  * O botão de microfone da barra e a escuta por voz precisam de acesso ao microfone
+  * (getUserMedia / SpeechRecognition do renderer). Liberamos SÓ mídia (microfone/câmera)
+@@ -219,6 +223,7 @@
+       { label: 'Personagem', submenu: charItems },
+       { type: 'separator' },
+       { label: 'Configurações…', click: () => windows.openConfig() },
++      { label: 'Tutorial / Guia rápido…', click: () => windows.openTutorial() },
+       { type: 'separator' },
+       { label: 'Sempre por cima', type: 'checkbox', checked: pinned(), click: (mi) => setPin(mi.checked) },
+       { label: 'Iniciar com o sistema', type: 'checkbox', checked: _loginOn(), click: (mi) => _setLogin(mi.checked) },
+@@ -258,8 +263,22 @@
+   }
+ }
+ 
++/** Atalho global não registrou: balão do tray (clicar abre a janela de trocar atalho). */
++function _avisaAtalhoOcupado(atalho) {
++  const bonito = String(atalho || '').replace(/Control/g, 'Ctrl').replace(/\+/g, ' + ');
++  const texto = 'O atalho ' + bonito + ' já está em uso por outro programa. Clique aqui para escolher outro (ou dê dois cliques no ícone do Du-Du para abrir a barra).';
++  try {
++    if (_tray && !_tray.isDestroyed()) {
++      _tray.once('balloon-click', () => windows.openShortcut());
++      _tray.displayBalloon({ title: 'Du-Du: atalho ocupado', content: texto, iconType: 'warning' });
++    }
++  } catch (e) { console.error('[index] balloon error:', e.message); }
++}
++
+ /* ---- Main boot ---- */
+ app.whenReady().then(async () => {
++  /* 0. dudu-asset:// precisa estar ativo antes de qualquer janela pedir um sprite */
++  try { assetProtocol.ativar(); } catch (e) { console.error('[index] asset protocol:', e.message); }
+   /* 0. Permissão de microfone (barra de comando / wake word "Dudu") */
+   _configuraPermissoes();
+ 
+@@ -322,8 +341,14 @@
+ 
+   /* 6. Global shortcut */
+   const atalho = state.get('atalho', 'Control+Alt+L');
+-  try { globalShortcut.register(atalho, () => { console.log("[index] Atalho Global acionado:", atalho); windows.toggleCommand(); }); console.log("[index] Atalho Global Registrado:", atalho);
++  /* register() devolve false (sem exceção) quando outro programa já usa o atalho: avisa no tray depois que ele existir. */
++  let _atalhoFalhou = false;
++  try {
++    const ok = globalShortcut.register(atalho, () => { console.log("[index] Atalho Global acionado:", atalho); windows.toggleCommand(); });
++    if (ok) console.log("[index] Atalho Global Registrado:", atalho);
++    else { _atalhoFalhou = true; console.error('[index] Atalho em uso por outro programa:', atalho); }
+   } catch (e) {
++    _atalhoFalhou = true;
+     console.error('[index] Could not register shortcut:', atalho, e.message);
+   }
+   /* Atalho do quadro de lembretes (notas). Padrão Control+Alt+N; troca em state "atalhoNotas". */
+@@ -336,6 +361,7 @@
+ 
+   /* 7. Tray */
+   _buildTray();
++  if (_atalhoFalhou) _avisaAtalhoOcupado(atalho);
+   windows.onChange(_buildTrayMenu);   // companheiro ligado/desligado pelo menu do companheiro ? atualiza o Tray
+ 
+   /* 8. Show first window */
+@@ -354,6 +380,9 @@
+       });
+     }
+     if (state.get('compOn', false)) companion.open();   // respeita o modo companheiro salvo (desligado = não abre)
++    /* Guia rápido: quem nunca viu (inclusive quem atualizou de uma versão sem ele) recebe uma vez.
++     * Na primeira execução de verdade ele abre depois do onboarding (ONBOARDING_DONE no ipc-registry). */
++    if (!config.get('tutorialVisto', false)) setTimeout(() => windows.openTutorial(), 2500);
+   }
+ 
+   /* 9. Auto-updater (silent) */
+diff -ruN -x '*.md' -x '*.txt' -x '*.py' -x '*.bat' -x tests -x assets a/src/main/ipc-registry.js b/src/main/ipc-registry.js
+--- a/src/main/ipc-registry.js	2026-12-06 19:25:23.638804844 -0300
++++ b/src/main/ipc-registry.js	2026-12-06 19:25:23.629584063 -0300
+@@ -34,6 +34,56 @@
+ 
+ /* ---- Universo Du-Du (personality file, re-read on change) ---- */
+ 
++/**
++ * Troca o atalho global da barra. register() devolve false quando outro programa já usa a combinação:
++ * nesse caso volta o atalho anterior e devolve { error } (o atalho.html já mostra esse texto).
++ * Só mexe no atalho da barra: o unregisterAll() antigo derrubava junto o atalho das notas.
++ */
++function _trocaAtalho(novo, windows) {
++  const a = String(novo || '').trim();
++  if (!a) return { error: 'Escolha uma combinação de teclas.' };
++  const anterior = state.get('atalho', 'Control+Alt+L');
++  if (a === anterior && globalShortcut.isRegistered(a)) return true;
++  try { globalShortcut.unregister(anterior); } catch (_) {}
++  let ok = false;
++  try { ok = globalShortcut.register(a, () => windows.toggleCommand()); } catch (_) { ok = false; }
++  if (!ok) {
++    try { globalShortcut.register(anterior, () => windows.toggleCommand()); } catch (_) {}
++    return { error: 'Esse atalho já está em uso por outro programa (ou não é válido). Escolha outro.' };
++  }
++  state.set('atalho', a);
++  return true;
++}
++
++/* ---- Sons da barra: localiza o arquivo (dev/produção) e devolve Data URL (com cache) ---- */
++const _SOM_MIME = { '.mp3': 'audio/mpeg', '.wav': 'audio/wav', '.ogg': 'audio/ogg', '.m4a': 'audio/mp4' };
++const _somCache = new Map();
++function _somDataUrl(filename, folder) {
++  const fname = path.basename(String(filename || '').trim());   // só o nome: nada de ../
++  if (!fname) throw new Error('Sound filename is required');
++  const pasta = ['sons-barra', 'sons'].includes(folder) ? folder : 'sons-barra';
++  const chave = pasta + '/' + fname;
++  if (_somCache.has(chave)) return _somCache.get(chave);
++
++  const devAssets = path.join(__dirname, '..', '..', 'assets');
++  const pastas = [pasta, pasta === 'sons' ? 'sons-barra' : 'sons'];
++  const tentativas = [];
++  for (const p of pastas) {
++    if (app.isPackaged) tentativas.push(path.join(process.resourcesPath, p, fname));
++    tentativas.push(path.join(devAssets, p, fname));
++  }
++  if (app.isPackaged) tentativas.push(path.join(process.resourcesPath, fname));
++  tentativas.push(path.join(devAssets, fname));
++
++  const achou = tentativas.find((f) => { try { return fs.statSync(f).isFile(); } catch (_) { return false; } });
++  if (!achou) throw new Error(`Sound file not found: ${fname} (tried: ${pastas.join(', ')}, raiz)`);
++  if (fs.statSync(achou).size > 5 * 1024 * 1024) throw new Error(`Sound file too big for Data URL: ${fname}`);   // sons da barra são pequenos
++  const mime = _SOM_MIME[path.extname(achou).toLowerCase()] || 'audio/mpeg';
++  const url = 'data:' + mime + ';base64,' + fs.readFileSync(achou).toString('base64');
++  _somCache.set(chave, url);
++  return url;
++}
++
+ let _univ = { mtime: 0, text: '' };
+ function universoDudu() {
+   // Paths to try (dev assets/ folder and app root)
+@@ -333,10 +383,57 @@
+ let _orKeyCache = null;   // cache do saldo OpenRouter (cmd:tk)
+ const vozEntradaStatus = () => require('./features/voz-entrada').status();
+ 
++/* ---- Config vista pelo renderer: segredos nunca voltam em texto ---- */
++
++/* Chaves que os renderers podem GRAVAR por cfg:toggle (antes qualquer caminho passava).
++ * Levantamento (config.html, settings, onboarding): nenhum renderer LÊ segredo; só gravam.
++ * As planas do fim (screenFreq … aiModel, pin … dev) são o que as telas gravam hoje; mantidas
++ * para não mudar comportamento, mesmo que nenhum módulo leia algumas delas. */
++const CFG_TOGGLE_PERMITIDAS = new Set([
++  // config.html (switches)
++  'appearance.cursor', 'appearance.capa', 'appearance.nota', 'appearance.menus',
++  'games.gameCoachEnabled', 'games.companionInGame', 'games.lol.autoCards', 'games.rocketLeague.on', 'mlEnabled',
++  'pin', 'spin', 'login', 'comp', 'guarda', 'diarioAuto', 'fechar', 'dev',
++  // settings / onboarding
++  'ai.provider', 'ai.gemini.key', 'ai.claude.key', 'ai.openrouter.key',
++  'tts.fish.voiceId', 'tts.eleven.voiceId', 'feedback.discordWebhook',
++  'screenFreq', 'screenPct', 'talkCooldown', 'ttsVolume', 'ttsProvider', 'aiProvider', 'aiModel'
++]);
++
++const _ehSegredo = (k) => config.SECRET_PATHS.includes(k);
++const _prefixoDeSegredo = (k) => config.SECRET_PATHS.some((sp) => sp.startsWith(k + '.'));
++
++/** cfg:get — segredo: só true/false (tem ou não tem). Prefixo de segredo: subárvore do getSafe (segredos já viram booleanos). */
++function _cfgGetSeguro(key, fb) {
++  if (!key) return config.getSafe();
++  const k = String(key);
++  if (_ehSegredo(k)) return !!config.get(k, '');
++  if (_prefixoDeSegredo(k)) {
++    const sub = k.split('.').reduce((o, p) => (o && typeof o === 'object') ? o[p] : undefined, config.getSafe());
++    return sub === undefined ? fb : sub;
++  }
++  return config.get(k, fb);
++}
++
++/** cfg:toggle — só chaves da lista; aceita (chave, valor) ou ({ chave: valor, ... }). Nunca devolve segredo. */
++function _cfgToggleSeguro(key, val) {
++  if (key && typeof key === 'object' && !Array.isArray(key)) {
++    const chaves = Object.keys(key);
++    const proibida = chaves.find((k) => !CFG_TOGGLE_PERMITIDAS.has(k));
++    if (proibida) throw new Error('Configuração não permitida: ' + proibida);
++    for (const k of chaves) config.set(k, key[k]);
++    return true;
++  }
++  const k = String(key || '');
++  if (!CFG_TOGGLE_PERMITIDAS.has(k)) throw new Error('Configuração não permitida: ' + k);
++  config.set(k, val);
++  return _ehSegredo(k) ? !!val : config.get(k);
++}
++
+ function register(windows) {
+   /* Config */
+-  h(INVOKE.CFG_GET,          (key, fb)   => key ? config.get(key, fb) : config.getSafe());
+-  h(INVOKE.CFG_TOGGLE,       (key, val)  => { config.set(key, val); return config.get(key); });
++  h(INVOKE.CFG_GET,          (key, fb)   => _cfgGetSeguro(key, fb));
++  h(INVOKE.CFG_TOGGLE,       (key, val)  => _cfgToggleSeguro(key, val));
+   h(INVOKE.CFG_IMPORT_ENV,   (opts)      => envImporter.importEnv(opts || {}));
+   h(INVOKE.CFG_CHECK_UPDATE, async ()    => autoUpdater.checkForUpdate());
+   /* AI */
+@@ -402,6 +499,12 @@
+         return { msg: 'Quer mesmo reiniciar o Du-Du? Confirme na janela.' };
+       }
+ 
++      // ---- Guia rápido ("tutorial" / "guia rápido") ----
++      if (/^\/?(?:tutorial|guia(?: rapido| rápido)?|abrir (?:o )?(?:tutorial|guia(?: rapido| rápido)?))$/.test(String(t || '').trim().toLowerCase())) {
++        windows.openTutorial();
++        return { msg: 'Abrindo o guia rápido…', humor: 'feliz' };
++      }
++
+       // ---- v1 Command Interceptor ----
+       const v1Result = await v1CommandExecutor.execLocal(t);
+       if (v1Result) {
+@@ -441,14 +544,18 @@
+       if (result && result.matched) return result;
+ 
+       // ---- Nenhuma skill encontrada → Dudu responde via IA ----
++      // Instrução base SEMPRE presente; o universo do Du-Du entra como complemento
++      // (antes o universo substituía a base e a resposta ia longe, com o TTS lendo tudo).
+       const univ = universoDudu();
+-      const DUDU_SYSTEM = univ ||
+-        ('Você é Du-Du, assistente pessoal simpático, direto e levemente animado. ' +
+-        'Responda sempre em português, de forma breve e útil. ' +
+-        'Não repita o comando do usuário. Vá direto ao ponto.');
++      const DUDU_BASE =
++        'Você é Du-Du, assistente pessoal simpático, direto e levemente animado. ' +
++        'Responda sempre em português, de forma breve e útil (no máximo 2 ou 3 frases, sem listas nem markdown). ' +
++        'Não repita o comando do usuário. Vá direto ao ponto.';
++      const DUDU_SYSTEM = univ ? DUDU_BASE + '\n\nSobre você e seu universo:\n' + univ : DUDU_BASE;
+       const reply = await aiRouter.callText(
+         DUDU_SYSTEM,
+-        [{ role: 'user', content: String(t || '').trim() }]
++        [{ role: 'user', content: String(t || '').trim() }],
++        { maxTokens: 300 }
+       );
+       const msg = String(reply || '').trim();
+ 
+@@ -534,12 +641,7 @@
+   h(INVOKE.FOLGA_GET, ()            => state.get('folga', { on: false, horarios: [] }));
+   h(INVOKE.FOLGA_SET, (payload)     => { state.set('folga', payload); return true; });
+   /* Shortcut */
+-  const _reg = (atalho) => {
+-    if (!atalho) return false;
+-    globalShortcut.unregisterAll(); state.set('atalho', atalho);
+-    globalShortcut.register(atalho, () => windows.toggleCommand());
+-    return true;
+-  };
++  const _reg = (atalho) => _trocaAtalho(atalho, windows);
+   h(INVOKE.SHORTCUT_GET,   ()  => state.get('atalho', 'Control+Alt+L'));
+   h(INVOKE.SHORTCUT_SET,   (a) => _reg(a));
+   h(INVOKE.SHORTCUT_RESET, ()  => { _reg('Control+Alt+L'); return 'Control+Alt+L'; });
+@@ -560,8 +662,23 @@
+   h(INVOKE.ONBOARDING_DONE, () => {
+     config.set('_onboarded', true);
+     windows.showApp();
++    if (!config.get('tutorialVisto', false)) setTimeout(() => windows.openTutorial(), 800);   // primeira execução: guia rápido
+     return true;
+   });
++  /* Guia rápido (tutorial.html) */
++  try { ipcMain.removeAllListeners('tutorial:done'); ipcMain.removeAllListeners('tutorial:abrir'); } catch (_) {}
++  ipcMain.on('tutorial:done', () => { config.set('tutorialVisto', true); windows.closeTutorial(); });
++  ipcMain.on('tutorial:abrir', (_e, alvo) => {
++    const abre = {
++      atalho:    () => windows.openShortcut(),
++      comandos:  () => windows.openComandos(''),
++      notas:     () => windows.openNotes(),
++      programas: () => windows.openProgramas(),
++      aparencia: () => windows.openAparencia(),
++      config:    () => windows.openConfig()
++    }[String(alvo || '')];
++    if (abre) { try { abre(); } catch (e) { console.error('[ipc] tutorial:abrir:', e.message); } }
++  });
+   /* Player (player.html): é a janela oculta que toca de verdade os sons ambiente. */
+   const playerJs = async (js) => {
+     try {
+@@ -763,18 +880,13 @@
+   ipcMain.handle('shortcut:get', () => state.get('atalho', 'Control+Alt+L'));
+ 
+   try { ipcMain.removeHandler('shortcut:set'); } catch (_) {}
+-  ipcMain.handle('shortcut:set', (_e, a) => {
+-    globalShortcut.unregisterAll(); state.set('atalho', a);
+-    globalShortcut.register(a, () => windows.toggleCommand());
+-    return true;
+-  });
++  ipcMain.handle('shortcut:set', (_e, a) => _trocaAtalho(a, windows));
+ 
+   try { ipcMain.removeHandler('shortcut:reset'); } catch (_) {}
+   ipcMain.handle('shortcut:reset', () => {
+     const a = 'Control+Alt+L';
+-    globalShortcut.unregisterAll(); state.set('atalho', a);
+-    globalShortcut.register(a, () => windows.toggleCommand());
+-    return a;
++    _trocaAtalho(a, windows);   // se o padrão também estiver ocupado, mantém o atual
++    return state.get('atalho', a);
+   });
+ 
+   try { ipcMain.removeHandler('eleven:vozes'); } catch (_) {}
+@@ -839,15 +951,14 @@
+ 
+ 
+    /* ---- Internal audio path resolution (dev + packaged) ---- */
+-   /* These handlers are NOT exposed in preload channels whitelist, they're internal only. */
++   /* These handlers are NOT exposed in preload channels whitelist, they're internal only.
++    * Devolvem Data URL (data:audio/mpeg;base64,...): toca igual no dev e no .exe e não depende de
++    * file:// nem de webSecurity desligado. Ordem de busca, para cada pasta (pedida e a alternativa):
++    *   produção: process.resourcesPath/<pasta>   dev: assets/<pasta>
++    * e por último a raiz: process.resourcesPath (produção) / assets (dev) — é lá que fica o som-abrir.mp3. */
+    ipcMain.handle('internal:soundBarraUrl', async (_e, filename) => {
+      try {
+-       const absPath = path.join(paths.sonsBarraDir(), String(filename || '').trim());
+-       // Verify file exists before returning URL (optional safety check)
+-       if (!fs.existsSync(absPath)) {
+-         throw new Error(`Sound file not found: ${filename}`);
+-       }
+-       return pathToFileURL(absPath).href;
++       return _somDataUrl(filename, 'sons-barra');
+      } catch (err) {
+        console.error('[ipc] internal:soundBarraUrl error:', err.message);
+        throw err;
+@@ -856,41 +967,7 @@
+ 
+    ipcMain.handle('internal:soundUrl', async (_e, filename, folder = 'sons-barra') => {
+      try {
+-       const fname = String(filename || '').trim();
+-       if (!fname) {
+-         throw new Error('Sound filename is required');
+-       }
+-
+-       // Lista de folders para tentar (folder especificado + fallback)
+-       const foldersToTry = [folder];
+-       if (folder === 'sons-barra') {
+-         foldersToTry.push('sons');
+-       } else if (folder === 'sons') {
+-         foldersToTry.push('sons-barra');
+-       }
+-
+-       // Para cada folder, tentar ambos os caminhos (produção e desenvolvimento)
+-       for (const currentFolder of foldersToTry) {
+-         const pathsToTry = [];
+-         
+-         // Caminho de produção (packaged)
+-         if (app.isPackaged) {
+-           pathsToTry.push(path.join(process.resourcesPath, currentFolder, fname));
+-         }
+-         
+-         // Caminho de desenvolvimento
+-         pathsToTry.push(path.join(__dirname, '../../assets', currentFolder, fname));
+-
+-         // Tentar cada caminho
+-         for (const absPath of pathsToTry) {
+-           if (fs.existsSync(absPath)) {
+-             return pathToFileURL(absPath).href;
+-           }
+-         }
+-       }
+-
+-       // Se chegou aqui, não encontrou em nenhum lugar
+-       throw new Error(`Sound file not found: ${filename} (tried folders: ${foldersToTry.join(', ')})`);
++       return _somDataUrl(filename, folder);
+      } catch (err) {
+        console.error('[ipc] internal:soundUrl error:', err.message);
+        throw err;
+diff -ruN -x '*.md' -x '*.txt' -x '*.py' -x '*.bat' -x tests -x assets a/src/main/scheduler/game-throttle.js b/src/main/scheduler/game-throttle.js
+--- a/src/main/scheduler/game-throttle.js	2026-12-06 19:25:23.639973646 -0300
++++ b/src/main/scheduler/game-throttle.js	2026-12-06 19:25:23.630807326 -0300
+@@ -27,8 +27,8 @@
+   'GenshinImpact', 'ZenlessZoneZero', 'StarRail',
+   'Minecraft', 'javaw', 'Overwatch', 'Fortnite',
+   'eldenring', 'DarkSouls', 'Cyberpunk2077',
+-  'baldursgate3', 'bg3', 'Stremio',
+-  'steam_overkill', 'EpicGamesLauncher'
++  'baldursgate3', 'bg3'
++  // 'Stremio', 'steam_overkill' e 'EpicGamesLauncher' saíram: não são jogos (falso positivo)
+ ];
+ 
+ /** @type {RegExp[]} */
+diff -ruN -x '*.md' -x '*.txt' -x '*.py' -x '*.bat' -x tests -x assets a/src/main/tts/falar.js b/src/main/tts/falar.js
+--- a/src/main/tts/falar.js	1969-12-31 21:00:00.000000000 -0300
++++ b/src/main/tts/falar.js	2026-12-06 19:25:23.633855561 -0300
+@@ -0,0 +1,42 @@
++'use strict';
++/**
++ * @module falar
++ * @description Helper único para o Du-Du "falar": balão na hora + voz em paralelo.
++ *
++ * tts.speak() só DEVOLVE o áudio; quem toca é a janela da barra ao receber 'tts:play'.
++ * Antes, cada módulo repetia esse bloco (e dois deles geravam o áudio e jogavam fora).
++ *
++ *   falar(msg, humor)                       — balão no companheiro + voz
++ *   falar(msg, humor, { ms: 6000 })         — duração do balão
++ *   falar(msg, humor, { say: fn })          — usa outra função de balão (ex.: a injetada nos módulos de jogo)
++ *   falar(msg, humor, { balao: false })     — só a voz (o chamador já mostrou o balão)
++ *
++ * Respeita tts.enabled ("voz desligada" não gasta crédito de Fish/ElevenLabs).
++ * @returns {Promise<void>} resolve quando o áudio foi enviado (ou não havia o que tocar); nunca rejeita.
++ */
++const config    = require('../config-store');
++const tts       = require('./tts-manager');
++
++function falar(msg, humor, opts = {}) {
++  const texto = String(msg || '').trim();
++  if (!texto) return Promise.resolve();
++
++  if (opts.balao !== false) {
++    try {
++      const say = opts.say || require('../features/companion').say;
++      say(texto, humor || 'animado', false, opts.ms || 8000);
++    } catch (_) {}
++  }
++
++  if (config.get('tts.enabled', true) === false) return Promise.resolve();
++
++  return tts.speak(texto, 'pt').then((r) => {
++    if (!r || !r.audio) return;
++    const cmd = require('../windows').getCommand();   // lazy: evita require circular
++    if (cmd && !cmd.isDestroyed()) {
++      cmd.webContents.send('tts:play', { audio: r.audio, local: !!r.local, tom: r.tom || 1 });
++    }
++  }).catch(() => {});
++}
++
++module.exports = { falar };
+diff -ruN -x '*.md' -x '*.txt' -x '*.py' -x '*.bat' -x tests -x assets a/src/main/utils/asset-protocol.js b/src/main/utils/asset-protocol.js
+--- a/src/main/utils/asset-protocol.js	1969-12-31 21:00:00.000000000 -0300
++++ b/src/main/utils/asset-protocol.js	2026-12-06 19:25:23.631366390 -0300
+@@ -0,0 +1,58 @@
++'use strict';
++/**
++ * @module asset-protocol
++ * @description Protocolo próprio "dudu-asset://" para as janelas carregarem imagens locais
++ * (sprites de personagens/) sem file:// e sem desligar o webSecurity.
++ *
++ *   dudu-asset://personagens/<arquivo>   → paths.personagensDir()/<arquivo>
++ *
++ * Só serve arquivos de dentro das pastas da lista (nada de ../), e só os tipos de imagem.
++ * Uso (index.js):
++ *   registrarEsquema()  — ANTES de app.whenReady() (exigência do Electron)
++ *   ativar()            — depois do ready e antes de criar as janelas
++ */
++const path = require('path');
++const { pathToFileURL } = require('url');
++const { protocol, net } = require('electron');
++const paths = require('./paths');
++
++const ESQUEMA = 'dudu-asset';
++
++/* host da URL → pasta real */
++const PASTAS = {
++  personagens: () => paths.personagensDir()
++};
++
++const EXT_OK = /\.(png|jpe?g|gif|webp|svg)$/i;
++
++function registrarEsquema() {
++  protocol.registerSchemesAsPrivileged([{
++    scheme: ESQUEMA,
++    privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true }
++  }]);
++}
++
++function ativar() {
++  protocol.handle(ESQUEMA, (req) => {
++    try {
++      const u = new URL(req.url);
++      const base = PASTAS[u.hostname];
++      if (!base) return new Response('Not found', { status: 404 });
++      const raiz = path.resolve(base());
++      const nome = decodeURIComponent(u.pathname.replace(/^\/+/, ''));
++      const alvo = path.resolve(raiz, nome);
++      // fora da pasta (../) ou tipo não permitido: recusa
++      if (!alvo.startsWith(raiz + path.sep) || !EXT_OK.test(alvo)) return new Response('Forbidden', { status: 403 });
++      return net.fetch(pathToFileURL(alvo).toString());
++    } catch (e) {
++      return new Response('Bad request', { status: 400 });
++    }
++  });
++}
++
++/** URL dudu-asset:// para um arquivo de uma das pastas da lista. */
++function url(pasta, arquivo) {
++  return ESQUEMA + '://' + pasta + '/' + encodeURIComponent(String(arquivo || ''));
++}
++
++module.exports = { registrarEsquema, ativar, url, ESQUEMA };
+diff -ruN -x '*.md' -x '*.txt' -x '*.py' -x '*.bat' -x tests -x assets a/src/main/utils/auto-updater.js b/src/main/utils/auto-updater.js
+--- a/src/main/utils/auto-updater.js	2026-12-06 19:25:23.640451851 -0300
++++ b/src/main/utils/auto-updater.js	2026-12-06 19:25:23.631246764 -0300
+@@ -4,16 +4,19 @@
+  * @description GitHub Releases auto-updater for Du-Du v2.
+  *
+  * Uses electron-updater (from electron-builder) with:
+- *   - Silent background check on startup
++ *   - Checagem e download silenciosos no boot (só no .exe instalado: app.isPackaged)
++ *   - Ao terminar o download, pergunta com carinho se pode reiniciar agora
++ *     ("Depois" instala sozinho quando o Du-Du for fechado)
+  *   - userData preserved across updates (electron-builder handles this)
+  *   - Manual check via cfg:checkUpdate IPC handler
+  *
+- * Note: electron-updater must be installed (`npm i electron-updater`).
+- * Falls back gracefully if the package is unavailable (dev mode / no package).
++ * Repositório: GitHub Releases pequenolil/Dudu-v2 (publish no electron-builder.yml).
++ * electron-updater está em dependencies; se faltar (npm install não rodado), o app segue sem update.
+  */
+ 
+ let _autoUpdater = null;
+ let _windows = null;
++let _perguntou = false;   // pergunta de reiniciar só uma vez por versão baixada
+ 
+ function _getUpdater() {
+   if (_autoUpdater) return _autoUpdater;
+@@ -21,8 +24,8 @@
+     // electron-updater is a devDependency in production builds;
+     // gracefully skip if not installed (pure-dev mode without electron-builder pack)
+     _autoUpdater = require('electron-updater').autoUpdater;
+-    _autoUpdater.autoDownload = false; // ask user before downloading
+-    _autoUpdater.autoInstallOnAppQuit = true;
++    _autoUpdater.autoDownload = true;          // baixa em segundo plano; pergunta só na hora de reiniciar
++    _autoUpdater.autoInstallOnAppQuit = true;  // "Depois" = instala ao fechar o Du-Du
+   } catch (_) {
+     _autoUpdater = null;
+   }
+@@ -35,6 +38,10 @@
+  */
+ function init(wins) {
+   _windows = wins;
++  // Em dev (npm start) não há app-update.yml e a checagem só geraria erro no console.
++  let packaged = false;
++  try { packaged = require('electron').app.isPackaged === true; } catch (_) {}
++  if (!packaged) return;
+   const au = _getUpdater();
+   if (!au) return; // electron-updater not available
+ 
+@@ -60,6 +67,7 @@
+   au.on('update-downloaded', info => {
+     console.log('[auto-updater] Update downloaded:', info.version);
+     if (_windows) _windows.broadcast('updater:downloaded', { version: info.version });
++    _perguntaReiniciar(info && info.version);
+   });
+ 
+   au.on('error', err => {
+@@ -72,6 +80,29 @@
+   }, 10_000);
+ }
+ 
++/** Prompt amigável: reiniciar agora ou deixar para quando o Du-Du fechar. */
++async function _perguntaReiniciar(version) {
++  if (_perguntou) return;
++  _perguntou = true;
++  try {
++    const { dialog } = require('electron');
++    const v = version ? ' (' + version + ')' : '';
++    const r = await dialog.showMessageBox({
++      type: 'info',
++      title: 'Du-Du atualizado',
++      message: 'Baixei uma versão nova do Du-Du' + v + '!',
++      detail: 'Quer reiniciar agora para usar? Se escolher "Depois", eu instalo sozinho quando você fechar o Du-Du.',
++      buttons: ['Reiniciar agora', 'Depois'],
++      defaultId: 0,
++      cancelId: 1,
++      noLink: true
++    });
++    if (r.response === 0) quitAndInstall();
++  } catch (e) {
++    console.error('[auto-updater] prompt error:', e.message);
++  }
++}
++
+ /**
+  * Trigger a manual update check (called from cfg:checkUpdate IPC handler).
+  * @returns {Promise<{ hasUpdate: boolean, version?: string }>}
+diff -ruN -x '*.md' -x '*.txt' -x '*.py' -x '*.bat' -x tests -x assets a/src/main/utils/env-importer.js b/src/main/utils/env-importer.js
+--- a/src/main/utils/env-importer.js	2026-12-06 19:25:23.640101209 -0300
++++ b/src/main/utils/env-importer.js	2026-12-06 19:25:23.630903334 -0300
+@@ -9,7 +9,7 @@
+  *
+  * Env vars checked (all optional):
+  *   DUDU_GEMINI_KEY, DUDU_CLAUDE_KEY, DUDU_OPENROUTER_KEY,
+- *   DUDU_ELEVEN_KEY, DUDU_FISH_KEY
++ *   DUDU_ELEVEN_KEY, DUDU_FISH_KEY, DUDU_FEEDBACK_WEBHOOK
+  */
+ const config = require('../config-store');
+ 
+@@ -19,7 +19,8 @@
+   ['DUDU_CLAUDE_KEY',      'ai.claude.key'],
+   ['DUDU_OPENROUTER_KEY',  'ai.openrouter.key'],
+   ['DUDU_ELEVEN_KEY',      'tts.eleven.key'],
+-  ['DUDU_FISH_KEY',        'tts.fish.key']
++  ['DUDU_FISH_KEY',        'tts.fish.key'],
++  ['DUDU_FEEDBACK_WEBHOOK', 'feedback.discordWebhook']
+ ];
+ 
+ /**
+diff -ruN -x '*.md' -x '*.txt' -x '*.py' -x '*.bat' -x tests -x assets a/src/main/utils/powershell-pool.js b/src/main/utils/powershell-pool.js
+--- a/src/main/utils/powershell-pool.js	2026-12-06 19:25:23.640589670 -0300
++++ b/src/main/utils/powershell-pool.js	2026-12-06 19:25:23.631421485 -0300
+@@ -14,11 +14,15 @@
+  *   pool.shutdown();
+  */
+ const { spawn } = require('child_process');
++const fs = require('fs');
++const path = require('path');
+ 
+ const MARKER_PREFIX = '__DUDU_END_';
+ const IDLE_KILL_MS = 5 * 60_000; // kill idle workers after 5 min
++const STDERR_LOG_MAX = 512 * 1024; // log de stderr: rotaciona ao passar de 512 KB
++let _seq = 0;                       // contador para o marcador ser único por comando
+ 
+-/** @typedef {{ proc: import('child_process').ChildProcess, busy: boolean, buf: string, resolve: Function|null, reject: Function|null, timer: NodeJS.Timeout|null, idleTimer: NodeJS.Timeout|null }} Worker */
++/** @typedef {{ proc: import('child_process').ChildProcess, busy: boolean, dead: boolean, buf: string, marker: string|null, resolve: Function|null, reject: Function|null, timer: NodeJS.Timeout|null, idleTimer: NodeJS.Timeout|null }} Worker */
+ 
+ /** @type {Worker[]} */
+ let _workers = [];
+@@ -26,6 +30,31 @@
+ let _timeoutMs = 15_000;
+ let _queue = []; // pending { cmd, resolve, reject, timeoutMs }
+ 
++/* ---- Log do stderr (antes era descartado e escondia erros dos scripts) ---- */
++
++let _logFile = null;
++function _stderrLogPath() {
++  if (_logFile) return _logFile;
++  let dir;
++  try { dir = path.join(require('electron').app.getPath('userData'), 'logs'); }
++  catch (_) { dir = path.join(require('os').tmpdir(), 'dudu-logs'); }
++  try { fs.mkdirSync(dir, { recursive: true }); } catch (_) {}
++  _logFile = path.join(dir, 'powershell-stderr.log');
++  return _logFile;
++}
++
++function _logStderr(text) {
++  const t = String(text || '').trim();
++  if (!t) return;
++  try {
++    const f = _stderrLogPath();
++    try {
++      if (fs.statSync(f).size > STDERR_LOG_MAX) fs.renameSync(f, f + '.1');
++    } catch (_) {}
++    fs.appendFileSync(f, `[${new Date().toISOString()}] ${t}\n`);
++  } catch (_) { /* log nunca pode derrubar o app */ }
++}
++
+ /* ---- Worker lifecycle ---- */
+ 
+ /**
+@@ -42,25 +71,34 @@
+   });
+ 
+   /** @type {Worker} */
+-  const w = { proc, busy: false, buf: '', resolve: null, reject: null, timer: null, idleTimer: null };
++  const w = { proc, busy: false, dead: false, buf: '', marker: null, resolve: null, reject: null, timer: null, idleTimer: null };
+ 
+   proc.stdout.setEncoding('utf8');
+   proc.stdout.on('data', (chunk) => {
++    // Sem comando em andamento: saída solta é descartada (não pode vazar pro próximo)
++    if (!w.marker) { w.buf = ''; return; }
+     w.buf += chunk;
+-    const idx = w.buf.indexOf(MARKER_PREFIX);
+-    if (idx === -1) return;
+-    // Find end of marker line
+-    const lineEnd = w.buf.indexOf('\n', idx);
+-    const output = w.buf.slice(0, idx).trimEnd();
+-    w.buf = lineEnd === -1 ? '' : w.buf.slice(lineEnd + 1);
++    // Só aceita o marcador EXATO deste comando (antes bastava o prefixo)
++    const idx = w.buf.indexOf(w.marker);
++    if (idx === -1) {
++      if (w.buf.length > 4 * 1024 * 1024) w.buf = w.buf.slice(-1024 * 1024); // proteção de memória
++      return;
++    }
++    const output = w.buf.slice(0, idx)
++      .split('\n').filter(l => !l.includes(MARKER_PREFIX)).join('\n')
++      .trimEnd();
++    w.buf = '';
++    w.marker = null;
+     _finish(w, null, output);
+   });
+ 
+   proc.stderr.setEncoding('utf8');
+-  proc.stderr.on('data', () => { /* swallow PS warnings */ });
++  proc.stderr.on('data', (chunk) => _logStderr(chunk));
+ 
+   proc.on('error', (err) => _finish(w, err, ''));
+   proc.on('exit', () => {
++    w.dead = true;
++    w.marker = null;
+     _finish(w, new Error('PowerShell process exited unexpectedly'), '');
+     _replaceWorker(w);
+   });
+@@ -71,6 +109,7 @@
+ 
+ function _finish(w, err, output) {
+   if (w.timer) { clearTimeout(w.timer); w.timer = null; }
++  if (err) w.marker = null;
+   const res = w.resolve;
+   const rej = w.reject;
+   w.resolve = null;
+@@ -84,6 +123,8 @@
+ 
+ function _resetIdleTimer(w) {
+   if (w.idleTimer) clearTimeout(w.idleTimer);
++  w.idleTimer = null;
++  if (w.dead) return;   // worker morto não precisa de timer (e não segura o processo aberto)
+   w.idleTimer = setTimeout(() => {
+     if (!w.busy && w.proc.exitCode === null) {
+       try { w.proc.stdin.end(); } catch (_) {}
+@@ -100,14 +141,16 @@
+   _drain();
+ }
+ 
++function _alive(w) { return !w.dead && w.proc.exitCode === null; }
++
+ function _getIdleWorker() {
+-  let w = _workers.find(w => !w.busy && w.proc.exitCode === null);
++  let w = _workers.find(w => !w.busy && _alive(w));
+   if (!w) {
+     // try to respawn a dead one
+-    const dead = _workers.find(w => w.proc.exitCode !== null);
++    const dead = _workers.find(w => !_alive(w));
+     if (dead) {
+       _replaceWorker(dead);
+-      w = _workers.find(w => !w.busy && w.proc.exitCode === null);
++      w = _workers.find(w => !w.busy && _alive(w));
+     }
+   }
+   return w || null;
+@@ -131,7 +174,7 @@
+  */
+ function _execOn(w, cmd, timeoutMs) {
+   return new Promise((resolve, reject) => {
+-    if (w.proc.exitCode !== null) {
++    if (!_alive(w)) {
+       _replaceWorker(w);
+       reject(new Error('Worker dead'));
+       return;
+@@ -142,15 +185,25 @@
+     w.reject = reject;
+     if (w.idleTimer) { clearTimeout(w.idleTimer); w.idleTimer = null; }
+ 
+-    const marker = MARKER_PREFIX + Date.now();
++    const marker = MARKER_PREFIX + Date.now() + '_' + (++_seq) + '__';
++    w.marker = marker;
+     w.timer = setTimeout(() => {
++      // Timeout: o worker pode cuspir a saída atrasada depois. Em vez de reaproveitar
++      // (e entregar essa saída ao próximo comando), mata e cria outro no lugar.
++      _logStderr(`timeout de ${timeoutMs}ms; worker recriado. Comando: ${String(cmd).slice(0, 200)}`);
++      w.dead = true;
++      w.marker = null;
+       _finish(w, new Error(`PowerShell timeout (${timeoutMs}ms)`), '');
++      try { w.proc.stdin.end(); } catch (_) {}
++      try { w.proc.kill(); } catch (_) {}
++      _replaceWorker(w);
+     }, timeoutMs);
+ 
+     try {
+       // Send command + marker so we know when output ends
+       w.proc.stdin.write(`${cmd}\nWrite-Output '${marker}'\n`);
+     } catch (err) {
++      w.marker = null;
+       _finish(w, err, '');
+     }
+   });
+diff -ruN -x '*.md' -x '*.txt' -x '*.py' -x '*.bat' -x tests -x assets a/src/main/windows.js b/src/main/windows.js
+--- a/src/main/windows.js	2026-12-06 19:25:23.638593327 -0300
++++ b/src/main/windows.js	2026-12-06 19:25:23.629359722 -0300
+@@ -33,6 +33,7 @@
+ let _fab = null;
+ let _player = null;
+ let _tokens = null;
++let _tutorial = null;
+ const _timers = new Map();
+ 
+ /* Estado da barra de comando: decide se ela pode sumir sozinha (blur). */
+@@ -61,9 +62,8 @@
+     // ✓ Pré-aquece a janela (GPU/fontes/CSS rasterizados) antes do primeiro atalho: elimina o leve engasgo
+     paintWhenInitiallyHidden: true,
+     webPreferences: {
+-      preload: PRELOAD, contextIsolation: true, nodeIntegration: false, sandbox: false,
+-      // Permite carregar sprites file:// (personagens/) e sons-barra/ sem bloqueio de CORS/CSP
+-      webSecurity: false
++      preload: PRELOAD, contextIsolation: true, nodeIntegration: false, sandbox: false
++      // webSecurity fica no padrão (ligado): sprites vêm por dudu-asset:// e os sons da barra por Data URL
+     }
+   });
+   win.setMenu(null);
+@@ -104,9 +104,8 @@
+     skipTaskbar: true, alwaysOnTop: true, hasShadow: false, show: false,
+     focusable: false,
+     webPreferences: {
+-      preload: PRELOAD, contextIsolation: true, nodeIntegration: false, sandbox: false,
+-      // Permite carregar sprites file:// (personagens/) sem bloqueio de segurança do Electron
+-      webSecurity: false
++      preload: PRELOAD, contextIsolation: true, nodeIntegration: false, sandbox: false
++      // webSecurity fica no padrão (ligado): sprites vêm por dudu-asset://
+     }
+   });
+   win.setAlwaysOnTop(true, 'screen-saver');
+@@ -232,6 +231,28 @@
+   _config.loadFile(_rendererFile('config.html'));
+ }
+ 
++/* Guia rápido (tutorial.html): abre sozinho na primeira execução e pelo tray / comando "tutorial".
++ * Fechar a janela (X, Pular ou Concluir) marca tutorialVisto, para não abrir de novo sozinho. */
++function openTutorial() {
++  if (_tutorial && !_tutorial.isDestroyed()) { _tutorial.show(); _tutorial.focus(); return; }
++  _tutorial = new BrowserWindow({
++    width: 540, height: 440, resizable: false, minimizable: false, maximizable: false, autoHideMenuBar: true,
++    title: 'Guia rápido do Du-Du', icon: paths.iconPath(), backgroundColor: AUX_BG,
++    webPreferences: { preload: PRELOAD, contextIsolation: true, nodeIntegration: false, sandbox: false }
++  });
++  const w = _tutorial;
++  w.setMenu(null); _auxTema(w);
++  w.on('closed', () => {
++    if (_tutorial === w) _tutorial = null;
++    try { config.set('tutorialVisto', true); } catch (_) {}
++  });
++  w.loadFile(_rendererFile('tutorial.html'));
++}
++
++function closeTutorial() {
++  if (_tutorial && !_tutorial.isDestroyed()) _tutorial.close();
++}
++
+ function openDiario() {
+   if (_diario && !_diario.isDestroyed()) { _diario.show(); _diario.focus(); return; }
+   _diario = new BrowserWindow({
+@@ -496,6 +517,13 @@
+   });
+   _ytm.setAlwaysOnTop(true, 'floating');
+   _ytm.setMenu(null);
++  /* <webview> só para o YouTube Music: sem preload, sem Node, isolado; outro endereço não é anexado. */
++  _ytm.webContents.on('will-attach-webview', (e, wp, params) => {
++    delete wp.preload;
++    wp.nodeIntegration = false;
++    wp.contextIsolation = true;
++    if (!/^https:\/\/music\.youtube\.com(\/|$)/.test(String(params.src || ''))) e.preventDefault();
++  });
+   _ytm.once('ready-to-show', () => { if (_ytm && !_ytm.isDestroyed()) { _ytm.show(); _ytm.focus(); } });
+   _auxTema(_ytm);   // mesmo estilo da barra (estiloJanela no ytmusic.html)
+   _ytm.on('closed', () => { _ytm = null; });
+@@ -682,7 +710,7 @@
+ 
+ 
+ function broadcast(channel, payload) {
+-  const allWins = [_command, _companion, _settings, _onboarding, _aparencia, _shortcut, _comandos, _config, _diario, _folga, _mixer, _modos, _tarefas, _programas, _spotifyWin, _notes, _leitor, _reiniciar, _fab, _player, _tokens, ..._timers.values()];
++  const allWins = [_command, _companion, _settings, _onboarding, _aparencia, _shortcut, _comandos, _config, _diario, _folga, _mixer, _modos, _tarefas, _programas, _spotifyWin, _notes, _leitor, _reiniciar, _fab, _player, _tokens, _tutorial, ..._timers.values()];
+   for (const win of allWins) {
+     try { if (win && !win.isDestroyed()) win.webContents.send(channel, payload); } catch (_) {}
+   }
+@@ -708,17 +736,18 @@
+ }
+ 
+ function destroyAll() {
+-  const allWins = [_command, _companion, _settings, _onboarding, _aparencia, _shortcut, _comandos, _config, _diario, _folga, _mixer, _modos, _tarefas, _programas, _spotifyWin, _notes, _leitor, _reiniciar, _fab, _player, _tokens, ..._timers.values()];
++  const allWins = [_command, _companion, _settings, _onboarding, _aparencia, _shortcut, _comandos, _config, _diario, _folga, _mixer, _modos, _tarefas, _programas, _spotifyWin, _notes, _leitor, _reiniciar, _fab, _player, _tokens, _tutorial, ..._timers.values()];
+   for (const win of allWins) {
+     try { if (win && !win.isDestroyed()) win.destroy(); } catch (_) {}
+   }
+-  _command = _companion = _settings = _onboarding = _aparencia = _shortcut = _comandos = _config = _diario = _folga = _mixer = _modos = _tarefas = _programas = _spotifyWin = _notes = _leitor = _reiniciar = _fab = _player = _tokens = null;
++  _command = _companion = _settings = _onboarding = _aparencia = _shortcut = _comandos = _config = _diario = _folga = _mixer = _modos = _tarefas = _programas = _spotifyWin = _notes = _leitor = _reiniciar = _fab = _player = _tokens = _tutorial = null;
+   _timers.clear();
+ }
+ 
+ module.exports = {
+   createAll, getCommand, getCompanion, getSettings, getOnboarding, openSettings, openOnboarding, showApp, broadcast, destroyAll,
+   openAparencia, openShortcut, openComandos, openConfig, openDiario, openFolga, openMixer, openModos, openTokens, openTarefas, openProgramas, openSpotify, reopenSpotify, getSpotify, closeSpotify, openYtMusic, closeYtMusic, openNotes, getNotes, openFuncoes, betaSaudacao, openLeitor, pushNoteTheme, openReiniciar, closeReiniciar, openFab, openTimer, closeTimer, getPlayerWin,
++  openTutorial, closeTutorial,
+   raiseOverlay, showCommand, toggleCommand, greetOnBoot, setCmdPinned, setCmdRunning, setCmdTour, setCmdTalk, setCmdTyping, onChange, emitChange, ensureCompanion
+ };
+ 
+diff -ruN -x '*.md' -x '*.txt' -x '*.py' -x '*.bat' -x tests -x assets a/src/preload/preload.js b/src/preload/preload.js
+--- a/src/preload/preload.js	2026-12-06 19:25:23.638097216 -0300
++++ b/src/preload/preload.js	2026-12-06 19:25:23.635408726 -0300
+@@ -168,6 +168,9 @@
+   shortcutSet: (a) => ipcRenderer.invoke('shortcut:set', a),
+   shortcutReset: () => ipcRenderer.invoke('shortcut:reset'),
+   shortcutClose: () => ipcRenderer.send('shortcut:close'),
++  /* Guia rápido (tutorial.html) */
++  tutorialDone: () => ipcRenderer.send('tutorial:done'),
++  tutorialAbrir: (alvo) => ipcRenderer.send('tutorial:abrir', alvo),
+   onCmdFill: (cb) => { const h = (_e, t) => cb(t); ipcRenderer.on('cmd:fill', h); return () => ipcRenderer.removeListener('cmd:fill', h); },
+   modosGet: () => ipcRenderer.invoke('modos:get'),
+   modosSave: (m) => ipcRenderer.invoke('modos:save', m),
+@@ -221,20 +224,20 @@
+   spMin: () => ipcRenderer.send('sp:min'),
+ 
+   /**
+-   * Resolve absolute file:// URL for a sound file in sons-barra/ folder.
++   * Resolve a Data URL (data:audio/...;base64) for a sound file in sons-barra/ folder.
+    * Works in both dev (assets/sons-barra/) and packaged (resourcesPath/sons-barra/).
+    * @param {string} filename - e.g. 'glitch-cyber-fraco.mp3' or 'som-abrir.mp3'
+-   * @returns {Promise<string>} file:// URL ready for <audio> tags
++   * @returns {Promise<string>} Data URL ready for <audio> tags
+    */
+   getSoundBarraUrl: (filename) => ipcRenderer.invoke('internal:soundBarraUrl', filename),
+ 
+   /**
+-   * Resolve absolute file:// URL for a sound file in the specified folder.
++   * Resolve a Data URL for a sound file in the specified folder (repassa filename E folder ao main).
+    * Works in both dev (assets/<folder>/) and packaged (resourcesPath/<folder>/).
+-   * Automatically tries fallback between 'sons-barra' and 'sons' if file not found.
++   * Automatically tries fallback between 'sons-barra' and 'sons', and then the assets root (som-abrir.mp3).
+    * @param {string} filename - e.g. 'sound.mp3' or 'som-abrir.mp3'
+    * @param {string} [folder='sons-barra'] - Folder name: 'sons-barra' or 'sons'
+-   * @returns {Promise<string>} file:// URL ready for <audio> tags
++   * @returns {Promise<string>} Data URL ready for <audio> tags
+    */
+   getSoundUrl: (filename, folder = 'sons-barra') => ipcRenderer.invoke('internal:soundUrl', filename, folder)
+ });
+diff -ruN -x '*.md' -x '*.txt' -x '*.py' -x '*.bat' -x tests -x assets a/src/renderer/command/renderer.js b/src/renderer/command/renderer.js
+--- a/src/renderer/command/renderer.js	2026-12-06 19:25:23.637734700 -0300
++++ b/src/renderer/command/renderer.js	2026-12-06 19:25:23.637250975 -0300
+@@ -252,7 +252,7 @@
+     * Uses window.api.getSoundBarraUrl or window.api.getSoundUrl depending on folder.
+     * @param {string} filename - e.g. 'glitch-cyber-fraco.mp3'
+     * @param {string} folder - 'barra' for sons-barra, 'sons' for sons (default: 'barra')
+-    * @returns {Promise<string>} file:// URL ready for <audio> tag
++    * @returns {Promise<string>} Data URL (data:audio/...;base64) pronta para o <audio>
+     */
+    async function resolveSoundUrl(filename, folder) {
+      folder = folder || 'barra';
+@@ -261,7 +261,7 @@
+      try {
+        var url = folder === 'barra'
+          ? await window.api.getSoundBarraUrl(filename)
+-         : await window.api.getSoundUrl(filename);
++         : await window.api.getSoundUrl(filename, folder);   // repassa a pasta (antes ia sempre o padrão)
+        cache[filename] = url;
+        return url;
+      } catch (err) {
+diff -ruN -x '*.md' -x '*.txt' -x '*.py' -x '*.bat' -x tests -x assets a/src/renderer/tutorial.html b/src/renderer/tutorial.html
+--- a/src/renderer/tutorial.html	1969-12-31 21:00:00.000000000 -0300
++++ b/src/renderer/tutorial.html	2026-12-06 19:25:23.632111976 -0300
+@@ -0,0 +1,114 @@
++<!DOCTYPE html>
++<html lang="pt-BR">
++<head>
++<meta charset="utf-8">
++<title>Guia rápido do Du-Du</title>
++<style>
++:root{--bg:#faf9f5;--tx:#1f1e1d;--mu:#7a7770;--bd:#d9d6cc;--ac:#d97757}
++@media (prefers-color-scheme:dark){:root{--bg:#2b2927;--tx:#ecebe6;--mu:#9a978f;--bd:#45423e}}
++html,body{margin:0;height:100%}
++body{box-sizing:border-box;background:var(--bg);color:var(--tx);font-family:system-ui,"Segoe UI",sans-serif;display:flex;flex-direction:column;padding:22px 26px 18px}
++.top{display:flex;justify-content:space-between;align-items:center;font-size:.8rem;color:var(--mu)}
++.dots{display:flex;gap:6px}
++.dot{width:8px;height:8px;border-radius:50%;background:var(--bd)}
++.dot.on{background:var(--ac)}
++.passo{display:none;flex:1;flex-direction:column;gap:10px;margin-top:14px}
++.passo.on{display:flex}
++h1{margin:0;font-size:1.25rem}
++p{margin:0;line-height:1.5;font-size:.93rem}
++ul{margin:0;padding-left:20px;line-height:1.6;font-size:.9rem}
++code,kbd{font-family:inherit;font-size:.88rem;padding:1px 6px;border:1px solid var(--bd);border-radius:6px}
++kbd{font-weight:600}
++.mu{color:var(--mu);font-size:.85rem}
++.acoes{display:flex;gap:8px;flex-wrap:wrap}
++.r{display:flex;justify-content:space-between;align-items:center;margin-top:12px}
++.r div{display:flex;gap:8px}
++button{font:inherit;font-size:.85rem;color:var(--tx);background:transparent;border:1px solid var(--bd);border-radius:8px;padding:6px 14px;cursor:pointer}
++button:hover{border-color:var(--tx)}
++button:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
++button.pri{background:var(--ac);border-color:var(--ac);color:#fff}
++button.link{border:0;padding:6px 4px;color:var(--mu)}
++button.link:hover{color:var(--tx)}
++</style>
++<link rel="stylesheet" href="estilos.css">
++<script src="estilos.js"></script>
++</head>
++<body>
++<div class="top"><span id="cont">Passo 1 de 4</span><div class="dots" aria-hidden="true"><span class="dot on"></span><span class="dot"></span><span class="dot"></span><span class="dot"></span></div></div>
++
++<section class="passo on" aria-label="Passo 1: atalho">
++  <h1>Oi! Eu sou o Du-Du 👋</h1>
++  <p>Para me chamar de qualquer lugar, use o atalho <kbd id="atalho">Ctrl + Alt + L</kbd>. A barra aparece no meio da tela; é só digitar e dar Enter.</p>
++  <p class="mu">Se o atalho brigar com outro programa, dá para trocar. Dois cliques no meu ícone perto do relógio também abrem a barra.</p>
++  <div class="acoes"><button type="button" data-abrir="atalho">Trocar atalho</button></div>
++</section>
++
++<section class="passo" aria-label="Passo 2: comandos e voz">
++  <h1>Comandos e voz</h1>
++  <p>Escreva do jeito que você falaria. Alguns exemplos:</p>
++  <ul>
++    <li><code>abrir discord</code> ou <code>tocar lofi no spotify</code></li>
++    <li><code>lembrar de pagar a luz amanhã às 9</code></li>
++    <li>Perguntas livres: <code>o que é machine learning?</code></li>
++  </ul>
++  <p class="mu">Com a voz ligada, eu também respondo falando. Escreva <code>tutorial</code> na barra para ver este guia de novo.</p>
++  <div class="acoes"><button type="button" data-abrir="comandos">Lista de comandos</button></div>
++</section>
++
++<section class="passo" aria-label="Passo 3: lembretes, mini players e programas">
++  <h1>Lembretes, mini players e programas</h1>
++  <ul>
++    <li><b>Lembretes:</b> o quadro de notas guarda tudo e eu aviso na hora (<kbd>Ctrl + Alt + N</kbd> abre o quadro).</li>
++    <li><b>Mini players:</b> Spotify e YouTube Music em janelinhas flutuantes.</li>
++    <li><b>Programas mapeados:</b> ensine nomes curtos para abrir seus programas e jogos.</li>
++  </ul>
++  <p class="mu">Tudo isso também fica no menu do meu ícone, perto do relógio.</p>
++  <div class="acoes"><button type="button" data-abrir="notas">Lembretes</button><button type="button" data-abrir="programas">Programas mapeados</button></div>
++</section>
++
++<section class="passo" aria-label="Passo 4: aparência e chaves de IA">
++  <h1>Aparência e chaves de IA</h1>
++  <p>Escolha o estilo e as cores da barra em <b>Aparência</b>.</p>
++  <p>Para conversar, olhar a tela e acompanhar partidas eu preciso de pelo menos uma IA configurada (Gemini, Claude ou OpenRouter). A voz usa Fish Audio ou ElevenLabs. As chaves ficam guardadas só neste computador.</p>
++  <div class="acoes"><button type="button" data-abrir="aparencia">Aparência</button><button type="button" data-abrir="config">Configurações e chaves</button></div>
++</section>
++
++<div class="r">
++  <button type="button" class="link" id="pular">Pular guia</button>
++  <div><button type="button" id="voltar">Voltar</button><button type="button" class="pri" id="prox">Próximo</button></div>
++</div>
++
++<script>
++(function(){
++  if(window.estiloJanela)window.estiloJanela();
++  var passos=[].slice.call(document.querySelectorAll(".passo")),dots=[].slice.call(document.querySelectorAll(".dot"));
++  var cont=document.getElementById("cont"),voltar=document.getElementById("voltar"),prox=document.getElementById("prox");
++  var i=0;
++  function mostra(n){
++    i=Math.max(0,Math.min(passos.length-1,n));
++    passos.forEach(function(p,k){p.classList.toggle("on",k===i)});
++    dots.forEach(function(d,k){d.classList.toggle("on",k<=i)});
++    cont.textContent="Passo "+(i+1)+" de "+passos.length;
++    voltar.style.visibility=i===0?"hidden":"visible";
++    prox.textContent=i===passos.length-1?"Concluir":"Próximo";
++    prox.focus();
++  }
++  function fim(){try{window.api.tutorialDone()}catch(e){window.close()}}
++  voltar.onclick=function(){mostra(i-1)};
++  prox.onclick=function(){if(i===passos.length-1)fim();else mostra(i+1)};
++  document.getElementById("pular").onclick=fim;
++  document.querySelectorAll("[data-abrir]").forEach(function(b){
++    b.onclick=function(){try{window.api.tutorialAbrir(b.getAttribute("data-abrir"))}catch(e){}};
++  });
++  document.addEventListener("keydown",function(ev){
++    if(ev.key==="ArrowRight")prox.click();
++    else if(ev.key==="ArrowLeft"&&i>0)mostra(i-1);
++    else if(ev.key==="Escape")fim();
++  });
++  /* mostra o atalho atual de verdade (pode não ser o padrão) */
++  try{window.api.shortcutGet().then(function(a){if(a)document.getElementById("atalho").textContent=String(a).replace(/Control/g,"Ctrl").split("+").join(" + ")})}catch(e){}
++  mostra(0);
++})();
++</script>
++</body>
++</html>
