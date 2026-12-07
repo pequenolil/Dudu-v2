@@ -182,7 +182,8 @@ async function _toca(item) {
       if (!w || w.isDestroyed()) return { falou: false, motivo: 'sem-janela' };
       const parteId = item.id + ':' + i;
       const fim = _esperaTocar(parteId, _duracaoMs(item.partes[i]));
-      w.webContents.send('tts:play', { id: parteId, audio: r.audio, local: !!r.local, tom: r.tom || 1 });
+      const volume = +d.config.get('tts.volume', 1.0) || 1.0;  // 0.0-1.0
+      w.webContents.send('tts:play', { id: parteId, audio: r.audio, local: !!r.local, tom: r.tom || 1, volume });
       const como = await fim;
       if (como === 'cortado') return { falou: false, motivo: 'cortado' };
     }

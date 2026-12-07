@@ -192,6 +192,25 @@ async function speak(text, lang = 'pt') {
   throw Object.assign(new Error('Nenhum provedor cloud de TTS configurado'), { user: true });
 }
 
+/**
+ * Speak via a specific cloud provider (ignoring preferences/fallback).
+ * @param {string} text
+ * @param {string} [lang='pt']
+ * @param {'eleven'|'fish'} provider
+ * @returns {Promise<{ buffer: Buffer, local: false, format: 'mp3', provider: string }>}
+ */
+async function speakWithProvider(text, lang = 'pt', provider = 'fish') {
+  if (provider === 'eleven' && _hasEleven()) {
+    const r = await _elevenSpeak(text);
+    return { ...r, local: false, provider: 'eleven' };
+  }
+  if (provider === 'fish' && _hasFish()) {
+    const r = await _fishSpeak(text, lang);
+    return { ...r, local: false, provider: 'fish' };
+  }
+  throw Object.assign(new Error(`Provedor ${provider} não configurado`), { user: true });
+}
+
 /** Fetch ElevenLabs subscription credits. */
 async function elevenCredits() {
   const key = config.get('tts.eleven.key');
@@ -228,4 +247,4 @@ async function testar(prov) {
   return 'Fish Audio ok: a voz respondeu.';
 }
 
-module.exports = { speak, hasProvider, preferredProvider, elevenCredits, elevenVoices, testar };
+module.exports = { speak, speakWithProvider, hasProvider, preferredProvider, elevenCredits, elevenVoices, testar };

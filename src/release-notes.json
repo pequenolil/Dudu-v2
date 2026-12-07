@@ -43,5 +43,12 @@
     "novidades": [
       "fila de voz blindada contra travamentos"
     ]
+  },
+  "2.1.4": {
+    "titulo": "Du-Du 2.1.4",
+    "resumo": "volume 60% mais alto e slider das configurações corrigido",
+    "novidades": [
+      "volume 60% mais alto e slider das configurações corrigido"
+    ]
   }
 }

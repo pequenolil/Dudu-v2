@@ -145,16 +145,54 @@ async function _speakInterno(text, lang = 'pt', opts = {}) {
       throw Object.assign(new Error('Nenhum provedor de voz disponível'), { user: true });
     }
   } catch (e) {
-    /* Provedor pago falhou (401/403, sem crédito, rede…): cai para a voz gratuita do Windows.
+    /* Provedor pago falhou (401/403, sem crédito, rede…): cascata de fallback automático.
      * Esse áudio NÃO passa pelo cache (só o que o provedor pago gerou é guardado). */
     if (!useXtts && cloud.hasProvider() && !opts.prewarm) {
       const status = e && (e.status || 0);
       const motivoRaw = status === 429 ? 'HTTP 429 (rate limit)' :
                         status === 401 || status === 403 ? 'HTTP ' + status + ' (chave recusada)' :
+                        e && e.timeout ? 'Timeout' :
                         /timeout|abort/i.test(String(e && e.message)) ? 'Timeout' :
                         /ECONNRESET|ETIMEDOUT|ENOTFOUND|fetch failed/i.test(String(e && e.message)) ? 'Erro de rede' :
                         String(e && e.message || e).slice(0, 80);
-      _ultimoFallbackMotivo = { motivo: motivoRaw, provider, t: Date.now() };
+      
+      // Cascata: fish falhou → tenta eleven (se configurado) → SAPI
+      // Se o provedor principal JÁ for eleven, vai direto para SAPI
+      const isFallbackCandidato = pref === 'fish' && provider === 'fish';
+      if (isFallbackCandidato) {
+        const elevenKey = config.get('tts.eleven.key');
+        const elevenVoiceId = config.get('tts.eleven.voiceId');
+        if (elevenKey && elevenVoiceId) {
+          console.warn('[tts] Fish falhou (' + motivoRaw + '), tentando ElevenLabs...');
+          try {
+            // Força o fallback para ElevenLabs
+            const r = await cloud.speakWithProvider(text, lang, 'eleven');
+            _ultimoFallbackMotivo = { motivo: motivoRaw, provider: 'fish→eleven', t: Date.now() };
+            _avisaFalhaVoz(e);
+            
+            // Guarda no cache como 'eleven'
+            const elevenVoice = config.get('tts.eleven.voiceId', '');
+            const k = cache.lookup('eleven', elevenVoice, lang, text, 'mp3');
+            cache.store(k.filePath, r.buffer);
+            
+            return {
+              audio: r.buffer.toString('base64'),
+              local: false, tom: 1.0, cache: false,
+              provider: 'eleven', fallback: true
+            };
+          } catch (e2) {
+            // ElevenLabs também falhou: cai para SAPI
+            const motivoEleven = (e2 && e2.status) ? 'HTTP ' + e2.status : String(e2 && e2.message || e2).slice(0, 80);
+            console.warn('[tts] ElevenLabs também falhou (' + motivoEleven + '), usando SAPI.');
+            _ultimoFallbackMotivo = { motivo: motivoRaw + ' → eleven: ' + motivoEleven, provider: 'fish→eleven→sapi', t: Date.now() };
+            _avisaFalhaVoz(e);
+            return { audio: null, local: false, tom: 1.0, cache: false, provider: 'sapi', fallback: true };
+          }
+        }
+      }
+      
+      // Fallback direto para SAPI (fish sem configuração de eleven, ou eleven principal falhou)
+      _ultimoFallbackMotivo = { motivo: motivoRaw, provider: provider + '→sapi', t: Date.now() };
       console.warn('[tts] fallback SAPI: ' + motivoRaw);
       _avisaFalhaVoz(e);
       return { audio: null, local: false, tom: 1.0, cache: false, provider: 'sapi', fallback: true };

@@ -878,11 +878,14 @@
   /* Player ÚNICO de voz do Du-Du. Quem decide a ordem é a fila do main (tts/fila-fala.js): ela manda um
    * trecho por vez ('tts:play'), espera o aviso de fim ('tts:fim') e pode cortar ('tts:parar') quando você
    * pede algo no meio de um comentário. Assim nada toca por cima de nada. */
-  var vozAtual = null, vozAtualId = null;
+  var vozAtual = null, vozAtualId = null, vozAudioContext = null, vozGainNode = null, vozCompressor = null, vozSourceNode = null;
+  
   function pararVoz() {
     if (vozAtual) { try { vozAtual.onended = vozAtual.onerror = null; vozAtual.pause(); } catch (e) {} }
+    if (vozSourceNode) { try { vozSourceNode.disconnect(); } catch (e) {} vozSourceNode = null; }
     vozAtual = null; vozAtualId = null;
   }
+  
   if (window.api && window.api.onTtsPlay) window.api.onTtsPlay(function(p) {
     if (!p || !p.audio) { if (p && p.id != null && window.api.ttsFim) window.api.ttsFim(p.id); return; }
     pararVoz();
@@ -890,11 +893,58 @@
     var fim = function() { if (avisou) return; avisou = true; if (vozAtualId === id) { vozAtual = null; vozAtualId = null; } if (window.api.ttsFim) window.api.ttsFim(id); };
     try {
       var a = new Audio('data:audio/' + (p.local ? 'wav' : 'mp3') + ';base64,' + p.audio);
-      a.volume = Math.min(1, 0.6 * gvFator());
+      var baseVolume = Math.min(1, 0.6 * gvFator());
       var tom = +p.tom || 1;
       if (tom !== 1) { a.preservesPitch = false; a.playbackRate = tom; }   // XTTS local: tom mais agudo (igual ao antigo)
+      
       vozAtual = a; vozAtualId = id;
       a.onended = fim; a.onerror = fim;
+      
+      // ✓ Web Audio API: amplifica o volume com GainNode (1.6x por padrão) + DynamicsCompressor (evita distorção)
+      try {
+        var AC = window.AudioContext || window.webkitAudioContext;
+        if (AC && !vozAudioContext) {
+          vozAudioContext = new AC();
+          vozGainNode = vozAudioContext.createGain();
+          vozCompressor = vozAudioContext.createDynamicsCompressor();
+          // Compressor suave: evita que o ganho 1.6x estoure/distorça
+          vozCompressor.threshold.value = -24;  // dB: começa a comprimir acima desse nível
+          vozCompressor.knee.value = 30;        // suave transição
+          vozCompressor.ratio.value = 3;        // 3:1 (compressão moderada)
+          vozCompressor.attack.value = 0.003;   // rápido (3ms)
+          vozCompressor.release.value = 0.25;   // 250ms
+          vozGainNode.connect(vozCompressor);
+          vozCompressor.connect(vozAudioContext.destination);
+        }
+        
+        if (vozAudioContext && vozGainNode) {
+          // Volume configurado (p.volume de 0-1, padrão 1.0) * ganho boost 1.6x
+          // ✓ Volume da voz TTS é independente do mixer de glitch (baseVolume NÃO é multiplicado aqui)
+          var configVolume = (typeof p.volume === 'number' && p.volume >= 0) ? p.volume : 1.0;
+          var gainBoost = 1.6;  // amplificação padrão para compensar volume baixo geral
+          var totalGain = Math.min(2.0, configVolume * gainBoost);  // limite seguro: 2.0x
+          vozGainNode.gain.value = totalGain;
+          
+          if (vozAudioContext.state === 'suspended') vozAudioContext.resume().catch(function(){});
+          // createMediaElementSource só funciona uma vez por <audio>: cria nova source a cada reprodução
+          try {
+            vozSourceNode = vozAudioContext.createMediaElementSource(a);
+            vozSourceNode.connect(vozGainNode);
+            // Nota: depois de conectar ao AudioContext, o <audio> não toca direto no destino do navegador
+            a.volume = 1.0;  // deixa o controle de volume todo com o GainNode
+          } catch (e) {
+            // Já foi conectado antes (erro "not allowed"): recicla conexão e ajusta apenas o ganho
+            a.volume = Math.min(1.0, configVolume * gainBoost);  // fallback sem Web Audio neste elemento
+          }
+        } else {
+          // Fallback: sem Web Audio API (navegador antigo), usa volume direto do <audio> com boost
+          a.volume = Math.min(1.0, (typeof p.volume === 'number' ? p.volume : 1.0) * 1.6);
+        }
+      } catch (e) {
+        // Erro ao inicializar Web Audio: fallback para volume direto com boost
+        a.volume = Math.min(1.0, (typeof p.volume === 'number' ? p.volume : 1.0) * 1.6);
+      }
+      
       var pr = a.play(); if (pr && pr.catch) pr.catch(fim);
     } catch (e) { fim(); }
   });

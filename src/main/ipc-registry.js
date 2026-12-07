@@ -667,9 +667,17 @@ const SWITCHES = {
 };
 
 function _cfgGetSeguro(key, fb) {
-  if (!key) {   // tela Configurações: config inteiro (sem segredos) + o estado real dos switches acima
+  if (!key) {   // tela Configurações: config inteiro (sem segredos) + o estado real dos switches acima + valores flat
     const o = Object.assign({}, config.getSafe());
     for (const k of Object.keys(SWITCHES)) { try { o[k] = !!SWITCHES[k].get(); } catch (_) {} }
+    // Expõe chaves flat legacy (ttsVolume etc.) para que a UI antiga continue funcionando
+    o.ttsVolume = Math.round((+config.get('tts.volume', 1.0) || 1) * 100);
+    o.ttsProvider = config.get('tts.provider', 'fish');
+    o.screenFreq = config.get('screenCapture.intervalMinutes.min', 30);
+    o.screenPct = config.get('screenCapture.musicChancePercent', 30);
+    o.talkCooldown = config.get('games.watchTogether.talkCooldownSeconds', 100);
+    o.aiProvider = config.get('ai.provider', 'auto');
+    o.aiModel = config.get('ai.gemini.model', 'gemini-4-hydrogen');
     return o;
   }
   if (SWITCHES[String(key)]) { try { return !!SWITCHES[String(key)].get(); } catch (_) { return fb; } }
@@ -687,21 +695,45 @@ function _efeitoCfg(k, v) {
   if (k === 'appearance.cursor') { try { require('./features/cursores').ligar(!!v).catch(() => {}); } catch (_) {} }
 }
 
+/** Mapa de chaves flat legadas (renderer) para dot-paths corretos (config-store). */
+const CFG_FLAT_MAP = {
+  ttsVolume: 'tts.volume',
+  ttsProvider: 'tts.provider',
+  screenFreq: 'screenCapture.intervalMinutes.min',
+  screenPct: 'screenCapture.musicChancePercent',
+  talkCooldown: 'games.watchTogether.talkCooldownSeconds',
+  aiProvider: 'ai.provider',
+  aiModel: 'ai.gemini.model'   // simplificado: grava no Gemini por padrão (antes não gravava em lugar nenhum)
+};
+
+/** Transforma valores flat antes de salvar (ex.: ttsVolume 0-100 → tts.volume 0.0-1.0). */
+function _cfgTransform(flatKey, val) {
+  if (flatKey === 'ttsVolume') return Math.max(0, Math.min(1, (+val || 0) / 100));
+  return val;
+}
+
 /** cfg:toggle — só chaves da lista; aceita (chave, valor) ou ({ chave: valor, ... }). Nunca devolve segredo. */
 function _cfgToggleSeguro(key, val) {
   if (key && typeof key === 'object' && !Array.isArray(key)) {
     const chaves = Object.keys(key);
     const proibida = chaves.find((k) => !CFG_TOGGLE_PERMITIDAS.has(k));
     if (proibida) throw new Error('Configuração não permitida: ' + proibida);
-    for (const k of chaves) { config.set(k, key[k]); _efeitoCfg(k, key[k]); }
+    for (const k of chaves) {
+      const mapped = CFG_FLAT_MAP[k] || k;
+      const transformed = _cfgTransform(k, key[k]);
+      config.set(mapped, transformed);
+      _efeitoCfg(mapped, transformed);
+    }
     return true;
   }
   const k = String(key || '');
   if (SWITCHES[k]) { SWITCHES[k].set(!!val); try { return !!SWITCHES[k].get(); } catch (_) { return !!val; } }
   if (!CFG_TOGGLE_PERMITIDAS.has(k)) throw new Error('Configuração não permitida: ' + k);
-  config.set(k, val);
-  _efeitoCfg(k, val);
-  return _ehSegredo(k) ? !!val : config.get(k);
+  const mapped = CFG_FLAT_MAP[k] || k;
+  const transformed = _cfgTransform(k, val);
+  config.set(mapped, transformed);
+  _efeitoCfg(mapped, transformed);
+  return _ehSegredo(mapped) ? !!val : config.get(mapped);
 }
 
 /* F1: botão "Copiar diagnóstico" — copia versão, IA, ML e o fim dos logs (sem chaves) */
