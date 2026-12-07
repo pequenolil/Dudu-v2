@@ -29,5 +29,12 @@
     "novidades": [
       "melhorias na resiliência de rede e feedback"
     ]
+  },
+  "2.1.2": {
+    "titulo": "Du-Du 2.1.2",
+    "resumo": "publicação direta e aviso visual no balão",
+    "novidades": [
+      "publicação direta e aviso visual no balão"
+    ]
   }
 }

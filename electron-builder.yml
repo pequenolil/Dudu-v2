@@ -68,6 +68,7 @@ publish:
   provider: github
   owner: pequenolil
   repo: Dudu-v2
+  releaseType: release
 
 nsis:
   oneClick: false

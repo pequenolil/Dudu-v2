@@ -60,11 +60,41 @@ function isDevEnvironment() {
 }
 
 /**
+ * Lê o GH_TOKEN do Registro do Windows se não estiver no ambiente atual.
+ * @returns {string|null}
+ */
+function getGithubToken() {
+  // Primeiro tenta pegar do ambiente atual
+  let token = process.env.GH_TOKEN || process.env.GITHUB_TOKEN;
+  if (token) return token;
+  
+  // Se vazio/desatualizado, lê direto do Registro do Windows
+  try {
+    const result = execSync('reg query "HKCU\\Environment" /v GH_TOKEN', { 
+      encoding: 'utf8', 
+      stdio: ['pipe', 'pipe', 'pipe'],
+      windowsHide: true 
+    });
+    
+    // Formato: "    GH_TOKEN    REG_SZ    ghp_xxxxxxxxxxxxx"
+    const match = result.match(/GH_TOKEN\s+REG_SZ\s+(.+)/i);
+    if (match && match[1]) {
+      token = match[1].trim();
+      if (token) return token;
+    }
+  } catch (_) {
+    // Chave não existe ou erro de leitura
+  }
+  
+  return null;
+}
+
+/**
  * Verifica se o GH_TOKEN está configurado.
  * @returns {boolean}
  */
 function hasGithubToken() {
-  return !!(process.env.GH_TOKEN || process.env.GITHUB_TOKEN);
+  return !!getGithubToken();
 }
 
 /**
@@ -191,11 +221,21 @@ function executarGit(raiz, versao) {
  * @param {Function} onConclusao - Callback quando terminar
  */
 function executarBuilder(raiz, versao, onConclusao) {
+  // Pega o token atualizado do Registro (se necessário)
+  const token = getGithubToken();
+  
+  // Prepara o ambiente com o token atualizado
+  const env = { ...process.env };
+  if (token) {
+    env.GH_TOKEN = token;
+  }
+  
   const processo = spawn('npx', ['electron-builder', '--win', '--publish', 'always'], {
     cwd: raiz,
     shell: true,
     windowsHide: true,
-    detached: false
+    detached: false,
+    env
   });
   
   let saida = '';
@@ -228,19 +268,24 @@ function executarBuilder(raiz, versao, onConclusao) {
 
 /**
  * Notifica o usuário por voz e balão.
+ * Garante que o balão seja exibido ANTES de adicionar à fila de fala.
  * @param {string} mensagem - Mensagem para falar
  * @param {string} humor - Humor do mascote
  */
 function notificar(mensagem, humor) {
+  const humorFinal = humor || 'ok';
+  
+  // 1. Primeiro exibe o balão do companheiro (abre/mostra na tela)
   try {
-    companion.say(mensagem, humor || 'ok', false, 8000);
+    companion.say(mensagem, humorFinal, false, 8000);
   } catch (_) {
     // Se companheiro não estiver disponível, só ignora
   }
   
+  // 2. Depois adiciona à fila de fala para sintetizar e reproduzir o áudio
   try {
     const fila = require('../tts/fila-fala');
-    fila.falar(mensagem, { prioridade: 'alerta', balao: true, humor: humor || 'ok', origem: 'publisher' });
+    fila.falar(mensagem, { prioridade: 'alerta', balao: false, humor: humorFinal, origem: 'publisher' });
   } catch (_) {
     // Fallback silencioso
   }
