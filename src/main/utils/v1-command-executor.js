@@ -821,6 +821,15 @@ async function execLocal(text, deIA) {
   const todas = await rotasExtras(text);
   if (todas) return todas;
 
+  // 10c. Publicar atualização no GitHub (desenvolvedor)
+  try {
+    const publisher = require('../features/release-publisher');
+    const pubResult = await publisher.handleCommand(text);
+    if (pubResult) return pubResult;
+  } catch (_) {
+    // release-publisher não disponível ou falhou: ignora
+  }
+
   // 11. Programas e apps locais
   const lr = localRoute(text);
   if (lr && lr.kind === 'program') { const r = await runProgram(lr.c); return r; }

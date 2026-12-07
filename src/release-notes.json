@@ -22,5 +22,12 @@
       "Saudação com hora, data e estação na primeira abertura do dia",
       "Diga atualize-se para eu procurar e instalar versões novas"
     ]
+  },
+  "2.1.1": {
+    "titulo": "Du-Du 2.1.1",
+    "resumo": "melhorias na resiliência de rede e feedback",
+    "novidades": [
+      "melhorias na resiliência de rede e feedback"
+    ]
   }
 }
