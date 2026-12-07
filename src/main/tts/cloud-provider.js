@@ -129,7 +129,7 @@ async function _fishSpeak(text, lang = 'pt') {
   const lg = FISH_LANG[lang];
   if (lg) body.language = lg;
   const res = await _fetchComRetry('https://api.fish.audio/v1/tts', {
-    method: 'POST', timeout: 10000,
+    method: 'POST', timeout: 15000,
     headers: {
       Authorization: 'Bearer ' + String(key),
       'Content-Type': 'application/json',

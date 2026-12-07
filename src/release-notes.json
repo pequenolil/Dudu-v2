@@ -36,5 +36,12 @@
     "novidades": [
       "publicação direta e aviso visual no balão"
     ]
+  },
+  "2.1.3": {
+    "titulo": "Du-Du 2.1.3",
+    "resumo": "fila de voz blindada contra travamentos",
+    "novidades": [
+      "fila de voz blindada contra travamentos"
+    ]
   }
 }

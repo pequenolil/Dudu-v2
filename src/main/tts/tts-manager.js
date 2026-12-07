@@ -90,7 +90,14 @@ async function speak(text, lang = 'pt', opts = {}) {
   
   try {
     await anterior;
-    return await _speakInterno(text, lang, opts);
+    // Timeout rígido de 12000ms para evitar que Fish Audio gratuito trave a fila
+    return await Promise.race([
+      _speakInterno(text, lang, opts),
+      new Promise((_, reject) => setTimeout(() => reject(Object.assign(
+        new Error('Timeout na síntese de voz (12s)'),
+        { timeout: true }
+      )), 12000))
+    ]);
   } finally {
     if (resolver) resolver();
   }

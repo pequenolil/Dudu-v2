@@ -1,6 +1,6 @@
 {
   "name": "dudu-v2",
-  "version": "2.1.2",
+  "version": "2.1.3",
   "description": "Du-Du v2 — Desktop companion overlay for gamers",
   "main": "src/main/index.js",
   "scripts": {
