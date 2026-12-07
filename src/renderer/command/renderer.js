@@ -562,28 +562,10 @@
     render(out);
   }
 
-  function tkRefresh() {
-    if (window.api && window.api.cmdTkRefresh) {
-      window.api.cmdTkRefresh().then(function(data) {
-        if (data && data.tk) {
-          if (tkn) tkn.textContent = data.tk.used + ' / ' + data.tk.total;
-          if (tkp) {
-            var pct = data.tk.total > 0 ? Math.round((data.tk.used / data.tk.total) * 100) : 0;
-            tkp.textContent = pct + '%';
-            if (tkc) tkc.style.setProperty('--fill', pct + '%');
-          }
-        }
-        if (data && data.cred) {
-          if (credn) credn.textContent = Math.floor(data.cred.used) + ' / ' + Math.floor(data.cred.total);
-          if (credp) {
-            var cPct = data.cred.total > 0 ? Math.round((data.cred.used / data.cred.total) * 100) : 0;
-            credp.textContent = cPct + '%';
-            if (cred) cred.style.setProperty('--fill', cPct + '%');
-          }
-        }
-      }).catch(function() {});
-    }
-  }
+  /* Contador de tokens/créditos: mora na janela "Tokens & Créditos" (tokens.html). A barra não tem esses
+   * elementos; antes ela consultava o main a cada 5 s (ia à internet no OpenRouter/ElevenLabs) e quebrava com
+   * ReferenceError (tkn/tkp/credn não existiam). Fica um no-op para quem ainda chama. */
+  function tkRefresh() {}
 
   // ===== VOZ: push-to-talk (F1 ou clique no mic) + escuta contínua "Dudu" — Whisper local, transcrito no main =====
   var micStream = null, micTimer = null, micOrigPh = null;
@@ -880,7 +862,9 @@
    * pede algo no meio de um comentário. Assim nada toca por cima de nada. */
   var vozAtual = null, vozAtualId = null, vozAudioContext = null, vozGainNode = null, vozCompressor = null, vozSourceNode = null;
   
+  var vozVigia = null;   // vigia do trecho atual (ver onTtsPlay)
   function pararVoz() {
+    clearTimeout(vozVigia); vozVigia = null;
     if (vozAtual) { try { vozAtual.onended = vozAtual.onerror = null; vozAtual.pause(); } catch (e) {} }
     if (vozSourceNode) { try { vozSourceNode.disconnect(); } catch (e) {} vozSourceNode = null; }
     vozAtual = null; vozAtualId = null;
@@ -889,8 +873,14 @@
   if (window.api && window.api.onTtsPlay) window.api.onTtsPlay(function(p) {
     if (!p || !p.audio) { if (p && p.id != null && window.api.ttsFim) window.api.ttsFim(p.id); return; }
     pararVoz();
-    var id = p.id, avisou = false;
-    var fim = function() { if (avisou) return; avisou = true; if (vozAtualId === id) { vozAtual = null; vozAtualId = null; } if (window.api.ttsFim) window.api.ttsFim(id); };
+    var id = p.id, avisou = false, vigia = null;
+    /* erro = true: o áudio não tocou (corrompido, bloqueado, travou). O main então fala o resto com a voz do Windows. */
+    var fim = function(erro) {
+      if (avisou) return; avisou = true; clearTimeout(vigia);
+      if (vozAtualId === id) { vozAtual = null; vozAtualId = null; }
+      if (window.api.ttsFim) window.api.ttsFim(id, erro === true);
+    };
+    var falhou = function() { fim(true); };
     try {
       var a = new Audio('data:audio/' + (p.local ? 'wav' : 'mp3') + ';base64,' + p.audio);
       var baseVolume = Math.min(1, 0.6 * gvFator());
@@ -898,7 +888,10 @@
       if (tom !== 1) { a.preservesPitch = false; a.playbackRate = tom; }   // XTTS local: tom mais agudo (igual ao antigo)
       
       vozAtual = a; vozAtualId = id;
-      a.onended = fim; a.onerror = fim;
+      a.onended = function() { fim(false); }; a.onerror = falhou;
+      /* Vigia: se em 5 s o áudio nem começou a tocar, considera travado (antes a fila ficava muda até o tempo-limite) */
+      a.addEventListener('playing', function() { clearTimeout(vigia); });
+      vigia = vozVigia = setTimeout(function() { try { a.pause(); } catch (e) {} falhou(); }, 5000);
       
       // ✓ Web Audio API: amplifica o volume com GainNode (1.6x por padrão) + DynamicsCompressor (evita distorção)
       try {
@@ -945,8 +938,8 @@
         a.volume = Math.min(1.0, (typeof p.volume === 'number' ? p.volume : 1.0) * 1.6);
       }
       
-      var pr = a.play(); if (pr && pr.catch) pr.catch(fim);
-    } catch (e) { fim(); }
+      var pr = a.play(); if (pr && pr.catch) pr.catch(falhou);
+    } catch (e) { falhou(); }
   });
   if (window.api && window.api.onTtsParar) window.api.onTtsParar(function() { pararVoz(); });
 
@@ -975,7 +968,6 @@
       }
       if (e.key === 'Enter') {
         e.preventDefault();
-        tkRefresh();
         somGlitch(false);
         if (busy) return;
         var cmd = q.value.trim();
@@ -993,7 +985,7 @@
           window.api.cmdExec(cmd).then(function(res) {
             busy = false;
             if (micb) micb.classList.remove('listening');
-            var isOk = res && res.ok;
+            var isOk = !!(res && !res.error && res.ok !== false);
             somGlitch(isOk);
             q.value = '';
             
@@ -1134,14 +1126,10 @@
        window.estiloApply(document.documentElement, defaultLook);
      }
      
-     // Atualizar tokens/créditos imediatamente
-     tkRefresh();
    });
 
 
 
-  setInterval(tkRefresh, 5000);
-  tkRefresh();
 
   window.abrirCmd = function() {
     if (wrap) wrap.classList.remove('hidden');
@@ -1193,6 +1181,7 @@
       talk(false);   // Esc encerra a trava de fala
       somGlitch(true);
     }
+  });
 
   /* ===== POMODORO BADGE (Timer Regressivo na Barra) ===== */
   function formatPomoTime(seconds) {
@@ -1230,11 +1219,12 @@
     window.api.onTimerState(function(timerState) {
       if (timerState && timerState.id === 'foco' && timerState.remain != null) {
         startPomoTicker(timerState.remain);
+        /* pausado ou terminado: mostra o tempo parado (antes o relógio da barra continuava descendo) */
+        if (timerState.running === false && pomoTicker) { clearInterval(pomoTicker); pomoTicker = null; }
+        if (timerState.end) { pomoRemain = 0; updatePomoBadge(); }
       }
     });
   }
-
-  });
 
 })();
 

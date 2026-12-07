@@ -7,6 +7,14 @@
   /* ---- helpers ---- */
   function $(id) { return document.getElementById(id); }
 
+  /* cfg:get / cfg:toggle / cfg:checkUpdate / cfg:importEnv passam pelo wrapper h() do main e chegam como
+   * { ok, data } (ou { ok: false, error }). Antes a tela lia o envelope como se fosse o valor: nada carregava
+   * e "Salvar tudo" gravava os valores padrão por cima das suas configurações. */
+  function unwrap(r) { return (r && typeof r === 'object' && 'ok' in r && ('data' in r || 'error' in r)) ? (r.ok ? r.data : null) : r; }
+  function erroDe(r) { return (r && typeof r === 'object' && r.ok === false) ? (r.error || 'Não funcionou.') : ''; }
+  /* modelo de IA por provedor (antes ia sempre para o Gemini, mesmo com Claude/OpenRouter escolhido) */
+  var MODELO_KEY = { gemini: 'ai.gemini.model', claude: 'ai.claude.model', openrouter: 'ai.openrouter.model', ollama: 'ai.ollama.modelLarge' };
+
   function status(msg, type) {
     var el = $('status-msg');
     el.textContent = msg;
@@ -22,8 +30,7 @@
     r.addEventListener('input', upd);
     upd();
   }
-  bindRange('screen-freq', 'screen-freq-val', 's');
-  bindRange('screen-pct',  'screen-pct-val',  '%');
+  bindRange('screen-freq', 'screen-freq-val', ' min');
   bindRange('cooldown',    'cooldown-val',     's');
   bindRange('volume',      'volume-val',       '%');
 
@@ -42,30 +49,38 @@
   /* ---- carregar config atual ---- */
   function loadConfig() {
     if (!api || !api.invoke) return;
-    api.invoke('cfg:get').then(function (cfg) {
+    api.invoke('cfg:get').then(function (r) {
+      var cfg = unwrap(r);
       if (!cfg) return;
-      if (cfg.screenFreq)  $('screen-freq').value = cfg.screenFreq;
-      if (cfg.screenPct)   $('screen-pct').value  = cfg.screenPct;
-      if (cfg.talkCooldown) $('cooldown').value   = cfg.talkCooldown;
-      if (cfg.ttsVolume)   $('volume').value       = cfg.ttsVolume;
-      if (cfg.ttsProvider) { ttsSel.value = cfg.ttsProvider; onTtsChange(); }
-      if (cfg.aiProvider)  $('ai-provider').value  = cfg.aiProvider;
-      if (cfg.aiModel)     $('ai-model').value     = cfg.aiModel;
+      if (cfg.screenFreq)   $('screen-freq').value = cfg.screenFreq;
+      if (cfg.talkCooldown) $('cooldown').value    = cfg.talkCooldown;
+      if (cfg.ttsVolume != null) $('volume').value = cfg.ttsVolume;
+      if (cfg.ttsProvider) { ttsSel.value = cfg.ttsProvider === 'eleven' ? 'elevenlabs' : cfg.ttsProvider; onTtsChange(); }
+      if (cfg.aiProvider)   $('ai-provider').value = cfg.aiProvider;
+      mostraModelo();
       // Voice IDs — carrega direto via cfg:get para não expor chaves secretas
       api.invoke('cfg:get', 'tts.fish.voiceId').then(function (v) {
+        v = unwrap(v);
         if (v && typeof v === 'string') $('fish-voice-id').value = v;
       }).catch(function () {});
       api.invoke('cfg:get', 'tts.eleven.voiceId').then(function (v) {
+        v = unwrap(v);
         if (v && typeof v === 'string') $('eleven-voice-id').value = v;
       }).catch(function () {});
       // atualiza outputs
-      ['screen-freq', 'screen-pct', 'cooldown', 'volume'].forEach(function (id) {
-        var r = $(id), o = $(id + '-val');
-        if (o) { var sfx = id === 'screen-pct' ? '%' : 's'; if (id === 'volume') sfx = '%'; o.value = r.value + sfx; }
-      });
+      $('screen-freq-val').value = $('screen-freq').value + ' min';
+      $('cooldown-val').value = $('cooldown').value + 's';
       $('volume-val').value = $('volume').value + '%';
     }).catch(function () {});
   }
+  /* campo "Modelo" mostra o modelo salvo do provedor escolhido (vazio = padrão) */
+  function mostraModelo() {
+    var k = MODELO_KEY[$('ai-provider').value];
+    if (!k) { $('ai-model').value = ''; $('ai-model').disabled = true; return; }
+    $('ai-model').disabled = false;
+    api.invoke('cfg:get', k).then(function (v) { v = unwrap(v); $('ai-model').value = typeof v === 'string' ? v : ''; }).catch(function () {});
+  }
+  $('ai-provider').addEventListener('change', mostraModelo);
   loadConfig();
 
   /* ---- F4: botões "Testar" (usam a chave JÁ SALVA; salve antes de testar) ---- */
@@ -84,13 +99,25 @@
   $('eleven-test').addEventListener('click', function () { testar('eleven', this); });
   $('ai-test').addEventListener('click', function () { testar($('ai-provider').value || 'auto', this); });
 
+  /* salva e mostra o resultado de verdade (antes "salvo ✓" aparecia mesmo quando o main recusava) */
+  function salva(payload, okMsg, depois) {
+    return api.invoke('cfg:toggle', payload).then(function (r) {
+      var e = erroDe(r);
+      if (e) { status('✗ ' + e, 'err'); return false; }
+      status(okMsg, 'ok');
+      if (depois) depois();
+      return true;
+    }).catch(function (e) { status('Erro: ' + e.message, 'err'); return false; });
+  }
+
   /* ---- salvar chave Fish Audio ---- */
   $('fish-save').addEventListener('click', function () {
     var key = $('fish-key').value.trim();
     if (!key) { status('Cole a chave antes de salvar.', 'err'); return; }
     api.invoke('fish:chave', key).then(function () {
-      status('Chave Fish Audio salva ✓', 'ok');
+      status('Chave Fish Audio salva ✓ Testando…', 'ok');
       $('fish-key').value = '';
+      testar('fish', $('fish-test'));   // já confere na hora: se der errado, a mensagem diz o porquê
     }).catch(function (e) { status('Erro: ' + e.message, 'err'); });
   });
 
@@ -110,41 +137,41 @@
 
   /* ---- salvar Fish Audio Voice ID ---- */
   $('fish-voice-save').addEventListener('click', function () {
-    var vid = $('fish-voice-id').value.trim();
-    if (!vid) { status('Cole o Voice ID antes de salvar.', 'err'); return; }
-    // aceita o endereço inteiro da voz (fish.audio/m/<id>): fica só o ID de 32 caracteres
-    var m = vid.match(/[0-9a-f]{32}/i);
-    if (m) { vid = m[0].toLowerCase(); $('fish-voice-id').value = vid; }
-    else { status('Isso não parece um Voice ID do Fish (32 letras e números).', 'err'); return; }
-    api.invoke('cfg:toggle', { 'tts.fish.voiceId': vid }).then(function () {
-      status('Fish Audio Voice ID salvo ✓', 'ok');
-    }).catch(function (e) { status('Erro: ' + e.message, 'err'); });
+    var vid = $('fish-voice-id').value.replace(/[\s​-‍﻿]+/g, '');
+    // vazio = volta para a voz padrão; aceita o endereço inteiro da voz (fish.audio/m/<id>): fica só o ID de 32 caracteres
+    if (vid) {
+      var m = vid.match(/[0-9a-f]{32}/i);
+      if (m) { vid = m[0].toLowerCase(); $('fish-voice-id').value = vid; }
+      else { status('Isso não parece um Voice ID do Fish. Cole o endereço da voz (fish.audio/m/…) ou o ID de 32 letras e números.', 'err'); return; }
+    }
+    salva({ 'tts.fish.voiceId': vid }, vid ? 'Voice ID salvo ✓ Testando…' : 'Voltei para a voz padrão ✓ Testando…', function () {
+      if (!vid) api.invoke('cfg:get', 'tts.fish.voiceId').then(function (x) {
+        x = unwrap(x);
+        if (typeof x === 'string') $('fish-voice-id').value = x;
+      }).catch(function () {});
+      testar('fish', $('fish-test'));
+    });
   });
 
   /* ---- salvar ElevenLabs Voice ID ---- */
   $('eleven-voice-save').addEventListener('click', function () {
     var vid = $('eleven-voice-id').value.trim();
     if (!vid) { status('Cole o Voice ID antes de salvar.', 'err'); return; }
-    api.invoke('cfg:toggle', { 'tts.eleven.voiceId': vid }).then(function () {
-      status('ElevenLabs Voice ID salvo ✓', 'ok');
-    }).catch(function (e) { status('Erro: ' + e.message, 'err'); });
+    salva({ 'tts.eleven.voiceId': vid }, 'ElevenLabs Voice ID salvo ✓');
   });
 
   /* ---- salvar chave IA ---- */
   $('ai-save').addEventListener('click', function () {
     var key   = $('ai-key').value.trim();
     var prov  = $('ai-provider').value;
+    if (prov === 'auto' || prov === 'ollama') { status('Escolha Claude, Gemini ou OpenRouter para salvar uma chave.', 'err'); return; }
     if (!key) { status('Cole a chave antes de salvar.', 'err'); return; }
-    // reutiliza canais existentes; ai:parse não persiste chave — usamos cfg:toggle
-    var payload = {};
-     // Also set the provider when saving a key
-     payload['ai.provider'] = prov;
-
+    var payload = { 'ai.provider': prov };   // salvar a chave também escolhe o provedor
     payload['ai.' + prov + '.key'] = key;
-    api.invoke('cfg:toggle', payload).then(function () {
-      status('Chave ' + prov + ' salva ✓', 'ok');
+    salva(payload, 'Chave ' + prov + ' salva ✓ Testando…', function () {
       $('ai-key').value = '';
-    }).catch(function (e) { status('Erro: ' + e.message, 'err'); });
+      testar(prov, $('ai-test'));
+    });
   });
 
 
@@ -152,51 +179,53 @@
   $('webhook-save').addEventListener('click', function () {
     var webhook = $('discord-webhook').value.trim();
     if (!webhook) { status('Cole o URL do Webhook antes de salvar.', 'err'); return; }
-    if (!webhook.startsWith('https://discord.com/api/webhooks/')) { status('URL de webhook inválida.', 'err'); return; }
-    api.invoke('cfg:toggle', { 'feedback.discordWebhook': webhook }).then(function () {
-      status('Discord Webhook salvo ✓', 'ok');
-      $('discord-webhook').value = '';
-    }).catch(function (e) { status('Erro: ' + e.message, 'err'); });
+    if (!/^https:\/\/(?:discord\.com\/api\/webhooks\/|[\w.-]+\.workers\.dev\/?)/.test(webhook)) { status('URL de webhook inválida.', 'err'); return; }
+    salva({ 'feedback.discordWebhook': webhook }, 'Webhook salvo ✓', function () { $('discord-webhook').value = ''; });
   });
   /* ---- salvar tudo ---- */
   $('btn-save-all').addEventListener('click', function () {
+    var prov = $('ai-provider').value;
     var cfg = {
       screenFreq:   parseInt($('screen-freq').value, 10),
-      screenPct:    parseInt($('screen-pct').value,  10),
       talkCooldown: parseInt($('cooldown').value,    10),
       ttsVolume:    parseInt($('volume').value,       10),
       ttsProvider:  $('tts-provider').value,
-      aiProvider:   $('ai-provider').value,
-      aiModel:      $('ai-model').value.trim()
+      aiProvider:   prov
     };
-    api.invoke('cfg:toggle', cfg).then(function () {
-      status('Configurações salvas ✓', 'ok');
-    }).catch(function (e) { status('Erro ao salvar: ' + e.message, 'err'); });
+    /* modelo: só grava se você escreveu algo, e no provedor escolhido (vazio = modelo padrão; antes gravava ''
+     * no Gemini e ele parava de responder) */
+    var modelo = $('ai-model').value.trim();
+    if (modelo && MODELO_KEY[prov]) cfg[MODELO_KEY[prov]] = modelo;
+    salva(cfg, 'Configurações salvas ✓');
   });
 
-  /* ---- importar .env ---- */
+  /* ---- importar chaves das variáveis de ambiente (DUDU_GEMINI_KEY, DUDU_FISH_KEY…) ---- */
   $('btn-import-env').addEventListener('click', function () {
-    // abre diálogo nativo via canal dedicado (implementado no ipc-registry)
     api.invoke('cfg:importEnv').then(function (r) {
-      if (r && r.ok) status('Arquivo .env importado ✓', 'ok');
-      else if (r && r.cancelled) status('Cancelado.', '');
-      else status('Falha ao importar.', 'err');
-    }).catch(function () { status('cfg:importEnv não disponível ainda.', 'err'); });
+      var e = erroDe(r);
+      if (e) { status('✗ ' + e, 'err'); return; }
+      var lista = unwrap(r) || [];
+      if (lista.length) status('Importei ' + lista.length + ' chave(s) das variáveis de ambiente ✓', 'ok');
+      else status('Nenhuma variável DUDU_* nova encontrada (ex.: DUDU_GEMINI_KEY, DUDU_FISH_KEY).', '');
+    }).catch(function (e) { status('Erro: ' + e.message, 'err'); });
   });
 
   /* ---- verificar atualizações ---- */
   $('btn-check-update').addEventListener('click', function () {
     status('Verificando…', '');
     api.invoke('cfg:checkUpdate').then(function (r) {
-      if (r && r.upToDate) status('Du-Du está atualizado ✓', 'ok');
-      else if (r && r.version) status('Nova versão disponível: ' + r.version, 'ok');
-      else status('cfg:checkUpdate não disponível ainda.', 'err');
-    }).catch(function () { status('cfg:checkUpdate não disponível ainda.', 'err'); });
+      var e = erroDe(r);
+      r = unwrap(r) || {};
+      if (e || r.error) status('Não consegui verificar agora' + (/not available/i.test(String(r.error || e)) ? ' (só funciona no Du-Du instalado).' : ': ' + String(r.error || e).slice(0, 80)), 'err');
+      else if (r.hasUpdate) status('Nova versão disponível: ' + r.version + '. Ela baixa sozinha e eu aviso quando estiver pronta.', 'ok');
+      else status('Du-Du está atualizado ✓', 'ok');
+    }).catch(function (e) { status('Erro: ' + e.message, 'err'); });
   });
 
   /* ---- fechar janela ---- */
+  /* fecha ESTA janela (o main só esconde, para abrir rápido depois). Antes mandava 'win:hide', que escondia a barra de comando. */
   $('btn-close').addEventListener('click', function () {
-    api.send('win:hide');
+    window.close();
   });
 
 })();

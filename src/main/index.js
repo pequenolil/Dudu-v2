@@ -24,6 +24,8 @@ process.env.ELECTRON_DISABLE_SECURITY_WARNINGS = 'true';
 
 const path = require('path');
 const { app, Tray, Menu, nativeImage, globalShortcut } = require('electron');
+/* Instalação em pt-BR mesmo com o Windows em inglês: idioma do Chromium (menus de contexto, diálogos, corretor). */
+try { app.commandLine.appendSwitch('lang', 'pt-BR'); } catch (_) {}
 
 /* F1: log rotativo em <userData>/logs/dudu.log (o console continua igual) */
 try { require('./utils/logger').instalar(); } catch (_) {}
@@ -349,6 +351,9 @@ app.whenReady().then(async () => {
   const isFirst = _isFirstRun();
   if (isFirst) {
     envImporter.importEnv({ overwrite: false });
+    /* Instalação nova: os comentários de tela (print a cada 30–60 min enviado à IA) começam DESLIGADOS.
+     * Quem quiser liga com "assistir tela" ou em Liga/Desliga modos. Quem já usa o Du-Du não é afetado. */
+    try { state.set('espiar.on', false); } catch (_) {}
   }
 
   /* 3. Windows */
@@ -359,14 +364,16 @@ app.whenReady().then(async () => {
 
   /* 5. Feature subsystems */
   /* Um erro/travada aqui não pode abortar o resto do boot (antes o Modo Gamer nem chegava a iniciar). */
+  /* Cada subsistema isolado: se um falhar, o resto (atalho, bandeja, modo gamer) continua subindo.
+   * Antes uma exceção no guard/mixer/skills abortava o boot e o Du-Du ficava sem ícone e sem atalho. */
+  const _passo = (nome, fn) => { try { const r = fn(); if (r && typeof r.catch === 'function') r.catch((e) => console.error('[index] ' + nome + ':', e && e.message)); } catch (e) { console.error('[index] ' + nome + ':', e && e.message); } };
   try { await tts.init(); } catch (e) { console.error('[index] tts.init:', e && e.message); }
-  companion.init(windows.getCompanion());
+  _passo('companion.init', () => companion.init(windows.getCompanion()));
   try { await spotify.init(); } catch (e) { console.error('[index] spotify.init:', e && e.message); }
-  guard.init();
-  screenComments.init();
-  mixer.init(paths.sonsDir());
-  mixer.stopAll();   // ao abrir, nenhum som está tocando (o player começa vazio)
-  skillEngine.init(companion.say.bind(companion));
+  _passo('guard.init', () => guard.init());
+  _passo('screenComments.init', () => screenComments.init());
+  _passo('mixer.init', () => { mixer.init(paths.sonsDir()); mixer.stopAll(); });   // ao abrir, nenhum som está tocando (o player começa vazio)
+  _passo('skillEngine.init', () => skillEngine.init(companion.say.bind(companion)));
 
   /* 5a. ML local OPCIONAL (mlEnabled=false por padrão): só carrega o modelo em segundo plano se estiver ligado.
    *     Jogos instalados (registro do Windows) também são varridos em segundo plano. */
@@ -382,8 +389,8 @@ app.whenReady().then(async () => {
       }
     } catch (_) {}
   });
-  mlBrain.init();
-  gameLauncher.warm().catch(() => {});
+  _passo('mlBrain.init', () => mlBrain.init());
+  _passo('gameLauncher.warm', () => gameLauncher.warm());
 
   /* 5c. Jogos: o detector identifica o jogo, o coach pergunta e guarda a sessão,
    *     e os módulos só agem com a sessão. A ordem importa: o detector registra
@@ -399,15 +406,15 @@ app.whenReady().then(async () => {
   gameDetector.on('game-start', () => { try { companion.setGameMode(true); } catch (_) {} });
   gameDetector.on('game-stop',  () => { try { companion.setGameMode(false); } catch (_) {} });
   const falaComp = companion.say.bind(companion);
-  lolModule.start(falaComp);
-  genericGame.start(falaComp);
-  rocketModule.start();
+  _passo('lolModule.start', () => lolModule.start(falaComp));
+  _passo('genericGame.start', () => genericGame.start(falaComp));
+  _passo('rocketModule.start', () => rocketModule.start());
   try { balatroModule.start(); } catch (e) { console.error('[index] balatro.start:', e && e.message); }
   try { olheiro.start(); } catch (e) { console.error('[index] olheiro.start:', e && e.message); }   // olheiro genérico: comenta qualquer jogo acompanhado pela tela (perfis: genérico, Rocket, cartas do LoL)
 
   /* 5b. Comando por voz / wake word "Dudu": o voz-amigos.py grava em voz-entrada.txt;
    *     aqui o texto vai para a barra (cmd:voice), que roda o comando e fala a resposta. */
-  vozEntrada.start((texto, personagem) => {
+  _passo('vozEntrada.start', () => vozEntrada.start((texto, personagem) => {
     try { ipcRegistry.marcaVoz(texto); } catch (_) {}   // D3: a barra vai rodar este texto como comando de voz
     const cmd = windows.getCommand();
     if (!cmd || cmd.isDestroyed()) return;
@@ -422,7 +429,7 @@ app.whenReady().then(async () => {
     }
     windows.showCommand();
     cmd.webContents.send('cmd:voice', texto);
-  });
+  }));
 
   /* 6. Global shortcut */
   const atalho = state.get('atalho', 'Control+Alt+L');
@@ -439,7 +446,7 @@ app.whenReady().then(async () => {
   /* Atalho do quadro de lembretes (notas). Padrão Control+Alt+N; troca em state "atalhoNotas". */
   const atalhoNotas = state.get('atalhoNotas', 'Control+Alt+N');
   try {
-    if (atalhoNotas && atalhoNotas !== atalho) globalShortcut.register(atalhoNotas, () => windows.openNotes());
+    if (atalhoNotas && atalhoNotas !== atalho && !globalShortcut.register(atalhoNotas, () => windows.openNotes())) console.error('[index] Atalho das notas em uso por outro programa:', atalhoNotas);
   } catch (e) {
     console.error('[index] Could not register notes shortcut:', atalhoNotas, e.message);
   }
@@ -525,16 +532,18 @@ app.on('window-all-closed', () => {
 app.on('before-quit', () => {
   app.isQuitting = true;
   globalShortcut.unregisterAll();
-  try { vozEntrada.stop(); } catch (_) {}
-  screenComments.shutdown();
-  try { require('./features/watch-together').shutdown(); } catch (_) {}   // salva o resumo do "veja comigo" aberto
-  try { mlBrain.shutdown(); } catch (_) {}
-  guard.shutdown();
-  try { lolModule.stop(); genericGame.stop(); rocketModule.stop(); balatroModule.stop(); olheiro.stop(); gameCoach.stop(); gameDetector.stop(); } catch (_) {}
-  spotify.shutdown();
-  tts.shutdown();
-  windows.destroyAll();
-  state.flush();
+  /* cada parada isolada: um erro aqui não pode impedir o state.flush() do fim (perderia o estado salvo) */
+  const _para = (fn) => { try { fn(); } catch (e) { console.error('[index] before-quit:', e && e.message); } };
+  _para(() => vozEntrada.stop());
+  _para(() => screenComments.shutdown());
+  _para(() => require('./features/watch-together').shutdown());   // salva o resumo do "veja comigo" aberto
+  _para(() => mlBrain.shutdown());
+  _para(() => guard.shutdown());
+  for (const m of [lolModule, genericGame, rocketModule, balatroModule, olheiro, gameCoach, gameDetector]) _para(() => m.stop());
+  _para(() => spotify.shutdown());
+  _para(() => tts.shutdown());
+  _para(() => windows.destroyAll());
+  _para(() => state.flush());
 });
 
 app.on('will-quit', () => {

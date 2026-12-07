@@ -121,9 +121,11 @@ function _evento(ev, d) {
 /* ---- Conexão (WebSocket local; reconecta enquanto o Rocket League estiver aberto) ---- */
 function _ligado() { try { const g = require('./game-detector').current(); return !!(g && g.id === 'rocket'); } catch (_) { return false; } }
 function _conecta() {
-  if (_ws || !_rodando || !_ligado() || typeof WebSocket !== 'function') return;
+  if (_ws || !_rodando || !_ligado()) return;
+  /* O main do Electron 33 é Node 20, sem WebSocket global: antes saía aqui em silêncio e a Stats API nunca conectava */
+  const WS = require('../utils/ws-mini');
   let ws;
-  try { ws = new WebSocket('ws://127.0.0.1:' + (+_cfg().porta || 49124)); } catch (_) { return; }
+  try { ws = new WS('ws://127.0.0.1:' + (+_cfg().porta || 49124)); } catch (_) { return; }
   _ws = ws;
   ws.onopen = () => { _conectado = true; console.log('[rocket] Stats API conectada'); };
   ws.onmessage = (e) => {

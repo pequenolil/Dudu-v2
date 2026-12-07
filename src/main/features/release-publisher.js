@@ -139,6 +139,10 @@ function adicionarNota(raiz, versao, descricao) {
     // Se não existir, cria novo
   }
   
+  // Nota já escrita à mão para esta versão (com a lista de novidades): sem descrição no comando, ela fica como está.
+  const existente = notas[versao];
+  if (!descricao && existente && existente.resumo && Array.isArray(existente.novidades) && existente.novidades.length) return;
+
   const desc = descricao || 'Melhorias e correções gerais.';
   
   notas[versao] = {
@@ -315,6 +319,13 @@ async function publicar(descricao) {
   const raiz = path.join(__dirname, '..', '..', '..');
   
   notificar('Preparando publicação…', 'animado');
+
+  // Cópia dos dois arquivos para desfazer se os testes falharem. Antes era "git checkout", que também apagava
+  // mudanças ainda não commitadas (ex.: a nota de release escrita à mão).
+  const pkgPath = path.join(raiz, 'package.json'), notasPath = path.join(raiz, 'src', 'release-notes.json');
+  let copiaPkg = null, copiaNotas = null;
+  try { copiaPkg = fs.readFileSync(pkgPath); } catch (_) {}
+  try { copiaNotas = fs.readFileSync(notasPath); } catch (_) {}
   
   try {
     // 2. Incrementar versão
@@ -330,11 +341,8 @@ async function publicar(descricao) {
     
     if (!resultadoTestes.sucesso) {
       // Reverte mudanças se testes falharem
-      try {
-        execSync('git checkout package.json src/release-notes.json', { cwd: raiz, stdio: 'pipe' });
-      } catch (_) {
-        // Ignora erro de reversão
-      }
+      try { if (copiaPkg) fs.writeFileSync(pkgPath, copiaPkg); } catch (_) {}
+      try { if (copiaNotas) fs.writeFileSync(notasPath, copiaNotas); } catch (_) {}
       
       const linhasErro = resultadoTestes.saida.split('\n').filter(l => /FALHA|ERRO|Error/i.test(l)).slice(0, 3);
       return {

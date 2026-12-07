@@ -130,6 +130,8 @@ label{display:block;font-size:.7rem;color:var(--muted)}
   function isDone(t){return t.doneDate===today()}
   function esc(v){return v.replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
   function find(id){return tasks.find(function(t){return t.id===id})}
+  /* aviso único (criado pela barra: "me avisa amanhã às 15h ..."): data e hora legíveis */
+  function quandoTxt(ts){try{return new Date(+ts).toLocaleString("pt-BR",{weekday:"short",day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})}catch(x){return""}}
   var snd={name:"sino",vol:60,custom:null,customName:""};
   try{snd=Object.assign(snd,JSON.parse(localStorage.getItem("lembretes-sound")||"{}"))}catch(x){}
   function saveSnd(){try{localStorage.setItem("lembretes-sound",JSON.stringify(snd))}catch(x){alert("Não foi possível salvar o som (arquivo grande demais?).")}}
@@ -168,7 +170,7 @@ label{display:block;font-size:.7rem;color:var(--muted)}
       if(t.kind==="dur")return durRow(t);
       var d=isDone(t),hot=!d&&pending[t.id];
       return '<div class="t'+(d?' done':'')+(hot?' hot':'')+lnAttr(t)+'" data-id="'+t.id+'"><span class="gr" title="Arrastar para reordenar (ou Alt+↑/↓)" aria-hidden="true">⋮⋮</span><button class="box" data-tg="'+t.id+'" aria-label="'+(d?'Desmarcar ':'Concluir ')+esc(t.name)+'">'+(d?'✓':'')+'</button>'+
-        '<div class="tx"><div class="nm">'+esc(t.name)+obHtml(t)+'</div><div class="mt">'+t.start+'–'+t.end+' · a cada '+t.every+' min'+(!d&&!inWin(t)?' · fora do horário':'')+addLk(t)+'</div>'+tmHtml(t)+'</div>'+
+        '<div class="tx"><div class="nm">'+esc(t.name)+obHtml(t)+'</div><div class="mt">'+(t.once?'aviso único · '+quandoTxt(t.quando)+(t.fired?' · já avisei':''):t.start+'–'+t.end+' · a cada '+t.every+' min'+(!d&&!inWin(t)?' · fora do horário':''))+addLk(t)+'</div>'+tmHtml(t)+'</div>'+
         '<button class="ib" data-del="'+t.id+'" aria-label="Excluir '+esc(t.name)+'" style="-webkit-app-region:no-drag">✕</button></div>'}).join("");
   }
   // ---- obrigação x opcional: vem das listas da janela Tarefas (ao vivo) ou de uma marca manual ----
@@ -280,6 +282,11 @@ label{display:block;font-size:.7rem;color:var(--muted)}
     var now=Date.now(),ch=false;
     tasks.forEach(function(t){
       if(t.kind==="dur"||t.kind==="tmr")return;
+      if(t.once){
+        if(isDone(t)){delete pending[t.id];return}
+        if(!t.fired&&now>=+t.quando){t.fired=1;t.lastAlert=now;pending[t.id]=1;notify(t);ch=true}
+        return;
+      }
       if(isDone(t)||!inWin(t)){delete pending[t.id];return}
       if(!t.lastAlert||now-t.lastAlert>=t.every*60000){t.lastAlert=now;pending[t.id]=1;notify(t);ch=true}
     });
@@ -297,7 +304,7 @@ label{display:block;font-size:.7rem;color:var(--muted)}
     else if((id=b.dataset.ob)){var to=find(id);if(to){to.obr=to.obr==="o"?"l":to.obr==="l"?null:"o";save();render()}}
     else if((id=b.dataset.del)){tasks=tasks.filter(function(t){return t.id!==id});delete pending[id];save();render()}
     else if(b.id==="add"){f.classList.toggle("open");if(f.classList.contains("open"))n.focus()}
-    else if(b.id==="pin"&&window.api){window.api.togglePin().then(setPin)}
+    else if(b.id==="pin"&&window.api){window.api.togglePin().then(function(v){setPin(pinVal(v))})}
     else if(b.id==="hide"&&window.api){window.api.notesMin()}
   });
   f.addEventListener("submit",function(ev){
@@ -319,7 +326,8 @@ label{display:block;font-size:.7rem;color:var(--muted)}
   });
   if(window.estiloJanela)window.estiloJanela();
   function setPin(v){pin.classList.toggle("on",!!v);pin.setAttribute("aria-pressed",v?"true":"false");pin.title=v?"Sempre por cima (clique para soltar)":"Solto (clique para fixar por cima)"}
-  if(window.api){window.api.getPin().then(setPin);window.api.onPin(setPin)}else{pin.hidden=true;hide.hidden=true}
+  function pinVal(v){return(v&&typeof v==="object"&&"ok" in v)?!!v.data:!!v}
+  if(window.api){window.api.getPin().then(function(v){setPin(pinVal(v))});window.api.onPin(setPin)}else{pin.hidden=true;hide.hidden=true}
   var sp=document.getElementById("sp"),ss=document.getElementById("ss"),sv=document.getElementById("sv"),
       sf=document.getElementById("sf"),sfile=document.getElementById("sfile"),sfn=document.getElementById("sfn");
   function syncSnd(){ss.value=snd.name;sv.value=snd.vol;sf.hidden=snd.name!=="custom";sfn.textContent=snd.customName?("Arquivo: "+snd.customName):"Nenhum arquivo escolhido"}
@@ -365,13 +373,15 @@ label{display:block;font-size:.7rem;color:var(--muted)}
     fs.value=look.font;zn.value=look.nm;zm.value=look.mt;cc.value=look.color;
     sw.innerHTML=COLORS.map(function(c){return'<button type="button" data-c="'+c+'" class="'+(c===look.color?"sel":"")+'" style="background:'+c+'" aria-label="Cor '+c+'"></button>'}).join("");
   }
-  function setLook(k,v){look[k]=v;saveLook();applyLook();if(k==="color")syncLook();pushAll()}
+  /* Com "aplicar o estilo da barra aos Lembretes" ligado (Aparência), o tema da barra cobria a cor escolhida aqui e
+   * parecia que a cor não mudava. Mexer na cor ou na fonte aqui desliga esse vínculo (dá para religar na Aparência). */
+  function setLook(k,v){if(window.__noteStyOff)window.__noteStyOff();look[k]=v;saveLook();applyLook();if(k==="color")syncLook();pushAll()}
   fs.addEventListener("change",function(){setLook("font",fs.value)});
   zn.addEventListener("input",function(){setLook("nm",+zn.value)});
   zm.addEventListener("input",function(){setLook("mt",+zm.value)});
   cc.addEventListener("input",function(){setLook("color",cc.value)});
   sw.addEventListener("click",function(ev){var b=ev.target.closest("button");if(b){cc.value=b.dataset.c;setLook("color",b.dataset.c)}});
-  document.getElementById("rs").addEventListener("click",function(){look=Object.assign({},DEF);saveLook();applyLook();syncLook();pushAll()});
+  document.getElementById("rs").addEventListener("click",function(){if(window.__noteStyOff)window.__noteStyOff();look=Object.assign({},DEF);saveLook();applyLook();syncLook();pushAll()});
   applyLook();syncLook();
 
   var tk=document.getElementById("tk"),tw=document.getElementById("tw"),tmin=document.getElementById("tmin");
@@ -431,9 +441,23 @@ label{display:block;font-size:.7rem;color:var(--muted)}
     var nm=String(r&&r.name||"").trim().slice(0,60);if(!nm)return{ok:false};
     var id="t"+Date.now()+Math.floor(Math.random()*1000);
     if(r.kind==="dur"){if(!(+r.target>=1&&+r.target<=1439))return{ok:false};tasks.push({id:id,name:nm,kind:"dur",target:Math.round(+r.target),elapsed:0,run:false,last:0,day:today(),doneDate:null})}
-    else{if(!r.start||!r.end||!(+r.every>=1))return{ok:false};tasks.push({id:id,name:nm,start:r.start,end:r.end,every:Math.round(+r.every),doneDate:null,lastAlert:0})}
+    else{if(!r.start||!r.end||!(+r.every>=1))return{ok:false};tasks.push({id:id,name:nm,start:r.start,end:r.end,every:Math.round(+r.every),doneDate:null,lastAlert:0});
+      if(r.quando!=null){var q=+r.quando;if(!(q>0)){tasks.pop();return{ok:false}}var nq=tasks[tasks.length-1];nq.once=true;nq.quando=q}}
     if(r.tid){var nt=tasks[tasks.length-1];nt.tid=String(r.tid).slice(0,40)}
     save();tick();tarPull();return{ok:true,id:id};
+  };
+  // "cancelar o aviso X" / "apagar lembrete X" (barra): apaga o que tiver o nome mais parecido.
+  // "todos": apaga só os avisos únicos (os lembretes repetidos ficam; apague cada um pelo nome).
+  window.lembApagar=function(q){
+    var k=nrm(q),antes=tasks.length,nomes=[];
+    if(!k||k==="todos"||k==="todos os avisos"){tasks=tasks.filter(function(t){if(t.once){nomes.push(t.name);delete pending[t.id];return false}return true})}
+    else{
+      var best=null,bs=0;
+      tasks.forEach(function(t){if(t.hidden)return;var n=nrm(t.name),s=0;if(n===k)s=4;else if(n.indexOf(k)===0)s=3;else if(n.indexOf(k)>=0)s=2;else if(k.split(" ").every(function(w){return n.indexOf(w)>=0}))s=1;if(s>bs){bs=s;best=t}});
+      if(best){nomes.push(best.name);delete pending[best.id];tasks=tasks.filter(function(t){return t!==best})}
+    }
+    if(tasks.length!==antes){save();render()}
+    return{n:antes-tasks.length,nomes:nomes};
   };
   // "ativar <nome>" / "pausar <nome>" digitado na barra do Du-Du: liga ou desliga um lembrete que já existe
   function nrm(s){return String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9 ]+/g," ").replace(/\s+/g," ").trim()}
@@ -475,9 +499,11 @@ label{display:block;font-size:.7rem;color:var(--muted)}
     aiIn.disabled=true;
     try{
       var r=await window.api.aiParse(q);
-      if(r.error){alert(r.error);return}
-      fillForm(r);
-      aiIn.value="";
+      if(r&&typeof r==="object"&&"ok" in r)r=r.ok?r.data:{error:r.error||"Não entendi."};
+      if(!r||r.error){alert((r&&r.error)||"Não entendi esse lembrete. Tente algo como “beber água a cada 1h das 9 às 18”.");return}
+      var cr=window.lembAdd(r);
+      if(!cr||!cr.ok){fillForm(r);return}   // não deu para criar direto: deixa o formulário preenchido para conferir
+      aiIn.value="";f.classList.remove("open");
     }catch(x){alert("Não foi possível usar a IA agora.")}
     finally{aiIn.disabled=false;aiIn.focus()}
   });
@@ -491,10 +517,19 @@ label{display:block;font-size:.7rem;color:var(--muted)}
   var on=false,root=document.documentElement,KEYS=["--paper","--ink","--muted","--line","--bar","--field","--tbox"],
       MAP={"--paper":"var(--npaper)","--ink":"var(--nink)","--muted":"var(--nmu)","--line":"var(--nline)","--bar":"var(--nbarc)","--field":"var(--nfield)","--tbox":"var(--nbarc)"};
   window.__noteMap=function(){if(!on)return;KEYS.forEach(function(k){root.style.setProperty(k,MAP[k])})};
+  function desliga(){
+    on=false;root.classList.remove("nsty");root.removeAttribute("data-sty");
+    ["--h","--s","--dk","--au","--ac2"].forEach(function(k){root.style.removeProperty(k)});
+  }
+  /* o usuário escolheu cor/fonte aqui: solta o estilo da barra e grava (Aparência → "nota" desligado) */
+  window.__noteStyOff=function(){
+    if(!on)return;
+    desliga();
+    try{if(window.api&&window.api.aparenciaSet)window.api.aparenciaSet({nota:false})}catch(x){}
+  };
   if(window.api&&window.api.onNoteTheme)window.api.onNoteTheme(function(p){
     if(!p||!p.on){
-      on=false;root.classList.remove("nsty");root.removeAttribute("data-sty");
-      ["--h","--s","--dk","--au","--ac2"].forEach(function(k){root.style.removeProperty(k)});
+      desliga();
       if(window.__applyLook)window.__applyLook();return;
     }
     on=true;root.classList.add("nsty");

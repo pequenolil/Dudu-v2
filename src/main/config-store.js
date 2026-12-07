@@ -63,7 +63,7 @@ const DEFAULTS = {
   },
   appearance: {
     style: 'cmin', randomStyle: false, nightStyle: 'dark', nightSchedule: true,
-    character: 'aleatorio', characterSize: 120, opacity: 1.0, barMode: 'tela',
+    character: 'dudu', characterSize: 120, opacity: 1.0, barMode: 'tela',
     // switches da janela Aparência (config.html): efeito aplicado na hora pelo ipc-registry
     cursor: false, capa: false, nota: false, menus: true
   },
@@ -71,11 +71,11 @@ const DEFAULTS = {
     enabled: true   // efeitos sonoros da barra (abertura/fechamento/glitch)
   },
   skills: { enabled: true, maxPlugins: 50, autoReload: true },
-  // Machine Learning local opcional (ml-brain.js): LIGADO por padrão para roteador semântico local.
-  // Baixa o modelo Xenova/paraphrase-multilingual-MiniLM-L12-v2 para <userData>/ml-cache em background.
+  // Machine Learning local opcional (ml-brain.js): DESLIGADO por padrão (liga em Liga/Desliga modos).
+  // Quando ligado, baixa o modelo Xenova/paraphrase-multilingual-MiniLM-L12-v2 para <userData>/ml-cache em background.
   // Modo companheiro (mascote flutuante): DESLIGADO por padrão. Enquanto false, a janela companion nunca é mostrada.
   compOn: false,
-  mlEnabled: true,
+  mlEnabled: false,   // instalação nova: desligado (o modelo ocupa ~300–500 MB de RAM); liga em Liga/Desliga modos
   mlCacheRespostas: false,   // D6: cache semântico de respostas do chat (opcional)
    user: { nickname: '', language: 'pt-BR' },
    feedback: { discordWebhook: '' },   // sem URL no código: vem das Configurações ou de DUDU_FEEDBACK_WEBHOOK
@@ -178,6 +178,18 @@ function init() {
     _store.set('games.companionInGame', true);
     _store.set('_mig_companionInGame_v2', true);
   }
+  /* Padrões de fábrica v3 (instalação nova: pt-BR, personagem Du-Du). */
+  if (!_store.get('_mig_padroes_v3')) {
+    if (!_store.get('user.language')) _store.set('user.language', 'pt-BR');
+    _store.set('_mig_padroes_v3', true);
+  }
+  /* v4: escuta "Dudu" (Whisper, ~1 GB de RAM) e Machine Learning (~300–500 MB) desligados para TODOS, uma única vez,
+   * inclusive quem já usava (a v3 ligava a escuta para eles). Quem religar depois em Liga/Desliga modos mantém a escolha. */
+  if (!_store.get('_mig_ram_v4')) {
+    _store.set('voz.wakeWord', false);
+    _store.set('mlEnabled', false);
+    _store.set('_mig_ram_v4', true);
+  }
   if (!_store.get('_migrated')) {
     mergeLegacy(_store);
     _store.set('_migrated', true);
@@ -202,6 +214,28 @@ function init() {
 
 /* ---- Public helpers ---- */
 
+/* ---- Limpeza de chaves e Voice IDs colados ----
+ * Espaço, quebra de linha ou caractere invisível antes/depois da chave quebrava a voz e a IA.
+ * Vale ao gravar E ao ler (corrige também o que já estava salvo errado). */
+const VOICE_ID_PATHS = ['tts.fish.voiceId', 'tts.eleven.voiceId'];
+const _INVISIVEIS = /[\s\u00A0\u200B-\u200D\u2060\uFEFF]+/g;
+
+/** Voice ID do Fish: aceita o ID puro ou o endereço da voz (fish.audio/m/<id>) e devolve só o ID de 32 caracteres. */
+function normalizaFishVoz(v) {
+  const t = String(v == null ? '' : v).replace(_INVISIVEIS, '');
+  const m = t.match(/[0-9a-f]{32}/i);
+  return m ? m[0].toLowerCase() : t;
+}
+
+function _limpa(keyPath, v) {
+  if (typeof v !== 'string') return v;
+  if (keyPath === 'tts.fish.voiceId') return normalizaFishVoz(v);
+  if (SECRET_PATHS.includes(keyPath) || VOICE_ID_PATHS.includes(keyPath)) {
+    return v.replace(_INVISIVEIS, '').replace(/^bearer(?=[A-Za-z0-9_-]{16,})/i, '');   // colou "Bearer xxx"
+  }
+  return v;
+}
+
 /**
  * Get a config value by dot-path, auto-decrypting secrets.
  * @param {string} keyPath
@@ -212,7 +246,7 @@ function get(keyPath, fallback) {
   const s = init();
   let v = s.get(keyPath, fallback);
   if (SECRET_PATHS.includes(keyPath) && typeof v === 'string') v = decrypt(v);
-  return v;
+  return _limpa(keyPath, v);
 }
 
 /**
@@ -222,6 +256,7 @@ function get(keyPath, fallback) {
  */
 function set(keyPath, value) {
   const s = init();
+  value = _limpa(keyPath, value);
   if (SECRET_PATHS.includes(keyPath) && typeof value === 'string') {
     s.set(keyPath, encrypt(value));
   } else {
@@ -282,6 +317,6 @@ function onChange(keyPath, fn) {
 /** Reset config to defaults */
 function reset() { init().clear(); _store = null; }
 
-module.exports = { init, get, set, getAll, getSafe, onChange, reset, DEFAULTS, SECRET_PATHS };
+module.exports = { normalizaFishVoz, init, get, set, getAll, getSafe, onChange, reset, DEFAULTS, SECRET_PATHS };
 
 

@@ -40,7 +40,7 @@ button:hover{border-color:var(--ac);color:var(--ac)}
    * são switches do main (ipc-registry SWITCHES), que leem e gravam onde o recurso realmente olha. */
   var SEC=[
     ["Voz e conversa",[
-      ["wake","Ouvir quando eu chamo “Dudu”","Diga “Dudu” e o comando. Tudo roda no seu PC.","“ativar / desativar wake word”"],
+      ["wake","Ouvir quando eu chamo “Dudu”","Diga “Dudu” e o comando. Tudo roda no seu PC, mas ocupa ~1 GB de RAM enquanto ligado (o F1 funciona sem isto).","“ativar / desativar wake word”"],
       ["voz","Voz do Du-Du","Ele fala as respostas e comentários (desligado: só balão).","“ligar / desligar voz”"],
       ["comp","Modo companheiro","Mascote na tela; arraste para onde quiser e clique para conversar.","“modo companheiro ligar / desligar”"]]],
     ["Comentários",[
@@ -66,7 +66,7 @@ button:hover{border-color:var(--ac);color:var(--ac)}
       ["spin","Spotify por cima de tudo","Fixa o mini player sobre qualquer janela.","—"]]],
     ["Sistema",[
       ["login","Iniciar com o Windows","Abre o Du-Du ao ligar o computador.","—"],
-      ["mlEnabled","Machine Learning local","Aprende suas frases e economiza tokens (baixa ~120 MB ao ligar).","“ativar / desativar machine learning”"],
+      ["mlEnabled","Machine Learning local","Aprende suas frases e economiza tokens (baixa ~120 MB ao ligar e ocupa ~300–500 MB de RAM).","“ativar / desativar machine learning”"],
       ["mlCacheRespostas","Reaproveitar respostas parecidas","Pergunta quase igual a uma recente recebe a mesma resposta (precisa do ML).","—"]]]
   ];
   var A=document.getElementById("app"),S={},linhas=[];

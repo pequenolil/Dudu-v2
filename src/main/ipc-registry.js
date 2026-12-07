@@ -536,7 +536,7 @@ function _registerWindowsCompat(windows) {
     _ultTranscricao = { bruto: String(bruto || ''), texto: cmd, modo, wake: !!w.wake, t: Date.now() };   // "status voz"
     return { ok: true, text: cmd, wake: w.wake, bruto };
   });
-  direct('voz:wake', () => config.get('voz.wakeWord', true) !== false);   // ligada por padrão ("Dudu" sempre ouvia nada antes de alguém ligar)
+  direct('voz:wake', () => config.get('voz.wakeWord', false) === true);   // desligada na instalação nova: ouvir "Dudu" carrega o Whisper (~1 GB de RAM)
   direct('voz:status',     () => { try { return vozEntradaStatus(); } catch (_) { return { ouvindo: false }; } });
 }
 
@@ -588,7 +588,7 @@ function _statusVoz() {
     L.push('initial_prompt: ' + (w.initialPrompt ? 'ligado' : 'esta versão do transformers.js não aceitou — transcrevendo sem ele') + (w.ultMs ? ' · última transcrição levou ' + w.ultMs + ' ms' : ''));
     if (w.ultErro) L.push('último erro: ' + w.ultErro.slice(0, 160));
   }
-  L.push('wake word "Dudu": ' + (config.get('voz.wakeWord', true) !== false ? 'LIGADA' : 'desligada') + ' · F1: aperte uma vez e fale (para sozinho quando você termina; funciona até dentro do jogo)');
+  L.push('wake word "Dudu": ' + (config.get('voz.wakeWord', false) === true ? 'LIGADA' : 'desligada') + ' · F1: aperte uma vez e fale (para sozinho quando você termina; funciona até dentro do jogo)');
   try { const v = vozEntradaStatus(); L.push('voz-entrada.txt: ' + (v && v.ouvindo ? 'ouvindo' : 'parado')); } catch (_) {}
   if (_ultTranscricao) {
     const u = _ultTranscricao;
@@ -599,9 +599,14 @@ function _statusVoz() {
   try {
     const st = tts.status();
     L.push('provedor TTS: ' + st.provider + (st.cloudAvailable ? ' (cloud disponível)' : ' (sem cloud)') + ' · cache: ' + (st.cacheCount || 0) + ' áudios');
+    if (st.fish && config.get('tts.provider', 'fish') === 'fish') {
+      const f = st.fish;
+      L.push('Fish Audio: chave ' + (f.temChave ? 'salva' : 'FALTANDO') + ' · Voice ID ' + (f.vozValida ? 'ok (' + f.voz.slice(0, 8) + '…)' : 'INVÁLIDO' + (f.voz ? ' ("' + f.voz.slice(0, 24) + '")' : ' (vazio)')) + ' · modelo ' + f.modelo);
+    }
     if (st.ultimoFallback) {
       const f = st.ultimoFallback;
-      L.push('⚠ último fallback SAPI (' + _seg(f.t) + '): ' + f.motivo + ' · provedor: ' + f.provider);
+      L.push('⚠ último fallback (' + _seg(f.t) + '): ' + f.motivo + ' · provedor: ' + f.provider);
+      if (f.explicacao) L.push('   → ' + f.explicacao);
     }
   } catch (_) {}
   
@@ -632,6 +637,7 @@ const CFG_TOGGLE_PERMITIDAS = new Set([
   'pin', 'spin', 'login', 'comp', 'guarda', 'diarioAuto', 'fechar', 'dev',
   // settings / onboarding
   'ai.provider', 'ai.gemini.key', 'ai.claude.key', 'ai.openrouter.key',
+  'ai.gemini.model', 'ai.claude.model', 'ai.openrouter.model', 'ai.ollama.modelLarge',
   'tts.fish.voiceId', 'tts.eleven.voiceId', 'feedback.discordWebhook',
   'screenFreq', 'screenPct', 'talkCooldown', 'ttsVolume', 'ttsProvider', 'aiProvider', 'aiModel'
 ]);
@@ -657,7 +663,7 @@ const SWITCHES = {
                  set: (v) => { const on = require('./features/spotify-bridge').setPin(!!v); const sw = require('./windows').getSpotify(); if (sw && !sw.isDestroyed()) sw.setAlwaysOnTop(true, on ? 'screen-saver' : 'floating'); } },
   login:       { get: () => { try { return !!app.getLoginItemSettings(_loginOpts()).openAtLogin; } catch (_) { return false; } },
                  set: (v) => { try { app.setLoginItemSettings(Object.assign({ openAtLogin: !!v }, _loginOpts())); } catch (_) {} } },
-  wake:        { get: () => config.get('voz.wakeWord', true) !== false, set: (v) => setWakeWord(!!v) },
+  wake:        { get: () => config.get('voz.wakeWord', false) === true, set: (v) => setWakeWord(!!v) },
   voz:         { get: () => config.get('tts.enabled', true) !== false, set: (v) => { config.set('tts.enabled', !!v); if (!v) { try { require('./tts/fila-fala').parar(); } catch (_) {} } } },
   espiar:      { get: () => state.get('espiar.on', true) !== false, set: (v) => require('./features/screen-comments').setOn(!!v) },
   desenho:     { get: () => state.get('desenho.on', true) !== false, set: (v) => state.set('desenho.on', !!v) },
@@ -709,8 +715,29 @@ const CFG_FLAT_MAP = {
 /** Transforma valores flat antes de salvar (ex.: ttsVolume 0-100 → tts.volume 0.0-1.0). */
 function _cfgTransform(flatKey, val) {
   if (flatKey === 'ttsVolume') return Math.max(0, Math.min(1, (+val || 0) / 100));
+  /* as telas usam 'elevenlabs'; o TTS (tts-manager / cloud-provider) entende 'eleven' */
+  if (flatKey === 'ttsProvider') return String(val || '') === 'elevenlabs' ? 'eleven' : val;
+  if (flatKey === 'screenFreq') return Math.max(5, Math.min(240, Math.round(+val) || 30));
+  if (flatKey === 'talkCooldown') return Math.max(30, Math.min(600, Math.round(+val) || 100));
   return val;
 }
+
+/* Depois de gravar: o intervalo de comentários de tela é um sorteio entre min e max (max = 2x o mínimo). */
+function _depoisDeGravar(mapped, v) {
+  if (mapped === 'screenCapture.intervalMinutes.min') config.set('screenCapture.intervalMinutes.max', Math.min(480, v * 2));
+}
+
+/** Voice ID do Fish: vazio = volta para a voz padrão; URL da voz vira o ID; o resto é recusado com explicação. */
+function _confereFishVoz(v) {
+  const bruto = String(v == null ? '' : v).trim();
+  if (!bruto) return config.DEFAULTS.tts.fish.voiceId;
+  const id = config.normalizaFishVoz(bruto);
+  if (!/^[0-9a-f]{32}$/.test(id)) {
+    throw Object.assign(new Error('Isso não parece um Voice ID do Fish. Cole o endereço da voz (fish.audio/m/…) ou o ID de 32 letras e números.'), { user: true });
+  }
+  return id;
+}
+function _voiceIdMudou(k) { if (k === 'tts.fish.voiceId' || k === 'tts.eleven.voiceId') { try { tts.resetAvisos(); } catch (_) {} } }
 
 /** cfg:toggle — só chaves da lista; aceita (chave, valor) ou ({ chave: valor, ... }). Nunca devolve segredo. */
 function _cfgToggleSeguro(key, val) {
@@ -720,9 +747,12 @@ function _cfgToggleSeguro(key, val) {
     if (proibida) throw new Error('Configuração não permitida: ' + proibida);
     for (const k of chaves) {
       const mapped = CFG_FLAT_MAP[k] || k;
-      const transformed = _cfgTransform(k, key[k]);
+      let transformed = _cfgTransform(k, key[k]);
+      if (mapped === 'tts.fish.voiceId') transformed = _confereFishVoz(transformed);
       config.set(mapped, transformed);
+      _depoisDeGravar(mapped, transformed);
       _efeitoCfg(mapped, transformed);
+      _voiceIdMudou(mapped);
     }
     return true;
   }
@@ -730,9 +760,12 @@ function _cfgToggleSeguro(key, val) {
   if (SWITCHES[k]) { SWITCHES[k].set(!!val); try { return !!SWITCHES[k].get(); } catch (_) { return !!val; } }
   if (!CFG_TOGGLE_PERMITIDAS.has(k)) throw new Error('Configuração não permitida: ' + k);
   const mapped = CFG_FLAT_MAP[k] || k;
-  const transformed = _cfgTransform(k, val);
+  let transformed = _cfgTransform(k, val);
+  if (mapped === 'tts.fish.voiceId') transformed = _confereFishVoz(transformed);
   config.set(mapped, transformed);
+  _depoisDeGravar(mapped, transformed);
   _efeitoCfg(mapped, transformed);
+  _voiceIdMudou(mapped);
   return _ehSegredo(mapped) ? !!val : config.get(mapped);
 }
 
@@ -777,11 +810,16 @@ function register(windows) {
   h(INVOKE.CFG_IMPORT_ENV,   (opts)      => envImporter.importEnv(opts || {}));
   h(INVOKE.CFG_CHECK_UPDATE, async ()    => autoUpdater.checkForUpdate());
   /* AI */
-  h(INVOKE.AI_PARSE, async (text, opts)  => aiRouter.callJson(
-    'Parse o texto do usuário e retorne um JSON com a intenção detectada.',
-    String(text || ''),
-    opts || {}
-  ));
+  /* Campo "Descrever com IA" dos Lembretes: devolve o lembrete pronto ({ kind, name, ... }) ou { error }.
+   * Antes pedia à IA uma "intenção" genérica, que não tinha o formato do lembrete, e o campo nunca funcionava. */
+  h(INVOKE.AI_PARSE, async (text) => {
+    const LI = require('./features/lembrete-interpreta');
+    const r = await LI.interpretar(String(text || ''), { usarIA: true, forcarIA: true });
+    if (r) return r;
+    return { error: aiRouter.hasCloudProvider()
+      ? 'Não entendi esse lembrete. Tente algo como “beber água a cada 1h das 9 às 18” ou “estudar 2h por dia”.'
+      : 'Não entendi esse lembrete, e sem uma chave de IA só entendo frases como “beber água a cada 1h das 9 às 18” ou “estudar 2h por dia”.' };
+  });
   /* TTS — retorna resultado DIRETO (sem wrapper {ok,data}) para compatibilidade com o renderer */
   for (const ch of [INVOKE.CMD_FALA, INVOKE.CMD_ELEVEN]) {
     try { ipcMain.removeHandler(ch); } catch (_) {}
@@ -816,7 +854,7 @@ function register(windows) {
     return require('./tts/fila-fala').falar(String(t || ''), { prioridade: o.prioridade || 'resposta', balao, humor: o.humor, origem: o.origem || 'janela' });
   });
   ipcMain.removeAllListeners('tts:fim');
-  ipcMain.on('tts:fim', (_event, id) => { try { require('./tts/fila-fala').terminou(id); } catch (_) {} });
+  ipcMain.on('tts:fim', (_event, id, erro) => { try { require('./tts/fila-fala').terminou(id, !!erro); } catch (_) {} });
   h(INVOKE.ELEVEN_VOZES,    async ()     => cloud.elevenVoices());
   h(INVOKE.ELEVEN_CHAVE,    async (k)    => { config.set('tts.eleven.key', k); try { tts.resetAvisos(); } catch (_) {} return true; });
   h(INVOKE.FISH_CHAVE,      async (k)    => { config.set('tts.fish.key',   k); try { tts.resetAvisos(); } catch (_) {} return true; });
@@ -861,7 +899,7 @@ function register(windows) {
         if (mw) {
           const on = !/^des/.test(mw[1]);
           setWakeWord(on);
-          return { msg: on ? 'Escuta ligada. Diga "Dudu" e o comando. O áudio é processado só aqui no seu PC.' : 'Escuta desligada.', humor: 'feliz' };
+          return { msg: on ? 'Escuta ligada. Diga "Dudu" e o comando. O áudio é processado só aqui no seu PC, mas o modelo de voz ocupa cerca de 1 GB de RAM enquanto a escuta estiver ligada (o F1 não precisa dela). Para desligar: "desativar escuta".' : 'Escuta desligada. O modelo de voz sai da memória em até 2 minutos.', humor: 'feliz' };
         }
       }
 
@@ -1392,10 +1430,10 @@ function register(windows) {
   ipcMain.handle('eleven:vozes', () => cloud.elevenVoices());
 
   try { ipcMain.removeHandler('eleven:chave'); } catch (_) {}
-  ipcMain.handle('eleven:chave', (_e, k) => { config.set('tts.eleven.key', k); return true; });
+  ipcMain.handle('eleven:chave', (_e, k) => { config.set('tts.eleven.key', k); try { tts.resetAvisos(); } catch (_) {} return true; });
 
   try { ipcMain.removeHandler('fish:chave'); } catch (_) {}
-  ipcMain.handle('fish:chave', (_e, k) => { config.set('tts.fish.key', k); return true; });
+  ipcMain.handle('fish:chave', (_e, k) => { config.set('tts.fish.key', k); try { tts.resetAvisos(); } catch (_) {} return true; });   // config.set já tira espaços
 
    /* ---- Programas Mapeados (programas:list, programas:save, programas:pickExe, programas:delete) ---- */
    h(INVOKE.PROGRAMAS_LIST, () => {

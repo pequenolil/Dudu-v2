@@ -5,5 +5,7 @@ dist/
 stderr.txt
 stdout.txt
 tests/_tmp/
-"Claude outputs/"
+Claude outputs/
 assets/sons/chuva/*.mp3
+run-stderr.txt
+run-stdout.txt

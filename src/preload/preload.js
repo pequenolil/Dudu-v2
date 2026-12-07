@@ -117,7 +117,7 @@ contextBridge.exposeInMainWorld('api', {
   onCmdVoice: (fn) => { const h = (_e,...a)=>fn(...a); ipcRenderer.on('cmd:voice',h); return ()=>ipcRenderer.removeListener('cmd:voice',h); },
   onTtsPlay:  (fn) => { const h = (_e,...a)=>fn(...a); ipcRenderer.on('tts:play', h); return ()=>ipcRenderer.removeListener('tts:play', h); },
   onTtsParar: (fn) => { const h = (_e,...a)=>fn(...a); ipcRenderer.on('tts:parar', h); return ()=>ipcRenderer.removeListener('tts:parar', h); },
-  ttsFim:     (id) => ipcRenderer.send('tts:fim', id),
+  ttsFim:     (id, erro) => ipcRenderer.send('tts:fim', id, !!erro),   // erro: o player não conseguiu tocar
 
   /* companion/renderer.js send compat */
   compHit:   (v, ctrl) => ipcRenderer.send('comp:hit',  v, !!ctrl),
@@ -199,7 +199,6 @@ contextBridge.exposeInMainWorld('api', {
   elevenVozes: () => ipcRenderer.invoke('eleven:vozes'),
   elevenChave: (k) => ipcRenderer.invoke('eleven:chave', k),
   fishChave: (k) => ipcRenderer.invoke('fish:chave', k),
-  compSolta: () => ipcRenderer.send('comp:solta'),
   diaEstado: () => ipcRenderer.invoke('dia:estado'),
   diaLook: () => ipcRenderer.invoke('dia:look'),
   diaLookSet: (x) => ipcRenderer.invoke('dia:lookSet', x),

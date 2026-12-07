@@ -38,11 +38,17 @@ body.compacto #webview-container,body.compacto #aviso,body.compacto #carregando{
 </div>
 <div id="carregando"></div>
 <div id="webview-container">
-  <!-- useragent de Chrome comum: o login do Google recusa navegadores que se identificam como "Electron" -->
-  <webview id="wv" src="https://music.youtube.com" partition="persist:ytmusic"
-    useragent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"></webview>
+  <!-- useragent: o do Chrome real desta versão, sem os trechos "Electron/x" e "du-du/x" (o login do Google recusa
+       navegadores que se identificam como Electron; antes era um "Chrome/131" fixo, diferente do Chromium do app,
+       e esse descompasso também é motivo de recusa). Escrito aqui para o webview nascer já com src e useragent. -->
+  <script>
+  (function () {
+    var ua = String(navigator.userAgent || '').replace(/\s(?:Electron|du-?du(?:-v2)?)\/\S+/gi, '').replace(/"/g, '');
+    document.write('<webview id="wv" src="https://music.youtube.com" partition="persist:ytmusic"' + (ua ? ' useragent="' + ua + '"' : '') + '></webview>');
+  })();
+  </script>
 </div>
-<div id="aviso"><div id="avisoTxt">Não consegui carregar o YouTube Music.</div><button id="tentar">Tentar de novo</button></div>
+<div id="aviso"><div id="avisoTxt">Não consegui carregar o YouTube Music.</div><button id="tentar">Tentar de novo</button><button id="abrirNav" style="display:none">Abrir no navegador</button></div>
 <script>
 (function () {
   var api = window.api || {};
@@ -95,10 +101,23 @@ body.compacto #webview-container,body.compacto #aviso,body.compacto #carregando{
     $('title').textContent = t || 'YouTube Music';
     $('title').title = t;
   });
+  /* O Google ainda pode recusar o login dentro de apps ("Este navegador ou app pode não ser seguro").
+   * Nesse caso explica e oferece o navegador; dá para ouvir aqui sem login, e os ⏮ ⏯ ⏭ desta janela
+   * controlam a música do navegador pelas teclas de mídia do Windows. */
+  function loginRecusado(url) { return /accounts\.google\.[a-z.]+\/.*(?:signin\/rejected|deniedsigninrejected|\/rejected\b)/i.test(String(url || '')); }
+  wv.addEventListener('did-navigate', function (e) {
+    if (!loginRecusado(e.url)) return;
+    $('avisoTxt').textContent = 'O Google não deixou entrar na conta aqui dentro do Du-Du (ele bloqueia login em alguns apps). Você pode ouvir aqui sem entrar na conta, ou abrir o YouTube Music no seu navegador: os botões ⏮ ⏯ ⏭ daqui continuam controlando a música.';
+    $('abrirNav').style.display = '';
+    $('aviso').style.display = 'flex';
+  });
+  $('abrirNav').addEventListener('click', function () { if (api.ytmLogin) api.ytmLogin(); });
+
   /* sem internet / página fora do ar: mostra aviso com "Tentar de novo" em vez de tela preta */
   wv.addEventListener('did-fail-load', function (e) {
     if (!e.isMainFrame || e.errorCode === -3) return;   // -3 = navegação cancelada (normal)
     $('avisoTxt').textContent = 'Não consegui carregar o YouTube Music (' + (e.errorDescription || e.errorCode) + ').';
+    $('abrirNav').style.display = 'none';
     $('aviso').style.display = 'flex';
   });
 

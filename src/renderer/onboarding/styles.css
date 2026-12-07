@@ -259,3 +259,8 @@ select option { background: var(--surface); }
   cursor: pointer;
 }
 .btn-link:hover { text-decoration: underline; }
+
+/* Passo da voz: tutorial + mensagem do teste podem passar da altura da janela (500 px): rola em vez de cortar */
+#app { overflow-y: auto; align-items: safe center; }
+#step-tts { gap: 14px; }
+.tts-teste:empty { display: none; }

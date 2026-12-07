@@ -80,7 +80,9 @@ function _jogoAtual(fgTitle) {
 
 async function _doCapture(force, opts) {
   opts = opts || {};
-  if (_busy) return;
+  /* ocupado (ex.: um "comenta aí" manual rodando): reagenda em vez de sair calado — antes o ciclo
+   * automático parava aqui e os comentários de tela nunca mais voltavam até reiniciar */
+  if (_busy) { if (!opts.semAgenda && !force) _scheduleNext(); return; }
   if (!state.get('espiar.on', true) && !force) return;
   if (!force && (+state.get('pausa.telaAte', 0) || 0) > Date.now()) { _scheduleNext(); return; }   // F3: pausado por 1 h
 

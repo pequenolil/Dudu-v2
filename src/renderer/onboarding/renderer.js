@@ -52,8 +52,11 @@
       setTimeout(function () { $('ai-key').style.borderColor = ''; }, 1500);
       return;
     }
+    /* grava também QUAL provedor foi escolhido (antes só a chave: com Ollama, nada era gravado) */
+    if (!key) { api.invoke('cfg:toggle', 'ai.provider', prov).catch(function () {}); }
     if (key) {
-      api.invoke('cfg:toggle', 'ai.' + prov + '.key', key).then(function () {
+      var pay = { 'ai.provider': prov }; pay['ai.' + prov + '.key'] = key.replace(/[\s\u200B-\u200D\uFEFF]+/g, '');
+      api.invoke('cfg:toggle', pay).then(function () {
         saved.ai = true;
         $('ai-key').value = '';
         goTo('step-tts');
@@ -72,26 +75,44 @@
   $('tts-back').addEventListener('click', function () { goTo('step-ai'); });
   $('tts-skip').addEventListener('click', function () { goTo('step-done'); });
 
+  /* Fish: testa a chave na hora (sintetiza "oi"). Se falhar, mostra o motivo e deixa seguir no 2º clique. */
+  var testeFalhou = false;
+  function mostraTeste(msg, ok) {
+    var el = $('tts-teste');
+    el.textContent = msg || '';
+    el.style.color = ok ? 'var(--neon)' : 'var(--salmon)';
+    el.style.opacity = '1';
+  }
+
   $('tts-next').addEventListener('click', function () {
-    var key  = $('tts-key').value.trim();
+    var key  = $('tts-key').value.replace(/[\s\u200B-\u200D\uFEFF]+/g, '');   // espaço colado junto quebrava a chave
     var prov = ttsProv.value;
+    function finish() { goTo('step-done'); }
+    if (!key && testeFalhou) { finish(); return; }   // já mostrou o erro: segue mesmo assim (dá pra corrigir em Configurações)
     if (prov !== 'xtts' && !key) {
       $('tts-key').focus();
       $('tts-key').style.borderColor = 'var(--salmon)';
       setTimeout(function () { $('tts-key').style.borderColor = ''; }, 1500);
       return;
     }
-    function finish() { goTo('step-done'); }
-    if (key) {
-      var chan = prov === 'elevenlabs' ? 'eleven:chave' : 'fish:chave';
-      api.invoke(chan, key).then(function () {
-        saved.tts = true;
-        $('tts-key').value = '';
-        finish();
-      }).catch(finish);
-    } else {
-      finish();
-    }
+    if (!key) { api.invoke('cfg:toggle', 'ttsProvider', prov).catch(function () {}); finish(); return; }
+    var chan = prov === 'elevenlabs' ? 'eleven:chave' : 'fish:chave';
+    api.invoke('cfg:toggle', 'ttsProvider', prov).catch(function () {});   // grava o provedor escolhido (ElevenLabs ficava ignorado)
+    api.invoke(chan, key).then(function () {
+      saved.tts = true;
+      $('tts-key').value = '';
+      if (prov !== 'fish') { finish(); return; }
+      $('tts-next').disabled = true;
+      mostraTeste('Testando a voz…', true);
+      return api.invoke('cfg:testarChave', 'fish').then(function (r) {
+        r = (r && typeof r === 'object' && 'data' in r) ? r.data : r;
+        $('tts-next').disabled = false;
+        if (r && r.ok) { mostraTeste('✓ A voz funcionou!', true); setTimeout(finish, 700); return; }
+        testeFalhou = true;
+        try { document.querySelector('#fish-ajuda > .field-hint').style.display = 'none'; } catch (_) {}   // abre espaço para a mensagem
+        mostraTeste('✗ ' + ((r && r.msg) || 'Não funcionou.') + ' Cole a chave de novo, ou clique em Próximo para seguir assim.', false);
+      });
+    }).catch(function () { $('tts-next').disabled = false; finish(); });
   });
 
   /* ---- Passo 4: Concluído ---- */

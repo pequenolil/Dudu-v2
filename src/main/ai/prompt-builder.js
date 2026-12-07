@@ -67,8 +67,21 @@ function universoDudu() {
  * @param {string} system
  * @returns {string}
  */
+/* Idioma das respostas: o do usuário (user.language, padrão pt-BR), mesmo com o Windows em inglês. */
+function _regraIdioma() {
+  let lang = 'pt-BR';
+  try { lang = String(require('../config-store').get('user.language', 'pt-BR') || 'pt-BR'); } catch (_) {}
+  if (/^pt/i.test(lang)) return 'Responda sempre em português do Brasil, a não ser que o usuário peça outro idioma.';
+  return '';
+}
+
 function withUniverse(system) {
-  const s = String(system);
+  let s = String(system);
+  const regra = _regraIdioma();
+  if (regra && !s.includes(regra)) {
+    const k = s.indexOf(MARCA_DIN);   // antes da parte dinâmica: não quebra o cache do prompt
+    s = k < 0 ? s + '\n' + regra : s.slice(0, k) + '\n' + regra + s.slice(k);
+  }
   const u = universoDudu();
   if (!u || !/Você é o Du-Du/.test(s) || s.includes('EXISTÊNCIA DO DU-DU')) return s;
   const i = s.indexOf(MARCA_DIN);

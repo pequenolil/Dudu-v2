@@ -62,7 +62,7 @@ Module._load = function (req, ...a) {
 try {
   const fb = require('../src/main/features/feedback-webhook');
   const t = fb.infoTipo;
-  checa('feedback: bug → 🐛 Bug Report', t('bug').title === '🐛 Bug Report');
+  checa('feedback: bug → 🐛 Relatório de bug', t('bug').title === '🐛 Relatório de bug');
   checa('feedback: reclamar → 😤 Reclamação', t('reclamar').title === '😤 Reclamação' && t('complaint').title === '😤 Reclamação');
   checa('feedback: feedback → 💡 Sugestão / Feedback', t('feedback').title === '💡 Sugestão / Feedback' && t('sugestão').title === '💡 Sugestão / Feedback');
   checa('feedback: cores diferentes', new Set([t('bug').color, t('reclamar').color, t('feedback').color]).size === 3);
@@ -78,6 +78,8 @@ try {
   const fg = { processName: 'Hades', title: 'x', exePath: 'C:\\Program Files (x86)\\Steam\\steamapps\\common\\Hades\\Hades.exe', fullscreen: true, exclusive: false };
   checa('jogo em steamapps\\common (tela cheia) é detectado', th._detecta && th._detecta(fg) === 'pasta-jogo');
   checa('launcher da Riot não é jogo', th._detecta && th._detecta({ processName: 'RiotClientServices', title: '', exePath: 'D:\\Riot Games\\Riot Client\\RiotClientServices.exe', fullscreen: true }) === null);
+  checa('cliente do LoL (lobby) não é jogo', th._detecta && th._detecta({ processName: 'LeagueClientUx', title: 'League of Legends', exePath: 'D:\\Riot Games\\League of Legends\\LeagueClientUx.exe', fullscreen: true }) === null);
+  checa('partida do LoL é jogo', th._detecta && th._detecta({ processName: 'League of Legends', title: 'League of Legends (TM) Client', exePath: 'D:\\Riot Games\\League of Legends\\Game\\League of Legends.exe', fullscreen: true }) === 'processo');
 } catch (e) { falha('game-throttle', e.message); }
 Module._load = orig;
 

@@ -17,17 +17,10 @@
     <section>
       <h2>Visão de Tela</h2>
       <div class="field">
-        <label for="screen-freq">Frequência de checagem (segundos)</label>
+        <label for="screen-freq">Comentários de tela: intervalo mínimo (minutos)</label>
         <div class="row-input">
           <input type="range" id="screen-freq" min="5" max="120" step="5" value="30">
-          <output id="screen-freq-val">30s</output>
-        </div>
-      </div>
-      <div class="field">
-        <label for="screen-pct">Porcentagem de similaridade para comentar (%)</label>
-        <div class="row-input">
-          <input type="range" id="screen-pct" min="1" max="100" step="1" value="40">
-          <output id="screen-pct-val">40%</output>
+          <output id="screen-freq-val">30 min</output>
         </div>
       </div>
     </section>
@@ -36,10 +29,10 @@
     <section>
       <h2>Fala</h2>
       <div class="field">
-        <label for="cooldown">Cooldown entre falas (segundos)</label>
+        <label for="cooldown">"Veja comigo": intervalo mínimo entre comentários (segundos)</label>
         <div class="row-input">
-          <input type="range" id="cooldown" min="10" max="300" step="10" value="60">
-          <output id="cooldown-val">60s</output>
+          <input type="range" id="cooldown" min="30" max="300" step="10" value="100">
+          <output id="cooldown-val">100s</output>
         </div>
       </div>
       <div class="field">
@@ -78,7 +71,7 @@
           <input type="text" id="fish-voice-id" placeholder="ex: f8f4f6ebba814970998f60c7f78503f2" autocomplete="off">
           <button type="button" class="btn-secondary" id="fish-voice-save">Salvar</button>
         </div>
-        <span class="field-hint">Opcional: sem isso eu uso a voz padrão. Para trocar, abra uma voz na biblioteca do Fish e copie o endereço da página (ou use "Copy Model Id" no menu ⋯). Pode colar o endereço inteiro que eu pego o ID.</span>
+        <span class="field-hint">Opcional: sem isso eu uso a voz padrão. Para trocar, abra uma voz na biblioteca do Fish e copie o endereço da página (ou use "Copy Model Id" no menu ⋯). Pode colar o endereço inteiro que eu pego o ID. Deixe vazio e salve para voltar à voz padrão.</span>
         <button type="button" class="btn-link" id="fish-abrir-vozes">Abrir a biblioteca de vozes ↗</button>
       </div>
       <div class="field hidden" id="eleven-key-field">
@@ -121,7 +114,7 @@
       </div>
       <div class="field">
         <label for="ai-model">Modelo</label>
-        <input type="text" id="ai-model" placeholder="ex: claude-3-5-sonnet-20241022">
+        <input type="text" id="ai-model" placeholder="vazio = modelo padrão do provedor">
       </div>
     </section>
      <!-- Seção: Feedback e Bugs -->

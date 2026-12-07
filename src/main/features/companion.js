@@ -140,6 +140,7 @@ function init(win) {
   console.log("[companion] init() chamado");
 
   if (!win || win.isDestroyed()) return;
+  try { require('../game/game-overlay').register('companion', win, { visivelEmJogo: true }); } catch (_) {}   // janela criada sob demanda também
 
   const pushInicial = () => {
     if (_win !== win) return;   // janela trocada (recriada) nesse meio-tempo
@@ -302,6 +303,10 @@ function setGameMode(on) {
   if (on && !antes) {
     // jogo começou: liga o companheiro só para este jogo (se o usuário não o deixou ligado de vez)
     _caladoJogo = false;
+    /* a janela só existe se foi usada (economia de RAM): o jogo abriu e o companheiro aparece sozinho → cria agora */
+    if (!_ativo() && _autoNosJogos() && (!_win || _win.isDestroyed())) {
+      try { init(require('../windows').ensureCompanion()); } catch (e) { console.error('[companion] criar no jogo:', e && e.message); }
+    }
     if (!_ativo() && _autoNosJogos() && _win && !_win.isDestroyed()) {
       _autoOn = true;
       console.log('[companion] jogo aberto: modo companheiro ligado automaticamente');

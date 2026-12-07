@@ -122,8 +122,8 @@ function _interrompe() {
 }
 
 /** A barra avisa que o trecho terminou de tocar. */
-function terminou(id) {
-  if (_esperaFim && _esperaFim.id === id) { clearTimeout(_esperaFim.timer); const r = _esperaFim.resolve; _esperaFim = null; r('fim'); }
+function terminou(id, erro) {
+  if (_esperaFim && _esperaFim.id === id) { clearTimeout(_esperaFim.timer); const r = _esperaFim.resolve; _esperaFim = null; r(erro ? 'erro' : 'fim'); }
 }
 
 function _esperaTocar(id, durMs) {
@@ -186,6 +186,12 @@ async function _toca(item) {
       w.webContents.send('tts:play', { id: parteId, audio: r.audio, local: !!r.local, tom: r.tom || 1, volume });
       const como = await fim;
       if (como === 'cortado') return { falou: false, motivo: 'cortado' };
+      /* o player não conseguiu tocar esse trecho (áudio corrompido, travou sem começar, bloqueado):
+       * em vez de ficar mudo, o que falta sai na voz do Windows */
+      if (como === 'erro') {
+        await d.gratis(item.partes.slice(i).join(' '));
+        return { falou: true, motivo: 'voz-gratis' };
+      }
     }
     return { falou: true };
   } finally { clearTimeout(tBalao); }

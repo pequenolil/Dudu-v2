@@ -49,6 +49,14 @@ const PRELOAD = path.join(__dirname, '..', 'preload', 'preload.js');
 /* Leitor de mangá: preload próprio (só leitorApi, sem a API da barra). */
 const LEITOR_PRELOAD = path.join(__dirname, '..', 'preload', 'leitor-preload.js');
 
+/* Console das janelas no log. Níveis do Electron: 0 verbose, 1 info, 2 warning, 3 error.
+ * Antes "warning" era gravado como ERROR (e info como WARN): o aviso de API antiga do Chromium
+ * ("ScriptProcessorNode is deprecated", da escuta por "Dudu") enchia os relatórios de bug como se fosse erro. */
+function _logRenderer(nome, level, msg, line, src) {
+  if (level >= 3) console.error(`[renderer:${nome} L${line}] ${msg}  (${src})`);
+  else if (level === 2 && !/is deprecated/i.test(String(msg))) console.warn(`[renderer:${nome} L${line}] ${msg}  (${src})`);
+}
+
 /* ---- Factories ---- */
 
 function _createCommand() {
@@ -72,10 +80,7 @@ function _createCommand() {
   win.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
   win.loadFile(paths.rendererHtml('command', 'index.html'))
     .catch(e => console.error('[windows] command/index.html:', e.message));
-  win.webContents.on('console-message', (_e, level, msg, line, src) => {
-    if (level >= 2) console.error(`[renderer:command L${line}] ${msg}  (${src})`);
-    else if (level === 1) console.warn(`[renderer:command L${line}] ${msg}  (${src})`);
-  });
+  win.webContents.on('console-message', (_e, level, msg, line, src) => _logRenderer('command', level, msg, line, src));
   win.webContents.on('did-fail-load', (_e, code, desc, url) => {
     console.error(`[windows] command did-fail-load: ${code} ${desc} — ${url}`);
   });
@@ -119,10 +124,7 @@ function _createCompanion() {
   win.loadFile(paths.rendererHtml('companion', 'index.html'))
     .catch(e => console.error('[windows] companion/index.html:', e.message));
   
-  win.webContents.on('console-message', (_e, level, msg, line, src) => {
-    if (level >= 2) console.error(`[renderer:companion L${line}] ${msg}  (${src})`);
-    else if (level === 1) console.warn(`[renderer:companion L${line}] ${msg}  (${src})`);
-  });
+  win.webContents.on('console-message', (_e, level, msg, line, src) => _logRenderer('companion', level, msg, line, src));
   win.webContents.on('did-fail-load', (_e, code, desc, url) => {
     console.error(`[windows] companion did-fail-load: ${code} ${desc} — ${url}`);
   });
@@ -160,11 +162,11 @@ function _createOnboarding() {
 
 /* ---- Public API ---- */
 
+/* Na abertura só nasce a barra (e o companheiro, se estiver ligado). Cada janela é um processo de ~80–150 MB:
+ * configurações, boas-vindas e companheiro desligado agora são criados só quando abertos. */
 function createAll() {
   _command    = _createCommand();
-  _companion  = _createCompanion();
-  _settings   = _createSettings();
-  _onboarding = _createOnboarding();
+  if (state.get('compOn', false) === true || config.get('compOn', false) === true) _companion = _createCompanion();
 }
 
 function getCommand()    { return _command; }
@@ -323,7 +325,8 @@ function pushNoteTheme() {
     const state = require('./state-store'), config = require('./config-store');
     const on = !!state.get('noteSty', false);   // mesmo campo que aparencia:set grava ("Aplicar o estilo também ao Lembretes")
     const estilo = String(state.get('barEstilo') || config.get('appearance.style', 'cmin'));
-    if (!on) return;   // notas sem o estilo da barra: não envia tema padrão (mantém o visual original)
+    /* desligado: avisa as notas para voltarem às próprias cores (antes não mandava nada e o estilo da barra ficava preso) */
+    if (!on) { _notes.webContents.send('note:theme', { on: false }); return; }
     const { buildLook } = require('./utils/bar-look');
     _notes.webContents.send('note:theme', Object.assign({ on: true }, buildLook(estilo), { dark: false }));
   } catch (_) {}
@@ -468,7 +471,9 @@ function openSpotify() {
     width: W, height: H, x: Math.round(p.x), y: Math.round(p.y), frame: false,
     ...(bloom ? { transparent: false, backgroundColor: '#00000000', backgroundMaterial: 'acrylic', roundedCorners: true } : { transparent: true }),
     resizable: !mini, minWidth: mini ? 100 : 200, minHeight: mini ? 20 : 200,
-    show: !_emJogo(),   // em jogo: aparece sem foco no ready-to-show maximizable: false, skipTaskbar: true, alwaysOnTop: true, hasShadow: false, icon: paths.iconPath(),
+    show: !_emJogo(),   // em jogo: aparece sem foco no ready-to-show
+    /* estas opções estavam presas no comentário da linha acima: o player aparecia na barra de tarefas, com sombra e maximizável */
+    maximizable: false, skipTaskbar: true, alwaysOnTop: true, hasShadow: false, icon: paths.iconPath(),
     webPreferences: { preload: PRELOAD, contextIsolation: true, nodeIntegration: false, sandbox: false }
   });
   if (bloom) { try { _spotifyWin.setBackgroundMaterial('acrylic'); } catch (_) {} }
@@ -498,7 +503,7 @@ function openReiniciar(titulo, acao, modo, sub) {
   if (titulo) query.t = String(titulo).slice(0, 60);
   if (modo) query.m = modo;
   if (sub) query.s = String(sub).slice(0, 40);
-  _reiniciar.loadFile(path.join(paths.srcRoot(), 'renderer', 'reiniciar.html'), { query });
+  _reiniciar.loadFile(_rendererFile('reiniciar.html'), { query });   // antes: src/main/renderer/... (não existe): a confirmação de reinício nunca abria
 }
 
 /* "NO" / Esc: fecha a janela de confirmação sem fazer nada. */
@@ -516,7 +521,7 @@ function openFab() {
   });
   _fab.setAlwaysOnTop(true, 'floating');
   _fab.setMenu(null);
-  _fab.loadFile(path.join(paths.srcRoot(), 'renderer', 'fab.html'));
+  _fab.loadFile(_rendererFile('fab.html'));
 }
 
 let _ytm = null;
@@ -559,6 +564,11 @@ function openYtMusic() {
    * (ou janela nova) vai para o navegador padrão, em vez de virar tela branca ou janela solta. */
   _ytm.webContents.on('did-attach-webview', (_e, guest) => {
     const { shell } = require('electron');
+    /* useragent de Chrome comum (sem "Electron/x" e "du-du/x") também na sessão, para as janelas do login do Google */
+    try {
+      const ua = String(guest.getUserAgent() || '').replace(/\s(?:Electron|du-?du(?:-v2)?)\/\S+/gi, '');
+      if (ua) { guest.setUserAgent(ua); guest.session.setUserAgent(ua); }
+    } catch (_) {}
     const interno = (u) => { try { const h = new URL(u).hostname; return /(^|\.)(youtube\.com|google\.com|google\.com\.br|gstatic\.com|youtu\.be)$/.test(h); } catch (_) { return false; } };
     guest.setWindowOpenHandler(({ url }) => {
       if (interno(url)) { try { guest.loadURL(url); } catch (_) {} }
@@ -637,7 +647,7 @@ function openTimer(info) {
   });
   w.setAlwaysOnTop(true, 'floating');
   w.setMenu(null);   // timer: sem barra de menu (já estava)
-  w.loadFile(path.join(paths.srcRoot(), 'renderer', 'timer.html'), { query: { id, name: String(info.name || '') } });
+  w.loadFile(_rendererFile('timer.html'), { query: { id, name: String(info.name || '') } });   // antes: src/main/renderer/... (ERR_FILE_NOT_FOUND)
   w.on('closed', () => { _timers.delete(id); });
   _timers.set(id, w);
 }
@@ -665,7 +675,10 @@ function betaSaudacao() {
   try {
     if (state.get('betaSaudou', false)) return null;
     state.set('betaSaudou', true);
-    const host = require('os').hostname();
+    /* antes usava o nome do PC ("Oi, DESKTOP-4F2K9!"): agora o apelido salvo ou o usuário do Windows */
+    let host = String(config.get('user.nickname', '') || state.get('nomeUsuario', '') || '').trim();
+    if (!host) { try { host = require('os').userInfo().username; } catch (_) { host = ''; } }
+    host = host ? host.charAt(0).toUpperCase() + host.slice(1) : 'tudo bem';
     return 'Oi, ' + host + '! Você está na Beta do Du-Du\. Alguns recursos ainda estão em desenvolvimento: a IA em tempo real nos jogos, comandos de voz e overlay pode instabilizar\. Se encontrar problemas, é só digitar "reportar bug" e descrever o que aconteceu\. Quer que eu te chame de outro jeito? Diga “me chama de” e o nome que preferir. Para ver tudo que sei fazer, digite “funções”.';
   } catch (_) { return null; }
 }
@@ -823,7 +836,7 @@ function emitChange() { try { if (_onChange) _onChange(); } catch (_) {} }
 
 
 function broadcast(channel, payload) {
-  const allWins = [_command, _companion, _settings, _onboarding, _aparencia, _shortcut, _comandos, _config, _diario, _folga, _mixer, _modos, _tarefas, _programas, _spotifyWin, _notes, _leitor, _reiniciar, _fab, _player, _tokens, _tutorial, ..._timers.values()];
+  const allWins = [_command, _companion, _settings, _onboarding, _aparencia, _shortcut, _comandos, _config, _diario, _folga, _mixer, _modos, _tarefas, _programas, _spotifyWin, _notes, _leitor, _reiniciar, _fab, _player, _tokens, _tutorial, _ytm, _ligaDesliga, _funcoes, ..._timers.values()];
   for (const win of allWins) {
     try { if (win && !win.isDestroyed()) win.webContents.send(channel, payload); } catch (_) {}
   }
@@ -836,10 +849,11 @@ function broadcast(channel, payload) {
 function showApp() {
   if (_onboarding && !_onboarding.isDestroyed()) _onboarding.hide();
   if (!_command   || _command.isDestroyed())   _command   = _createCommand();
-  if (!_companion || _companion.isDestroyed()) _companion = _createCompanion();
+  const compLigado = config.get('compOn', false) === true || state.get('compOn', false) === true;
+  if (compLigado && (!_companion || _companion.isDestroyed())) _companion = _createCompanion();
   _command.show();
   // companheiro NUNCA é mostrado enquanto compOn estiver desativado (config é a fonte da verdade)
-  if (config.get('compOn', false) === true && _companion && !_companion.isDestroyed()) _companion.showInactive();
+  if (compLigado && _companion && !_companion.isDestroyed()) _companion.showInactive();
 }
 
 /* Garante a janela do companheiro (recria se foi fechada). Retorna a janela. */
@@ -849,11 +863,11 @@ function ensureCompanion() {
 }
 
 function destroyAll() {
-  const allWins = [_command, _companion, _settings, _onboarding, _aparencia, _shortcut, _comandos, _config, _diario, _folga, _mixer, _modos, _tarefas, _programas, _spotifyWin, _notes, _leitor, _reiniciar, _fab, _player, _tokens, _tutorial, ..._timers.values()];
+  const allWins = [_command, _companion, _settings, _onboarding, _aparencia, _shortcut, _comandos, _config, _diario, _folga, _mixer, _modos, _tarefas, _programas, _spotifyWin, _notes, _leitor, _reiniciar, _fab, _player, _tokens, _tutorial, _ytm, _ligaDesliga, _funcoes, ..._timers.values()];
   for (const win of allWins) {
     try { if (win && !win.isDestroyed()) win.destroy(); } catch (_) {}
   }
-  _command = _companion = _settings = _onboarding = _aparencia = _shortcut = _comandos = _config = _diario = _folga = _mixer = _modos = _tarefas = _programas = _spotifyWin = _notes = _leitor = _reiniciar = _fab = _player = _tokens = _tutorial = null;
+  _command = _companion = _settings = _onboarding = _aparencia = _shortcut = _comandos = _config = _diario = _folga = _mixer = _modos = _tarefas = _programas = _spotifyWin = _notes = _leitor = _reiniciar = _fab = _player = _tokens = _tutorial = _ytm = _ligaDesliga = _funcoes = null;
   _timers.clear();
 }
 

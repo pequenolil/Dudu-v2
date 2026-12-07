@@ -91,13 +91,25 @@ async function speak(text, lang = 'pt', opts = {}) {
   try {
     await anterior;
     // Timeout rígido de 12000ms para evitar que Fish Audio gratuito trave a fila
-    return await Promise.race([
-      _speakInterno(text, lang, opts),
-      new Promise((_, reject) => setTimeout(() => reject(Object.assign(
-        new Error('Timeout na síntese de voz (12s)'),
-        { timeout: true }
-      )), 12000))
-    ]);
+    let tm = null;
+    try {
+      return await Promise.race([
+        _speakInterno(text, lang, opts),
+        new Promise((_, reject) => { tm = setTimeout(() => reject(Object.assign(
+          new Error('Timeout na síntese de voz (12s)'),
+          { timeout: true }
+        )), 12000); })
+      ]);
+    } catch (e) {
+      /* Demorou demais: em vez de rejeitar (e deixar cada chamador decidir, às vezes sem voz nenhuma),
+       * devolve o mesmo resultado de fallback do resto do app: voz do Windows. */
+      if (e && e.timeout && !opts.prewarm) {
+        _ultimoFallbackMotivo = { motivo: 'Timeout (12s)', provider: currentProvider() + '→sapi', t: Date.now(), explicacao: cloud.explicaErro(e) };
+        _avisaFalhaVoz(e);
+        return { audio: null, local: false, tom: 1.0, cache: false, provider: 'sapi', fallback: true };
+      }
+      throw e;
+    } finally { clearTimeout(tm); }
   } finally {
     if (resolver) resolver();
   }
@@ -149,7 +161,9 @@ async function _speakInterno(text, lang = 'pt', opts = {}) {
      * Esse áudio NÃO passa pelo cache (só o que o provedor pago gerou é guardado). */
     if (!useXtts && cloud.hasProvider() && !opts.prewarm) {
       const status = e && (e.status || 0);
-      const motivoRaw = status === 429 ? 'HTTP 429 (rate limit)' :
+      const motivoRaw = status === 402 ? 'HTTP 402 (sem créditos)' :
+                        status === 404 || (e && e.fishErro === 'voz') ? (status ? 'HTTP ' + status + ' ' : '') + '(Voice ID inválido)' :
+                        status === 429 ? 'HTTP 429 (rate limit)' :
                         status === 401 || status === 403 ? 'HTTP ' + status + ' (chave recusada)' :
                         e && e.timeout ? 'Timeout' :
                         /timeout|abort/i.test(String(e && e.message)) ? 'Timeout' :
@@ -167,7 +181,7 @@ async function _speakInterno(text, lang = 'pt', opts = {}) {
           try {
             // Força o fallback para ElevenLabs
             const r = await cloud.speakWithProvider(text, lang, 'eleven');
-            _ultimoFallbackMotivo = { motivo: motivoRaw, provider: 'fish→eleven', t: Date.now() };
+            _ultimoFallbackMotivo = { motivo: motivoRaw, provider: 'fish→eleven', t: Date.now(), explicacao: cloud.explicaErro(e) };
             _avisaFalhaVoz(e);
             
             // Guarda no cache como 'eleven'
@@ -184,7 +198,7 @@ async function _speakInterno(text, lang = 'pt', opts = {}) {
             // ElevenLabs também falhou: cai para SAPI
             const motivoEleven = (e2 && e2.status) ? 'HTTP ' + e2.status : String(e2 && e2.message || e2).slice(0, 80);
             console.warn('[tts] ElevenLabs também falhou (' + motivoEleven + '), usando SAPI.');
-            _ultimoFallbackMotivo = { motivo: motivoRaw + ' → eleven: ' + motivoEleven, provider: 'fish→eleven→sapi', t: Date.now() };
+            _ultimoFallbackMotivo = { motivo: motivoRaw + ' → eleven: ' + motivoEleven, provider: 'fish→eleven→sapi', t: Date.now(), explicacao: cloud.explicaErro(e) };
             _avisaFalhaVoz(e);
             return { audio: null, local: false, tom: 1.0, cache: false, provider: 'sapi', fallback: true };
           }
@@ -192,7 +206,7 @@ async function _speakInterno(text, lang = 'pt', opts = {}) {
       }
       
       // Fallback direto para SAPI (fish sem configuração de eleven, ou eleven principal falhou)
-      _ultimoFallbackMotivo = { motivo: motivoRaw, provider: provider + '→sapi', t: Date.now() };
+      _ultimoFallbackMotivo = { motivo: motivoRaw, provider: provider + '→sapi', t: Date.now(), explicacao: cloud.explicaErro(e) };
       console.warn('[tts] fallback SAPI: ' + motivoRaw);
       _avisaFalhaVoz(e);
       return { audio: null, local: false, tom: 1.0, cache: false, provider: 'sapi', fallback: true };
@@ -221,7 +235,7 @@ function _voiceOf(provider, useXtts) {
 
 /* ---- Avisos de falha da voz paga: UMA vez por execução de cada tipo ---- */
 
-let _avisouChave = false, _avisouFalha = false;
+const _avisados = new Set();   // um aviso por tipo de erro (chave, creditos, voz…) por execução
 
 function _avisa(msg) {
   try { require('../features/companion').say(msg, 'timido', false, 9000); } catch (_) {}
@@ -233,21 +247,16 @@ function _avisa(msg) {
 
 function _avisaFalhaVoz(e) {
   const status = e && (e.status || 0);
-  const auth = status === 401 || status === 403 || (e && e.fishErro === 'chave');
+  const tipo = (e && e.fishErro) || (status === 401 || status === 403 ? 'chave' : e && e.timeout ? 'timeout' : 'outro');
   console.warn('[tts] voz paga falhou, usando a voz do Windows:', e && e.message);
-  if (auth) {
-    if (_avisouChave) return;
-    _avisouChave = true;
-    _avisa('Sua chave de voz foi recusada. Vou usar a voz do Windows por enquanto — confira a chave em Configurações.');
-  } else {
-    if (_avisouFalha) return;
-    _avisouFalha = true;
-    _avisa('A voz principal não respondeu; estou usando a voz do Windows até ela voltar.');
-  }
+  if (_avisados.has(tipo)) return;
+  _avisados.add(tipo);
+  /* Diz O QUE deu errado (antes só dava pra descobrir com "status voz") */
+  _avisa(cloud.explicaErro(e) + ' Por enquanto uso a voz do Windows.');
 }
 
-/** Chave nova salva: volta a avisar se ela também for recusada. */
-function resetAvisos() { _avisouChave = false; _avisouFalha = false; }
+/** Chave/voz nova salva: volta a avisar se ela também falhar. */
+function resetAvisos() { _avisados.clear(); }
 
 /* ---- Prewarm: pré-gera as falas fixas (vão para o cache; a 1ª vez que usar já sai instantânea) ---- */
 
@@ -286,6 +295,7 @@ function status() {
     cacheCount: cache.count()
   };
   if (_ultimoFallbackMotivo) st.ultimoFallback = _ultimoFallbackMotivo;
+  try { st.fish = cloud.fishInfo(); } catch (_) {}
   return st;
 }
 

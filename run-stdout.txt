@@ -1,4 +1,0 @@
-
-[ipc-registry] All handlers registered.
-[skill-engine] 1 skill(s) loaded.
-[index] Du-Du v2 ready.

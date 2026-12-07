@@ -50,5 +50,25 @@
     "novidades": [
       "volume 60% mais alto e slider das configurações corrigido"
     ]
+  },
+  "2.1.5": {
+    "titulo": "Du-Du 2.1.5",
+    "resumo": "Lembretes criados direto pela barra, menos RAM e várias correções que vocês reportaram.",
+    "novidades": [
+      "Lembretes: \"me lembra de beber água a cada 1h\" já cria o lembrete, aviso único (\"às 22h\") e cancelar de verdade",
+      "Cor e fonte dos lembretes voltaram a funcionar",
+      "Menos RAM: escuta \"Dudu\" e Machine Learning começam desligados (religue em Liga/Desliga modos)",
+      "YouTube Music: login mais compatível e opção de abrir no navegador",
+      "Timer do Pomodoro e confirmação de reiniciar voltaram a abrir",
+      "Relatório de bug em português, com uso de memória",
+      "Fish Audio: aceita link da voz, troca sozinho de modelo em conta grátis e mensagens de erro claras"
+    ]
+  },
+  "2.1.6": {
+    "titulo": "Du-Du 2.1.6",
+    "resumo": "Melhorias e correções gerais.",
+    "novidades": [
+      "Melhorias e correções gerais."
+    ]
   }
 }

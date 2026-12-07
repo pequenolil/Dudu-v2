@@ -69,7 +69,8 @@ async function _fetchComRetry(url, opts = {}, maxRetries = 1) {
       lastError = e;
       const msgReal = _extraiErroReal(e);
       // Timeout ou erro de rede: tenta de novo após 600ms
-      const transitorio = /abort|timeout|ECONNRESET|ETIMEDOUT|ENOTFOUND|fetch failed/i.test(msgReal);
+      // Só erro de rede rápido vale repetir; timeout/abort não (a fala já esperou demais)
+      const transitorio = !/abort|timeout/i.test(msgReal) && /ECONNRESET|ETIMEDOUT|ENOTFOUND|fetch failed/i.test(msgReal);
       if (transitorio && tentativa < maxRetries) {
         await new Promise(r => setTimeout(r, 600));
         continue;
@@ -113,45 +114,118 @@ async function _elevenSpeak(text) {
  */
 const FISH_LANG = { pt: 'pt-BR', en: 'en-US', ja: 'ja-JP' };
 
-async function _fishSpeak(text, lang = 'pt') {
-  const key = config.get('tts.fish.key');
-  if (!key) throw new Error('Fish Audio: chave não configurada');
-  const voiceId = config.get('tts.fish.voiceId', '');
-  if (!voiceId) throw new Error('Fish Audio: voiceId não configurado');
+/* Modelos que contas grátis conseguem usar. Se o modelo configurado der HTTP 402 (sem crédito),
+ * tenta estes na ordem antes de desistir, e guarda o que funcionou em tts.fish.model. */
+const FISH_MODELOS_GRATIS = ['s3-pro-free', 's2.1-pro-free'];
+const FISH_MODELO_PADRAO = FISH_MODELOS_GRATIS[0];
+const _ehGratis = (m) => /-free$/i.test(String(m || ''));
+
+function _fishKey()   { return String(config.get('tts.fish.key', '') || ''); }
+function _fishVoz()   { return config.normalizaFishVoz(config.get('tts.fish.voiceId', '') || ''); }
+function _fishModelo(){ return String(config.get('tts.fish.model', FISH_MODELO_PADRAO) || FISH_MODELO_PADRAO).trim(); }
+
+/** Erro do Fish com tipo, para o aviso ao usuário e o "status voz". */
+function _erroFish(tipo, status, detalhe) {
+  return Object.assign(new Error(`Fish ${status ? 'HTTP ' + status + ' ' : ''}(${tipo})${detalhe ? ': ' + detalhe : ''}`),
+    { fishErro: tipo, status: status || 0 });
+}
+
+/** Classifica a resposta de erro do Fish: chave | creditos | limite | voz | modelo | http<código>. */
+function _tipoErroFish(status, corpo) {
+  const b = String(corpo || '').toLowerCase();
+  if (status === 401 || status === 403) return 'chave';
+  if (status === 402) return 'creditos';
+  if (status === 429) return 'limite';
+  if (status === 404) return 'voz';                                      // reference_id que não existe
+  if (status === 400 && /reference|voice/.test(b)) return 'voz';
+  if (status === 400 && /model/.test(b)) return 'modelo';
+  return 'http' + status;
+}
+
+async function _fishPede(text, lang, modelo, key, voz) {
   const speed = Math.min(2, Math.max(0.5, +config.get('tts.speed', 1.15) || 1));
   const vol = Math.min(10, Math.max(-20, Number.isFinite(+config.get('tts.fishVol', -6)) ? +config.get('tts.fishVol', -6) : -6));
   const body = {
-    text, reference_id: voiceId, format: 'mp3',
+    text, reference_id: voz, format: 'mp3',
     // 'balanced' = 1º áudio bem mais cedo (padrão da Fish); 'normal' = um pouco mais estável e mais lento
     latency: String(config.get('tts.fish.latency', 'balanced') || 'balanced'),
     prosody: { speed, volume: vol }
   };
   const lg = FISH_LANG[lang];
   if (lg) body.language = lg;
-  const res = await _fetchComRetry('https://api.fish.audio/v1/tts', {
-    method: 'POST', timeout: 15000,
-    headers: {
-      Authorization: 'Bearer ' + String(key),
-      'Content-Type': 'application/json',
-      model: String(config.get('tts.fish.model', 's3-pro-free') || 's3-pro-free')
-    },
+  return _fetchComRetry('https://api.fish.audio/v1/tts', {
+    method: 'POST', timeout: 10000,
+    headers: { Authorization: 'Bearer ' + key, 'Content-Type': 'application/json', model: modelo },
     body: JSON.stringify(body) },
-    1  // 1 retry
+    1  // 1 retry (só erro de rede rápido)
   );
+}
+
+async function _fishSpeak(text, lang = 'pt') {
+  const key = _fishKey();
+  if (!key) throw _erroFish('sem-chave', 0, 'chave não configurada');
+  const voz = _fishVoz();
+  if (!voz) throw _erroFish('voz', 0, 'Voice ID vazio');
+  if (!/^[0-9a-f]{32}$/.test(voz)) throw _erroFish('voz', 0, 'Voice ID inválido: ' + voz.slice(0, 40));
+
+  let modelo = _fishModelo();
+  let res = await _fishPede(text, lang, modelo, key, voz);
+
+  /* Conta grátis com modelo pago (s1, speech-1.6, s2-pro…): 402. Tenta os grátis antes de cair na voz do Windows. */
+  if (res.status === 402 && !_ehGratis(modelo)) {
+    for (const m of FISH_MODELOS_GRATIS) {
+      const r2 = await _fishPede(text, lang, m, key, voz).catch(() => null);
+      if (r2 && r2.ok) {
+        console.warn(`[tts] Fish: modelo "${modelo}" sem crédito (402); trocando para "${m}" (grátis).`);
+        config.set('tts.fish.model', m);
+        res = r2; modelo = m;
+        break;
+      }
+      if (r2 && r2.status !== 402 && r2.status !== 400 && r2.status !== 404) { res = r2; break; }   // erro de outro tipo (chave, voz…): esse é o que importa
+    }
+  }
+
   if (!res.ok) {
-    const err = (res.status === 401 || res.status === 403) ? 'chave' : (res.status === 402 || res.status === 429) ? 'creditos' : 'http' + res.status;
     const b = await res.text().catch(() => '');
-    throw Object.assign(new Error(`Fish HTTP ${res.status} (${err}): ${b.slice(0, 200)}`), { fishErro: err, status: res.status });
+    throw _erroFish(_tipoErroFish(res.status, b), res.status, b.slice(0, 200));
   }
   const buf = Buffer.from(await res.arrayBuffer());
-  if (buf.length < 500) throw new Error('Fish Audio: resposta vazia');
-  return { buffer: buf, format: 'mp3' };
+  if (buf.length < 500) throw _erroFish('vazio', res.status, 'resposta sem áudio');
+  return { buffer: buf, format: 'mp3', modelo };
+}
+
+/**
+ * Explica em português simples o que deu errado com a voz (para o balão, a barra, o "Testar" e o "status voz").
+ * @param {Error} e
+ * @returns {string}
+ */
+function explicaErro(e) {
+  if (!e) return 'A voz não respondeu.';
+  const tipo = e.fishErro || '';
+  const st = e.status || 0;
+  if (tipo === 'sem-chave') return 'Falta a chave do Fish Audio. Cole a chave em Configurações → Provedor TTS.';
+  if (tipo === 'chave' || st === 401 || st === 403) return 'O Fish Audio recusou a chave (HTTP ' + (st || 401) + '). Copie a chave de novo no site e cole em Configurações.';
+  if (tipo === 'creditos' || st === 402) return 'Sua conta do Fish Audio está sem créditos (HTTP 402), e o modelo grátis também não respondeu. Tente de novo mais tarde.';
+  if (tipo === 'limite' || st === 429) return 'O Fish Audio pediu para esperar: limite de uso por minuto (HTTP 429). Já volta.';
+  if (tipo === 'voz') return 'O Voice ID do Fish não é válido' + (st ? ' (HTTP ' + st + ')' : '') + '. Em Configurações, cole o endereço da voz ou o ID de 32 caracteres, ou apague o campo para usar a voz padrão.';
+  if (tipo === 'modelo') return 'O Fish Audio não reconheceu o modelo de voz (HTTP ' + st + ').';
+  if (tipo === 'vazio') return 'O Fish Audio respondeu sem áudio.';
+  if (e.timeout || /timeout|abort/i.test(String(e.message))) return 'O Fish Audio demorou demais para responder (o modelo grátis às vezes fica lento).';
+  if (/ECONNRESET|ETIMEDOUT|ENOTFOUND|fetch failed/i.test(String(e.message))) return 'Sem conexão com o Fish Audio (internet ou firewall).';
+  if (/ElevenLabs/.test(String(e.message))) return 'O ElevenLabs falhou: ' + String(e.message).slice(0, 120);
+  return 'A voz falhou: ' + String(e.message || e).slice(0, 120);
+}
+
+/** Diagnóstico do Fish para o "status voz" (nunca mostra a chave). */
+function fishInfo() {
+  const voz = _fishVoz();
+  return { temChave: !!_fishKey(), voz, vozValida: /^[0-9a-f]{32}$/.test(voz), modelo: _fishModelo() };
 }
 
 /* ---- Public API ---- */
 
 function _hasEleven() { return !!config.get('tts.eleven.key') && !!config.get('tts.eleven.voiceId'); }
-function _hasFish()   { return !!config.get('tts.fish.key'); }
+function _hasFish()   { return !!_fishKey(); }
 function hasProvider() { return _hasEleven() || _hasFish(); }
 
 function preferredProvider() {
@@ -211,10 +285,17 @@ async function speakWithProvider(text, lang = 'pt', provider = 'fish') {
   throw Object.assign(new Error(`Provedor ${provider} não configurado`), { user: true });
 }
 
-/** Fetch ElevenLabs subscription credits. */
+/** Fetch ElevenLabs subscription credits (cache de 60 s: a janela Tokens & Créditos atualiza a cada 5 s). */
+let _elevenCredCache = null;
 async function elevenCredits() {
   const key = config.get('tts.eleven.key');
   if (!key) return { usado: 0, limite: 0, resta: 0, fonte: 'sem chave' };
+  if (_elevenCredCache && _elevenCredCache.key === key && Date.now() - _elevenCredCache.t < 60_000) return _elevenCredCache.v;
+  const r = await _elevenCreditsAgora(key);
+  _elevenCredCache = { key, t: Date.now(), v: r };
+  return r;
+}
+async function _elevenCreditsAgora(key) {
   try {
     const res = await _fetch('https://api.elevenlabs.io/v1/user/subscription', { headers: { 'xi-api-key': key }, timeout: 10000 });
     if (!res.ok) throw 0;
@@ -243,8 +324,10 @@ async function testar(prov) {
     return 'ElevenLabs ok' + (c && c.limite ? ' (' + c.usado + ' de ' + c.limite + ' caracteres usados).' : '.');
   }
   if (!_hasFish()) throw Object.assign(new Error('Sem chave do Fish Audio salva.'), { user: true });
-  await _fishSpeak('oi', 'pt');
-  return 'Fish Audio ok: a voz respondeu.';
+  try {
+    const r = await _fishSpeak('oi', 'pt');
+    return 'Fish Audio ok: a voz respondeu (modelo ' + r.modelo + ').';
+  } catch (e) { throw Object.assign(new Error(explicaErro(e)), { user: true }); }
 }
 
-module.exports = { speak, speakWithProvider, hasProvider, preferredProvider, elevenCredits, elevenVoices, testar };
+module.exports = { speak, speakWithProvider, hasProvider, preferredProvider, elevenCredits, elevenVoices, testar, explicaErro, fishInfo };

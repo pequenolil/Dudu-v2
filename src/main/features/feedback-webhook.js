@@ -26,8 +26,9 @@ const COOLDOWN_MS = 15000; // 15 segundos
 function getRecentErrors() {
   // F1: os avisos/erros agora ficam no log rotativo (<userData>/logs/dudu.log); o error.log antigo nunca era escrito
   try {
-    const l = require('../utils/logger').ultimasLinhas(3, 'erro');
-    if (l.length) return l.join('\n').slice(0, 400);
+    const L = require('../utils/logger');
+    const l = L.ultimasLinhas(3, 'erro');
+    if (l.length) return L.limpa(l.join('\n')).slice(0, 400);   // sem nome de usuário/PC nem chaves
   } catch (_) {}
   try {
     // Tenta ler arquivo de log se existir
@@ -37,7 +38,9 @@ function getRecentErrors() {
     if (fs.existsSync(logPath)) {
       const content = fs.readFileSync(logPath, 'utf8');
       const lines = content.trim().split('\n');
-      return lines.slice(-3).join('\n').slice(0, 200); // últimas 3 linhas, máx 200 chars
+      let txt = lines.slice(-3).join('\n');
+      try { txt = require('../utils/logger').limpa(txt); } catch (_) {}   // sem nome de usuário/PC nem chaves
+      return txt.slice(0, 200); // últimas 3 linhas, máx 200 chars
     }
   } catch (_) {}
   return 'Sem log disponível.';
@@ -62,11 +65,36 @@ function getFocusedGame() {
  */
 function getActiveAI() {
   try {
-    // Provedor efetivo (resolve 'auto' pelas chaves configuradas), não só o valor salvo
-    return require('../ai/ai-router').currentProvider() || 'nenhum';
+    // Provedor efetivo (resolve 'auto' pelas chaves configuradas), não só o valor salvo.
+    // Sem nenhuma chave, o roteador cai no Ollama local: isso aparecia como "ollama" e parecia que o Ollama
+    // estava rodando (o Du-Du não abre o Ollama; só tenta conversar com ele se você tiver instalado).
+    const r = require('../ai/ai-router');
+    const p = r.currentProvider() || 'nenhum';
+    if (p === 'ollama' && !r.hasCloudProvider()) return 'nenhuma chave de IA salva';
+    return p;
   } catch (_) {
     return 'desconhecido';
   }
+}
+
+/** Memória somando todos os processos do Du-Du (o Electron abre um processo por janela). */
+function getMemoria() {
+  try {
+    const m = app.getAppMetrics();
+    const mb = Math.round(m.reduce((s, p) => s + ((p.memory && p.memory.workingSetSize) || 0), 0) / 1024);
+    return mb + ' MB em ' + m.length + ' processos';
+  } catch (_) {
+    return 'desconhecida';
+  }
+}
+
+/** Recursos que mais pesam na memória: ML local e escuta por "Dudu" (Whisper). */
+function getRecursos() {
+  const out = [];
+  try { const ml = require('../ai/ml-brain'); out.push('ML local: ' + (ml.isEnabled() ? (ml.isReady() ? 'ligado' : 'ligado, carregando') : 'desligado')); } catch (_) {}
+  try { out.push('escuta "Dudu": ' + (config.get('voz.wakeWord', false) === true ? 'ligada' : 'desligada')); } catch (_) {}
+  try { const w = require('./whisper-stt').status(); out.push('Whisper: ' + (w.carregado ? 'na memória' : 'fora da memória')); } catch (_) {}
+  return out.join(' · ') || 'desconhecido';
 }
 
 /** Endpoint padrão: proxy Cloudflare Worker (a URL real do webhook fica só no Worker). */
@@ -105,7 +133,7 @@ async function _confirmaEnvio(tipoLegivel, campos) {
 /** Tipo do relatório → título e cor do embed no Discord. Aceita 'bug', 'reclamar'/'complaint', 'feedback'/'sugestao'. */
 function infoTipo(type) {
   const t = String(type || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-  if (/^(bug|reportar)/.test(t)) return { tipo: 'bug', legivel: 'relatório de bug', title: '🐛 Bug Report', color: 0xFF0000 };
+  if (/^(bug|reportar)/.test(t)) return { tipo: 'bug', legivel: 'relatório de bug', title: '🐛 Relatório de bug', color: 0xFF0000 };
   if (/^(reclam|complain)/.test(t)) return { tipo: 'reclamar', legivel: 'reclamação', title: '😤 Reclamação', color: 0xFFAA00 };
   return { tipo: 'feedback', legivel: 'sugestão / feedback', title: '💡 Sugestão / Feedback', color: 0x0099FF };
 }
@@ -135,11 +163,13 @@ async function sendFeedback(message, type = 'bug') {
     }
 
     // Coletar informações
-    const version = app.getVersion ? app.getVersion() : 'unknown';
+    const version = app.getVersion ? app.getVersion() : 'desconhecida';
     const osInfo = `${os.platform()} ${os.release()}`;
     const activeAI = getActiveAI();
     const focusedGame = getFocusedGame();
     const recentErrors = getRecentErrors();
+    const memoria = getMemoria();
+    const recursos = getRecursos();
 
     // Mostrar ao usuário exatamente o que vai sair, e só seguir se ele confirmar
     const info = infoTipo(type);
@@ -150,6 +180,8 @@ async function sendFeedback(message, type = 'bug') {
       ['Sistema', osInfo],
       ['IA ativa', activeAI],
       ['Jogo em foco', focusedGame],
+      ['Memória', memoria],
+      ['Recursos', recursos],
       ['Erros recentes', recentErrors]
     ]);
     if (!confirmou) return { ok: false, msg: 'Envio cancelado. Nada foi enviado.' };
@@ -163,14 +195,16 @@ async function sendFeedback(message, type = 'bug') {
       color,
       description: msg,
       fields: [
-        { name: 'Version', value: version, inline: true },
-        { name: 'OS', value: osInfo, inline: true },
-        { name: 'Active AI', value: activeAI, inline: true },
-        { name: 'Focused Game', value: focusedGame, inline: true },
-        { name: 'Recent Errors', value: '```\n' + recentErrors + '\n```', inline: false }
+        { name: 'Versão', value: version, inline: true },
+        { name: 'Sistema', value: osInfo, inline: true },
+        { name: 'IA ativa', value: activeAI, inline: true },
+        { name: 'Jogo em foco', value: focusedGame, inline: true },
+        { name: 'Memória', value: memoria, inline: true },
+        { name: 'Recursos', value: recursos, inline: false },
+        { name: 'Erros recentes', value: '```\n' + recentErrors + '\n```', inline: false }
       ],
       timestamp: new Date().toISOString(),
-      footer: { text: 'Du-Du v2 Feedback System' }
+      footer: { text: 'Sistema de relatórios do Du-Du v2' }
     };
 
     // Enviar ao Discord

@@ -21,7 +21,7 @@ const DEFAULTS = {
   barEstilo: 'cmin',
   barCor: null,
   barAleat: false,
-  personagem: 'aleatorio',
+  personagem: 'dudu',   // instalação nova: o Du-Du ("aleatorio" sorteava entre todos os PNGs: quase sempre a Lily)
   atalho: 'Control+Alt+L',
   voz: { on: false, lang: 'pt-BR', motor: 'web', provedor: 'xtts', elevenId: '', rate: 1, pitch: 1 },
   vozAlea: { on: false, chance: 15, auto: { min: 1, max: 3 }, dia: '' },

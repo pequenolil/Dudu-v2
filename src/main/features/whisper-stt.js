@@ -21,7 +21,7 @@ const MODEL_ID = 'Xenova/whisper-small';   // small (q8): bem mais preciso que o
 const SR = 16000;
 const MAX_SEG = 60 * SR;      // no máximo 60 s por pedido
 const MIN_SEG = 0.25 * SR;    // menos que isso nem tenta
-const IDLE_MS = 5 * 60 * 1000;
+const IDLE_MS = 2 * 60 * 1000;   // sem uso por 2 min: libera o modelo (~1 GB) da RAM
 const RMS_SILENCIO = 0.0015;   // abaixo disso é silêncio/ruído de fundo: nem manda para o Whisper
 const PICO_ALVO = 0.9;         // o pico do áudio é levado até aqui
 const GANHO_MAX = 10;          // limite seguro: nunca amplifica mais que 10x (não vira só chiado)
@@ -150,8 +150,10 @@ const pronto = () => !!_asr;
 
 async function liberar() {
   clearTimeout(_idleT); _idleT = null;
+  if (_loading) return;   // carregando agora: libera depois do próximo uso
   const a = _asr; _asr = null;
   try { if (a && a.dispose) await a.dispose(); } catch (_) {}
+  console.log('[whisper] modelo liberado da RAM');
 }
 
 /** Estado do Whisper para o comando "status voz". */

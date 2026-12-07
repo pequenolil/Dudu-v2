@@ -109,13 +109,17 @@ async function _executa(cadeia, chamadas) {
         erroRetry = e;
         const msgReal = _extraiErroReal(e);
         // Erro de rede transitório? Aguarda ~600ms e tenta de novo
-        const erroRede = /fetch failed|ECONNRESET|ETIMEDOUT|ENOTFOUND|timeout/i.test(msgReal);
+        /* só erro de rede RÁPIDO repete; timeout não (repetir dobrava a espera do chat: 20 s + 20 s por provedor) */
+        const erroRede = !/timeout|demorou|abort/i.test(msgReal) && /fetch failed|ECONNRESET|ETIMEDOUT|ENOTFOUND/i.test(msgReal);
         if (erroRede && tentativa === 0) {
           await new Promise(r => setTimeout(r, 600));
           continue;
         }
-        // Falhou definitivamente: guarda o erro real e sai do retry
-        ultimo = Object.assign(e, { message: msgReal });
+        // Falhou definitivamente: guarda o erro real e sai do retry.
+        // O Ollama é o último da fila e, sem ele instalado, falha com "fetch failed (ECONNREFUSED)": esse erro
+        // escondia o motivo de verdade (chave recusada, cota do Gemini...). Guarda o 1º erro de nuvem.
+        const e2 = Object.assign(e, { message: msgReal });
+        if (!(p === 'ollama' && ultimo)) ultimo = e2;
         _ultimoErro[p] = msgReal.slice(0, 160);
         if (_erroDeServico(e)) _aberto[p] = Date.now() + DISJUNTOR_MS;
         break;

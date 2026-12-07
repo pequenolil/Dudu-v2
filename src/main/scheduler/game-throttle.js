@@ -32,13 +32,15 @@ const config = require('../config-store');
 /* ---- Jogos conhecidos: nome do processo exato (minúsculo, sem .exe) ---- */
 
 const DEFAULT_GAME_PROCESSES = [
-  'leagueclientux', 'league of legends', 'rocketleague',
+  'league of legends', 'rocketleague',
   'monsterhunterwilds', 'mhwilds', 'valorant', 'valorant-win64-shipping', 'cs2', 'csgo',
   'genshinimpact', 'zenlesszonezero', 'starrail',
   'minecraft', 'minecraft.windows', 'overwatch', 'fortnite', 'fortniteclient-win64-shipping',
   'eldenring', 'darksouls', 'darksoulsii', 'darksoulsiii', 'darksoulsremastered', 'cyberpunk2077',
   'baldursgate3', 'bg3', 'bg3_dx11', 'deadlock', 'project8', 'balatro'
   // 'Stremio', 'steam_overkill' e 'EpicGamesLauncher' saíram: não são jogos (falso positivo)
+  // 'leagueclientux' (cliente/lobby do LoL) saiu: só a partida (League of Legends.exe) é jogo. A partida do LoL
+  // também é detectada pela Live Client Data API no lol-module, sem depender disto.
 ];
 
 /* javaw é qualquer programa Java: só conta como jogo com "Minecraft" no título */
@@ -61,6 +63,7 @@ const EXCLUIDOS = new Set([
   'spotify', 'vlc', 'mpv', 'mpc-hc', 'mpc-hc64', 'mpc-be', 'mpc-be64', 'potplayer', 'potplayermini',
   'potplayermini64', 'wmplayer', 'stremio', 'netflix', 'obs64', 'obs32', 'obs',
   'steam', 'steamwebhelper', 'epicgameslauncher', 'riotclientservices', 'riotclientux', 'battle.net',
+  'leagueclient', 'leagueclientux', 'leagueclientuxrender',   // cliente do LoL (a janela se chama "League of Legends")
   'eadesktop', 'ubisoftconnect', 'galaxyclient', 'xboxapp', 'gamebar',
   'code', 'devenv', 'idea64', 'pycharm64', 'rider64', 'sublime_text', 'notepad', 'notepad++',
   'winword', 'excel', 'powerpnt', 'acrord32', 'acrobat', 'photoshop', 'mspaint',

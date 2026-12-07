@@ -1,7 +1,7 @@
 'use strict';
 
 const { spawn, execFile } = require('child_process');
-const { shell, clipboard } = require('electron');
+const { shell, clipboard, screen } = require('electron');   // screen: resolução do monitor no "wallpaper" (faltava: o comando quebrava)
 const fs = require('fs');
 const path = require('path');
 const X = require('./extras');
@@ -457,6 +457,41 @@ async function reportarBug(text) {
   return null;
 }
 
+/* ---- Quadro de lembretes (notes.html): roda código na janela já carregada ---- */
+/**
+ * Abre o quadro (se preciso), espera carregar e roda `js` lá dentro (ou manda o formulário preenchido, `fill`).
+ * @returns {Promise<*>} o valor do script, ou null se não deu
+ */
+function _noQuadro(js, fill) {
+  return new Promise((resolve) => {
+    let feito = false;
+    const fim = (v) => { if (!feito) { feito = true; resolve(v); } };
+    try { windows.openNotes(); } catch (_) { return fim(null); }
+    const n = windows.getNotes();
+    if (!n || n.isDestroyed()) return fim(null);
+    const roda = () => {
+      if (n.isDestroyed()) return fim(null);
+      if (fill) { try { n.webContents.send('cmd:fill', fill); fim(true); } catch (_) { fim(null); } return; }
+      n.webContents.executeJavaScript(js, true).then(fim, () => fim(null));
+    };
+    if (n.webContents.isLoading()) n.webContents.once('did-finish-load', roda); else roda();
+    setTimeout(() => fim(null), 8000);
+  });
+}
+
+/** Cria o lembrete direto no quadro (antes só preenchia o formulário e ele nunca era criado se você não clicasse em Adicionar). */
+async function _criaLembrete(r) {
+  const LI = require('../features/lembrete-interpreta');
+  const res = await _noQuadro('window.lembAdd ? window.lembAdd(' + JSON.stringify(r) + ') : null');
+  if (res && res.ok) return { msg: 'Criei o lembrete ' + LI.descreve(r) + '. Está no quadro de lembretes.', humor: 'feliz' };
+  await _noQuadro(null, r);   // não deu para criar direto: deixa o formulário preenchido para conferir
+  return { msg: 'Preparei o lembrete “' + r.name + '” no quadro para você conferir e clicar em Adicionar.', humor: 'ok' };
+}
+
+/* "criar lembrete X", "lembrete X", "novo aviso X" (pedido explícito): se nem o analisador local nem a IA entenderem,
+ * abre o formulário com o nome em vez de deixar o pedido cair na conversa com a IA. */
+const RE_LEMBRETE_EXPLICITO = /^(?:du ?du[, ]+)?(?:(?:criar|cria|crie|novo|nova|adicionar|adiciona|adicione|anotar|anota|anote|marcar|marca|marque|colocar|coloca|coloque|fazer|faz|faca)\s+(?:um\s+|uma\s+|o\s+)?)?(?:lembrete|aviso|alarme)\b\s*(?:de\s+|para\s+|pra\s+|:\s*)?/i;
+
 /* Apelido e agenda (extras.parseSystem / parseAvisoPontual). Devolve { msg } ou null. */
 async function rotasExtras(text) {
   const mn = X.parseSystem(text);
@@ -468,13 +503,16 @@ async function rotasExtras(text) {
   const av = X.parseAvisoPontual(text, Date.now());
   if (av) {
     if (av.listar) return { msg: 'Os avisos marcados aparecem no quadro de lembretes (“notas”).', humor: 'ok' };
-    if (av.cancelar) return { msg: 'Cancelei o aviso “' + av.cancelar + '”.', humor: 'ok' };
+    if (av.cancelar) {   // antes respondia "Cancelei" sem apagar nada
+      const r = await _noQuadro('window.lembApagar ? window.lembApagar(' + JSON.stringify(av.cancelar) + ') : null');
+      if (!r) return { error: 'Não consegui abrir o quadro de lembretes agora.', humor: 'triste' };
+      if (!r.n) return { msg: av.cancelar === 'todos' ? 'Não há avisos únicos marcados.' : 'Não achei “' + av.cancelar + '” no quadro de lembretes.', humor: 'confuso' };
+      if (av.cancelar === 'todos') return { msg: 'Cancelei ' + r.n + (r.n === 1 ? ' aviso único' : ' avisos únicos') + '. Os lembretes repetidos continuam (apague cada um pelo nome).', humor: 'ok' };
+      return { msg: 'Apaguei “' + (r.nomes[0] || av.cancelar) + '” do quadro de lembretes.', humor: 'ok' };
+    }
     if (av.texto && av.ts) {
-      windows.openNotes();
-      const n = windows.getNotes(), d = new Date(av.ts), hm = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
-      const enviar = () => { try { if (n && !n.isDestroyed()) n.webContents.send('cmd:fill', { kind: 'sch', name: av.texto, start: hm, end: hm, every: 1 }); } catch (_) {} };
-      if (n && n.webContents.isLoading()) n.webContents.once('did-finish-load', enviar); else enviar();
-      return { msg: 'Preparei o aviso “' + av.texto + '” no quadro para você confirmar.', humor: 'feliz' };
+      const r = require('../features/lembrete-interpreta').local(text);   // aviso único (não repete nos outros dias)
+      if (r) return await _criaLembrete(r);
     }
   }
   const g = X.parseGuarda(text);
@@ -733,14 +771,8 @@ async function execLocal(text, deIA) {
   //      abre o quadro de notas já com o formulário preenchido (cmd:fill → notes.html fillForm)
   const lmb = X.parseLembrete(text);
   if (lmb && lmb.name) {
-    windows.openNotes();
-    const n = windows.getNotes();
-    if (n && !n.isDestroyed()) {
-      // envia só depois que o notes.html carregou (o fillForm precisa do script já registrado)
-      const enviar = () => { try { if (!n.isDestroyed()) n.webContents.send('cmd:fill', lmb); } catch (_) {} };
-      if (n.webContents.isLoading()) n.webContents.once('did-finish-load', enviar); else enviar();
-    }
-    return { msg: 'Preparei o lembrete “' + lmb.name + '” no quadro para você confirmar.', humor: 'feliz' };
+    const r = require('../features/lembrete-interpreta').local(text);   // mesmo analisador, com nome arrumado (acentos)
+    if (r) return await _criaLembrete(r);
   }
 
   // 3d3. Jogos/programas instalados ANTES do leitor ("abrir rocket league", "jogar hades"): so nome exato; o resto cai no passo 11
@@ -820,6 +852,24 @@ async function execLocal(text, deIA) {
 
   const todas = await rotasExtras(text);
   if (todas) return todas;
+
+  // 10b2. Pedido de lembrete que os analisadores locais não entenderam ("criar lembrete reunião amanhã às 15h",
+  //       "me lembra de tomar remédio depois do almoço"): a IA converte; se não der, um pedido explícito abre o formulário.
+  try {
+    const LI = require('../features/lembrete-interpreta');
+    if (LI.ehPedido(text)) {
+      const r = await LI.comIA(text);
+      if (r) return await _criaLembrete(r);
+      const m = String(text || '').trim().match(RE_LEMBRETE_EXPLICITO);
+      if (m) {
+        const nome = String(text).trim().slice(m[0].length).replace(/[.!?]+$/, '').trim().slice(0, 60);
+        if (nome) {
+          await _noQuadro(null, { kind: 'sch', name: nome.charAt(0).toUpperCase() + nome.slice(1), start: '09:00', end: '21:00', every: 60 });
+          return { msg: 'Não entendi o horário de “' + nome + '”. Abri o quadro de lembretes com o nome preenchido: ajuste o horário e clique em Adicionar.', humor: 'confuso' };
+        }
+      }
+    }
+  } catch (e) { console.error('[lembrete]', e && e.message); }
 
   // 10c. Publicar atualização no GitHub (desenvolvedor)
   try {

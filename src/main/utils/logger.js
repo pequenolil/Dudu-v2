@@ -42,8 +42,23 @@ function _rotaciona(f) {
 }
 
 /** Apaga o que parece segredo (chaves de API, tokens, URLs de webhook). */
+/* Nome do usuário do Windows e do PC: aparecem nos caminhos (C:\\Users\\<nome>\\...) das linhas de log
+ * que vão no relatório de bug e no "Copiar diagnóstico". Trocados por <usuário> / <pc>. */
+const _esc = (s) => String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+/* palavra inteira: um usuário chamado "user" não pode estragar "userData" */
+const _rePalavra = (s) => (s && s.length >= 3 ? new RegExp('(^|[^\\p{L}\\p{N}_])' + _esc(s) + '(?=$|[^\\p{L}\\p{N}_])', 'giu') : null);
+const _RE_USUARIO = (() => { try { return _rePalavra(os.userInfo().username || ''); } catch (_) { return null; } })();
+const _RE_PC = (() => { try { return _rePalavra(os.hostname() || ''); } catch (_) { return null; } })();
+function _anonimiza(t) {
+  t = t.replace(/([A-Za-z]:[\\/]+(?:Users|Usuarios|Usuários)[\\/]+)[^\\/\r\n"':*?<>|]+/gi, '$1<usuário>')   // nome com espaço também
+       .replace(/(\/(?:Users|home)\/)[^\/\r\n"']+/g, '$1<usuário>');
+  if (_RE_USUARIO) t = t.replace(_RE_USUARIO, '$1<usuário>');
+  if (_RE_PC) t = t.replace(_RE_PC, '$1<pc>');
+  return t;
+}
+
 function limpa(txt) {
-  return String(txt || '')
+  return _anonimiza(String(txt || ''))
     .replace(/https:\/\/(?:discord(?:app)?\.com)\/api\/webhooks\/[^\s"']+/gi, '<webhook>')
     .replace(/\bsk-(?:ant|or)-[A-Za-z0-9_\-]{8,}/g, '<chave>')
     .replace(/\bsk-[A-Za-z0-9_\-]{16,}/g, '<chave>')
