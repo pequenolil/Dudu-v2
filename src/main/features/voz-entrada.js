@@ -32,8 +32,9 @@ const dataDir = () => app.getPath('userData');
 const entradaFile = () => path.join(dataDir(), 'voz-entrada.txt');
 const okFile = () => path.join(dataDir(), 'voz-ok.txt');
 
-/* Wake word no começo da frase: "dudu", "du-du", "du du", "dudú", opcionalmente com "ei/ô/oi/opa/fala/ok/olá/e aí" antes. */
-const RE_WAKE = /^[\s"'“”¿¡.,!?-]*(?:(?:ei|hey|hei|ô|oi|oie|opa|fala|olá|ola|ok|e\s+a[ií])[\s,.!?-]+)?d[uú]+[\s-]*d[uú]+(?=[\s,.:;!?-]|$)[\s,.:;!?-]*/i;
+/* Wake word no começo da frase: "dudu", "du-du", "du du", "dudú", opcionalmente com "ei/ô/oi/opa/fala/ok/olá/e aí" antes.
+ * Também os jeitos que o Whisper costuma escrever "Dudu": "dudo", "dodu", "dodô", "doudou". */
+const RE_WAKE = /^[\s"'“”¿¡.,!?-]*(?:(?:ei|hey|hei|ô|oi|oie|opa|fala|olá|ola|ok|e\s+a[ií])[\s,.!?-]+)?d[oô]?[uúoô]+[\s-]*d[oô]?[uúoô]+(?=[\s,.:;!?-]|$)[\s,.:;!?-]*/i;
 
 /** Detecta e remove a wake word do começo do texto. @returns {{wake:boolean, resto:string}} */
 function semWake(texto) {

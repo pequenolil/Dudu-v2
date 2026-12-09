@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><title>YouTube Music</title>
+<!-- Mini player do YouTube Music (a música toca no navegador): mesmo visual da faixa minimizada do Spotify
+     (vidro arredondado, nome da música rolando), com ⏮ ⏯ ⏭ embaixo. Os botões mandam as teclas de mídia do
+     Windows; o nome vem do que o Windows diz que está tocando (ytm:agora). -->
+<style>
+:root{--ac:#ff3355}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:transparent!important;overflow:hidden;font:12.5px "Segoe UI",system-ui,sans-serif;color:#fff;user-select:none}
+#c{position:absolute;inset:3px;border-radius:12px;-webkit-app-region:drag;overflow:hidden;
+  background:linear-gradient(180deg,rgba(255,255,255,.30),rgba(255,255,255,.07) 46%,color-mix(in srgb,var(--ac) 26%,transparent)),rgba(14,22,34,.38);
+  border:1px solid rgba(255,255,255,.72);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.85),inset 0 0 0 1px rgba(255,255,255,.12),inset 0 -16px 26px color-mix(in srgb,var(--ac) 32%,transparent),0 4px 18px rgba(0,25,50,.5)}
+#c::before{content:"";position:absolute;left:0;right:0;top:0;height:48%;border-radius:12px 12px 70% 70%/12px 12px 18px 18px;background:linear-gradient(180deg,rgba(255,255,255,.38),rgba(255,255,255,.05));pointer-events:none}
+#top{position:absolute;left:0;right:0;top:0;height:26px;display:flex;align-items:center;padding:0 72px 0 10px}
+#mq{flex:1;min-width:0;overflow:hidden;white-space:nowrap;line-height:1.3;text-shadow:0 1px 3px rgba(0,0,0,.55);
+  -webkit-mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent)}
+#mq.cabe{-webkit-mask-image:none}
+#mt{display:inline-block;will-change:transform;animation:mqr var(--mqd,12s) linear infinite}
+#mq.cabe #mt{animation:none}
+#mt b{font-weight:700}#mt i{font-style:normal;font-weight:500;opacity:.8}#mt u{text-decoration:none;opacity:.5;padding:0 .9em}
+#mq.cabe #mt u{display:none}
+@keyframes mqr{from{transform:translateX(0)}to{transform:translateX(calc(var(--u,120px)*-1))}}
+@media (prefers-reduced-motion:reduce){#mt{animation:none}}
+.ic{position:absolute;top:4px;width:18px;height:18px;padding:0;border-radius:50%;border:1px solid rgba(255,255,255,.5);
+  background:linear-gradient(180deg,rgba(255,255,255,.4) 0 47%,rgba(255,255,255,.06) 48%);color:#fff;font-size:10px;line-height:1;
+  display:flex;align-items:center;justify-content:center;cursor:pointer;opacity:.9;-webkit-app-region:no-drag;z-index:3}
+.ic:hover{opacity:1;filter:brightness(1.15)}
+.ic svg{width:10px;height:10px;display:block;pointer-events:none}
+#bs{right:48px}#op{right:26px}#x{right:4px}
+#bs svg{width:11px;height:11px}
+/* pesquisa: o campo ocupa o lugar do nome da música (Enter busca no YouTube Music do navegador, Esc fecha) */
+#q{display:none;flex:1;min-width:0;height:19px;border:1px solid rgba(255,255,255,.6);border-radius:999px;padding:0 9px;
+  background:rgba(0,0,0,.35);color:#fff;font:12px "Segoe UI",system-ui,sans-serif;outline:none;-webkit-app-region:no-drag}
+#q::placeholder{color:rgba(255,255,255,.65)}
+#q:focus{border-color:#fff;box-shadow:0 0 0 2px rgba(255,51,85,.45)}
+#c.buscando #mq{display:none}
+#c.buscando #q{display:block}
+#c.buscando #bs{background:linear-gradient(180deg,rgba(255,120,140,.85) 0 47%,rgba(255,51,85,.8) 48%)}
+#op svg{width:12px;height:12px}
+#x:hover{background:linear-gradient(180deg,rgba(255,150,140,.85) 0 47%,rgba(220,40,40,.8) 48%)}
+#mc{position:absolute;left:0;right:0;bottom:2px;height:24px;display:flex;justify-content:center;align-items:center;gap:18px;z-index:3}
+#mc button{-webkit-app-region:no-drag;border:0;background:none;padding:0;width:24px;height:24px;border-radius:50%;color:#fff;opacity:.88;
+  display:flex;align-items:center;justify-content:center;cursor:pointer;transition:opacity .15s,transform .12s}
+#mc button svg{width:16px;height:16px;fill:currentColor;display:block;pointer-events:none;filter:drop-shadow(0 1px 2px rgba(0,0,0,.6))}
+#mc #tg svg{width:19px;height:19px}
+#mc button:hover{opacity:1;transform:scale(1.08)}
+#mc button:active{transform:scale(.92)}
+button:focus-visible{outline:2px solid #fff;outline-offset:1px}
+</style>
+</head><body>
+<div id="c">
+  <div id="top"><div id="mq" title=""><span id="mt"></span></div><input id="q" type="search" placeholder="Pesquisar no YouTube Music" aria-label="Pesquisar no YouTube Music" maxlength="120"></div>
+  <button class="ic" id="bs" title="Pesquisar" aria-label="Pesquisar"><svg viewBox="0 0 12 12"><circle cx="5" cy="5" r="3.4" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M7.6 7.6l3 3" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></button>
+  <button class="ic" id="op" title="Abrir o YouTube Music (abra por aqui: aberto de outro jeito, os botões podem não funcionar)" aria-label="Abrir o YouTube Music"><svg viewBox="0 0 12 12"><circle cx="6" cy="6" r="5.4" fill="#ff0033"/><path d="M4.7 3.6v4.8L8.6 6z" fill="#fff"/></svg></button>
+  <button class="ic" id="x" title="Fechar" aria-label="Fechar">✕</button>
+  <div id="mc">
+    <button id="pv" title="Anterior" aria-label="Anterior"><svg viewBox="0 0 24 24"><path d="M6 5h2.4v14H6zM20 5v14L9.5 12z"/></svg></button>
+    <button id="tg" title="Tocar" aria-label="Tocar"><svg viewBox="0 0 24 24"><path id="tgi" d="M7 4.5v15l12.5-7.5z"/></svg></button>
+    <button id="nx" title="Próxima" aria-label="Próxima"><svg viewBox="0 0 24 24"><path d="M15.6 5H18v14h-2.4zM4 5l10.5 7L4 19z"/></svg></button>
+  </div>
+</div>
+<script>
+(function () {
+  var api = window.api || {};
+  var $ = function (id) { return document.getElementById(id); };
+  var PLAY = 'M7 4.5v15l12.5-7.5z', PAUSE = 'M6.5 5h4v14h-4zM13.5 5h4v14h-4z';
+
+  function setTocando(t) {
+    $('tgi').setAttribute('d', t ? PAUSE : PLAY);
+    $('tg').title = t ? 'Pausar' : 'Tocar'; $('tg').setAttribute('aria-label', $('tg').title);
+  }
+
+  /* nome rolando: parado se cabe; se não cabe, a unidade "Título — Artista •" se repete e corre para a esquerda */
+  var chave = '';
+  function mostra(titulo, artista, dica) {
+    var box = $('mq'), mt = $('mt');
+    box.title = dica || '';
+    var k = titulo + '|' + artista + '|' + box.clientWidth;
+    if (k === chave) return;
+    chave = k;
+    function unidade() {
+      var f = document.createDocumentFragment(), b = document.createElement('b');
+      b.textContent = titulo; f.appendChild(b);
+      if (artista) { var i = document.createElement('i'); i.textContent = ' — ' + artista; f.appendChild(i); }
+      var u = document.createElement('u'); u.textContent = '•'; f.appendChild(u);
+      return f;
+    }
+    box.classList.remove('cabe');
+    mt.textContent = ''; mt.appendChild(unidade());
+    var uu = mt.querySelector('u'), largura = Math.ceil(mt.scrollWidth - (uu ? uu.offsetWidth : 0));
+    if (largura <= box.clientWidth) { box.classList.add('cabe'); mt.style.setProperty('--u', '0px'); return; }
+    var U = mt.scrollWidth || 120, n = Math.ceil(box.clientWidth / U) + 2;
+    for (var q = 1; q < n; q++) mt.appendChild(unidade());
+    mt.style.setProperty('--u', U + 'px');
+    mt.style.setProperty('--mqd', Math.max(6, Math.round(U / 42)) + 's');
+  }
+
+  /* o Windows decide qual player recebe as teclas de mídia: mostra qual é (pode ser outra aba com vídeo) */
+  function ler() {
+    if (!api.ytmAgora) return;
+    api.ytmAgora().then(function (s) {
+      s = s || {};
+      if (s.ok && s.titulo) {
+        var nav = /chrome|msedge|firefox|opera|brave|vivaldi/i.test(s.fonte || '');
+        var fonte = nav ? '' : String(s.fonte || '').replace(/\.exe$/i, '').split(/[\\!]/).pop();
+        mostra((fonte ? '[' + fonte + '] ' : '') + s.titulo, s.artista || '',
+          'Os botões vão controlar: ' + s.titulo + (s.artista ? ' — ' + s.artista : '') + (s.fonte ? ' (' + s.fonte + ')' : '') +
+          '. Se não for o YouTube Music, abra ele pelo botão vermelho daqui.');
+        setTocando(!!s.tocando);
+      } else if (s.erro) {
+        mostra('Não consegui ler o player do Windows', '', 'Erro: ' + s.erro);
+        setTocando(false);
+      } else {
+        mostra('Abra o YouTube Music pelo botão vermelho daqui', 'aberto de outro jeito, os botões podem não funcionar',
+          'Aberto pelo botão vermelho deste gadget, os botões mexem só na aba do YouTube Music. Aberto de outro jeito, podem mexer em outros vídeos do YouTube.');
+        setTocando(false);
+      }
+    }).catch(function () {});
+  }
+  /* aviso ao abrir o gadget: o YouTube Music tem que ser aberto por aqui */
+  mostra('Abra o YouTube Music pelo botão vermelho daqui', 'aberto de outro jeito, os botões podem não funcionar', '');
+  setTimeout(function () {
+    ler();
+    setInterval(function () { if (!document.hidden) ler(); }, 4000);
+  }, 6000);
+  window.addEventListener('resize', function () { chave = ''; ler(); });
+
+  function tecla(a) {
+    if (!api.ytmCmd) return;
+    api.ytmCmd(a, { tecla: true }).then(function () { setTimeout(ler, 700); }).catch(function () {});
+  }
+  $('pv').addEventListener('click', function () { tecla('prev'); });
+  $('tg').addEventListener('click', function () { tecla('toggle'); });
+  $('nx').addEventListener('click', function () { tecla('next'); });
+  $('op').addEventListener('click', function () { if (api.ytmLogin) api.ytmLogin(); });
+  $('x').addEventListener('click', function () { if (api.ytmMiniFechar) api.ytmMiniFechar(); });
+
+  /* pesquisa: 🔍 troca o nome da música pelo campo; Enter abre a busca no navegador (ytm:busca), Esc fecha */
+  function buscando(on) {
+    $('c').classList.toggle('buscando', on);
+    $('bs').title = on ? 'Fechar a pesquisa' : 'Pesquisar';
+    if (on) { $('q').value = ''; setTimeout(function () { $('q').focus(); }, 0); } else { chave = ''; ler(); }
+  }
+  $('bs').addEventListener('click', function () { buscando(!$('c').classList.contains('buscando')); });
+  $('q').addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') { e.preventDefault(); buscando(false); return; }
+    if (e.key !== 'Enter') return;
+    e.preventDefault();
+    var t = $('q').value.trim();
+    if (!t) return;
+    if (api.ytmBusca) api.ytmBusca(t).catch(function () {});
+    buscando(false);
+  });
+})();
+</script>
+<script>
+/* em jogo o clique atravessa esta janela; com o mouse em cima, segurar Ctrl libera o clique (main: janela:hit) */
+(function(){var api=window.api;if(!api||!api.janelaHit)return;var dentro=false;
+  document.addEventListener("mousemove",function(ev){if(!dentro){dentro=true;api.janelaHit(true)}if(ev.ctrlKey)api.janelaHit("ctrl")});
+  document.documentElement.addEventListener("mouseleave",function(){if(dentro){dentro=false;api.janelaHit(false)}});})();
+</script>
+</body></html>

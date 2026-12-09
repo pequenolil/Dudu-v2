@@ -152,6 +152,16 @@ html.mini.mfit #mt{animation:none!important}
 html.mini.mfit #mt u{display:none}
 /* ↗ "Abrir o Spotify" também na faixa minimizada, ao lado do coração */
 html.mini #op{display:flex!important;left:auto;right:70px;top:50%;width:18px;height:18px;margin-top:-9px;font-size:11px;padding:0!important}
+/* ---- minimizado com controles: nome da música em cima, ⏮ ⏯ ⏭ embaixo (ícones brancos, como no player do YouTube) ---- */
+html.mini #in{height:26px!important;position:absolute!important;left:0;right:0;top:0}
+html.mini #mn,html.mini #x,html.mini #hm,html.mini #op{top:4px!important;margin-top:0!important}
+#mc{display:none}
+html.mini #mc{display:flex;position:absolute;left:0;right:0;bottom:2px;height:24px;z-index:5;justify-content:center;align-items:center;gap:18px}
+#mc button{-webkit-app-region:no-drag;border:0!important;background:none!important;box-shadow:none!important;padding:0!important;width:24px;height:24px;border-radius:50%!important;color:#fff!important;opacity:.88;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:opacity .15s,transform .12s}
+#mc button b{display:block;width:16px;height:16px;pointer-events:none;filter:drop-shadow(0 1px 2px rgba(0,0,0,.6))}
+#mc #mtg b{width:19px;height:19px}
+#mc button:hover{opacity:1;transform:scale(1.08)}
+#mc button:active{transform:scale(.92)}
 </style>
 <link rel="stylesheet" href="estilos.css"><script src="estilos.js"></script>
 </head><body>
@@ -171,6 +181,7 @@ html.mini #op{display:flex!important;left:auto;right:70px;top:50%;width:18px;hei
     <div id="setup"></div>
     <div id="msg"></div>
   </div>
+  <div id="mc"><button id="mpv" title="Anterior" aria-label="Anterior"><b></b></button><button id="mtg" title="Tocar/pausar" aria-label="Tocar/pausar"><b></b></button><button id="mnx" title="Próxima" aria-label="Próxima"><b></b></button></div>
   <div id="grip" title="Arraste para mudar o tamanho"></div>
 </div>
 <script>
@@ -238,6 +249,10 @@ html.mini #op{display:flex!important;left:auto;right:70px;top:50%;width:18px;hei
   function tick(force){if(busy&&!force)return;busy=true;var q=Date.now();window.api.spState().then(function(s){tq=q;show(s)}).catch(function(){}).then(function(){busy=false})}
   function act(a,arg){window.api.spCmd(a,arg).then(function(r){if(r&&!r.ok)say(r.msg,1);else if(r&&r.msg)say(r.msg);setTimeout(function(){tick(true)},350)})}
   $("pv").onclick=function(){act("prev")};$("nx").onclick=function(){act("next")};$("tg").onclick=function(){act("toggle")};$("lk").onclick=function(){act("like")};
+  // controles da faixa minimizada: os mesmos do player; o ⏯ acompanha o ícone do botão grande (tocar/pausar)
+  ic($("mpv"),"prev");ic($("mnx"),"next");ic($("mtg"),$("tg").dataset.i||"play");
+  $("mpv").onclick=function(){act("prev")};$("mnx").onclick=function(){act("next")};$("mtg").onclick=function(){act("toggle")};
+  try{new MutationObserver(function(){ic($("mtg"),$("tg").dataset.i||"play")}).observe($("tg"),{attributes:true,attributeFilter:["data-i"]})}catch(e){}
   var vDrag=false,vT=0;
   function setVol(v,fromState){v=Math.max(0,Math.min(100,Math.round(v)));if(fromState&&(vDrag||Date.now()-vT<1500))return;$("vs").value=v;$("vs").style.setProperty("--vv",v+"%");$("vp").textContent=v+"%";ic($("vl"),v===0?"vol0":v<45?"vol1":"vol2")}
   function sendVol(v){vT=Date.now();setVol(v);clearTimeout(sendVol.t);sendVol.t=setTimeout(function(){window.api.spCmd("volume",v).then(function(r){if(r&&!r.ok)say(r.msg,1)})},120)}
@@ -319,7 +334,8 @@ html.mini #op{display:flex!important;left:auto;right:70px;top:50%;width:18px;hei
 </script><script>
 /* em jogo o clique atravessa esta janela; com o mouse em cima, segurar Ctrl libera o clique (main: janela:hit) */
 (function(){var api=window.api;if(!api||!api.janelaHit)return;var dentro=false;
-  document.addEventListener("mousemove",function(){if(!dentro){dentro=true;api.janelaHit(true)}});
+  /* Ctrl já apertado quando o mouse passa: libera o clique na hora (sem esperar a leitura do teclado pelo main) */
+  document.addEventListener("mousemove",function(ev){if(!dentro){dentro=true;api.janelaHit(true)}if(ev.ctrlKey)api.janelaHit("ctrl")});
   document.documentElement.addEventListener("mouseleave",function(){if(dentro){dentro=false;api.janelaHit(false)}});})();
 </script>
 </body></html>

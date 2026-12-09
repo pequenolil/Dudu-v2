@@ -177,6 +177,22 @@ function resume() {
   _broadcast();
 }
 
+/** Botão ▶/⏸ do timer flutuante. Depois que uma fase termina (tempo zerado), o ▶ começa a próxima fase.
+ *  (Antes o ▶ só chamava resume(), que recusa quando o tempo está zerado: depois da 1ª rodada nada acontecia.) */
+function toggle() {
+  if (_running) return pause();
+  if (_elapsed > 0) return resume();
+  if (_ticker) { clearInterval(_ticker); _ticker = null; }
+  _total   = _phaseTotal(_phase);
+  _running = true;
+  _ticker  = setInterval(_tick, 1000);
+  companion.say(`Iniciando ${_label(_phase)} de ${Math.round(_total / 60)} min. 🍅`, 'animado', false, 4000);
+  _broadcast();
+}
+
+/** Reenvia o estado (o timer flutuante pede ao abrir). */
+function sync() { _broadcast(); }
+
 function skip() {
   if (_ticker) { clearInterval(_ticker); _ticker = null; }
   _running = false;
@@ -209,4 +225,4 @@ function resetCycles() {
   _broadcast();
 }
 
-module.exports = { PHASE, init, setWindow, start, pause, resume, skip, stop, status, resetCycles };
+module.exports = { PHASE, init, setWindow, start, pause, resume, toggle, sync, skip, stop, status, resetCycles };

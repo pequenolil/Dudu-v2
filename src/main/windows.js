@@ -459,11 +459,11 @@ function reopenSpotify() {
 
 function openSpotify() {
   if (_spotifyWin && !_spotifyWin.isDestroyed()) { _mostra(_spotifyWin); return; }
-  /* medidas do player da v1: expandido 280x340 (mínimo 200x200); minimizado = faixa de 30 px de altura, largura >= 160 (mínimo 100x20) */
+  /* medidas do player da v1: expandido 280x340 (mínimo 200x200); minimizado = faixa de 56 px (nome + ⏮ ⏯ ⏭), largura >= 160 (mínimo 100x20) */
   const szr = state.get('spotSize', null);
   const sz = (szr && isFinite(szr.w) && isFinite(szr.h)) ? szr : { w: 280, h: 340 };
   const mini = !!state.get('spotMini', false);
-  const W = Math.max(mini ? 160 : 200, sz.w), H = mini ? 30 : sz.h;
+  const W = Math.max(mini ? 160 : 200, sz.w), H = mini ? 56 : sz.h;   // minimizado: nome + ⏮ ⏯ ⏭ (mesma altura do sp:mini)
   const sp0 = state.get('spotPos', null), p = (sp0 && isFinite(sp0.x) && isFinite(sp0.y)) ? sp0 : _dentroDaArea(W, H);
   /* vidro borrado Aero/Acrylic (✦): só no Windows; desligado = vidro transparente liso */
   const bloom = !!state.get('spotBloom', false) && process.platform === 'win32';
@@ -534,67 +534,10 @@ function _mostra(w) {
   w.show(); w.focus();
 }
 
-function openYtMusic() {
-  if (_ytm && !_ytm.isDestroyed()) {
-    /* já aberto: traz para frente, visível, e garante que continue dentro da área de trabalho */
-    if (_ytm.isMinimized()) _ytm.restore();
-    const b = _ytm.getBounds(), p = _dentroDaArea(b.width, b.height);
-    _ytm.setBounds({ x: Math.round(p.x), y: Math.round(p.y), width: b.width, height: b.height });
-    _mostra(_ytm); return;
-  }
-  const W = 420, H = 520, p = _dentroDaArea(W, H);
-  _ytm = new BrowserWindow({
-    show: !_emJogo(),
-    width: W, height: H, x: Math.round(p.x), y: Math.round(p.y),
-    frame: false, transparent: false, backgroundColor: '#0d0f14', resizable: true, maximizable: false, minimizable: true,
-    skipTaskbar: true, alwaysOnTop: true, hasShadow: false, icon: paths.iconPath(),
-    webPreferences: { preload: PRELOAD, contextIsolation: true, nodeIntegration: false, sandbox: false, webviewTag: true }
-  });
-  _ytm.setAlwaysOnTop(true, 'floating');
-  _ytm.setMenu(null);
-  /* <webview> só para o YouTube Music: sem preload, sem Node, isolado; outro endereço não é anexado. */
-  _ytm.webContents.on('will-attach-webview', (e, wp, params) => {
-    delete wp.preload;
-    wp.nodeIntegration = false;
-    wp.contextIsolation = true;
-    wp.sandbox = true;
-    if (!/^https:\/\/music\.youtube\.com(\/|$)/.test(String(params.src || ''))) e.preventDefault();
-  });
-  /* Dentro do mini navegador: YouTube Music e o login do Google abrem ali mesmo; qualquer outro link
-   * (ou janela nova) vai para o navegador padrão, em vez de virar tela branca ou janela solta. */
-  _ytm.webContents.on('did-attach-webview', (_e, guest) => {
-    const { shell } = require('electron');
-    /* useragent de Chrome comum (sem "Electron/x" e "du-du/x") também na sessão, para as janelas do login do Google */
-    try {
-      const ua = String(guest.getUserAgent() || '').replace(/\s(?:Electron|du-?du(?:-v2)?)\/\S+/gi, '');
-      if (ua) { guest.setUserAgent(ua); guest.session.setUserAgent(ua); }
-    } catch (_) {}
-    const interno = (u) => { try { const h = new URL(u).hostname; return /(^|\.)(youtube\.com|google\.com|google\.com\.br|gstatic\.com|youtu\.be)$/.test(h); } catch (_) { return false; } };
-    guest.setWindowOpenHandler(({ url }) => {
-      if (interno(url)) { try { guest.loadURL(url); } catch (_) {} }
-      else if (/^https?:/.test(url)) shell.openExternal(url).catch(() => {});
-      return { action: 'deny' };
-    });
-    guest.on('will-navigate', (ev, url) => {
-      if (interno(url)) return;
-      ev.preventDefault();
-      if (/^https?:/.test(url)) shell.openExternal(url).catch(() => {});
-    });
-    /* Ctrl+R / F5 recarregam; Alt+← volta (atalhos de navegador que o webview não tem sozinho) */
-    guest.on('before-input-event', (ev, inp) => {
-      if (inp.type !== 'keyDown') return;
-      if (inp.key === 'F5' || (inp.control && String(inp.key).toLowerCase() === 'r')) { ev.preventDefault(); guest.reload(); }
-      else if (inp.alt && inp.key === 'ArrowLeft' && guest.canGoBack()) { ev.preventDefault(); guest.goBack(); }
-    });
-  });
-  _ytm.once('ready-to-show', () => { if (_ytm && !_ytm.isDestroyed()) _mostra(_ytm); });
-  _auxTema(_ytm);   // mesmo estilo da barra (estiloJanela no ytmusic.html)
-  _ytm.on('closed', () => { _ytm = null; _ytmAltura = 0; });
-  try { require('./game/game-overlay').registerFlutuante(_ytm); } catch (_) {}   // em jogo: não rouba foco nem clique
-  _ytm.loadFile(_rendererFile('ytmusic.html'))
-    .catch(e => console.error('[windows] ytmusic.html:', e.message));
-  _mostra(_ytm);
-}
+/* YouTube Music: abre direto o mini player (faixa de vidro igual à do Spotify, ⏮ ⏯ ⏭ pelas teclas de mídia).
+ * O gadget com o site dentro (webview) saiu: o Google bloqueia o login dentro do app, então ele só servia sem conta.
+ * A música toca no navegador; o ícone do YouTube Music no mini player abre o site. */
+function openYtMusic() { openYtmMini(); }
 
 function closeYtMusic() {
   if (_ytm && !_ytm.isDestroyed()) _ytm.close();
@@ -624,15 +567,48 @@ function ytmCompacto(on) {
   }
 }
 
-/* Abre um endereço do YouTube Music (busca, playlist) dentro do mini player; abre a janela se precisar. */
+/* Busca/playlist pedida pela barra ou voz: abre no navegador (onde está a conta) e mostra o mini player. */
 function ytmIr(url) {
-  const manda = () => { try { if (_ytm && !_ytm.isDestroyed()) _ytm.webContents.send('ytm:ir', url); } catch (_) {} };
-  if (_ytm && !_ytm.isDestroyed() && !_ytm.webContents.isLoading()) { openYtMusic(); manda(); return true; }
-  openYtMusic();
-  if (_ytm && !_ytm.isDestroyed()) _ytm.webContents.once('did-finish-load', () => setTimeout(manda, 1500));
+  try { if (/^https:\/\/music\.youtube\.com\//.test(String(url))) require('electron').shell.openExternal(url).catch(() => {}); } catch (_) {}
+  openYtmMini();
   return true;
 }
 function ytmAberto() { return !!(_ytm && !_ytm.isDestroyed()); }
+
+/* ---- Mini player do YouTube Music no modo "tocando no navegador" ----
+ * Faixa de vidro igual à do Spotify minimizado: nome da música em cima e ⏮ ⏯ ⏭ embaixo (teclas de mídia).
+ * A janela completa (com o webview) não pode ficar transparente, por isso esta é uma janela à parte. */
+let _ytmMini = null;
+function openYtmMini() {
+  if (_ytmMini && !_ytmMini.isDestroyed()) { _mostra(_ytmMini); return; }
+  const W = 240, H = 56;
+  const p0 = state.get('ytmMiniPos', null), p = (p0 && isFinite(p0.x) && isFinite(p0.y)) ? p0 : _dentroDaArea(W, H);
+  _ytmMini = new BrowserWindow({
+    width: W, height: H, x: Math.round(p.x), y: Math.round(p.y), frame: false, transparent: true,
+    resizable: false, maximizable: false, minimizable: false, show: !_emJogo(),
+    skipTaskbar: true, alwaysOnTop: true, hasShadow: false, icon: paths.iconPath(),
+    webPreferences: { preload: PRELOAD, contextIsolation: true, nodeIntegration: false, sandbox: false }
+  });
+  _ytmMini.setMenu(null);
+  _ytmMini.setAlwaysOnTop(true, 'floating');
+  _ytmMini.on('moved', () => { try { const b = _ytmMini.getBounds(); state.set('ytmMiniPos', { x: b.x, y: b.y }); } catch (_) {} });
+  _ytmMini.on('closed', () => { _ytmMini = null; });
+  try { require('./game/game-overlay').registerFlutuante(_ytmMini); } catch (_) {}   // em jogo: não rouba foco nem clique
+  _ytmMini.once('ready-to-show', () => { if (_ytmMini && !_ytmMini.isDestroyed()) _mostra(_ytmMini); });
+  _ytmMini.loadFile(_rendererFile('ytm-mini.html'))
+    .catch(e => console.error('[windows] ytm-mini.html:', e.message));
+}
+function closeYtmMini() {
+  if (_ytmMini && !_ytmMini.isDestroyed()) _ytmMini.close();
+  _ytmMini = null;
+}
+/** Liga/desliga o modo "tocando no navegador": troca a janela completa pelo mini player (e vice-versa). */
+function ytmModoNavegador(on) {
+  state.set('ytmNavegador', !!on);
+  if (on) { closeYtMusic(); openYtmMini(); }
+  else { closeYtmMini(); openYtMusic(); }
+  return !!on;
+}
 
 function openTimer(info) {
   const id = String(info.id);
@@ -648,7 +624,10 @@ function openTimer(info) {
   w.setAlwaysOnTop(true, 'floating');
   w.setMenu(null);   // timer: sem barra de menu (já estava)
   w.loadFile(_rendererFile('timer.html'), { query: { id, name: String(info.name || '') } });   // antes: src/main/renderer/... (ERR_FILE_NOT_FOUND)
-  w.on('closed', () => { _timers.delete(id); });
+  w.on('closed', () => {
+    if (_timers.get(id) === w) _timers.delete(id);
+    broadcast('timer:closed', id);   // o quadro de lembretes tira a marca de "timer aberto"
+  });
   _timers.set(id, w);
 }
 
@@ -836,7 +815,7 @@ function emitChange() { try { if (_onChange) _onChange(); } catch (_) {} }
 
 
 function broadcast(channel, payload) {
-  const allWins = [_command, _companion, _settings, _onboarding, _aparencia, _shortcut, _comandos, _config, _diario, _folga, _mixer, _modos, _tarefas, _programas, _spotifyWin, _notes, _leitor, _reiniciar, _fab, _player, _tokens, _tutorial, _ytm, _ligaDesliga, _funcoes, ..._timers.values()];
+  const allWins = [_command, _companion, _settings, _onboarding, _aparencia, _shortcut, _comandos, _config, _diario, _folga, _mixer, _modos, _tarefas, _programas, _spotifyWin, _notes, _leitor, _reiniciar, _fab, _player, _tokens, _tutorial, _ytm, _ytmMini, _ligaDesliga, _funcoes, ..._timers.values()];
   for (const win of allWins) {
     try { if (win && !win.isDestroyed()) win.webContents.send(channel, payload); } catch (_) {}
   }
@@ -863,7 +842,7 @@ function ensureCompanion() {
 }
 
 function destroyAll() {
-  const allWins = [_command, _companion, _settings, _onboarding, _aparencia, _shortcut, _comandos, _config, _diario, _folga, _mixer, _modos, _tarefas, _programas, _spotifyWin, _notes, _leitor, _reiniciar, _fab, _player, _tokens, _tutorial, _ytm, _ligaDesliga, _funcoes, ..._timers.values()];
+  const allWins = [_command, _companion, _settings, _onboarding, _aparencia, _shortcut, _comandos, _config, _diario, _folga, _mixer, _modos, _tarefas, _programas, _spotifyWin, _notes, _leitor, _reiniciar, _fab, _player, _tokens, _tutorial, _ytm, _ytmMini, _ligaDesliga, _funcoes, ..._timers.values()];
   for (const win of allWins) {
     try { if (win && !win.isDestroyed()) win.destroy(); } catch (_) {}
   }
@@ -873,7 +852,7 @@ function destroyAll() {
 
 module.exports = {
   createAll, getCommand, getCompanion, getSettings, getOnboarding, openSettings, openOnboarding, showApp, broadcast, destroyAll,
-  openAparencia, openShortcut, openComandos, openConfig, openLigaDesliga, openDiario, openFolga, openMixer, openModos, openTokens, openTarefas, openProgramas, openSpotify, reopenSpotify, getSpotify, closeSpotify, openYtMusic, closeYtMusic, ytmPin, ytmCompacto, ytmIr, ytmAberto, openNotes, getNotes, openFuncoes, betaSaudacao, openLeitor, pushNoteTheme, openReiniciar, closeReiniciar, openFab, openTimer, closeTimer, getPlayerWin,
+  openAparencia, openShortcut, openComandos, openConfig, openLigaDesliga, openDiario, openFolga, openMixer, openModos, openTokens, openTarefas, openProgramas, openSpotify, reopenSpotify, getSpotify, closeSpotify, openYtMusic, closeYtMusic, ytmPin, ytmCompacto, ytmIr, ytmAberto, openYtmMini, closeYtmMini, ytmModoNavegador, openNotes, getNotes, openFuncoes, betaSaudacao, openLeitor, pushNoteTheme, openReiniciar, closeReiniciar, openFab, openTimer, closeTimer, getPlayerWin,
   openTutorial, closeTutorial,
   raiseOverlay, showCommand, toggleCommand, greetOnBoot, saudacaoTexto, setCmdPinned, setCmdRunning, setCmdTour, setCmdTalk, setCmdTyping, onChange, emitChange, ensureCompanion
 };

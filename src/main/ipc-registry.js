@@ -173,6 +173,7 @@ let _compChat = false;   // chat do companheiro aberto (comp:foco true)
 let _ctrlT = null, _ctrlLendo = false, _ctrlSolto = true;
 /* mesma vigia do Ctrl para outras janelas (mini players), uma por janela */
 const _ctrlJan = new Map();
+function _emJogo() { try { return require('./game/game-overlay').isGameMode(); } catch (_) { return false; } }
 function _paraCtrlDe(w) { const x = _ctrlJan.get(w); if (x) { clearInterval(x.t); _ctrlJan.delete(w); } }
 function _vigiaCtrlDe(w) {
   if (_ctrlJan.has(w)) return;
@@ -184,7 +185,11 @@ function _vigiaCtrlDe(w) {
     x.lendo = true;
     try {
       const ctrl = await wd.ctrlPressionado({ timeoutMs: 1500 });
-      if (!_ctrlJan.has(w) || ctrl == null || w.isDestroyed()) return;
+      if (!_ctrlJan.has(w) || w.isDestroyed()) return;
+      /* o jogo fechou: para de vigiar e devolve o clique normal (antes a vigia continuava e voltava a deixar
+       * a janela "atravessável" ao soltar o Ctrl, mesmo fora do jogo) */
+      if (!_emJogo()) { _paraCtrlDe(w); w.setIgnoreMouseEvents(false); return; }
+      if (ctrl == null) return;
       if (ctrl && x.solto) { x.solto = false; w.setIgnoreMouseEvents(false); }
       else if (!ctrl && !x.solto) { x.solto = true; w.setIgnoreMouseEvents(true, { forward: true }); }
     } finally { x.lendo = false; }
@@ -266,7 +271,25 @@ function _registerSend(windows) {
     windows.broadcast('cmd:theme', require('./utils/bar-look').buildLook(look.estilo));
   });
   on(SEND.TIMER_STATE,    (p) => windows.broadcast('timer:state', p));
-  on(SEND.TIMER_CMD,      (p) => windows.broadcast('timer:cmd', p));
+  /* Botões do timer flutuante (timer.html). O timer de foco ("foco") é do pomodoro.js; os outros são dos lembretes
+   * (notes.html). Antes tudo ia só para os lembretes: os botões do timer de foco não faziam nada, e o ✕ de
+   * nenhum timer fechava a janela. */
+  on(SEND.TIMER_CMD,      (p) => {
+    if (!p || p.id == null) return;
+    const id = String(p.id);
+    if (id === 'foco') {
+      try {
+        const pomo = require('./features/pomodoro');
+        if (p.cmd === 'toggle') pomo.toggle();
+        else if (p.cmd === 'reset') pomo.stop();
+        else if (p.cmd === 'close') { pomo.stop(); windows.closeTimer('foco'); }
+        else if (p.cmd === 'sync') pomo.sync();
+      } catch (e) { console.error('[timer] foco:', e && e.message); }
+      return;
+    }
+    if (p.cmd === 'close') { windows.closeTimer(id); return; }   // o 'closed' da janela avisa o quadro (timer:closed)
+    windows.broadcast('timer:cmd', p);
+  });
   on(SEND.TIMER_OPEN,     (info) => { if (info && info.id != null) windows.openTimer(info); });
   on(SEND.COMP_HIT,       (v, ctrl) => {
     // renderer sends a boolean: true = mouse over companion, false = mouse left
@@ -288,10 +311,17 @@ function _registerSend(windows) {
   ipcMain.on('janela:hit', (e, v) => {
     let w = null; try { w = BrowserWindow.fromWebContents(e.sender); } catch (_) {}
     if (!w || w.isDestroyed()) return;
-    let jogo = false; try { jogo = require('./game/game-overlay').isGameMode(); } catch (_) {}
-    if (!jogo) { _paraCtrlDe(w); return; }
-    w.setIgnoreMouseEvents(true, { forward: true });
-    if (v) _vigiaCtrlDe(w); else _paraCtrlDe(w);
+    if (!_emJogo()) { _paraCtrlDe(w); w.setIgnoreMouseEvents(false); return; }   // fora do jogo: clique normal sempre
+    if (v === 'ctrl') {   // passou com Ctrl apertado: libera já; a vigia trava de novo quando soltar
+      _vigiaCtrlDe(w);
+      const x = _ctrlJan.get(w);
+      if (x && x.solto) { x.solto = false; w.setIgnoreMouseEvents(false); }
+      return;
+    }
+    if (!v) { _paraCtrlDe(w); w.setIgnoreMouseEvents(true, { forward: true }); return; }   // mouse saiu: trava
+    const x = _ctrlJan.get(w);
+    if (!(x && !x.solto)) w.setIgnoreMouseEvents(true, { forward: true });   // (com Ctrl já liberado, não trava no meio)
+    _vigiaCtrlDe(w);
   });
   on(SEND.COMP_FOCO,      (v) => {   // chat do companheiro: só ganha/solta o foco (não liga/desliga o companheiro)
     const c = windows.getCompanion(); if (!c || c.isDestroyed()) return;
@@ -394,7 +424,7 @@ function _registerWindowsCompat(windows) {
     return v;
   });
   /* ---- Tamanhos do player (iguais à v1): expandido 280x340 (mín. 200x200, máx. 900), minimizado 30 px de altura ---- */
-  const SPOT_MINI_H = 30;
+  const SPOT_MINI_H = 56;   // nome da música + ⏮ ⏯ ⏭ embaixo (antes 30: só o nome)
   const spotSz = () => { const s = state.get('spotSize', null); return (s && isFinite(s.w) && isFinite(s.h)) ? s : { w: 280, h: 340 }; };
   direct('sp:mini',  (on) => {
     const v = spotify.setMini(on), w = windows.getSpotify();
@@ -438,8 +468,16 @@ function _registerWindowsCompat(windows) {
   /* ---- YouTube Music mini-player (ytmusic.html) ---- */
   const ytm = require('./features/ytmusic-bridge');
   direct('ytm:state', () => ytm.getState());
-  direct('ytm:cmd',   (a) => Promise.race([ytm.command(a), new Promise((r) => setTimeout(() => r({ ok: true, msg: '' }), 120))]));   // responde na hora; só mostra erro se falhar rápido
+  direct('ytm:cmd',   (a, o) => Promise.race([ytm.command(a, o), new Promise((r) => setTimeout(() => r({ ok: true, msg: '' }), 120))]));   // responde na hora; só mostra erro se falhar rápido
   direct('ytm:login', () => ytm.login());
+  /* Mini player no modo "no navegador": mostra o que as teclas de mídia vão controlar (o Windows escolhe o player,
+   * e no navegador pode ser outra aba com vídeo) */
+  direct('ytm:agora', async () => {
+    const s = await require('./features/windows-media').ler();
+    return { ok: s.st === 'conectado', titulo: String(s.title || ''), artista: String(s.artist || ''), tocando: !!s.playing, fonte: String(s.source || ''), erro: s.st === 'erro' ? String(s.erro || 'sem detalhes') : '' };
+  });
+  direct('ytm:navegador',   (on) => windows.ytmModoNavegador(!!on));   // 🌐: troca o gadget completo pelo mini player (e volta)
+  direct('ytm:mini-fechar', () => { windows.closeYtmMini(); return true; });
   direct('ytm:busca', (q) => ytm.busca(q));
   onEv('ytm:open',  () => windows.openYtMusic());
   onEv('ytm:close', () => windows.closeYtMusic());
@@ -522,10 +560,11 @@ function _registerWindowsCompat(windows) {
     } catch (e) {
       console.error('[voz] whisper:', e && e.message);
       const offline = /fetch|network|ENOTFOUND|ECONN|ETIMEDOUT|getaddrinfo/i.test(String(e && e.message));
-      return { ok: false, text: '', erro: offline ? 'Sem internet para baixar o modelo de voz (~250 MB, só na primeira vez).' : 'Não consegui transcrever o áudio.' };
+      return { ok: false, text: '', erro: offline ? 'Sem internet para baixar o modelo de voz (~510 MB, só na primeira vez).' : 'Não consegui transcrever o áudio.' };
     }
     const w = require('./features/voz-entrada').semWake(bruto);
     if (modo === 'wake' && !w.wake) return { ok: true, text: '', wake: false };   // conversa qualquer: descarta
+    if (w.wake) { try { require('./features/whisper-stt').liberarLogo(); } catch (_) {} }   // ouviu "Dudu": fecha o processo de voz 10 s depois
     if (modo === 'wake') {   // ouviu "Dudu": mostra a barra (em jogo, o balão do companheiro: a barra tomaria o foco do jogo)
       let emJogo = false; try { emJogo = require('./game/game-overlay').isGameMode(); } catch (_) {}
       if (emJogo) { if (!w.resto) { try { companion.say('Pois não? Pode falar…', 'ok', false, 6000); } catch (_) {} } }

@@ -46,6 +46,9 @@ const INVOKE = {
   YTM_CMD:        'ytm:cmd',
   YTM_LOGIN:      'ytm:login',
   YTM_BUSCA:      'ytm:busca',
+  YTM_AGORA:      'ytm:agora',
+  YTM_NAVEGADOR:  'ytm:navegador',
+  YTM_MINI_FECHAR: 'ytm:mini-fechar',
   SP_MINI:        'sp:mini',
 
   // ---- Mixer ----

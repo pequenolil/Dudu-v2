@@ -208,11 +208,49 @@ function _lerNotas() {
   catch (_) { return {}; }
 }
 
+/** Compara versões "2.1.10" x "2.1.9" (número a número). */
+function _cmpVersao(a, b) {
+  const pa = String(a || '').split('.').map((x) => parseInt(x, 10) || 0), pb = String(b || '').split('.').map((x) => parseInt(x, 10) || 0);
+  for (let i = 0; i < Math.max(pa.length, pb.length); i++) { const d = (pa[i] || 0) - (pb[i] || 0); if (d) return d; }
+  return 0;
+}
+
+const _GENERICO = /^\s*melhorias e corre[çc][õo]es gerais\.?\s*$/i;
+const _MAX_PARTES = 3;   // no máximo 3 versões faladas (o resto vira "e mais ajustes")
+
 /**
- * Primeiro boot numa versão nova: devolve o resumo curto das novidades (e guarda config.ultimaVersaoAnunciada).
- * Instalação nova (primeira execução) só registra a versão, sem anunciar. Versão sem nota: registra e fica quieto.
+ * Monta o resumo falado das mudanças entre a última versão anunciada (exclusive) e a atual (inclusive).
+ * Cada versão entra com o seu "resumo" (ou, sem ele, com as 2 primeiras novidades), da mais nova para a mais antiga:
+ * quem pulou versões (ex.: 2.1.4 → 2.1.7) ouve o que mudou em todas.
+ * Sem `ultima` (não se sabe de qual versão veio): só a versão atual.
+ * @returns {{ texto: string, itens: string[] }}
+ */
+function _resumoMudancas(notas, versao, ultima) {
+  const versoes = Object.keys(notas || {})
+    .filter((v) => (ultima ? _cmpVersao(v, versao) <= 0 && _cmpVersao(v, ultima) > 0 : _cmpVersao(v, versao) === 0))
+    .sort((a, b) => _cmpVersao(b, a));
+  const limpa = (t) => String(t || '').trim().replace(/[.;!]+$/, '');
+  const partes = [], itens = [];
+  for (const v of versoes) {
+    const n = notas[v] || {};
+    const novs = (Array.isArray(n.novidades) ? n.novidades : []).map(limpa).filter((t) => t && !_GENERICO.test(t));
+    itens.push(...novs);
+    let p = (n.resumo && !_GENERICO.test(n.resumo)) ? limpa(n.resumo) : novs.slice(0, 2).join('; ');
+    if (!p) continue;
+    partes.push(v === versao ? p : 'Na ' + v + ': ' + p.charAt(0).toLowerCase() + p.slice(1));
+  }
+  const ini = 'Atualizei para a versão ' + versao + '!';
+  if (!partes.length) return { texto: ini + ' Vieram correções e melhorias gerais.', itens: [] };
+  const corpo = partes.slice(0, _MAX_PARTES).map((p) => p + '.').join(' ');
+  const resto = partes.length > _MAX_PARTES ? ' E mais ajustes de ' + (partes.length - _MAX_PARTES) + (partes.length - _MAX_PARTES === 1 ? ' versão anterior.' : ' versões anteriores.') : '';
+  return { texto: ini + ' ' + corpo + resto, itens };
+}
+
+/**
+ * Primeiro boot numa versão nova: devolve o resumo das mudanças (e guarda config.ultimaVersaoAnunciada).
+ * Instalação nova (primeira execução) só registra a versão, sem anunciar. Versão sem nota: anuncia só a versão.
  * @param {{ primeiraExecucao?: boolean }} [opts]
- * @returns {{ versao: string, texto: string }|null}
+ * @returns {{ versao: string, texto: string, itens: string[] }|null}
  */
 function notasDaVersao(opts = {}) {
   try {
@@ -222,13 +260,12 @@ function notasDaVersao(opts = {}) {
     if (ultima === versao) return null;
     config.set('ultimaVersaoAnunciada', versao);
     if (opts.primeiraExecucao) return null;
-    const n = _lerNotas()[versao];
-    if (!n) return null;
-    const itens = (Array.isArray(n.novidades) ? n.novidades : []).slice(0, 4);
-    const texto = 'Atualizei para a versão ' + versao + '! ' + (n.resumo || (itens.length ? 'Novidades: ' + itens.join('; ') + '.' : ''));
-    return { versao, texto: texto.trim(), itens };
+    /* versão anunciada mais nova que a atual (voltou de versão): fala só a atual */
+    const desde = ultima && _cmpVersao(ultima, versao) < 0 ? ultima : '';
+    const r = _resumoMudancas(_lerNotas(), versao, desde);
+    return { versao, texto: r.texto, itens: r.itens };
   } catch (_) { return null; }
 }
 
-module.exports = { init, checkForUpdate, downloadUpdate, quitAndInstall, ehComandoAtualizar, atualizarComNarracao, notasDaVersao };
+module.exports = { init, checkForUpdate, downloadUpdate, quitAndInstall, ehComandoAtualizar, atualizarComNarracao, notasDaVersao, _resumoMudancas };
 

@@ -69,9 +69,15 @@ async function _enviaTecla(vk) {
 }
 
 /* Botões ⏮ ⏯ ⏭: clica DIRETO nos botões do player YT Music (executeJavaScript) */
-async function command(acao) {
+async function command(acao, opts) {
   const a = ALIAS[String(acao || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim()] || '';
   if (!a) return { ok: false, msg: 'Comando desconhecido.' };
+  /* mini player no modo "tocando no navegador": só a tecla de mídia do Windows (controla o YT Music do navegador) */
+  if (opts && opts.tecla) {
+    const t = TECLAS[a];
+    if (!t) return { ok: false, msg: 'Ação não suportada.' };
+    return (await _enviaTecla(t.vk)) ? { ok: true, msg: '' } : { ok: false, msg: 'A tecla de mídia falhou.' };
+  }
   
   // Mapeia ações para seletores do YouTube Music web player
   const SEL = {
@@ -126,7 +132,7 @@ async function busca(termo) {
   let q = typeof termo === 'object' ? (termo.q || termo.query || termo.toString() || '') : String(termo || '');
   q = String(q).trim().slice(0, 120);
   if (!q) return { ok: false, msg: 'Digite o que buscar.' };
-  /* busca dentro do mini player (abre a janela se precisar); navegador padrão só se ela falhar */
+  /* busca no navegador (onde está a conta) e mostra o mini player; se falhar, abre direto no navegador */
   try { if (require('../windows').ytmIr(URL_YTM + '/search?q=' + encodeURIComponent(q))) return { ok: true, msg: 'Buscando no YouTube Music.' }; } catch (_) {}
   try {
     await shell.openExternal(URL_YTM + '/search?q=' + encodeURIComponent(q));

@@ -512,7 +512,10 @@ app.whenReady().then(async () => {
       if (!nv) return;
       windows.showCommand();
       const cmd = windows.getCommand();
-      if (cmd && !cmd.isDestroyed()) cmd.webContents.send('cmd:greet', nv.texto, 'feliz');   // aparece na barra e é falado por lá
+      if (!cmd || cmd.isDestroyed()) return;
+      const fala = () => { try { if (!cmd.isDestroyed()) cmd.webContents.send('cmd:greet', nv.texto, 'feliz'); } catch (_) {} };   // aparece na barra e é falado por lá
+      /* barra ainda carregando: a mensagem se perderia (e a versão já ficou marcada como anunciada) */
+      if (cmd.webContents.isLoading()) cmd.webContents.once('did-finish-load', () => setTimeout(fala, 1500)); else fala();
     } catch (e) { console.error('[index] notas da versão:', e && e.message); }
   };
   setTimeout(_notas, 20_000);

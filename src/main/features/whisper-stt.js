@@ -1,13 +1,13 @@
 'use strict';
 /**
  * @module features/whisper-stt
- * @description Transcrição de voz LOCAL com Whisper (Xenova/whisper-small, q8) via @huggingface/transformers.
+ * @description Transcrição de voz LOCAL com Whisper (Xenova/whisper-small: codificador fp32 + decodificador q8) via @huggingface/transformers.
  *
  * - O renderer grava (MediaRecorder / escuta contínua), converte para PCM mono 16 kHz Float32 e manda os bytes por IPC.
  * - O modelo roda num PROCESSO SEPARADO (whisper-worker.js, prioridade abaixo do normal, só parte dos núcleos).
  *   Antes rodava aqui no processo principal: cada frase travava o mouse do PC inteiro (ver whisper-worker.js).
- *   É carregado sob demanda (1º uso baixa ~250 MB para <userData>/ml-cache; depois é offline), roda uma
- *   transcrição por vez e, depois de 2 min parado, o processo é fechado (a RAM volta toda).
+ *   É carregado sob demanda (1º uso baixa ~510 MB para <userData>/ml-cache; depois é offline), roda uma
+ *   transcrição por vez e, depois de 30 s parado, o processo é fechado (a RAM volta toda).
  * - Nada de áudio é gravado em disco nem enviado para a internet (só o download do modelo, 1 vez).
  *
  * Public surface:
@@ -24,7 +24,8 @@ const { MODEL_ID } = require('./whisper-nucleo');
 const SR = 16000;
 const MAX_SEG = 60 * SR;      // no máximo 60 s por pedido
 const MIN_SEG = 0.25 * SR;    // menos que isso nem tenta
-const IDLE_MS = 2 * 60 * 1000;   // sem uso por 2 min: fecha o processo de voz (libera a RAM do modelo)
+const IDLE_MS = 30 * 1000;   // sem uso por 30 s: fecha o processo de voz (libera a RAM do modelo)
+const IDLE_DUDU_MS = 10 * 1000;   // depois de ouvir "Dudu": fecha 10 s após a última frase (liberarLogo)
 const RMS_SILENCIO = 0.0015;   // abaixo disso é silêncio/ruído de fundo: nem manda para o Whisper
 const PICO_ALVO = 0.9;         // o pico do áudio é levado até aqui
 const GANHO_MAX = 10;          // limite seguro: nunca amplifica mais que 10x (não vira só chiado)
@@ -74,9 +75,10 @@ function _normaliza(f) {
   return true;
 }
 
+let _curto = false;   // ouviu "Dudu": o próximo fechamento é em 10 s, não 30 s
 function _agendaLiberar() {
   clearTimeout(_idleT);
-  _idleT = setTimeout(() => { liberar().catch(() => {}); }, IDLE_MS);
+  _idleT = setTimeout(() => { liberar().catch(() => {}); }, _curto ? IDLE_DUDU_MS : IDLE_MS);
   if (_idleT.unref) _idleT.unref();
 }
 
@@ -187,9 +189,16 @@ async function transcrever(bytes, opts) {
 const pronto = () => _carregado || !!(_local && _local.carregado());
 
 /** Fecha o processo de voz (a RAM do modelo volta toda). Com transcrição na fila, deixa para depois. */
+/** Ouviu "Dudu": fecha o processo de voz 10 s depois da última frase (se a pessoa continuar falando, o prazo recomeça). */
+function liberarLogo() {
+  _curto = true;
+  _agendaLiberar();
+}
+
 async function liberar() {
   clearTimeout(_idleT); _idleT = null;
   if (_pend.size) { _agendaLiberar(); return; }
+  _curto = false;
   if (_filho) {
     const f = _filho;
     _fechados.add(f);
@@ -203,10 +212,10 @@ async function liberar() {
 /** Estado do Whisper para o comando "status voz". */
 function status() {
   return {
-    modelo: MODEL_ID + ' (q8)', carregado: pronto(), carregando: _pend.size > 0 && !_carregado,
+    modelo: MODEL_ID + ' (codificador fp32, decodificador q8)', carregado: pronto(), carregando: _pend.size > 0 && !_carregado,
     initialPrompt: !_promptIgnorado, ultMs: _ultMs, ultErro: _ultErro,
     processo: _semFilho ? 'principal (modo antigo)' : (_filho ? 'separado, prioridade baixa, ' + _threads() + ' núcleo(s)' : 'fechado')
   };
 }
 
-module.exports = { transcrever, pronto, liberar, status, MODEL_ID, INITIAL_PROMPT };
+module.exports = { transcrever, pronto, liberar, liberarLogo, status, MODEL_ID, INITIAL_PROMPT };

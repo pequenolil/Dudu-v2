@@ -66,13 +66,16 @@ contextBridge.exposeInMainWorld('api', {
   spState:        ()           => ipcRenderer.invoke('sp:state'),
   spCmd:          (action, val) => ipcRenderer.invoke('sp:cmd', action, val),
   ytmState:       ()           => ipcRenderer.invoke('ytm:state'),
-  ytmCmd:         (acao)       => ipcRenderer.invoke('ytm:cmd', acao),
+  ytmCmd:         (acao, o)    => ipcRenderer.invoke('ytm:cmd', acao, o || {}),   // o.tecla: tecla de mídia do Windows
+  ytmAgora:       ()           => ipcRenderer.invoke('ytm:agora'),   // o que o Windows está tocando (teclas de mídia vão para ele)
+  ytmNavegador:   (on)         => ipcRenderer.invoke('ytm:navegador', !!on),   // modo "tocando no navegador" (mini player)
+  ytmMiniFechar:  ()           => ipcRenderer.invoke('ytm:mini-fechar'),
   ytmLogin:       ()           => ipcRenderer.invoke('ytm:login'),
   ytmBusca:       (q)          => ipcRenderer.invoke('ytm:busca', q),
   ytmOpen:        ()           => ipcRenderer.send('ytm:open'),
   ytmClose:       ()           => ipcRenderer.send('ytm:close'),
   ytmPin:         (on)         => ipcRenderer.send('ytm:pin', !!on),
-  janelaHit:      (v)          => ipcRenderer.send('janela:hit', !!v),
+  janelaHit:      (v)          => ipcRenderer.send('janela:hit', v === 'ctrl' ? 'ctrl' : !!v),   // 'ctrl': o mouse passou com Ctrl apertado
   onCmdPtt:       (fn)         => { const h = () => fn(); ipcRenderer.on('cmd:ptt', h); return () => ipcRenderer.removeListener('cmd:ptt', h); },
   ytmCompacto:    (on)         => ipcRenderer.send('ytm:compacto', !!on),
   onYtmIr:        (fn)         => { const h = (_e, u) => fn(u); ipcRenderer.on('ytm:ir', h); return () => ipcRenderer.removeListener('ytm:ir', h); },

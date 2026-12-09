@@ -7,7 +7,10 @@
  *   criar({ cacheDir, threads }) -> { transcrever(f32, prompt, onProgress) -> Promise<{ texto, ms }>,
  *                                     liberar(), carregado(), carregando(), promptIgnorado() }
  */
-const MODEL_ID = 'Xenova/whisper-small';   // small (q8): bem mais preciso que o base, ~250 MB no 1º uso
+const MODEL_ID = 'Xenova/whisper-small';   // small: bem mais preciso que o base
+/* Codificador (a parte que "ouve" o áudio) em precisão total e decodificador em 8 bits: ~510 MB no 1º uso.
+ * Antes os dois eram 8 bits (~250 MB); a compressão do codificador piora muito o reconhecimento do Whisper. */
+const DTYPE = { encoder_model: 'fp32', decoder_model_merged: 'q8' };
 const SR = 16000;
 
 /** Alucinações típicas do Whisper em áudio quase mudo/curto. */
@@ -16,7 +19,8 @@ const ALUCINACAO = /^(?:obrigad[oa]\.?|tchau\.?|legendas? .*|amara\.org.*|\.+|\[
 function criar(cfg) {
   cfg = cfg || {};
   const threads = Math.max(1, Math.round(+cfg.threads) || 1);
-  let _tf = null, _asr = null, _loading = null, _promptIgnorado = false;
+  let _tf = null, _asr = null, _loading = null;
+  const _promptIgnorado = true;   // o transformers.js não aplica "initial_prompt" (ver transcrever)
 
   async function _carregar(onProgress) {
     if (_asr) return _asr;
@@ -29,7 +33,7 @@ function criar(cfg) {
         const arquivos = new Map();
         let ult = -1;
         _asr = await _tf.pipeline('automatic-speech-recognition', MODEL_ID, {
-          dtype: 'q8',
+          dtype: DTYPE,
           /* Antes o onnxruntime usava TODOS os núcleos da CPU a cada frase: o PC inteiro ficava lento. */
           session_options: { intraOpNumThreads: threads, interOpNumThreads: 1 },
           progress_callback: (p) => {
@@ -49,22 +53,13 @@ function criar(cfg) {
 
   /**
    * @param {Float32Array} amostras  PCM mono 16 kHz, já normalizado
-   * @param {string} prompt          âncora de vocabulário (initial_prompt)
+   * @param {string} _prompt         vocabulário (não usado: o transformers.js ignora "initial_prompt" sem avisar)
    * @returns {Promise<{ texto: string, ms: number }>}
    */
-  async function transcrever(amostras, prompt, onProgress) {
+  async function transcrever(amostras, _prompt, onProgress) {
     const asr = await _carregar(onProgress);
     const t0 = Date.now();
-    const base = { language: 'portuguese', task: 'transcribe', chunk_length_s: 30 };
-    let out;
-    try {
-      out = await asr(amostras, (_promptIgnorado || !prompt) ? base : Object.assign({ initial_prompt: prompt }, base));
-    } catch (e) {
-      if (_promptIgnorado || !prompt) throw e;
-      /* esta versão do transformers.js não aceitou o prompt: refaz sem ele e não tenta de novo */
-      _promptIgnorado = true;
-      out = await asr(amostras, base);
-    }
+    const out = await asr(amostras, { language: 'portuguese', task: 'transcribe', chunk_length_s: 30 });
     let texto = String((out && (Array.isArray(out) ? out[0] && out[0].text : out.text)) || '').replace(/\s+/g, ' ').trim();
     if (ALUCINACAO.test(texto) && amostras.length < 2 * SR) texto = '';
     return { texto, ms: Date.now() - t0 };
@@ -79,4 +74,4 @@ function criar(cfg) {
   return { transcrever, liberar, carregado: () => !!_asr, carregando: () => !!_loading, promptIgnorado: () => _promptIgnorado };
 }
 
-module.exports = { criar, MODEL_ID };
+module.exports = { criar, MODEL_ID, DTYPE };

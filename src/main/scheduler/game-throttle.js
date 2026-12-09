@@ -177,6 +177,7 @@ async function _tick() {
   if (_currentGame) {
     if (_mesmoJogo(fg, _currentGame)) {
       Object.assign(_currentGame, { title: fg.title || _currentGame.title, fullscreen: fg.fullscreen, exclusive: fg.exclusive, rect: fg.rect, monitor: fg.monitor });
+      _currentGame.semJanela = 0;
       if (_currentGame.blurredSince) {
         _currentGame.blurredSince = 0;
         taskQueue.pause();
@@ -197,8 +198,19 @@ async function _tick() {
       taskQueue.resume();
       _emit('game-blur', _currentGame);
     }
-    const vivo = await windowDetect.isProcessAlive(_currentGame.pid);
+    let vivo = await windowDetect.isProcessAlive(_currentGame.pid);
     if (!_currentGame) return;
+    /* Processo ainda existe (o Rocket League, por exemplo, continua rodando um tempo depois de fechar a janela)
+     * ou não deu para saber: se a janela do jogo sumiu em 2 conferências seguidas, conta como fechado.
+     * Antes isso levava até 2 min, e as janelas do Du-Du continuavam no modo jogo (clique atravessando). */
+    if (vivo !== false && _currentGame.pid) {
+      const jan = await windowDetect.janelasVisiveis({ timeoutMs: 6_000 });
+      if (!_currentGame) return;
+      if (jan && !jan.some((j) => j.pid === _currentGame.pid)) {
+        _currentGame.semJanela = (_currentGame.semJanela || 0) + 1;
+        if (_currentGame.semJanela >= 2) vivo = false;
+      } else if (jan) _currentGame.semJanela = 0;
+    }
     if (vivo === false || agora - _currentGame.blurredSince > BLUR_MAX_MS) _stopGame();
     return;
   }
@@ -211,7 +223,8 @@ function _loop() {
   if (!_running) return;
   _tick().catch(() => {}).finally(() => {
     if (!_running) return;
-    _pollTimer = setTimeout(_loop, _currentGame ? POLL_COM_JOGO_MS : POLL_SEM_JOGO_MS);
+    // jogo fora de foco: confere a cada ~5 s (para perceber logo que ele fechou)
+    _pollTimer = setTimeout(_loop, (_currentGame && !_currentGame.blurredSince) ? POLL_COM_JOGO_MS : POLL_SEM_JOGO_MS);
   });
 }
 

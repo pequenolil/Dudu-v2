@@ -11,12 +11,24 @@ html,body{margin:0;height:100%;background:#0d0f14;overflow:hidden;font:13px "Seg
 .btn-bar:hover{opacity:1;background:rgba(255,255,255,.1)}
 .btn-bar.on{opacity:1;background:rgba(255,0,0,.35)}
 .btn-bar:disabled{opacity:.25;cursor:default;background:transparent}
+/* controles de música no estilo do player do YouTube: ícones brancos cheios, sem fundo */
+.btn-media{width:28px;opacity:.9}
+.btn-media svg{width:18px;height:18px;fill:#fff;display:block}
+.btn-media:hover{background:transparent;opacity:1}
+.btn-media:hover svg{filter:drop-shadow(0 0 2px rgba(255,255,255,.45))}
+.btn-media:active svg{transform:scale(.9)}
+#toggle svg{width:22px;height:22px}
+#title.agora{font-weight:500;font-size:11px}
 #webview-container{position:absolute;top:28px;left:0;right:0;bottom:0;overflow:hidden;background:#000}
 webview{width:100%;height:100%;display:flex}
 #aviso{position:absolute;top:28px;left:0;right:0;bottom:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:10px;color:#ddd;background:#0d0f14;text-align:center;padding:20px}
 #aviso button{border:0;border-radius:8px;padding:7px 14px;background:#ff0000;color:#fff;font-weight:600;cursor:pointer}
+#login{position:absolute;top:28px;left:0;right:0;bottom:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:10px;color:#ddd;background:#0d0f14;text-align:center;padding:20px;z-index:3}
+#login button{border:0;border-radius:8px;padding:8px 16px;font-weight:600;cursor:pointer;min-width:220px}
+#loginNav{background:#ff0000;color:#fff}
+#loginAqui{background:rgba(255,255,255,.12);color:#ddd}
 #carregando{position:absolute;top:28px;left:0;height:2px;width:0;background:#ff0000;transition:width .3s;z-index:2}
-body.compacto #webview-container,body.compacto #aviso,body.compacto #carregando{display:none!important}
+body.compacto #webview-container,body.compacto #aviso,body.compacto #login,body.compacto #carregando{display:none!important}
 </style>
 </head>
 <body>
@@ -25,12 +37,13 @@ body.compacto #webview-container,body.compacto #aviso,body.compacto #carregando{
     <button class="btn-bar" id="voltar" title="Voltar" disabled>←</button>
     <button class="btn-bar" id="inicio" title="Início do YouTube Music">⌂</button>
     <button class="btn-bar" id="recarregar" title="Recarregar">⟳</button>
+    <button class="btn-bar" id="navegador" title="Abrir no navegador (para ouvir com a sua conta)">🌐</button>
   </div>
   <span id="title">YouTube Music</span>
   <div class="grupo">
-    <button class="btn-bar" id="prev" title="Anterior">⏮</button>
-    <button class="btn-bar" id="toggle" title="Tocar / pausar">⏯</button>
-    <button class="btn-bar" id="next" title="Próxima">⏭</button>
+    <button class="btn-bar btn-media" id="prev" title="Anterior" aria-label="Anterior"><svg viewBox="0 0 24 24"><path d="M6 6h2v12H6zm3.5 6 8.5 6V6z"/></svg></button>
+    <button class="btn-bar btn-media" id="toggle" title="Tocar" aria-label="Tocar"><svg viewBox="0 0 24 24"><path id="toggleIco" d="M8 5v14l11-7z"/></svg></button>
+    <button class="btn-bar btn-media" id="next" title="Próxima" aria-label="Próxima"><svg viewBox="0 0 24 24"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/></svg></button>
     <button class="btn-bar" id="pin" title="Sempre por cima (ligado)">📌</button>
     <button class="btn-bar" id="minimize" title="Recolher / expandir">−</button>
     <button class="btn-bar" id="close" title="Fechar">✕</button>
@@ -48,7 +61,12 @@ body.compacto #webview-container,body.compacto #aviso,body.compacto #carregando{
   })();
   </script>
 </div>
-<div id="aviso"><div id="avisoTxt">Não consegui carregar o YouTube Music.</div><button id="tentar">Tentar de novo</button><button id="abrirNav" style="display:none">Abrir no navegador</button></div>
+<div id="aviso"><div id="avisoTxt">Não consegui carregar o YouTube Music.</div><button id="abrirNav" style="display:none">Abrir no navegador</button><button id="tentar">Tentar de novo</button></div>
+<div id="login">
+  <div style="max-width:340px">Para ouvir com a sua conta, entre pelo seu navegador: o Google costuma bloquear o login dentro de apps. A música toca lá e os botões ⏮ ⏯ ⏭ daqui continuam funcionando.</div>
+  <button id="loginNav">Entrar pelo navegador (recomendado)</button>
+  <button id="loginAqui">Tentar entrar aqui mesmo</button>
+</div>
 <script>
 (function () {
   var api = window.api || {};
@@ -59,6 +77,48 @@ body.compacto #webview-container,body.compacto #aviso,body.compacto #carregando{
 
   /* ---- botões da janela ---- */
   var pinned = true;   // a janela abre sempre por cima
+  /* Modo "tocando no navegador": a janela vira só a barra e os ⏮ ⏯ ⏭ mandam as teclas de mídia do Windows.
+   * (O login feito no navegador não vale aqui dentro: são lugares separados.) Expandir (+) sai do modo. */
+  var noNavegador = false;
+  function setCompacto(c) {
+    document.body.classList.toggle('compacto', c);
+    $('minimize').textContent = c ? '+' : '−';
+    if (api.ytmCompacto) api.ytmCompacto(c);
+  }
+  /* ícone do ⏯ como no YouTube: ▶ parado, ❚❚ tocando */
+  var ICO_PLAY = 'M8 5v14l11-7z', ICO_PAUSE = 'M6 19h4V5H6v14zm8-14v14h4V5h-4z';
+  function setTocando(t) {
+    $('toggleIco').setAttribute('d', t ? ICO_PAUSE : ICO_PLAY);
+    $('toggle').title = t ? 'Pausar' : 'Tocar'; $('toggle').setAttribute('aria-label', $('toggle').title);
+  }
+  /* No navegador o Windows decide qual player recebe a tecla (pode ser outra aba com vídeo):
+   * a barra mostra o que ele vai controlar, para dar para perceber quando não é o YouTube Music. */
+  var agoraT = null;
+  function lerAgora() {
+    if (!noNavegador || !api.ytmAgora) return;
+    api.ytmAgora().then(function (s) {
+      if (!noNavegador) return;
+      if (!s || !s.ok || !s.titulo) {
+        $('title').textContent = 'No navegador'; $('title').classList.remove('agora');
+        $('title').title = 'Os botões controlam o player que o Windows escolher (nada tocando agora)';
+        setTocando(false); return;
+      }
+      var t = s.titulo + (s.artista ? ' · ' + s.artista : '');
+      var nav = /chrome|msedge|firefox|opera|brave|vivaldi/i.test(s.fonte);
+      $('title').textContent = (nav ? '' : '[' + s.fonte.replace(/\.exe$/i, '').split(/[\\!]/).pop() + '] ') + t;
+      $('title').classList.add('agora');
+      $('title').title = 'Os botões vão controlar: ' + t + (s.fonte ? ' (' + s.fonte + ')' : '') + '. Se não for o YouTube Music, feche a outra aba com vídeo.';
+      setTocando(!!s.tocando);
+    }).catch(function () {});
+  }
+  function setNavegador(on) {
+    noNavegador = !!on;
+    clearInterval(agoraT); agoraT = null;
+    $('title').classList.remove('agora');
+    $('title').textContent = on ? 'No navegador' : 'YouTube Music';
+    $('title').title = on ? 'Os botões ⏮ ⏯ ⏭ controlam o YouTube Music do seu navegador' : '';
+    if (on) { lerAgora(); agoraT = setInterval(function () { if (!document.hidden) lerAgora(); }, 5000); }
+  }
   function pinVisual() { $('pin').classList.toggle('on', pinned); $('pin').title = pinned ? 'Sempre por cima (ligado)' : 'Sempre por cima (desligado)'; }
   pinVisual();
   $('pin').addEventListener('click', function () {
@@ -69,19 +129,30 @@ body.compacto #webview-container,body.compacto #aviso,body.compacto #carregando{
    * de tarefas, então minimizada sumia de vez. Clicar de novo expande. */
   $('minimize').addEventListener('click', function () {
     var c = !document.body.classList.contains('compacto');
-    document.body.classList.toggle('compacto', c);
-    $('minimize').textContent = c ? '+' : '−';
-    if (api.ytmCompacto) api.ytmCompacto(c);
+    setCompacto(c);
+    if (!c && noNavegador) setNavegador(false);   // expandiu: volta a tocar aqui dentro
   });
+  /* o modo navegador agora é o mini player (janela à parte): limpa a marca antiga desta janela */
+  try { localStorage.removeItem('ytmNavegador'); } catch (_) {}
   $('close').addEventListener('click', function () { if (api.ytmClose) api.ytmClose(); });
 
   /* ---- controles de música: clicam direto no player desta janela ---- */
   var SEL = { toggle: '#play-pause-button', prev: '.previous-button', next: '.next-button' };
   function clicar(acao) {
+    if (noNavegador) {   // controla o YT Music do navegador
+      if (api.ytmCmd) api.ytmCmd(acao, { tecla: true }).then(function () { setTimeout(lerAgora, 700); }).catch(function () {});
+      return;
+    }
     if (!pronto) return;
     wv.executeJavaScript('(function(){var b=document.querySelector(' + JSON.stringify(SEL[acao]) + ');if(b){b.click();return true}return false})()').catch(function () {});
   }
   ['prev', 'toggle', 'next'].forEach(function (a) { $(a).addEventListener('click', function () { clicar(a); }); });
+  /* tocando aqui dentro: o ⏯ acompanha o player desta janela */
+  setInterval(function () {
+    if (noNavegador || !pronto || document.hidden) return;
+    wv.executeJavaScript('(function(){var b=document.querySelector("#play-pause-button");return b?String(b.getAttribute("aria-label")||b.getAttribute("title")||""):""})()')
+      .then(function (l) { setTocando(/paus/i.test(String(l || ''))); }).catch(function () {});
+  }, 2000);
 
   /* ---- navegação ---- */
   $('voltar').addEventListener('click', function () { if (pronto && wv.canGoBack()) wv.goBack(); });
@@ -97,6 +168,7 @@ body.compacto #webview-container,body.compacto #aviso,body.compacto #carregando{
   wv.addEventListener('did-stop-loading', function () { $('carregando').style.width = '100%'; setTimeout(function () { $('carregando').style.width = '0'; }, 300); });
   /* título da música na barra (o YT Music põe "Música • Artista - YouTube Music" no título da página) */
   wv.addEventListener('page-title-updated', function (e) {
+    if (noNavegador) return;
     var t = String(e.title || '').replace(/\s*[-|]\s*YouTube Music\s*$/i, '').trim();
     $('title').textContent = t || 'YouTube Music';
     $('title').title = t;
@@ -104,14 +176,33 @@ body.compacto #webview-container,body.compacto #aviso,body.compacto #carregando{
   /* O Google ainda pode recusar o login dentro de apps ("Este navegador ou app pode não ser seguro").
    * Nesse caso explica e oferece o navegador; dá para ouvir aqui sem login, e os ⏮ ⏯ ⏭ desta janela
    * controlam a música do navegador pelas teclas de mídia do Windows. */
-  function loginRecusado(url) { return /accounts\.google\.[a-z.]+\/.*(?:signin\/rejected|deniedsigninrejected|\/rejected\b)/i.test(String(url || '')); }
+  function loginRecusado(url) { return /accounts\.google\.[a-z.]+\/.*(?:rejected|disallowed|deniedsignin)/i.test(String(url || '')); }
   wv.addEventListener('did-navigate', function (e) {
     if (!loginRecusado(e.url)) return;
-    $('avisoTxt').textContent = 'O Google não deixou entrar na conta aqui dentro do Du-Du (ele bloqueia login em alguns apps). Você pode ouvir aqui sem entrar na conta, ou abrir o YouTube Music no seu navegador: os botões ⏮ ⏯ ⏭ daqui continuam controlando a música.';
+    $('avisoTxt').textContent = 'O Google não deixou entrar na conta aqui dentro do Du-Du (ele bloqueia login em alguns apps). Abra o YouTube Music no seu navegador: os botões ⏮ ⏯ ⏭ daqui continuam controlando a música. Ou ouça aqui sem conta.';
+    $('login').style.display = 'none';
     $('abrirNav').style.display = '';
     $('aviso').style.display = 'flex';
   });
-  $('abrirNav').addEventListener('click', function () { if (api.ytmLogin) api.ytmLogin(); });
+  $('abrirNav').addEventListener('click', function () { abreNoNavegador(); });
+
+  /* Clicou em "Fazer login" (a página do Google abriu aqui): a primeira opção é entrar pelo navegador. */
+  var tentarAqui = false;
+  function abreNoNavegador() {
+    if (api.ytmLogin) api.ytmLogin();
+    $('login').style.display = 'none'; $('aviso').style.display = 'none';
+    if (pronto) { try { wv.loadURL(INICIO); } catch (_) {} }
+    /* troca esta janela pelo mini player (vidro, nome da música e ⏮ ⏯ ⏭); sem o mini player, usa o modo barra */
+    if (api.ytmNavegador) api.ytmNavegador(true); else { setNavegador(true); setCompacto(true); }
+  }
+  wv.addEventListener('did-navigate', function (e) {
+    var u = String(e.url || '');
+    if (!/^https:\/\/accounts\.google\.[a-z.]+\//i.test(u) || loginRecusado(u) || tentarAqui) { if (!/accounts\.google\./i.test(u)) $('login').style.display = 'none'; return; }
+    $('login').style.display = 'flex';
+  });
+  $('loginNav').addEventListener('click', abreNoNavegador);
+  $('loginAqui').addEventListener('click', function () { tentarAqui = true; $('login').style.display = 'none'; });
+  $('navegador').addEventListener('click', abreNoNavegador);
 
   /* sem internet / página fora do ar: mostra aviso com "Tentar de novo" em vez de tela preta */
   wv.addEventListener('did-fail-load', function (e) {
@@ -131,7 +222,8 @@ body.compacto #webview-container,body.compacto #aviso,body.compacto #carregando{
 <script>
 /* em jogo o clique atravessa esta janela; com o mouse em cima, segurar Ctrl libera o clique (main: janela:hit) */
 (function(){var api=window.api;if(!api||!api.janelaHit)return;var dentro=false;
-  document.addEventListener("mousemove",function(){if(!dentro){dentro=true;api.janelaHit(true)}});
+  /* Ctrl já apertado quando o mouse passa: libera o clique na hora (sem esperar a leitura do teclado pelo main) */
+  document.addEventListener("mousemove",function(ev){if(!dentro){dentro=true;api.janelaHit(true)}if(ev.ctrlKey)api.janelaHit("ctrl")});
   document.documentElement.addEventListener("mouseleave",function(){if(dentro){dentro=false;api.janelaHit(false)}});})();
 </script>
 </body></html>

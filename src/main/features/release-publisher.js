@@ -123,6 +123,53 @@ function incrementarVersao(raiz) {
   return { versaoAntiga, versaoNova };
 }
 
+/* Partes do app por caminho de arquivo (a primeira que bater vale). Testes, docs e a própria nota não contam. */
+const _AREAS = [
+  [/whisper|voz-entrada|wake|stt/i, 'Reconhecimento de voz'],
+  [/tts|fish|fila-fala|voice/i, 'Voz do Du-Du'],
+  [/notes\.html|lembrete/i, 'Lembretes'],
+  [/pomodoro|timer/i, 'Pomodoro'],
+  [/ytmusic|spotify|music|musica/i, 'Música'],
+  [/rocket|game|jogo|lol|league|valorant/i, 'Modo jogo'],
+  [/companion|companheiro/i, 'Modo companheiro'],
+  [/screen-comments|espiar|watch-together/i, 'Comentários da tela'],
+  [/ml-brain|ai-router|cloud-provider|[\\/]ai[\\/]|chat/i, 'Conversa com a IA'],
+  [/feedback|logger/i, 'Relatório de bugs'],
+  [/auto-updater|release-publisher/i, 'Atualizações'],
+  [/onboarding|tutorial/i, 'Primeiros passos'],
+  [/settings|config|liga-desliga/i, 'Configurações'],
+  [/renderer[\\/]command|v1-command|extras/i, 'Barra de comandos'],
+  [/^src[\\/]/i, 'Ajustes gerais']
+];
+
+const _juntaE = (l) => l.length <= 1 ? (l[0] || '') : l.slice(0, -1).join(', ') + ' e ' + l[l.length - 1];
+
+/**
+ * Partes do app com arquivos mudados desde a última publicação ("release: v…"), incluindo o que ainda não foi commitado.
+ * @returns {string[]} nomes amigáveis, sem repetir ("Ajustes gerais" por último); [] se o git não responder
+ */
+function areasMudadas(raiz) {
+  const git = (cmd) => { try { return execSync(cmd, { cwd: raiz, stdio: ['ignore', 'pipe', 'ignore'], windowsHide: true }).toString(); } catch (_) { return ''; } };
+  const arquivos = new Set();
+  const ultimo = git('git log -1 --format=%H --grep="^release: v"').trim();
+  if (/^[0-9a-f]{7,40}$/i.test(ultimo)) git('git diff --name-only ' + ultimo + ' HEAD').split(/\r?\n/).forEach((f) => f && arquivos.add(f.trim()));
+  git('git status --porcelain -uall').split(/\r?\n/).forEach((l) => {
+    let f = l.slice(3).trim();
+    if (!f) return;
+    if (f.includes(' -> ')) f = f.split(' -> ').pop();
+    arquivos.add(f.replace(/^"|"$/g, ''));
+  });
+  const achadas = [];
+  for (const f of arquivos) {
+    if (!/^src[\\/]/i.test(f) || /release-notes\.json$/i.test(f)) continue;
+    const a = _AREAS.find(([re]) => re.test(f));
+    if (a && !achadas.includes(a[1])) achadas.push(a[1]);
+  }
+  const i = achadas.indexOf('Ajustes gerais');
+  if (i >= 0 && achadas.length > 1) { achadas.splice(i, 1); achadas.push('Ajustes gerais'); }
+  return achadas;
+}
+
 /**
  * Adiciona entrada no release-notes.json.
  * @param {string} raiz - Pasta raiz do projeto
@@ -143,12 +190,15 @@ function adicionarNota(raiz, versao, descricao) {
   const existente = notas[versao];
   if (!descricao && existente && existente.resumo && Array.isArray(existente.novidades) && existente.novidades.length) return;
 
-  const desc = descricao || 'Melhorias e correções gerais.';
+  // Sem descrição: monta a nota pelas partes do app que mudaram desde a última publicação (antes era só
+  // "Melhorias e correções gerais.", e o Du-Du anunciava a atualização sem dizer nada).
+  const areas = descricao ? [] : areasMudadas(raiz);
+  const desc = descricao || (areas.length ? 'Correções e melhorias em: ' + _juntaE(areas.map((a) => a.toLowerCase())) + '.' : 'Melhorias e correções gerais.');
   
   notas[versao] = {
     titulo: 'Du-Du ' + versao,
     resumo: desc,
-    novidades: [desc]
+    novidades: areas.length ? areas : [desc]
   };
   
   fs.writeFileSync(notasPath, JSON.stringify(notas, null, 2) + '\n', 'utf8');

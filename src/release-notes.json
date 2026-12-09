@@ -79,5 +79,18 @@
       "Usa só parte dos núcleos da CPU e fecha sozinho depois de 2 minutos sem uso (a memória volta toda)",
       "Lembretes criados direto pela barra, cor e fonte dos lembretes funcionando e menos RAM (vindos da 2.1.6)"
     ]
+  },
+  "2.1.8": {
+    "titulo": "Du-Du 2.1.8",
+    "resumo": "Voz entendendo melhor, timer do foco funcionando e um gadget novo do YouTube Music, igual ao do Spotify.",
+    "novidades": [
+      "Voz: o Whisper usa a versão completa da parte que ouve o áudio e entende melhor o que você fala (baixa ~350 MB uma vez)",
+      "Escuta: aceita \"Dudo\", \"Dodô\" e parecidos como \"Dudu\", e o processo de voz fecha 10 s depois de ouvir \"Dudu\" (30 s nos outros casos)",
+      "Timer do foco: ▶ ⏸ ↺ ✕ funcionam, inclusive depois da primeira rodada; o ✕ também fecha os timers dos lembretes",
+      "YouTube Music: gadget de vidro igual ao do Spotify, com nome da música, ⏮ ⏯ ⏭ e pesquisa; abra o YouTube Music pelo botão vermelho dele",
+      "Spotify minimizado: agora com ⏮ ⏯ ⏭ embaixo do nome da música",
+      "Spotify e YouTube Music voltam ao clique normal uns 10 s depois de fechar o jogo (antes era até 2 min no Rocket League)",
+      "Ao abrir depois de uma atualização, o Du-Du resume o que mudou (inclusive das versões que você pulou)"
+    ]
   }
 }

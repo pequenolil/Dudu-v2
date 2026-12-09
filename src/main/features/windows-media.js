@@ -18,7 +18,9 @@ const PRE = [
   'Add-Type -AssemblyName System.Runtime.WindowsRuntime',
   "$at=([System.WindowsRuntimeSystemExtensions].GetMethods()|" +
     "Where-Object{$_.Name -eq 'AsTask' -and $_.GetParameters().Count -eq 1 -and " +
-    "$_.GetParameters()[0].ParameterType.Name -eq 'IAsyncOperation``1'})[0]",
+    /* um acento grave só: entre aspas simples o PowerShell não trata o ` como escape, e com dois ("``1")
+     * o nome nunca batia — a leitura do que está tocando sempre falhava */
+    "$_.GetParameters()[0].ParameterType.Name -eq 'IAsyncOperation`1'})[0]",
   'function AW($a){$t=$at.MakeGenericMethod($a.GetType().' +
     'GetGenericArguments()[0]).Invoke($null,@($a));$t.Wait();$t.Result}',
   '$mgr=AW([Windows.Media.Control.GlobalSystemMediaTransport' +
@@ -39,8 +41,12 @@ const PS_GET = 'try{' + PRE +
   'art="";pos=[int]$tl.Position.TotalMilliseconds;' +
   'dur=[int]$tl.EndTime.TotalMilliseconds;' +
   'source=if($s.SourceAppUserModelId){$s.SourceAppUserModelId}else{"unknown"}};' +
-  'Write-Output(ConvertTo-Json $o -Compress)}}' +
-  'catch{Write-Output \'{"st":"erro","playing":false}\'}';
+  /* acentos viram \\uXXXX: a saída do PowerShell para o Node não é UTF-8 e "Vídeo" chegava como "V¡deo" */
+  '$j=ConvertTo-Json $o -Compress;' +
+  "Write-Output ([regex]::Replace($j,'[^\\x00-\\x7F]',{param($m)'\\u{0:x4}' -f [int][char]$m.Value}))}}" +
+  /* erro: manda a mensagem junto (aparece no mini player do YouTube Music, para dar para saber o que falhou) */
+  'catch{$em=[string]$_.Exception.Message;' +
+  "Write-Output ('{\"st\":\"erro\",\"playing\":false,\"erro\":' + ([regex]::Replace((ConvertTo-Json $em),'[^\\x00-\\x7F]','?')) + '}')}";
 
 /* ---- Command script builder ---- */
 function _psCmd(action) {
@@ -56,14 +62,22 @@ function _psCmd(action) {
 }
 
 /* ---- Polling ---- */
+let _ultErroLog = '';
+function _logErro() {
+  const m = _last && _last.erro;
+  if (m && m !== _ultErroLog) { _ultErroLog = m; console.error('[windows-media] leitura do player falhou:', m); }
+}
 async function _poll() {
   try {
     const raw = await pool.exec(PS_GET, { timeoutMs: 10000 });
     const j = raw.trim();
-    if (!j.startsWith('{')) { _last = { st: 'erro', playing: false }; return; }
-    _last = JSON.parse(j);
+    const ini = j.lastIndexOf('\n{');   // avisos do PowerShell antes do JSON: fica só com a última linha que é JSON
+    const linha = j.startsWith('{') ? j.split('\n')[0] : (ini >= 0 ? j.slice(ini + 1).split('\n')[0] : '');
+    if (!linha) { _last = { st: 'erro', playing: false, erro: 'saída inesperada: ' + j.slice(0, 160) }; _logErro(); return; }
+    _last = JSON.parse(linha);
     if (_last.st === 'conectado') _avail = true;
-  } catch (_) { _last = { st: 'erro', playing: false }; }
+    else if (_last.st === 'erro') _logErro();
+  } catch (e) { _last = { st: 'erro', playing: false, erro: String((e && e.message) || e).slice(0, 160) }; _logErro(); }
 }
 
 /* ---- Public API ---- */
@@ -81,6 +95,13 @@ function shutdown() {
 }
 
 function getState() { return _last || { st: 'nenhum', playing: false }; }
+
+/** Lê agora (uma vez, sem ligar o polling): o que o Windows está tocando e vai controlar com as teclas de mídia. */
+async function ler() {
+  pool.init({ size: 2 });   // não faz nada se já estiver iniciado
+  await _poll();
+  return getState();
+}
 
 async function command(action) {
   const sc = _psCmd(action);
@@ -102,5 +123,5 @@ async function command(action) {
 
 function isAvailable() { return _avail; }
 
-module.exports = { init, shutdown, getState, command, isAvailable };
+module.exports = { init, shutdown, getState, ler, command, isAvailable };
 
