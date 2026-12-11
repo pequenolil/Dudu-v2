@@ -92,5 +92,17 @@
       "Spotify e YouTube Music voltam ao clique normal uns 10 s depois de fechar o jogo (antes era até 2 min no Rocket League)",
       "Ao abrir depois de uma atualização, o Du-Du resume o que mudou (inclusive das versões que você pulou)"
     ]
+  },
+  "2.1.9": {
+    "titulo": "Du-Du 2.1.9",
+    "resumo": "Correções dos relatórios de vocês: o gadget do YouTube Music mostra a música de novo, os comandos de abrir telas funcionam e as novidades da atualização ficam numa janela.",
+    "novidades": [
+      "YouTube Music: o gadget volta a mostrar o nome da música e o ícone de tocar/pausar",
+      "\"abrir modos\", \"abrir tarefas\", \"abrir configurações\" e outras telas abrem a tela certa (antes abriam o leitor de mangá)",
+      "Depois de cada atualização, uma janela \"O que mudou no Du-Du\" mostra as novidades; o comando \"novidades\" abre de novo",
+      "Instalador em português",
+      "Voz de reserva (quando a voz paga falha): usa só voz em português do Windows; sem ela, fica em silêncio e explica como instalar (antes lia com voz em inglês)",
+      "Fechar o Du-Du não aparece mais como erro do processo de voz nos relatórios"
+    ]
   }
 }

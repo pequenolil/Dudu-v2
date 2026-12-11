@@ -516,6 +516,8 @@ app.whenReady().then(async () => {
       const fala = () => { try { if (!cmd.isDestroyed()) cmd.webContents.send('cmd:greet', nv.texto, 'feliz'); } catch (_) {} };   // aparece na barra e é falado por lá
       /* barra ainda carregando: a mensagem se perderia (e a versão já ficou marcada como anunciada) */
       if (cmd.webContents.isLoading()) cmd.webContents.once('did-finish-load', () => setTimeout(fala, 1500)); else fala();
+      /* e a lista completa numa janela que fica até você fechar (a fala no balão passa rápido) */
+      if (nv.grupos && nv.grupos.length) setTimeout(() => { try { windows.openNovidades(nv.grupos); } catch (_) {} }, 4000);
     } catch (e) { console.error('[index] notas da versão:', e && e.message); }
   };
   setTimeout(_notas, 20_000);

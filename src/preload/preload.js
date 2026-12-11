@@ -67,7 +67,8 @@ contextBridge.exposeInMainWorld('api', {
   spCmd:          (action, val) => ipcRenderer.invoke('sp:cmd', action, val),
   ytmState:       ()           => ipcRenderer.invoke('ytm:state'),
   ytmCmd:         (acao, o)    => ipcRenderer.invoke('ytm:cmd', acao, o || {}),   // o.tecla: tecla de mídia do Windows
-  ytmAgora:       ()           => ipcRenderer.invoke('ytm:agora'),   // o que o Windows está tocando (teclas de mídia vão para ele)
+  ytmAgora:       ()           => ipcRenderer.invoke('ytm:agora'),
+  novidades:      ()           => ipcRenderer.invoke('novidades:get'),   // janela "O que mudou no Du-Du"   // o que o Windows está tocando (teclas de mídia vão para ele)
   ytmNavegador:   (on)         => ipcRenderer.invoke('ytm:navegador', !!on),   // modo "tocando no navegador" (mini player)
   ytmMiniFechar:  ()           => ipcRenderer.invoke('ytm:mini-fechar'),
   ytmLogin:       ()           => ipcRenderer.invoke('ytm:login'),

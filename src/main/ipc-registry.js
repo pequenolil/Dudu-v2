@@ -476,6 +476,7 @@ function _registerWindowsCompat(windows) {
     const s = await require('./features/windows-media').ler();
     return { ok: s.st === 'conectado', titulo: String(s.title || ''), artista: String(s.artist || ''), tocando: !!s.playing, fonte: String(s.source || ''), erro: s.st === 'erro' ? String(s.erro || 'sem detalhes') : '' };
   });
+  direct('novidades:get', () => windows.getNovidades());   // janela "O que mudou no Du-Du"
   direct('ytm:navegador',   (on) => windows.ytmModoNavegador(!!on));   // 🌐: troca o gadget completo pelo mini player (e volta)
   direct('ytm:mini-fechar', () => { windows.closeYtmMini(); return true; });
   direct('ytm:busca', (q) => ytm.busca(q));

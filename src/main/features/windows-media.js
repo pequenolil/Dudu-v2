@@ -21,18 +21,19 @@ const PRE = [
     /* um acento grave só: entre aspas simples o PowerShell não trata o ` como escape, e com dois ("``1")
      * o nome nunca batia — a leitura do que está tocando sempre falhava */
     "$_.GetParameters()[0].ParameterType.Name -eq 'IAsyncOperation`1'})[0]",
-  'function AW($a){$t=$at.MakeGenericMethod($a.GetType().' +
-    'GetGenericArguments()[0]).Invoke($null,@($a));$t.Wait();$t.Result}',
-  '$mgr=AW([Windows.Media.Control.GlobalSystemMediaTransport' +
-    'ControlsSessionManager,Windows.Media.Control,' +
-    'ContentType=WindowsRuntime]::RequestAsync())',
+  /* o tipo do resultado vai explícito: no PowerShell a operação assíncrona do WinRT é um __ComObject e
+   * GetType().GetGenericArguments() volta vazio ("Exceção ao chamar MakeGenericMethod com 1 argumento") */
+  'function AW($a,$r){$t=$at.MakeGenericMethod($r).Invoke($null,@($a));$t.Wait();$t.Result}',
+  '$TM=[Windows.Media.Control.GlobalSystemMediaTransportControlsSessionManager,Windows.Media.Control,ContentType=WindowsRuntime]',
+  '$TP=[Windows.Media.Control.GlobalSystemMediaTransportControlsSessionMediaProperties,Windows.Media.Control,ContentType=WindowsRuntime]',
+  '$mgr=AW -a ($TM::RequestAsync()) -r $TM',
   '$s=$mgr.GetCurrentSession()'
 ].join(';');
 
 /* ---- Get-state script ---- */
 const PS_GET = 'try{' + PRE +
   ';if($null -eq $s){Write-Output \'{"st":"nenhum","playing":false}\'}' +
-  'else{$i=AW($s.TryGetMediaPropertiesAsync());$pb=$s.GetPlaybackInfo();' +
+  'else{$i=AW -a ($s.TryGetMediaPropertiesAsync()) -r $TP;$pb=$s.GetPlaybackInfo();' +
   '$tl=$s.GetTimelineProperties();$o=@{st="conectado";' +
   'playing=($pb.PlaybackStatus -eq "Playing");' +
   'title=if($i.Title){$i.Title}else{""};' +
@@ -56,8 +57,8 @@ function _psCmd(action) {
   };
   const m = map[action];
   if (!m) return null;
-  return 'try{' + PRE + ';if($null -ne $s){AW($s.' + m +
-    '())|Out-Null;Write-Output "ok"}else{Write-Output "no_session"}}' +
+  return 'try{' + PRE + ';if($null -ne $s){AW -a ($s.' + m +
+    '()) -r ([bool])|Out-Null;Write-Output "ok"}else{Write-Output "no_session"}}' +
     'catch{Write-Output "error"}';
 }
 

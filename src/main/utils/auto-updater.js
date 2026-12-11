@@ -247,10 +247,40 @@ function _resumoMudancas(notas, versao, ultima) {
 }
 
 /**
+ * Novidades por versão (para a janela "O que mudou"), da mais nova para a mais antiga.
+ * Mesma faixa de versões do _resumoMudancas; `max` limita quantas versões entram.
+ * @returns {{ versao: string, resumo: string, itens: string[] }[]}
+ */
+function _grupos(notas, versao, ultima, max) {
+  const limpa = (t) => String(t || '').trim().replace(/[.;!]+$/, '');
+  return Object.keys(notas || {})
+    .filter((v) => (ultima ? _cmpVersao(v, versao) <= 0 && _cmpVersao(v, ultima) > 0 : _cmpVersao(v, versao) === 0))
+    .sort((a, b) => _cmpVersao(b, a))
+    .slice(0, max || 6)
+    .map((v) => {
+      const n = notas[v] || {};
+      const itens = (Array.isArray(n.novidades) ? n.novidades : []).map(limpa).filter((t) => t && !_GENERICO.test(t));
+      const resumo = (n.resumo && !_GENERICO.test(n.resumo)) ? String(n.resumo).trim() : (itens.length ? '' : 'Correções e melhorias gerais.');
+      return { versao: v, resumo, itens };
+    });
+}
+
+/** As `n` versões mais recentes até a atual (comando "novidades" / "o que mudou"). */
+function novidadesRecentes(n) {
+  try {
+    const versao = require('electron').app.getVersion();
+    const notas = _lerNotas();
+    const ante = Object.keys(notas).filter((v) => _cmpVersao(v, versao) < 0).sort((a, b) => _cmpVersao(b, a));
+    const desde = ante[(n || 3) - 1] || '0.0.0';   // a faixa é (desde, versao]: entram as n mais novas
+    return _grupos(notas, versao, desde, n || 3);
+  } catch (_) { return []; }
+}
+
+/**
  * Primeiro boot numa versão nova: devolve o resumo das mudanças (e guarda config.ultimaVersaoAnunciada).
  * Instalação nova (primeira execução) só registra a versão, sem anunciar. Versão sem nota: anuncia só a versão.
  * @param {{ primeiraExecucao?: boolean }} [opts]
- * @returns {{ versao: string, texto: string, itens: string[] }|null}
+ * @returns {{ versao: string, texto: string, itens: string[], grupos: object[] }|null}
  */
 function notasDaVersao(opts = {}) {
   try {
@@ -262,10 +292,11 @@ function notasDaVersao(opts = {}) {
     if (opts.primeiraExecucao) return null;
     /* versão anunciada mais nova que a atual (voltou de versão): fala só a atual */
     const desde = ultima && _cmpVersao(ultima, versao) < 0 ? ultima : '';
-    const r = _resumoMudancas(_lerNotas(), versao, desde);
-    return { versao, texto: r.texto, itens: r.itens };
+    const notas = _lerNotas();
+    const r = _resumoMudancas(notas, versao, desde);
+    return { versao, texto: r.texto, itens: r.itens, grupos: _grupos(notas, versao, desde, 6) };
   } catch (_) { return null; }
 }
 
-module.exports = { init, checkForUpdate, downloadUpdate, quitAndInstall, ehComandoAtualizar, atualizarComNarracao, notasDaVersao, _resumoMudancas };
+module.exports = { init, checkForUpdate, downloadUpdate, quitAndInstall, ehComandoAtualizar, atualizarComNarracao, notasDaVersao, novidadesRecentes, _resumoMudancas };
 

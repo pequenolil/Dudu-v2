@@ -85,7 +85,10 @@ function _agendaLiberar() {
 /* ---- Processo de voz (utilityProcess) ---- */
 const _threads = () => Math.max(1, Math.min(4, Math.floor(((os.cpus() || []).length || 2) / 2)));   // metade dos núcleos, no máximo 4
 let _filho = null, _filhoP = null, _semFilho = false, _quedas = 0;
-const _fechados = new WeakSet();   // processos que o próprio Du-Du fechou (não contam como queda)
+const _fechados = new WeakSet();
+/* fechando o Du-Du: o processo de voz sai junto (código 0), não é queda (antes ia para os erros do relatório) */
+let _saindo = false;
+try { app.on('before-quit', () => { _saindo = true; }); } catch (_) {}   // processos que o próprio Du-Du fechou (não contam como queda)
 let _carregado = false, _seq = 0;
 const _pend = new Map();   // id -> { resolve, reject, onProgress }
 
@@ -135,7 +138,7 @@ function _garanteFilho() {
         p.reject(new Error('o processo de voz fechou (código ' + code + ')'));
       }
       if (!ok) { _filhoP = null; _semFilho = true; return resolve(null); }   // nem chegou a abrir: modo antigo
-      if (!_fechados.has(f)) { _quedas++; console.error('[whisper] o processo de voz caiu (código ' + code + ', ' + _quedas + 'ª vez)'); }
+      if (!_fechados.has(f) && !_saindo) { _quedas++; console.error('[whisper] o processo de voz caiu (código ' + code + ', ' + _quedas + 'ª vez)'); }
     });
   });
   return _filhoP;

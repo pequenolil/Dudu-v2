@@ -425,10 +425,36 @@ function leitorCmd(text) {
     .replace(/^(?:(?:de|do|da|dos|das|o|a|os|as|um|uma)\s+)+/, '')
     .replace(/^(?:manga|mangas|livro|hq|gibi|quadrinho|serie|colecao)\s+(?:(?:de|do|da)\s+)?/, '')
     .replace(/(?:\s+(?:de|do|da|no|na))+$/, '').trim();
-  if (!t || t.length > 60 || t.split(' ').length > 6 || /^(?:leitor|biblioteca|app|aplicativo|programa|volume)$/.test(t)) return null;
+  if (!t || t.length > 60 || t.split(' ').length > 6 || /^(?:leitor|biblioteca|app|aplicativo|programa|volume|pomodoro|foco|timer|cronometro)$/.test(t)) return null;
   if (vol != null && !(vol >= 1 && vol <= 9999)) return null;
   return { serie: t, vol };
 }
+/* Telas do Du-Du que se abrem pelo nome. "modos" sozinho também abre (os outros nomes sozinhos podem ser outros comandos). */
+const TELAS = [
+  [/^(?:os |meus )?modos(?: salvos)?$/, 'os modos', () => windows.openModos()],
+  [/^(?:as )?(?:novidades|o que mudou|o que (?:tem|ha) de novo|notas da (?:versao|atualizacao))(?: do du ?du| da atualizacao| da versao)?$/, 'as novidades',
+    () => windows.openNovidades(require('./auto-updater').novidadesRecentes(3))],
+  [/^(?:as |minhas )?(?:listas? (?:de )?)?tarefas$/, 'as tarefas', () => windows.openTarefas()],
+  [/^(?:o )?(?:horario (?:de |da )?)?folga$/, 'o horário de folga', () => windows.openFolga()],
+  [/^(?:as |a )?(?:configuracoes|configuracao|config|ajustes)(?: do du ?du)?$/, 'as configurações', () => windows.openConfig()],
+  [/^(?:o )?(?:tutorial|guia(?: rapido)?)$/, 'o guia rápido', () => windows.openTutorial()],
+  [/^(?:os )?(?:tokens|creditos|tokens e creditos)$/, 'os tokens e créditos', () => windows.openTokens()],
+  [/^(?:o )?atalho(?: da barra)?$/, 'o atalho da barra', () => windows.openShortcut()],
+  [/^(?:as )?chaves(?: (?:de|da|das) (?:api|ia|ias))?$/, 'as chaves de IA', () => windows.openSettings()],
+  [/^(?:o |a )?(?:tela )?(?:liga ?(?:\/|e|-)? ?desliga|ligar ?(?:\/|e|-)? ?desligar)(?: (?:os |dos |de )?(?:modos|recursos))?$/, 'o Liga/Desliga modos', () => windows.openLigaDesliga()]
+];
+function _telaDuDu(tNorm) {
+  const t = String(tNorm || '').replace(/^(?:du ?du[, ]+)/, '').replace(/[.!?]+$/, '').trim();
+  const m = t.match(/^(?:(?:abrir|abre|abra|mostrar|mostra|mostre|ver|exibir|exibe)\s+)(.+)$/);
+  const nome = m ? m[1].replace(/^(?:a |o |os |as )?tela (?:de |do |da |dos |das )?/, '') : t;
+  for (const [re, rotulo, abre] of TELAS) {
+    if (!re.test(nome)) continue;
+    if (!m && rotulo !== 'os modos' && rotulo !== 'as novidades') return null;   // sem "abrir": só "modos" e "novidades" sozinhos
+    return { nome: rotulo, abre };
+  }
+  return null;
+}
+
 function abreLeitorCmd(text) {
   const l = leitorCmd(text);
   if (!l) return null;
@@ -778,6 +804,11 @@ async function execLocal(text, deIA) {
   // 3d3. Jogos/programas instalados ANTES do leitor ("abrir rocket league", "jogar hades"): so nome exato; o resto cai no passo 11
   const appCedo = (/^(?:oi |ola |por favor |pf )*(?:(?:eu )?(?:quero|vou|pode|consegue) )*(?:me )?(?:abrir|abre|abra|iniciar|inicia|jogar|joga|jogue)\b/.test(tNorm)) ? localAppCmd(text, { cedo: true }) : null;
   if (appCedo) return await runApp(appCedo);
+
+  // 3d4. Telas do próprio Du-Du ("abrir modos", "abrir tarefas", "modos"...). Antes caíam no passo do leitor e
+  //      viravam "Abrindo modos no leitor…" (abria o leitor de mangá procurando uma série chamada "modos").
+  const tela = _telaDuDu(tNorm);
+  if (tela) { tela.abre(); return { msg: 'Abri ' + tela.nome + '.', humor: 'feliz' }; }
 
   // 3e. Leitor de mangá / PDF ("abrir Bleach volume 3")
   const lem = abreLeitorCmd(text);

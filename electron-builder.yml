@@ -71,6 +71,9 @@ publish:
   releaseType: release
 
 nsis:
+  # instalador em português (sem isto as telas do instalador saíam em inglês)
+  installerLanguages: ["pt_BR"]
+  language: "1046"
   oneClick: false
   allowToChangeInstallationDirectory: true
   perMachine: false

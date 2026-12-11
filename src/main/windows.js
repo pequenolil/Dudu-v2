@@ -382,6 +382,23 @@ function openModos() {
   _modos.setMenu(null); _auxTema(_modos);
   _modos.loadFile(_rendererFile('modos.html'));
 }
+/* "O que mudou no Du-Du": lista das novidades da atualização (abre sozinha no 1º boot de uma versão nova). */
+let _novidades = null, _novDados = [];
+function openNovidades(grupos) {
+  _novDados = Array.isArray(grupos) ? grupos : [];
+  if (_novidades && !_novidades.isDestroyed()) { _novidades.reload(); _novidades.show(); _novidades.focus(); return; }
+  _novidades = new BrowserWindow({
+    width: 480, height: 560, minWidth: 360, minHeight: 320, autoHideMenuBar: true, title: 'O que mudou no Du-Du', icon: paths.iconPath(), backgroundColor: AUX_BG,
+    webPreferences: { preload: PRELOAD, contextIsolation: true, nodeIntegration: false, sandbox: false }
+  });
+  _novidades.setMenu(null); _auxTema(_novidades);
+  _novidades.loadFile(_rendererFile('novidades.html'));
+  _novidades.on('closed', () => { _novidades = null; });
+}
+function getNovidades() {
+  let versao = ''; try { versao = require('electron').app.getVersion(); } catch (_) {}
+  return { versao, grupos: _novDados };
+}
 function openTokens() {
    if (_tokens && !_tokens.isDestroyed()) { _tokens.show(); _tokens.focus(); return; }
    _tokens = new BrowserWindow({
@@ -852,7 +869,7 @@ function destroyAll() {
 
 module.exports = {
   createAll, getCommand, getCompanion, getSettings, getOnboarding, openSettings, openOnboarding, showApp, broadcast, destroyAll,
-  openAparencia, openShortcut, openComandos, openConfig, openLigaDesliga, openDiario, openFolga, openMixer, openModos, openTokens, openTarefas, openProgramas, openSpotify, reopenSpotify, getSpotify, closeSpotify, openYtMusic, closeYtMusic, ytmPin, ytmCompacto, ytmIr, ytmAberto, openYtmMini, closeYtmMini, ytmModoNavegador, openNotes, getNotes, openFuncoes, betaSaudacao, openLeitor, pushNoteTheme, openReiniciar, closeReiniciar, openFab, openTimer, closeTimer, getPlayerWin,
+  openAparencia, openShortcut, openComandos, openConfig, openLigaDesliga, openDiario, openFolga, openMixer, openModos, openNovidades, getNovidades, openTokens, openTarefas, openProgramas, openSpotify, reopenSpotify, getSpotify, closeSpotify, openYtMusic, closeYtMusic, ytmPin, ytmCompacto, ytmIr, ytmAberto, openYtmMini, closeYtmMini, ytmModoNavegador, openNotes, getNotes, openFuncoes, betaSaudacao, openLeitor, pushNoteTheme, openReiniciar, closeReiniciar, openFab, openTimer, closeTimer, getPlayerWin,
   openTutorial, closeTutorial,
   raiseOverlay, showCommand, toggleCommand, greetOnBoot, saudacaoTexto, setCmdPinned, setCmdRunning, setCmdTour, setCmdTalk, setCmdTyping, onChange, emitChange, ensureCompanion
 };
