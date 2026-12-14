@@ -32,6 +32,15 @@ button.sm{padding:4px 8px;font-size:12px}
 .dica{font-size:12px;color:var(--mu);line-height:1.5}
 .fim{display:flex;gap:8px;margin-top:auto;padding-top:6px}
 .fim .sp{flex:1}
+/* sugestões (lista própria com rolagem: a do Windows, do <datalist>, não rolava) */
+#addw{position:relative;flex:1;min-width:0}
+.row button{white-space:nowrap;flex:none}
+#novoNome{flex:1;min-width:0}
+#sugl{position:absolute;left:0;right:0;top:calc(100% + 4px);max-height:260px;overflow-y:auto;z-index:20;background:var(--pn);border:1px solid var(--bd);border-radius:var(--inrad,8px);box-shadow:0 8px 24px rgba(0,0,0,.25);padding:4px}
+#sugl div{padding:6px 9px;border-radius:6px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#sugl div.at,#sugl div:hover{background:color-mix(in srgb,var(--ac) 18%,transparent)}
+#sugl .nada{color:var(--mu);cursor:default}
+#sugl .nada:hover{background:none}
 </style>
 <link rel="stylesheet" href="estilos.css">
 <script src="estilos.js"></script>
@@ -52,8 +61,12 @@ button.sm{padding:4px 8px;font-size:12px}
     </div>
     <div>
       <label for="add">Adicionar item (programa, jogo, site, “som chuva”, “volume 30”…)</label>
-      <div class="row"><input id="add" list="sug" maxlength="80" autocomplete="off" placeholder="Digite ou escolha…"><button id="addb">Adicionar</button></div>
-      <datalist id="sug"></datalist>
+      <div class="row"><div id="addw"><input id="add" maxlength="80" autocomplete="off" placeholder="Digite ou escolha…" role="combobox" aria-expanded="false" aria-controls="sugl" aria-autocomplete="list"><div id="sugl" role="listbox" hidden></div></div><button id="addb">Adicionar</button><button id="pick" title="Escolher um programa que não aparece na lista (.exe, .lnk ou .bat)">📁 Outro programa…</button></div>
+      <div id="novo" class="row" hidden style="margin-top:8px">
+        <input id="novoNome" maxlength="30" autocomplete="off" aria-label="Nome do programa" placeholder="Nome para chamar (ex.: photoshop)">
+        <button id="novoOk" class="pri">Salvar e adicionar</button><button id="novoX">Cancelar</button>
+      </div>
+      <div id="novoCam" class="dica" hidden></div>
     </div>
     <div class="dica">Cada item é um comando da barra, como você digitaria lá. Os itens abrem um por vez, com uma pequena pausa.</div>
   </div>
@@ -113,7 +126,57 @@ button.sm{padding:4px 8px;font-size:12px}
     modos[sel].push(v.slice(0,80));$("add").value="";mark();itens();st("");
   }
   $("addb").onclick=add;
-  $("add").addEventListener("keydown",function(e){if(e.key==="Enter"){e.preventDefault();add()}});
+  /* ---- sugestões: filtra pelo que foi digitado (sem acento/maiúscula), rola com mouse e setas ---- */
+  var SUG=[],vis=[],at=-1;
+  var sem=function(t){return String(t||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase()};
+  function fechaSug(){$("sugl").hidden=true;$("add").setAttribute("aria-expanded","false");at=-1}
+  function marca(i){var l=$("sugl").children;if(at>=0&&l[at])l[at].classList.remove("at");at=i;if(at>=0&&l[at]){l[at].classList.add("at");l[at].scrollIntoView({block:"nearest"})}}
+  function abreSug(){
+    var q=sem($("add").value.trim()),L=$("sugl");
+    vis=q?SUG.filter(function(s){return sem(s).indexOf(q)>=0}):SUG.slice();
+    vis=vis.slice(0,300);L.textContent="";at=-1;
+    if(!vis.length){if(!q){fechaSug();return}var n=document.createElement("div");n.className="nada";n.textContent="Sem sugestões: pode adicionar assim mesmo.";L.appendChild(n)}
+    vis.forEach(function(s,i){var d=document.createElement("div");d.textContent=s;d.setAttribute("role","option");
+      d.addEventListener("mousedown",function(e){e.preventDefault();$("add").value=s;fechaSug();add()});L.appendChild(d)});
+    L.hidden=false;$("add").setAttribute("aria-expanded","true");
+  }
+  /* ---- programa fora da lista: escolhe o arquivo, dá um nome, salva em "Programas mapeados" e adiciona ao modo ---- */
+  var novoCaminho="";
+  var desembrulha=function(r){return r&&typeof r==="object"&&"ok" in r?(r.ok?r.data:Promise.reject(new Error(r.error||"erro"))):r};
+  function fechaNovo(){$("novo").hidden=true;$("novoCam").hidden=true;novoCaminho=""}
+  $("pick").onclick=async function(){
+    if(sel==null)return;
+    try{
+      var c=await Promise.resolve(window.api.programasPickExe()).then(desembrulha);
+      if(!c)return;
+      novoCaminho=String(c);
+      var base=novoCaminho.split(/[\\\/]/).pop().replace(/\.(exe|lnk|bat|cmd)$/i,"").replace(/[_-]+/g," ").trim();
+      $("novoNome").value=base.slice(0,30);$("novoCam").textContent=novoCaminho;
+      $("novo").hidden=false;$("novoCam").hidden=false;$("novoNome").focus();$("novoNome").select();
+    }catch(e){st("Não consegui abrir a escolha de arquivo: "+(e&&e.message||e),true)}
+  };
+  $("novoX").onclick=fechaNovo;
+  $("novoOk").onclick=async function(){
+    var nome=$("novoNome").value.trim().replace(/^abrir\s+/i,"");
+    if(!nome){st("Dê um nome para o programa.",true);$("novoNome").focus();return}
+    try{
+      await Promise.resolve(window.api.programasSave(nome,novoCaminho)).then(desembrulha);
+      var cmd="abrir "+nome;if(SUG.indexOf(cmd)<0)SUG.unshift(cmd);
+      $("add").value=cmd;fechaNovo();add();st("“"+nome+"” salvo. Também funciona na barra: “"+cmd+"”.");
+    }catch(e){st("Não consegui salvar o programa: "+(e&&e.message||e),true)}
+  };
+  $("novoNome").addEventListener("keydown",function(e){if(e.key==="Enter"){e.preventDefault();$("novoOk").click()}else if(e.key==="Escape"){e.preventDefault();fechaNovo()}});
+
+  $("add").addEventListener("input",abreSug);
+  $("add").addEventListener("focus",abreSug);
+  $("add").addEventListener("blur",function(){setTimeout(fechaSug,120)});
+  $("add").addEventListener("keydown",function(e){
+    var aberto=!$("sugl").hidden&&vis.length;
+    if(e.key==="ArrowDown"){e.preventDefault();if($("sugl").hidden)abreSug();else if(vis.length)marca(Math.min(vis.length-1,at+1));return}
+    if(e.key==="ArrowUp"){e.preventDefault();if(aberto)marca(Math.max(0,at-1));return}
+    if(e.key==="Escape"){if(!$("sugl").hidden){e.preventDefault();fechaSug()}return}
+    if(e.key==="Enter"){e.preventDefault();if(aberto&&at>=0)$("add").value=vis[at];fechaSug();add()}
+  });
   $("del").onclick=function(){
     if(sel==null)return;if(!confirm("Excluir o modo “"+sel+"”?"))return;
     delete modos[sel];mark();var ks=Object.keys(modos);sel=null;escolher(ks[0]||null);
@@ -134,7 +197,7 @@ button.sm{padding:4px 8px;font-size:12px}
     try{
       if(!window.api||!window.api.modosGet)throw new Error("a interface não carregou (reinicie o Du-Du)");
       var d=await window.api.modosGet();modos=d.modos||{};
-      var dl=$("sug");(d.sugestoes||[]).forEach(function(s){var o=document.createElement("option");o.value=s;dl.appendChild(o)});
+      SUG=(d.sugestoes||[]).map(String);
       var ks=Object.keys(modos);lista();escolher(ks[0]||null);
       if(!ks.length)st("Nenhum modo ainda. Clique em “Novo” e adicione itens como “abrir discord”, “som chuva” ou “volume 30”.");
     }catch(e){

@@ -1512,7 +1512,10 @@ function register(windows) {
    h(INVOKE.PROGRAMAS_PICKEXE, async () => {
      try {
        const { dialog } = require('electron');
-       const result = await dialog.showOpenDialog(windows.getCommand() || undefined, {
+       /* janela que pediu (Programas mapeados ou Modos) por cima; antes era a barra, e a escolha podia abrir atrás */
+       const { BrowserWindow } = require('electron');
+       const dono = BrowserWindow.getFocusedWindow() || windows.getCommand() || undefined;
+       const result = await dialog.showOpenDialog(dono, {
          title: 'Selecione um programa (.exe, .lnk ou .bat)',
          filters: [
            { name: 'Executáveis', extensions: ['exe', 'lnk', 'bat', 'cmd'] },

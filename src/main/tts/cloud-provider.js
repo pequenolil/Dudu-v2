@@ -1,4 +1,15 @@
 'use strict';
+/* Troca a mensagem de um erro. Alguns erros (o AbortError do fetch, que é um DOMException) só têm "message" para
+ * leitura: Object.assign(e, { message }) lançava "Cannot set property message ... which has only a getter" e
+ * escondia o erro de verdade. Nesse caso cria um Error novo com a mensagem e os campos que o resto do código lê. */
+function _comMensagem(e, msg) {
+  try { if (e && typeof e === 'object') { e.message = msg; if (e.message === msg) return e; } } catch (_) {}
+  const n = new Error(msg);
+  for (const k of ['name', 'status', 'code']) { try { if (e && e[k] != null) n[k] = e[k]; } catch (_) {} }
+  n.cause = e;
+  return n;
+}
+
 /**
  * @module cloud-provider
  * @description Cloud TTS providers (ElevenLabs + Fish Audio) with fallback.
@@ -76,7 +87,7 @@ async function _fetchComRetry(url, opts = {}, maxRetries = 1) {
         continue;
       }
       // Erro definitivo: lança com a mensagem real
-      throw Object.assign(e, { message: msgReal });
+      throw _comMensagem(e, msgReal);
     }
   }
   throw lastError || new Error('Erro desconhecido');

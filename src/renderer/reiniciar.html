@@ -55,7 +55,10 @@ button:hover,button:focus-visible{transform:translateY(-1px) scale(1.05)}
   try{var qs=new URLSearchParams(location.search),tt=qs.get("t");if(tt){document.getElementById("ask").textContent=tt;document.querySelector(".wrap").setAttribute("aria-label","Fechar "+tt+"?")}if(qs.get("m")==="x")document.body.classList.add("xm");var ss=qs.get("s");if(ss)document.querySelector(".sub").textContent=ss}catch(e){}
   y.onclick=sim;n.onclick=nao;
   // segue o estilo da barra no momento do pedido
-  function tema(p){if(!p)return;try{p.alpha=Math.max(+p.alpha||.93,.9);window.estiloApply(document.documentElement,p)}catch(e){}contraste()}
+  function tema(p){if(!p)return;try{p.alpha=Math.max(+p.alpha||.93,.9);window.estiloApply(document.documentElement,p)}catch(e){}contraste();cabe()}
+  /* pergunta longa (com o apelido): diminui a letra até caber na largura */
+  function cabe(){try{var a=document.getElementById("ask"),f=34;a.style.fontSize="";a.style.whiteSpace="nowrap";while(a.scrollWidth>270&&f>16){f-=2;a.style.fontSize=f+"px"}}catch(e){}}
+  cabe();
   // texto do YES: escuro se a cor do texto da barra for clara, e claro se for escura
   function contraste(){try{var m=getComputedStyle(document.getElementById("ask")).color.match(/[\d.]+/g)||[255,255,255],l=(.299*m[0]+.587*m[1]+.114*m[2])/255;document.documentElement.style.setProperty("--yt",l>.55?"#1a1a1a":"#ffffff")}catch(e){}}
   if(window.api&&window.api.onRsTheme)window.api.onRsTheme(tema);

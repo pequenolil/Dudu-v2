@@ -102,8 +102,11 @@ button:focus-visible{outline:2px solid #fff;outline-offset:1px}
     api.ytmAgora().then(function (s) {
       s = s || {};
       if (s.ok && s.titulo) {
-        var nav = /chrome|msedge|firefox|opera|brave|vivaldi/i.test(s.fonte || '');
-        var fonte = nav ? '' : String(s.fonte || '').replace(/\.exe$/i, '').split(/[\\!]/).pop();
+        /* O Windows identifica o Chrome (e o Brave) por um código como "308046B0AF4A39CB": antes isso aparecia
+         * entre colchetes antes do nome da música ("só aparecem uns números"). Código assim = navegador. */
+        var f0 = String(s.fonte || '');
+        var nav = !f0 || /chrome|msedge|edge|firefox|opera|brave|vivaldi|unknown/i.test(f0) || /^[0-9a-f]{8,}$/i.test(f0);
+        var fonte = nav ? '' : /spotify/i.test(f0) ? 'Spotify' : f0.replace(/\.exe$/i, '').split(/[\\!]/).pop().replace(/[_.].*$/, '');
         mostra((fonte ? '[' + fonte + '] ' : '') + s.titulo, s.artista || '',
           'Os botões vão controlar: ' + s.titulo + (s.artista ? ' — ' + s.artista : '') + (s.fonte ? ' (' + s.fonte + ')' : '') +
           '. Se não for o YouTube Music, abra ele pelo botão vermelho daqui.');

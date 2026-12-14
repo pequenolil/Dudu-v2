@@ -517,9 +517,23 @@ function openReiniciar(titulo, acao, modo, sub) {
   w.on('closed', () => { if (_reiniciar === w) _reiniciar = null; });
   w.setAlwaysOnTop(true, 'screen-saver');
   const query = {};
+  /* reiniciar o Du-Du: pergunta com o apelido ("RESTART, LIL???"), como na saudação */
+  if (titulo === 'RESTART???') {
+    const nick = String(config.get('user.nickname', '') || state.get('nomeUsuario', '') || '').trim().split(/\s+/)[0] || '';
+    if (nick) titulo = 'RESTART, ' + nick.toUpperCase().slice(0, 14) + '???';
+  }
   if (titulo) query.t = String(titulo).slice(0, 60);
   if (modo) query.m = modo;
   if (sub) query.s = String(sub).slice(0, 40);
+  /* segue o estilo da barra: manda o tema quando a página carregar (antes ninguém mandava "rs:theme" e ficava
+   * sempre o vermelho padrão) */
+  w.webContents.once('did-finish-load', () => {
+    try {
+      if (w.isDestroyed()) return;
+      const { buildLook } = require('./utils/bar-look');
+      w.webContents.send('rs:theme', buildLook(String(state.get('barEstilo') || config.get('appearance.style', 'cmin'))));
+    } catch (_) {}
+  });
   _reiniciar.loadFile(_rendererFile('reiniciar.html'), { query });   // antes: src/main/renderer/... (não existe): a confirmação de reinício nunca abria
 }
 

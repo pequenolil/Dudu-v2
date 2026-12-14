@@ -112,5 +112,17 @@
     "novidades": [
       "Ajustes gerais"
     ]
+  },
+  "2.1.11": {
+    "titulo": "Du-Du 2.1.11",
+    "resumo": "Modos mais fáceis de montar, o gadget do YouTube Music mostrando a música certinho e atalhos novos na barra.",
+    "novidades": [
+      "YouTube Music: o gadget mostra o nome da música, sem os números que apareciam na frente",
+      "Modos: a lista de sugestões mostra os programas e jogos instalados, rola com o mouse e filtra enquanto você digita",
+      "Modos: botão \"Outro programa…\" para escolher um programa que não aparece na lista",
+      "Barra: \"programas\", \"configurações\" e \"liga desliga\" abrem as telas direto, sem precisar do \"abrir\"",
+      "Confirmação de reiniciar: segue o estilo da barra e pergunta com o seu apelido",
+      "Voz: quando a voz paga demora demais, o motivo real aparece no relatório (antes saía um erro interno)"
+    ]
   }
 }

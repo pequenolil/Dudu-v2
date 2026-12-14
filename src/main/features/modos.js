@@ -99,9 +99,21 @@ async function rodar(nome) {
 function sugestoes() {
   const s = new Set();
   try { for (const n of require('./sound-mixer').getState().sons) s.add('som ' + n); } catch (_) {}
-  try { const P = require('../config-store').get('programas', {}) || {}; for (const k of Object.keys(P)) s.add('abrir ' + (P[k] && P[k].nome || k)); } catch (_) {}
+  /* programas cadastrados (config "programs": { apelido: caminho }). Antes lia "programas", que fica vazio. */
+  try { const P = require('../config-store').get('programs', {}) || {}; for (const k of Object.keys(P)) s.add('abrir ' + k); } catch (_) {}
+  /* programas e jogos instalados (Steam, Epic, atalhos do menu Iniciar/área de trabalho, apps registrados):
+   * antes não entravam, e "a maior parte dos programas não aparecia" ao montar um modo */
+  try {
+    const apps = require('./game-launcher').appsIndex().slice().sort((a, b) => (b.rank || 0) - (a.rank || 0) || String(a.nome).localeCompare(String(b.nome), 'pt-BR'));
+    const vistos = new Set();
+    for (const a of apps) {
+      const nome = String(a && a.nome || '').trim(), k = nome.toLowerCase();
+      if (!nome || vistos.has(k) || /^(?:uninstall|desinstalar|remover)\b/i.test(nome)) continue;
+      vistos.add(k); s.add('abrir ' + nome);
+    }
+  } catch (_) {}
   for (const c of ['abrir youtube music', 'abrir spotify', 'parar som', 'volume 30', 'mutar', 'pomodoro', 'abrir lembretes', 'abrir tarefas', 'pasta downloads', 'bloquear a tela']) s.add(c);
-  return Array.from(s).slice(0, 400);
+  return Array.from(s).slice(0, 1500);
 }
 
 module.exports = { ler, salvar, rodar, achar, sugestoes };

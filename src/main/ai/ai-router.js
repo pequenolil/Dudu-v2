@@ -1,4 +1,15 @@
 'use strict';
+/* Troca a mensagem de um erro. Alguns erros (o AbortError do fetch, que é um DOMException) só têm "message" para
+ * leitura: Object.assign(e, { message }) lançava "Cannot set property message ... which has only a getter" e
+ * escondia o erro de verdade. Nesse caso cria um Error novo com a mensagem e os campos que o resto do código lê. */
+function _comMensagem(e, msg) {
+  try { if (e && typeof e === 'object') { e.message = msg; if (e.message === msg) return e; } } catch (_) {}
+  const n = new Error(msg);
+  for (const k of ['name', 'status', 'code']) { try { if (e && e[k] != null) n[k] = e[k]; } catch (_) {} }
+  n.cause = e;
+  return n;
+}
+
 /**
  * @module ai-router
  * @description Unified AI routing with configurable fallback chain.
@@ -118,7 +129,7 @@ async function _executa(cadeia, chamadas) {
         // Falhou definitivamente: guarda o erro real e sai do retry.
         // O Ollama é o último da fila e, sem ele instalado, falha com "fetch failed (ECONNREFUSED)": esse erro
         // escondia o motivo de verdade (chave recusada, cota do Gemini...). Guarda o 1º erro de nuvem.
-        const e2 = Object.assign(e, { message: msgReal });
+        const e2 = _comMensagem(e, msgReal);
         if (!(p === 'ollama' && ultimo)) ultimo = e2;
         _ultimoErro[p] = msgReal.slice(0, 160);
         if (_erroDeServico(e)) _aberto[p] = Date.now() + DISJUNTOR_MS;

@@ -440,16 +440,18 @@ const TELAS = [
   [/^(?:o )?(?:tutorial|guia(?: rapido)?)$/, 'o guia rápido', () => windows.openTutorial()],
   [/^(?:os )?(?:tokens|creditos|tokens e creditos)$/, 'os tokens e créditos', () => windows.openTokens()],
   [/^(?:o )?atalho(?: da barra)?$/, 'o atalho da barra', () => windows.openShortcut()],
+  [/^(?:os |meus )?programas(?: mapeados| cadastrados| salvos)?$/, 'os programas mapeados', () => windows.openProgramas()],
   [/^(?:as )?chaves(?: (?:de|da|das) (?:api|ia|ias))?$/, 'as chaves de IA', () => windows.openSettings()],
   [/^(?:o |a )?(?:tela )?(?:liga ?(?:\/|e|-)? ?desliga|ligar ?(?:\/|e|-)? ?desligar)(?: (?:os |dos |de )?(?:modos|recursos))?$/, 'o Liga/Desliga modos', () => windows.openLigaDesliga()]
 ];
+const SEM_VERBO = new Set(['os modos', 'as novidades', 'os programas mapeados', 'o Liga/Desliga modos', 'as configurações']);
 function _telaDuDu(tNorm) {
   const t = String(tNorm || '').replace(/^(?:du ?du[, ]+)/, '').replace(/[.!?]+$/, '').trim();
   const m = t.match(/^(?:(?:abrir|abre|abra|mostrar|mostra|mostre|ver|exibir|exibe)\s+)(.+)$/);
   const nome = m ? m[1].replace(/^(?:a |o |os |as )?tela (?:de |do |da |dos |das )?/, '') : t;
   for (const [re, rotulo, abre] of TELAS) {
     if (!re.test(nome)) continue;
-    if (!m && rotulo !== 'os modos' && rotulo !== 'as novidades') return null;   // sem "abrir": só "modos" e "novidades" sozinhos
+    if (!m && !SEM_VERBO.has(rotulo)) return null;   // sem "abrir": só os nomes que não confundem com outros comandos
     return { nome: rotulo, abre };
   }
   return null;
