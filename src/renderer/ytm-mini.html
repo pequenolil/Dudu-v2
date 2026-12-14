@@ -44,6 +44,18 @@ html,body{margin:0;height:100%;background:transparent!important;overflow:hidden;
   display:flex;align-items:center;justify-content:center;cursor:pointer;transition:opacity .15s,transform .12s}
 #mc button svg{width:16px;height:16px;fill:currentColor;display:block;pointer-events:none;filter:drop-shadow(0 1px 2px rgba(0,0,0,.6))}
 #mc #tg svg{width:19px;height:19px}
+/* volume do navegador: botão no canto; clicar troca os ⏮ ⏯ ⏭ pela barrinha (como no gadget do Spotify) */
+#vl{position:absolute;right:8px;bottom:4px;width:22px;height:22px;border:0;background:none;padding:0;color:#fff;opacity:.85;cursor:pointer;-webkit-app-region:no-drag;z-index:4;display:flex;align-items:center;justify-content:center}
+#vl:hover{opacity:1}
+#vl svg{width:15px;height:15px;fill:currentColor;filter:drop-shadow(0 1px 2px rgba(0,0,0,.6))}
+#vr{display:none;position:absolute;left:14px;right:36px;bottom:5px;height:20px;align-items:center;gap:8px;z-index:3;-webkit-app-region:no-drag}
+#c.vol #mc{display:none}
+#c.vol #vr{display:flex}
+#vs{flex:1;min-width:0;-webkit-appearance:none;appearance:none;height:4px;border-radius:2px;outline:none;cursor:pointer;
+  background:linear-gradient(90deg,#fff var(--vv,50%),rgba(255,255,255,.3) var(--vv,50%))}
+#vs::-webkit-slider-thumb{-webkit-appearance:none;width:12px;height:12px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.5)}
+#vs:focus-visible{box-shadow:0 0 0 2px rgba(255,255,255,.6)}
+#vp{font-size:11px;font-weight:600;min-width:32px;text-align:right;text-shadow:0 1px 3px rgba(0,0,0,.55)}
 #mc button:hover{opacity:1;transform:scale(1.08)}
 #mc button:active{transform:scale(.92)}
 button:focus-visible{outline:2px solid #fff;outline-offset:1px}
@@ -54,6 +66,8 @@ button:focus-visible{outline:2px solid #fff;outline-offset:1px}
   <button class="ic" id="bs" title="Pesquisar" aria-label="Pesquisar"><svg viewBox="0 0 12 12"><circle cx="5" cy="5" r="3.4" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M7.6 7.6l3 3" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></button>
   <button class="ic" id="op" title="Abrir o YouTube Music (abra por aqui: aberto de outro jeito, os botões podem não funcionar)" aria-label="Abrir o YouTube Music"><svg viewBox="0 0 12 12"><circle cx="6" cy="6" r="5.4" fill="#ff0033"/><path d="M4.7 3.6v4.8L8.6 6z" fill="#fff"/></svg></button>
   <button class="ic" id="x" title="Fechar" aria-label="Fechar">✕</button>
+  <button id="vl" title="Volume do navegador (a roda do mouse também muda)" aria-label="Volume do navegador"><svg viewBox="0 0 24 24"><path id="vli" d="M4 9v6h4l5 4V5L8 9H4z"/><path id="vlo" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M16 9.5a3.5 3.5 0 0 1 0 5M18.6 6.8a7 7 0 0 1 0 10.4"/></svg></button>
+  <div id="vr"><input id="vs" type="range" min="0" max="100" step="1" value="50" aria-label="Volume do navegador"><span id="vp">–</span></div>
   <div id="mc">
     <button id="pv" title="Anterior" aria-label="Anterior"><svg viewBox="0 0 24 24"><path d="M6 5h2.4v14H6zM20 5v14L9.5 12z"/></svg></button>
     <button id="tg" title="Tocar" aria-label="Tocar"><svg viewBox="0 0 24 24"><path id="tgi" d="M7 4.5v15l12.5-7.5z"/></svg></button>
@@ -138,6 +152,47 @@ button:focus-visible{outline:2px solid #fff;outline-offset:1px}
   $('nx').addEventListener('click', function () { tecla('next'); });
   $('op').addEventListener('click', function () { if (api.ytmLogin) api.ytmLogin(); });
   $('x').addEventListener('click', function () { if (api.ytmMiniFechar) api.ytmMiniFechar(); });
+
+  /* ---- volume do navegador (mixer do Windows: muda o navegador inteiro, não só a aba) ---- */
+  var ONDAS = { 0: 'M16.5 9.5l5 5M21.5 9.5l-5 5', 1: 'M16 9.5a3.5 3.5 0 0 1 0 5', 2: 'M16 9.5a3.5 3.5 0 0 1 0 5M18.6 6.8a7 7 0 0 1 0 10.4' };
+  var volT = null, volMexeu = 0;
+  function mostraVol(v) {
+    v = Math.max(0, Math.min(100, Math.round(v)));
+    $('vs').value = v; $('vs').style.setProperty('--vv', v + '%'); $('vp').textContent = v + '%';
+    $('vlo').setAttribute('d', ONDAS[v === 0 ? 0 : v < 45 ? 1 : 2]);
+  }
+  function leVol() {
+    if (!api.ytmVolume || Date.now() - volMexeu < 1500) return;
+    api.ytmVolume().then(function (r) {
+      if (r && r.ok) { mostraVol(r.mudo ? 0 : r.vol); $('vl').title = 'Volume do navegador: ' + (r.mudo ? 'mudo' : r.vol + '%'); }
+      else if (r && r.motivo === 'sem-som') { $('vp').textContent = '–'; $('vl').title = 'Volume do navegador (dê play para ajustar)'; }
+    }).catch(function () {});
+  }
+  function mandaVol(v) {
+    volMexeu = Date.now(); mostraVol(v);
+    clearTimeout(volT);
+    volT = setTimeout(function () {
+      if (!api.ytmVolume) return;
+      api.ytmVolume(+$('vs').value).then(function (r) {
+        if (r && !r.ok) mostra(r.motivo === 'sem-som' ? 'Dê play no YouTube Music para mudar o volume' : 'Não consegui mudar o volume', '', r.msg || '');
+      }).catch(function () {});
+    }, 120);
+  }
+  var volFecha = null;
+  function abreVol(on) {
+    $('c').classList.toggle('vol', on);
+    clearTimeout(volFecha);
+    if (on) { leVol(); setTimeout(function () { $('vs').focus(); }, 0); }
+  }
+  $('vl').addEventListener('click', function () { abreVol(!$('c').classList.contains('vol')); });
+  $('vs').addEventListener('input', function () { mandaVol(+this.value); });
+  $('vs').addEventListener('keydown', function (e) { if (e.key === 'Escape') abreVol(false); });
+  $('vl').addEventListener('wheel', function (e) { e.preventDefault(); mandaVol(+$('vs').value + (e.deltaY < 0 ? 5 : -5)); }, { passive: false });
+  $('vr').addEventListener('wheel', function (e) { e.preventDefault(); mandaVol(+$('vs').value + (e.deltaY < 0 ? 5 : -5)); }, { passive: false });
+  /* sai do volume sozinho 4 s depois que o mouse sai do gadget */
+  $('c').addEventListener('mouseleave', function () { if ($('c').classList.contains('vol')) volFecha = setTimeout(function () { abreVol(false); }, 4000); });
+  $('c').addEventListener('mouseenter', function () { clearTimeout(volFecha); });
+  setTimeout(leVol, 1500);
 
   /* pesquisa: 🔍 troca o nome da música pelo campo; Enter abre a busca no navegador (ytm:busca), Esc fecha */
   function buscando(on) {

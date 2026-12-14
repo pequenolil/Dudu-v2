@@ -73,6 +73,18 @@ label{display:block;font-size:.7rem;color:var(--muted)}
 #f button{grid-column:1/-1;font:inherit;font-weight:600;background:var(--ink);color:var(--paper);border:0;border-radius:6px;padding:6px;cursor:pointer}
 :focus-visible{outline:2px solid var(--ink);outline-offset:1px}
 @media (prefers-reduced-motion:reduce){header.hot{animation:none}}
+/* quadro pequeno: cabeçalho e espaçamentos mais enxutos para caber em janelas estreitas/baixas */
+@media (max-width:280px),(max-height:240px){
+  header{padding:2px 4px;gap:0}
+  header b{font-size:1.05rem;padding-left:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+  .ib{width:24px;height:24px;font-size:.9rem}
+  #list{padding:3px 6px}
+  .t{gap:5px;padding:3px 0}
+  .empty{padding:10px 4px;font-size:1.05rem}
+  #sp,#f{padding:6px}
+  .lb{width:52px}
+}
+@media (max-width:210px){header b{display:none}#obc,#pin{margin-left:auto}#obc+#pin{margin-left:0}#f{grid-template-columns:1fr 1fr}}
 </style>
 </head>
 <body>
@@ -89,8 +101,8 @@ label{display:block;font-size:.7rem;color:var(--muted)}
   <div id="sp">
     <div class="sec">Aparência</div>
     <div class="r"><span class="lb">Fonte</span><select id="fs" aria-label="Fonte"><option value="hand">Manuscrita</option><option value="sans">Sans-serif</option><option value="serif">Serifada</option><option value="mono">Monoespaçada</option><option value="comic">Comic</option><option value="treb">Trebuchet</option></select></div>
-    <div class="r"><span class="lb">Tarefas</span><input id="zn" type="range" min="14" max="40" value="23" aria-label="Tamanho do nome das tarefas"></div>
-    <div class="r"><span class="lb">Detalhes</span><input id="zm" type="range" min="9" max="18" value="12" aria-label="Tamanho dos detalhes"></div>
+    <div class="r"><span class="lb">Tarefas</span><input id="zn" type="range" min="10" max="40" value="23" aria-label="Tamanho do nome das tarefas"></div>
+    <div class="r"><span class="lb">Detalhes</span><input id="zm" type="range" min="8" max="18" value="12" aria-label="Tamanho dos detalhes"></div>
     <div class="r"><span class="lb">Cor</span><div class="sw" id="sw"></div><input id="cc" type="color" value="#fff59d" aria-label="Cor personalizada"></div>
     <div class="r"><button type="button" id="rs">Restaurar padrão</button></div>
     <div class="sec">Som do aviso</div>

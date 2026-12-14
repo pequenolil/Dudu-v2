@@ -48,6 +48,7 @@ const INVOKE = {
   YTM_BUSCA:      'ytm:busca',
   YTM_AGORA:      'ytm:agora',
   NOVIDADES:      'novidades:get',
+  YTM_VOLUME:     'ytm:volume',
   YTM_NAVEGADOR:  'ytm:navegador',
   YTM_MINI_FECHAR: 'ytm:mini-fechar',
   SP_MINI:        'sp:mini',

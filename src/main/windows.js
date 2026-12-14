@@ -302,7 +302,7 @@ function getNotes() { return _notes; }
 function openNotes() {
   if (_notes && !_notes.isDestroyed()) { _notes.show(); _notes.focus(); return; }
   _notes = new BrowserWindow({
-    width: 380, height: 520, minWidth: 300, minHeight: 300, frame: false, skipTaskbar: true, show: true, alwaysOnTop: false, autoHideMenuBar: true, title: 'Lembretes', icon: paths.iconPath(), backgroundColor: AUX_BG,
+    width: 380, height: 520, minWidth: 170, minHeight: 110, frame: false, skipTaskbar: true, show: true, alwaysOnTop: false, autoHideMenuBar: true, title: 'Lembretes', icon: paths.iconPath(), backgroundColor: AUX_BG,
     webPreferences: { preload: PRELOAD, contextIsolation: true, nodeIntegration: false, sandbox: false }
   });
   _notes.setMenu(null);

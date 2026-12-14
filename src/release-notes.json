@@ -124,5 +124,13 @@
       "Confirmação de reiniciar: segue o estilo da barra e pergunta com o seu apelido",
       "Voz: quando a voz paga demora demais, o motivo real aparece no relatório (antes saía um erro interno)"
     ]
+  },
+  "2.1.12": {
+    "titulo": "Du-Du 2.1.12",
+    "resumo": "Correções e melhorias em: lembretes e ajustes gerais.",
+    "novidades": [
+      "Lembretes",
+      "Ajustes gerais"
+    ]
   }
 }
