@@ -304,7 +304,8 @@ function toggle(k){ st[k] = !st[k]; sync(); render(); }
 function cycleFit(){ st.fit = st.fit==='screen' ? 'width' : st.fit==='width' ? 'height' : 'screen'; sync(); render(); }
 function theme(){
   const r = document.documentElement, dark = matchMedia('(prefers-color-scheme:dark)').matches;
-  const cur = r.dataset.theme || (dark?'dark':'light');
+  /* tema atual = o que está na tela (com o estilo da barra, pode ser escuro mesmo com o Windows claro) */
+  const cs = String(getComputedStyle(r).colorScheme || ''), cur = r.dataset.theme || (/dark/.test(cs) ? 'dark' : /light/.test(cs) ? 'light' : (dark?'dark':'light'));
   r.dataset.theme = cur==='dark' ? 'light' : 'dark'; saveSettings();
 }
 function full(){ document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.().catch(()=>{}); }

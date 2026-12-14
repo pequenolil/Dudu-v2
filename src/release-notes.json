@@ -102,7 +102,15 @@
       "Depois de cada atualização, uma janela \"O que mudou no Du-Du\" mostra as novidades; o comando \"novidades\" abre de novo",
       "Instalador em português",
       "Voz de reserva (quando a voz paga falha): usa só voz em português do Windows; sem ela, fica em silêncio e explica como instalar (antes lia com voz em inglês)",
-      "Fechar o Du-Du não aparece mais como erro do processo de voz nos relatórios"
+      "Fechar o Du-Du não aparece mais como erro do processo de voz nos relatórios",
+      "Leitor de mangá: \"Tela cheia\" e \"Tema\" (claro/escuro) voltaram a funcionar, inclusive com o estilo da barra ligado"
+    ]
+  },
+  "2.1.10": {
+    "titulo": "Du-Du 2.1.10",
+    "resumo": "Correções e melhorias em: ajustes gerais.",
+    "novidades": [
+      "Ajustes gerais"
     ]
   }
 }

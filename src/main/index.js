@@ -42,11 +42,12 @@ assetProtocol.registrarEsquema();
 /* ---- Permissões de sessão ----
  * O botão de microfone da barra e a escuta por voz precisam de acesso ao microfone
  * (getUserMedia / SpeechRecognition do renderer). Liberamos SÓ mídia (microfone/câmera)
- * e negamos o resto (notificações, geolocalização, etc.), para o renderer não ganhar mais do que precisa. */
+ * e a tela cheia (botão "Tela cheia" do leitor de mangá: requestFullscreen pede a permissão "fullscreen", e
+ * negá-la fazia o botão não fazer nada). O resto (notificações, geolocalização, etc.) continua negado. */
 function _configuraPermissoes() {
   const { session } = require('electron');
   const ses = session.defaultSession;
-  const PERMITIDAS = new Set(['media']);
+  const PERMITIDAS = new Set(['media', 'fullscreen']);
   ses.setPermissionRequestHandler((_webContents, permission, callback) => {
     callback(PERMITIDAS.has(permission));
   });

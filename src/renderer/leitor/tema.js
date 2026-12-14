@@ -20,7 +20,7 @@
   function pal(id, H, S) {
     H = Math.round(H); S = Math.round(S);
     var h = function (l, s) { return 'hsl(' + H + ' ' + (s == null ? S : s) + '% ' + l + '%)'; };
-    var dk = isDark(), o, al = 56;
+    var dk = isDark(), o, al = 56, escolheu = !!root.dataset.theme;
     if (dk) o = { bg: h(9, 26), bar: h(13, 28), ink: h(94, 15), mute: h(65, 10), line: h(26, 22), stage: h(5, 30), cs: 'dark' };
     else o = { bg: h(93, 30), bar: h(97, 38), ink: h(14, 30), mute: h(42, 12), line: h(78, 28), stage: h(84, 24), cs: 'light' };
     o.rad = RAD[id] == null ? 10 : RAD[id]; o.bw = 1; o.font = '"Zen Maru Gothic"'; o.tt = 'none'; o.sh = '0 8px 20px rgba(0,0,0,.3)'; o.glow = 'none'; o.hs = null;
@@ -43,6 +43,15 @@
       case 'pop': o = Object.assign(o, { bg: 'hsl(' + H + ' 70% 92%)', bar: '#fff', ink: '#3a1470', mute: '#7a55b0', line: '#6b2fb3', stage: 'hsl(' + H + ' 60% 84%)', cs: 'light', bw: 2, sh: '4px 4px 0 #6b2fb3' }); acc.l = 45; break;
       case 'xp': o = Object.assign(o, { bg: '#ece9d8', bar: '#ece9d8', ink: '#000', mute: '#555', line: '#7a96df', stage: '#d4d0c8', cs: 'light', font: 'Tahoma,"Segoe UI",Verdana' }); acc = { h: 218, s: 70, l: 46 }; break;
       case 'metro': o.bw = 1; break;
+    }
+    /* Botão "Tema" (claro/escuro): vários estilos da barra têm cores fixas (p5, cyber, xp, papel…). Se a pessoa
+     * escolheu o contrário do estilo, usa as cores claras/escuras na cor do estilo (antes o botão não mudava nada). */
+    if (escolheu && o.cs !== (dk ? 'dark' : 'light')) {
+      var keep = { rad: o.rad, bw: o.bw, font: o.font, tt: o.tt };
+      o = dk ? { bg: h(9, 26), bar: h(13, 28), ink: h(94, 15), mute: h(65, 10), line: h(26, 22), stage: h(5, 30), cs: 'dark' }
+             : { bg: h(93, 30), bar: h(97, 38), ink: h(14, 30), mute: h(42, 12), line: h(78, 28), stage: h(84, 24), cs: 'light' };
+      o = Object.assign(o, keep, { sh: '0 8px 20px rgba(0,0,0,.3)', glow: 'none', hs: null });
+      acc.l = dk ? 58 : 46;
     }
     o.acc = 'hsl(' + acc.h + ' ' + acc.s + '% ' + acc.l + '%)'; o.onacc = lum(acc.h, acc.s, acc.l) > .5 ? '#111' : '#fff';
     return o;
