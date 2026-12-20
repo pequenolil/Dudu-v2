@@ -1,6 +1,6 @@
 CURSORES DO DU-DU
 =================
-Um conjunto de cursores para cada estilo da barra: seta, mao de clique e cursor de texto.
+Um conjunto de cursores para cada estilo da barra (os 15 cursores do Windows).
 
 COMO USAR
 Jeito rapido: clique duas vezes em  cursor-igual-a-barra.bat
@@ -16,9 +16,13 @@ PARA VOLTAR AO NORMAL
   (ele volta aos cursores que voce tinha antes de aplicar o primeiro).
 
 DETALHES
-- O script muda so 3 cursores (seta, mao e texto), so no seu usuario. Os de carregando,
-  redimensionar etc. continuam os do Windows.
+- Os cursores seguem o formato dos cursores padrao do Windows (seta, mao, texto, carregando,
+  redimensionar, mover, caneta...), nas cores de cada estilo. Sao 15 cursores, so no seu usuario.
+- "Ocupado" e "Trabalhando em segundo plano" sao animados (arquivos .ani): o anel gira e o arco
+  estica e encolhe, como no Windows 11. Os .cur com o mesmo nome sao a versao parada, de reserva.
 - Uma copia dos cursores fica em  %LOCALAPPDATA%\DuDuCursores , entao pode mover ou
   apagar esta pasta depois de aplicar sem quebrar nada.
-- Em telas com zoom (125%, 150%, 200%) o Windows escolhe sozinho o tamanho mais nitido.
+- Em telas com zoom (125%, 150%, 200%) o Windows escolhe sozinho o tamanho mais nitido (32, 48 ou 64 px).
+- Os cursores ficam todos no pacote  cursores.zip  (41 estilos). As pastas soltas com o
+  nome dos estilos sao de uma versao antiga e podem ser apagadas.
 - Se nao gostar de um estilo, rode aplicar-cursores.bat de novo e escolha outro.

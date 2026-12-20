@@ -1,6 +1,8 @@
 /* ---- command/styles.css — extraído de comando.html (visual 100% preservado) ---- */
 html,body{margin:0;background:transparent;overflow:hidden}
 body{padding:14px;font-family:system-ui,"Segoe UI",sans-serif}
+/* estilos com enfeites de fora (shared/fora.js): sobra maior em volta da barra; a janela cresce junto (fit) */
+html.fx:not(.mini) body{padding:50px}   /* 14 px de sempre + 36 px (duduFora.FX) */
 .hidden{display:none!important}
 html.mini .wb,html.mini .q,html.mini #sg,html.mini #rd,html.mini #m,html.mini #stage,html.mini .pill>i,html.mini #onom{display:none!important}
 #wrap{position:relative}

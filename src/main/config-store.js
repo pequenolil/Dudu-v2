@@ -13,7 +13,7 @@ const paths = require('./utils/paths');
 
 /** Dot-paths that hold API secrets */
 const SECRET_PATHS = [
-  'ai.gemini.key', 'ai.claude.key', 'ai.openrouter.key',
+  'ai.gemini.key', 'ai.claude.key', 'ai.openrouter.key', 'ai.openrouter.managementKey',
   'tts.eleven.key', 'tts.fish.key',
   'feedback.discordWebhook'   // quem tem a URL consegue postar no canal: tratado como segredo
 ];
@@ -242,9 +242,40 @@ function _limpa(keyPath, v) {
  * @param {*} [fallback]
  * @returns {*}
  */
+/* ---- Cópia na memória ----
+ * O electron-store (conf) relê o config.json do disco e decodifica o arquivo inteiro a CADA get. Código que consulta
+ * uma opção para cada uma das 50 mil imagens da galeria fazia dezenas de milhares de leituras de disco (o Du-Du travava
+ * centenas de ms por varredura). Agora o arquivo é lido uma vez e guardado; um set daqui joga a cópia fora, e uma
+ * edição feita à mão no config.json é percebida em até 1 s (pela data do arquivo).
+ * Objetos e listas saem copiados, para quem mexer no que recebeu não estragar a cópia guardada. */
+let _foto = null, _fotoVista = 0, _fotoData = -1;
+function _dataDoArquivo(s) { try { return fs.statSync(s.path).mtimeMs; } catch (_) { return -1; } }
+function _fotoAtual(s) {
+  const agora = Date.now();
+  if (_foto && agora - _fotoVista < 1000) return _foto;
+  const d = _dataDoArquivo(s);
+  if (!_foto || d !== _fotoData) { _foto = s.store; _fotoData = d; }
+  _fotoVista = agora;
+  return _foto;
+}
+function _esquece() { _foto = null; _fotoVista = 0; _fotoData = -1; }
+function _peloCaminho(obj, keyPath) {
+  let o = obj;
+  for (const k of String(keyPath).split('.')) {
+    if (o == null || typeof o !== 'object' || !Object.prototype.hasOwnProperty.call(o, k)) return undefined;
+    o = o[k];
+  }
+  return o;
+}
+const _copia = (v) => (v !== null && typeof v === 'object' ? (typeof structuredClone === 'function' ? structuredClone(v) : JSON.parse(JSON.stringify(v))) : v);
+
 function get(keyPath, fallback) {
   const s = init();
-  let v = s.get(keyPath, fallback);
+  let v;
+  try {
+    v = _peloCaminho(_fotoAtual(s), keyPath);
+    v = v === undefined ? fallback : _copia(v);
+  } catch (_) { v = s.get(keyPath, fallback); }   // qualquer problema com a cópia: lê do jeito antigo
   if (SECRET_PATHS.includes(keyPath) && typeof v === 'string') v = decrypt(v);
   return _limpa(keyPath, v);
 }
@@ -257,11 +288,13 @@ function get(keyPath, fallback) {
 function set(keyPath, value) {
   const s = init();
   value = _limpa(keyPath, value);
-  if (SECRET_PATHS.includes(keyPath) && typeof value === 'string') {
-    s.set(keyPath, encrypt(value));
-  } else {
-    s.set(keyPath, value);
-  }
+  try {
+    if (SECRET_PATHS.includes(keyPath) && typeof value === 'string') {
+      s.set(keyPath, encrypt(value));
+    } else {
+      s.set(keyPath, value);
+    }
+  } finally { _esquece(); }
 }
 
 /**
@@ -315,8 +348,8 @@ function onChange(keyPath, fn) {
 }
 
 /** Reset config to defaults */
-function reset() { init().clear(); _store = null; }
+function reset() { init().clear(); _store = null; _esquece(); }
 
-module.exports = { normalizaFishVoz, init, get, set, getAll, getSafe, onChange, reset, DEFAULTS, SECRET_PATHS };
+module.exports = { normalizaFishVoz, init, get, set, getAll, getSafe, onChange, reset, DEFAULTS, SECRET_PATHS, _esquece };
 
 

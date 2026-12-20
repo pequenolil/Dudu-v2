@@ -34,6 +34,7 @@ const CACHE_SIM = 0.92;       // D6: cache semântico de respostas do chat
 const OLLAMA_URL = 'http://127.0.0.1:11434';
 
 let _extractor = null;       // pipeline carregado (null = descarregado)
+let _mlLocal = false;        // true: a linha separada falhou e o modelo roda no processo principal
 let _loading = null;         // Promise do carregamento em andamento
 let _tf = null;              // módulo @huggingface/transformers (import dinâmico: é ESM)
 let _unsubCfg = null;
@@ -115,21 +116,45 @@ function load() {
     let ultPct = -1;
     const emite = (ev) => { _ultimoStatus = ev; _status(ev); };
     emite({ tipo: 'carregando', pct: 0 });
+    const progresso = (p) => {
+      if (!p || p.status !== 'progress' || !p.file || !p.total) return;
+      arquivos.set(p.file, { loaded: +p.loaded || 0, total: +p.total || 0 });
+      let l = 0, t = 0;
+      for (const a of arquivos.values()) { l += a.loaded; t += a.total; }
+      const pct = t ? Math.floor((l / t) * 100) : 0;
+      if (pct >= ultPct + 5 || pct === 100) { ultPct = pct; emite({ tipo: 'progresso', pct }); }   // de 5 em 5%
+    };
+    const cacheDir = path.join(app.getPath('userData'), 'ml-cache');   // fora do .exe
     try {
-      _tf = _tf || await import('@huggingface/transformers');
-      _tf.env.cacheDir = path.join(app.getPath('userData'), 'ml-cache');   // fora do .exe
-      _tf.env.allowLocalModels = false;
-      const ex = await _tf.pipeline('feature-extraction', MODEL_ID, {
-        dtype: 'q8',
-        progress_callback: (p) => {
-          if (!p || p.status !== 'progress' || !p.file || !p.total) return;
-          arquivos.set(p.file, { loaded: +p.loaded || 0, total: +p.total || 0 });
-          let l = 0, t = 0;
-          for (const a of arquivos.values()) { l += a.loaded; t += a.total; }
-          const pct = t ? Math.floor((l / t) * 100) : 0;
-          if (pct >= ultPct + 5 || pct === 100) { ultPct = pct; emite({ tipo: 'progresso', pct }); }   // de 5 em 5%
+      let ex = null;
+      /* O modelo calcula travando a linha de execução (cada busca e cada imagem nova da galeria paravam o Du-Du):
+       * roda na linha separada 'ml'. Se ela não abrir ou não carregar, volta para o jeito antigo, aqui mesmo. */
+      if (!_mlLocal) {
+        try {
+          const rem = require('../utils/ia-remoto');
+          await rem.ml.carregar({ modelo: MODEL_ID, cacheDir }, progresso);
+          ex = Object.assign(async (t) => {
+            try { return { data: await rem.ml.embed(t) }; }
+            catch (e) {
+              /* a linha caiu (ou abriu outra sem o modelo): carrega de novo; este cálculo devolve null */
+              if ((e && e.morto) || /não carregado/.test(String(e && e.message))) { if (_extractor === ex) { _extractor = null; setTimeout(() => load().catch(() => {}), 1000); } }
+              throw e;
+            }
+          }, { dispose: () => rem.ml.soltar(), remoto: true });
+          try { require('../features/galeria/lentidao').nota('modelo de sentido: pronto na linha separada'); } catch (_) {}
+        } catch (e) {
+          console.error('[ml-brain] a linha separada falhou, rodando no processo principal:', e && e.message);
+          try { require('../features/galeria/lentidao').nota('modelo de sentido: a linha separada FALHOU, vai rodar no principal (trava) — ' + ((e && (e.stack || e.message)) || e)); } catch (_) {}
+          _mlLocal = true;
+          try { require('../utils/ia-remoto').linha('ml').encerrar(); } catch (_) {}
         }
-      });
+      }
+      if (!ex) {
+        _tf = _tf || await import('@huggingface/transformers');
+        _tf.env.cacheDir = cacheDir;
+        _tf.env.allowLocalModels = false;
+        ex = await _tf.pipeline('feature-extraction', MODEL_ID, { dtype: 'q8', progress_callback: progresso });
+      }
       if (!isEnabled()) { try { if (ex && ex.dispose) await ex.dispose(); } catch (_) {} emite({ tipo: 'parado' }); return false; }   // desligado durante o download
       _extractor = ex;
       _baseP = null; _baseVecs = null;
@@ -185,10 +210,13 @@ function shutdown() {
 async function embed(text) {
   const t = String(text || '').trim().slice(0, 300);
   if (!t || !_extractor) return null;
+  let fim = null;
+  try { fim = require('../features/galeria/lentidao').medir('sentido: calcular (' + (_extractor.remoto ? 'linha separada' : 'NO PRINCIPAL') + ')'); } catch (_) {}
   try {
     const out = await _extractor(t, { pooling: 'mean', normalize: true });
     return Float32Array.from(out.data);
   } catch (_) { return null; }
+  finally { if (fim) fim(); }
 }
 
 /** Similaridade de cosseno (vetores já normalizados -> produto escalar). */

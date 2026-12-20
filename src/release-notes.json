@@ -132,5 +132,31 @@
       "Lembretes",
       "Ajustes gerais"
     ]
+  },
+  "2.2.0": {
+    "titulo": "Du-Du 2.2",
+    "resumo": "A Galeria virou um organizador de referências de verdade, rápido e sem travar: visual parecido com o Eagle, tags automáticas, busca por imagem parecida e extensões para salvar do navegador e do Pinterest. E a barra ganhou o visual Chaveiro, uma coluna com seus programas e cursores animados.",
+    "novidades": [
+      "Galeria com visual novo, parecido com o Eagle: barra lateral, painel de detalhes e arrastar várias imagens de uma vez para o PureRef, o Clip Studio ou o Board",
+      "Busca bem mais rápida: as palavras aparecem na hora e o sentido entra logo depois, com resultados mais certeiros; a Galeria não trava mais o resto do Du-Du enquanto pesquisa ou marca imagens",
+      "Tags automáticas no seu PC: o WD Tagger (baixa sozinho na primeira vez) marca personagem, roupa, pose e enquadramento; o Ollama escreve a descrição; Gemini e OpenRouter grátis ficam de reserva",
+      "Marcar a Galeria inteira com o OpenRouter pago, com limite de gasto que você escolhe",
+      "Instalar o Ollama com o modelo básico em um clique, pelo botão IA… da Galeria",
+      "Busca de tags precisa: #tag soma, -tag exclui, Todas ou Qualquer, e um gerenciador para renomear, juntar e apagar tags (com desfazer), com grupos coloridos e favoritas",
+      "Pastas inteligentes: salve um filtro com nome e as imagens entram e saem sozinhas",
+      "Filtros novos (formato, tamanho, tipo de arquivo, data e avaliação) e ordem aleatória para treino de desenho (tecla R)",
+      "Layouts: cascata, justificado, grade e lista",
+      "Colar com Ctrl+V, soltar arquivos do PC, arrastar imagens direto de qualquer site (sem precisar da extensão) e capturar um pedaço da tela direto na Galeria",
+      "Extensões do navegador no instalador (botão Extensões… na Galeria): arrastar imagens de qualquer site, guardando o @ do artista do Twitter/X e Instagram, e baixar pastas inteiras do Pinterest com título e descrição",
+      "Busca por artista (@nome ou só um pedaço) e busca por imagem: arraste uma imagem para a Galeria e solte na área que aparece embaixo da busca (ou cole na busca) para ver as parecidas",
+      "Board com \"Mandar pro PureRef\", e pela barra: \"abre uma ref de…\", \"manda pro board…\", \"abre no PureRef…\"",
+      "Filtro opcional \"Esconder conteúdo adulto\", desligado por padrão",
+      "Visual novo da barra: Chaveiro, acrílico verde-limão de player",
+      "Coluna de programas ao lado da barra (Galeria, Spotify, YT Music, Leitor, Diário, Lembretes), que dá para fixar ou deixar recolhida",
+      "Ícones novos para cada janela do Du-Du, e minimizar manda a janela para a bandeja do Windows",
+      "Cursores no formato dos do Windows, com o de carregando animado, e escolha visual do cursor, independente do estilo da barra",
+      "A barra abre direto no seu estilo, sem piscar o Cyber Mínimo antes",
+      "Volume do YouTube Music funciona também com fones e saídas de áudio que não são a padrão"
+    ]
   }
 }

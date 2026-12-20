@@ -3,6 +3,7 @@
 <!-- Mini player do YouTube Music (a música toca no navegador): mesmo visual da faixa minimizada do Spotify
      (vidro arredondado, nome da música rolando), com ⏮ ⏯ ⏭ embaixo. Os botões mandam as teclas de mídia do
      Windows; o nome vem do que o Windows diz que está tocando (ytm:agora). -->
+<link rel="stylesheet" href="estilos.css"><script src="estilos.js"></script>
 <style>
 :root{--ac:#ff3355}
 *{box-sizing:border-box}
@@ -12,7 +13,7 @@ html,body{margin:0;height:100%;background:transparent!important;overflow:hidden;
   border:1px solid rgba(255,255,255,.72);
   box-shadow:inset 0 1px 0 rgba(255,255,255,.85),inset 0 0 0 1px rgba(255,255,255,.12),inset 0 -16px 26px color-mix(in srgb,var(--ac) 32%,transparent),0 4px 18px rgba(0,25,50,.5)}
 #c::before{content:"";position:absolute;left:0;right:0;top:0;height:48%;border-radius:12px 12px 70% 70%/12px 12px 18px 18px;background:linear-gradient(180deg,rgba(255,255,255,.38),rgba(255,255,255,.05));pointer-events:none}
-#top{position:absolute;left:0;right:0;top:0;height:26px;display:flex;align-items:center;padding:0 72px 0 10px}
+#top{position:absolute;left:0;right:0;top:0;height:26px;display:flex;align-items:center;padding:0 94px 0 10px}
 #mq{flex:1;min-width:0;overflow:hidden;white-space:nowrap;line-height:1.3;text-shadow:0 1px 3px rgba(0,0,0,.55);
   -webkit-mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent)}
 #mq.cabe{-webkit-mask-image:none}
@@ -59,12 +60,34 @@ html,body{margin:0;height:100%;background:transparent!important;overflow:hidden;
 #mc button:hover{opacity:1;transform:scale(1.08)}
 #mc button:active{transform:scale(.92)}
 button:focus-visible{outline:2px solid #fff;outline-offset:1px}
+/* ---- botão ◐: visual padrão (vidro Aero acima) x visual igual ao da barra (html.bsty: variáveis do estilo escolhido) ---- */
+#sty{right:70px}
+#sty svg{width:11px;height:11px}
+#c>.tn{display:none}
+html.bsty #c{background:transparent!important;border:var(--pbd,1px solid rgba(0,0,0,.2))!important;border-radius:var(--rad,12px)!important;box-shadow:var(--psh,none)!important;color:var(--tx)!important;padding:0!important}
+html.bsty #c>.tn{display:block!important;position:absolute;inset:0;z-index:0;border-radius:inherit!important;background:var(--tn,none)!important;pointer-events:none}
+html.bsty #c::before,html.bsty #c::after{content:""!important;display:block!important;position:absolute!important;inset:0!important;width:auto!important;height:auto!important;border-radius:inherit!important;z-index:1!important;pointer-events:none!important;animation:none!important;opacity:1!important}
+html.bsty #c::before{background:var(--gloss,none)!important;box-shadow:var(--ring,none)!important}
+html.bsty #c::after{display:none!important}   /* faixa pequena: os enfeites da barra (feitos para 580 px) cobririam o nome da música */
+html.bsty #c,html.bsty #mq,html.bsty #vp{text-shadow:none!important;color:var(--tx)!important}
+html.bsty .ic{background:transparent!important;border:0!important;box-shadow:none!important;color:var(--tx)!important}
+html.bsty .ic:hover{background:color-mix(in srgb,var(--tx) 16%,transparent)!important;filter:none}
+html.bsty #x:hover{background:rgba(220,50,50,.75)!important;color:#fff!important}
+html.bsty #c.buscando #bs{background:hsl(var(--hs) 50%)!important;color:#fff!important}
+html.bsty #mc button,html.bsty #vl{color:var(--tx)!important}
+html.bsty #mc button svg,html.bsty #vl svg{filter:none!important}
+html.bsty #mc #tg{background:hsl(var(--hs) 50%);color:#fff!important;border-radius:var(--orbr,50%)}
+html.bsty #q{background:var(--inbg,rgba(0,0,0,.2));border:var(--inbd,1px solid rgba(128,128,128,.5));color:var(--intx,var(--tx));border-radius:var(--inrad,999px)}
+html.bsty #q::placeholder{color:var(--inph,var(--mu))}
+html.bsty #vs{background:linear-gradient(90deg,hsl(var(--hs) 52%) var(--vv,50%),color-mix(in srgb,var(--tx) 22%,transparent) var(--vv,50%))}
+html.bsty #vs::-webkit-slider-thumb{background:hsl(var(--hs) 52%)}
 </style>
 </head><body>
-<div id="c">
+<div id="c"><i class="tn"></i>
   <div id="top"><div id="mq" title=""><span id="mt"></span></div><input id="q" type="search" placeholder="Pesquisar no YouTube Music" aria-label="Pesquisar no YouTube Music" maxlength="120"></div>
   <button class="ic" id="bs" title="Pesquisar" aria-label="Pesquisar"><svg viewBox="0 0 12 12"><circle cx="5" cy="5" r="3.4" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M7.6 7.6l3 3" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></button>
   <button class="ic" id="op" title="Abrir o YouTube Music (abra por aqui: aberto de outro jeito, os botões podem não funcionar)" aria-label="Abrir o YouTube Music"><svg viewBox="0 0 12 12"><circle cx="6" cy="6" r="5.4" fill="#ff0033"/><path d="M4.7 3.6v4.8L8.6 6z" fill="#fff"/></svg></button>
+  <button class="ic" id="sty" title="Visual: padrão ou igual ao da barra" aria-label="Trocar o visual"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 1.7a6.3 6.3 0 0 1 0 12.6z" fill="currentColor"/></svg></button>
   <button class="ic" id="x" title="Fechar" aria-label="Fechar">✕</button>
   <button id="vl" title="Volume do navegador (a roda do mouse também muda)" aria-label="Volume do navegador"><svg viewBox="0 0 24 24"><path id="vli" d="M4 9v6h4l5 4V5L8 9H4z"/><path id="vlo" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M16 9.5a3.5 3.5 0 0 1 0 5M18.6 6.8a7 7 0 0 1 0 10.4"/></svg></button>
   <div id="vr"><input id="vs" type="range" min="0" max="100" step="1" value="50" aria-label="Volume do navegador"><span id="vp">–</span></div>
@@ -217,5 +240,22 @@ button:focus-visible{outline:2px solid #fff;outline-offset:1px}
 (function(){var api=window.api;if(!api||!api.janelaHit)return;var dentro=false;
   document.addEventListener("mousemove",function(ev){if(!dentro){dentro=true;api.janelaHit(true)}if(ev.ctrlKey)api.janelaHit("ctrl")});
   document.documentElement.addEventListener("mouseleave",function(){if(dentro){dentro=false;api.janelaHit(false)}});})();
+</script>
+<script>
+/* ◐ visual padrão x igual ao da barra: o estilo vem pelo cmd:theme (ao abrir e quando você troca na Aparência) */
+(function(){
+  var r=document.documentElement,c=document.getElementById("c"),b=document.getElementById("sty"),K="gadget.sty.ytm",last=null;
+  function barra(){try{return localStorage.getItem(K)==="barra"}catch(e){return false}}
+  function aplica(p){
+    if(p)last=p;var on=barra();
+    r.classList.toggle("bsty",on);c.classList.toggle("pill",on);
+    if(on&&last&&window.estiloApply){try{window.estiloApply(r,last)}catch(e){}}
+    if(!on){r.removeAttribute("data-sty");r.removeAttribute("data-pv");r.removeAttribute("data-eye")}
+    b.title=on?"Visual: igual ao da barra (clique para o padrão)":"Visual: padrão (clique para igual ao da barra)";
+  }
+  if(window.api&&window.api.onCmdTheme)window.api.onCmdTheme(aplica);
+  b.addEventListener("click",function(){try{localStorage.setItem(K,barra()?"padrao":"barra")}catch(e){}aplica()});
+  aplica();
+})();
 </script>
 </body></html>

@@ -391,6 +391,7 @@ app.whenReady().then(async () => {
     } catch (_) {}
   });
   _passo('mlBrain.init', () => mlBrain.init());
+  _passo('galeria.init', () => require('./features/galeria').init());
   _passo('gameLauncher.warm', () => gameLauncher.warm());
 
   /* 5c. Jogos: o detector identifica o jogo, o coach pergunta e guarda a sessão,
@@ -544,6 +545,7 @@ app.on('before-quit', () => {
   _para(() => screenComments.shutdown());
   _para(() => require('./features/watch-together').shutdown());   // salva o resumo do "veja comigo" aberto
   _para(() => mlBrain.shutdown());
+  _para(() => require('./features/galeria').shutdown());
   _para(() => guard.shutdown());
   for (const m of [lolModule, genericGame, rocketModule, balatroModule, olheiro, gameCoach, gameDetector]) _para(() => m.stop());
   _para(() => spotify.shutdown());

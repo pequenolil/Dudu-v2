@@ -1,0 +1,207 @@
+{
+"aero": {
+"borda": "#ffffff",
+"topo": "#b1e5f6",
+"base": "#20a9d7"
+},
+"aqua": {
+"borda": "#ffffff",
+"topo": "#aee1f9",
+"base": "#149ee3"
+},
+"aurora": {
+"borda": "#ffffff",
+"topo": "#1deda7",
+"base": "#2ceead"
+},
+"bocchi": {
+"borda": "#101211",
+"topo": "#d4217a",
+"base": "#751947"
+},
+"bocchil": {
+"borda": "#101211",
+"topo": "#d4217a",
+"base": "#751947"
+},
+"cmin": {
+"borda": "#ff7160",
+"topo": "#111111",
+"base": "#1f1615"
+},
+"cyber": {
+"borda": "#00e6ff",
+"topo": "#12040b",
+"base": "#0a616f"
+},
+"dark": {
+"borda": "#9edefb",
+"topo": "#0a1a2a",
+"base": "#253f52"
+},
+"dmc": {
+"borda": "#eccca3",
+"topo": "#8a0f1d",
+"base": "#8c1320"
+},
+"dorfic": {
+"borda": "#ffffff",
+"topo": "#f56e14",
+"base": "#f67824"
+},
+"eco": {
+"borda": "#ffffff",
+"topo": "#41c84c",
+"base": "#4ecc58"
+},
+"jojo": {
+"borda": "#150a2d",
+"topo": "#841d5c",
+"base": "#160a2d"
+},
+"metro": {
+"borda": "#307fb8",
+"topo": "#ffffff",
+"base": "#eef5f8"
+},
+"mosaico": {
+"borda": "#631e23",
+"topo": "#ff1a2e",
+"base": "#ff192f"
+},
+"papel": {
+"borda": "#5b3a1e",
+"topo": "#b69d78",
+"base": "#b79e79"
+},
+"pop": {
+"borda": "#7341ad",
+"topo": "#f3eff8",
+"base": "#f7f6fe"
+},
+"quadra": {
+"borda": "#010100",
+"topo": "#ccf137",
+"base": "#2f380d"
+},
+"tatami": {
+"borda": "#1b1a1c",
+"topo": "#a0c415",
+"base": "#1d1e1a"
+},
+"technozen": {
+"borda": "#ffffff",
+"topo": "#54b6a5",
+"base": "#60bbab"
+},
+"vidro": {
+"borda": "#ffffff",
+"topo": "#6685a3",
+"base": "#708da9"
+},
+"w7": {
+"borda": "#ffffff",
+"topo": "#b5d6f3",
+"base": "#397ebd"
+},
+"xp": {
+"borda": "#010100",
+"topo": "#ffffff",
+"base": "#fbfbfb"
+},
+"dudu": {
+"borda": "#3a2a00",
+"topo": "#ffe066",
+"base": "#f5b700"
+},
+"jojo4": {
+"borda": "#2a0f2a",
+"topo": "#ff7ac8",
+"base": "#c2338f"
+},
+"w7t": {
+"borda": "#ffffff",
+"topo": "#cfe6fb",
+"base": "#4a8fd0"
+},
+"garden": {
+"borda": "#23402a",
+"topo": "#ff8fb8",
+"base": "#e0457f"
+},
+"metal": {
+"borda": "#0d2a30",
+"topo": "#e6f2f4",
+"base": "#7f9aa0"
+},
+"mononoke": {
+"borda": "#1a0b20",
+"topo": "#c86bdc",
+"base": "#7b2c95"
+},
+"cmin3": {
+"borda": "#ff7160",
+"topo": "#111111",
+"base": "#1f1615"
+},
+"cmin2": {
+"borda": "#ff7160",
+"topo": "#111111",
+"base": "#1f1615"
+},
+"capri": {
+"borda": "#38e1ff",
+"topo": "#0b1e24",
+"base": "#0f3a44"
+},
+"miami": {
+"borda": "#22d3ee",
+"topo": "#ff5fb7",
+"base": "#ff2f92"
+},
+"p5": {
+"borda": "#0a0a0a",
+"topo": "#ff1a35",
+"base": "#b30018"
+},
+"kh": {
+"borda": "#f7d36b",
+"topo": "#6a8cff",
+"base": "#2f4fd0"
+},
+"gameboy": {
+"borda": "#0f380f",
+"topo": "#9bbc0f",
+"base": "#8bac0f"
+},
+"vhs": {
+"borda": "#e0102e",
+"topo": "#ffffff",
+"base": "#d9d9d9"
+},
+"eagle": {
+"borda": "#121418",
+"topo": "#6aa8ff",
+"base": "#2a72e8"
+},
+"w11": {
+"borda": "#1b1b1b",
+"topo": "#ffffff",
+"base": "#f3f3f3"
+},
+"retrowave": {
+"borda": "#19f0ff",
+"topo": "#ff4fd8",
+"base": "#7b2cff"
+},
+"castelo": {
+"borda": "#1d2233",
+"topo": "#c9d1e0",
+"base": "#7f8aa3"
+},
+"chaveiro": {
+"borda": "#e8416f",
+"topo": "#e4f84e",
+"base": "#a8cc14"
+}
+}

@@ -1,0 +1,50 @@
+{
+  "manifest_version": 3,
+  "name": "Du-Du: baixar pastas do Pinterest",
+  "version": "1.0.1",
+  "description": "Baixa todas as imagens de uma pasta do Pinterest (com as seções) para Downloads/Pinterest, guardando título, descrição e link de cada pin para a Galeria do Du-Du.",
+  "permissions": [
+    "downloads",
+    "downloads.ui",
+    "storage",
+    "unlimitedStorage",
+    "alarms"
+  ],
+  "host_permissions": [
+    "https://*.pinterest.com/*",
+    "https://*.pinterest.com.br/*",
+    "https://*.pinterest.pt/*",
+    "https://*.pinimg.com/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Baixar esta pasta do Pinterest",
+    "default_icon": {
+      "16": "icones/icone16.png",
+      "32": "icones/icone32.png",
+      "48": "icones/icone48.png"
+    }
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://*.pinterest.com/*",
+        "https://*.pinterest.com.br/*",
+        "https://*.pinterest.pt/*"
+      ],
+      "js": [
+        "pinterest.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ],
+  "icons": {
+    "16": "icones/icone16.png",
+    "32": "icones/icone32.png",
+    "48": "icones/icone48.png",
+    "128": "icones/icone128.png"
+  }
+}

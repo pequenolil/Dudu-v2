@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Galeria do Du-Du</title>
+<!-- estilos da barra primeiro: as regras da galeria abaixo vencem nos empates -->
+<link rel="stylesheet" href="estilos.css">
+<script src="estilos.js"></script>
+<style>
+:root{
+  --bg:#1c1d20;--sb:#232428;--pn:#2a2b30;--pn2:#303137;--bd:rgba(255,255,255,.07);--bd2:rgba(255,255,255,.12);
+  --tx:#e9e9ec;--mu:#8d8e95;--ac:#3d82f6;--ac2:#5b96f7;--ok:#6fbf73;--er:#ee7b72;--sel:#3d82f6;
+  --sbw:232px;--pnw:286px;--barra:40px;
+  --r:10px;
+}
+@media (prefers-color-scheme:light){:root{--bg:#f6f6f7;--sb:#ececee;--pn:#fff;--pn2:#f0f0f2;--bd:rgba(0,0,0,.08);--bd2:rgba(0,0,0,.15);--tx:#1f1f22;--mu:#6c6d73;--ac:#2d6fe8;--ac2:#4a84ee;--sel:#2d6fe8}}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--tx);font:13px system-ui,"Segoe UI",sans-serif;display:grid;grid-template-columns:var(--sbw) minmax(0,1fr) var(--pnw);grid-template-rows:1fr auto;overflow:hidden;user-select:none}
+body.semSb{grid-template-columns:0 minmax(0,1fr) var(--pnw)}body.semSb aside{visibility:hidden}
+body.semPnl{grid-template-columns:var(--sbw) minmax(0,1fr) 0}body.semPnl #pnl{visibility:hidden}
+body.semSb.semPnl{grid-template-columns:0 minmax(0,1fr) 0}
+/* painel da direita escondido: a barra de cima vai até a borda e passa por baixo dos botões do Windows
+   (minimizar, maximizar, fechar); reserva o espaço deles para a busca não ficar escondida */
+body.semPnl .topo{padding-right:calc(100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, calc(100vw - 138px)) + 6px)}
+/* barras de rolagem no tema (a padrão do Windows é branca) */
+:root{color-scheme:dark}
+@media (prefers-color-scheme:light){:root{color-scheme:light}}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-track,::-webkit-scrollbar-corner{background:transparent}
+::-webkit-scrollbar-thumb{background:color-mix(in srgb,var(--tx) 22%,transparent);border-radius:8px;border:2px solid transparent;background-clip:padding-box;min-height:40px}
+::-webkit-scrollbar-thumb:hover{background-color:color-mix(in srgb,var(--tx) 38%,transparent)}
+::-webkit-scrollbar-button{display:none;width:0;height:0}
+.alvoImg{outline:2px dashed var(--ac);outline-offset:2px;border-radius:8px}
+button{font:inherit;color:inherit;border:1px solid var(--bd2);background:var(--pn);border-radius:8px;padding:6px 10px;cursor:pointer}
+button:hover{border-color:var(--ac)}
+button.pri{background:var(--ac);border-color:var(--ac);color:#fff}
+button.sm{padding:3px 8px;font-size:12px}
+button:disabled{opacity:.5;cursor:default}
+input,textarea,select{font:inherit;color:var(--tx);background:var(--pn);border:1px solid var(--bd2);border-radius:8px;padding:6px 9px}
+input:focus,textarea:focus,select:focus{outline:2px solid color-mix(in srgb,var(--ac) 55%,transparent);outline-offset:-1px}
+svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+
+/* ---- barra lateral ---- */
+aside{grid-column:1;grid-row:1/3;background:var(--sb);border-right:1px solid var(--bd);display:flex;flex-direction:column;min-height:0}
+.marca{display:flex;align-items:center;gap:9px;padding:14px 14px 8px;font-weight:650;font-size:14px}
+.marca i{width:22px;height:22px;border-radius:7px;background:linear-gradient(135deg,var(--ac),#f2b38f);display:block}
+.sbscroll{overflow:auto;flex:1;padding:4px 8px 12px}
+.grupo{margin-top:12px}
+.grupo h3{display:flex;align-items:center;justify-content:space-between;margin:0 6px 4px;font-size:11px;font-weight:650;color:var(--mu);text-transform:uppercase;letter-spacing:.05em}
+.grupo h3 button{border:0;background:none;padding:2px 4px;color:var(--mu)}
+.grupo h3 button:hover{color:var(--tx)}
+.nav{display:flex;align-items:center;gap:8px;width:100%;border:0;background:none;border-radius:7px;padding:6px 8px;text-align:left;color:var(--tx)}
+.nav:hover{background:var(--pn2)}
+.nav.on{background:color-mix(in srgb,var(--ac) 22%,transparent)}
+.nav span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nav em{font-style:normal;color:var(--mu);font-size:11.5px}
+.nav .x{opacity:0;border:0;background:none;padding:0 2px;color:var(--mu)}
+.nav:hover .x{opacity:1}
+.ponto{width:8px;height:8px;border-radius:50%;background:var(--mu);flex:none}
+.ponto.on{background:var(--ok)}
+.vazioSb{color:var(--mu);font-size:12px;padding:4px 8px;line-height:1.45}
+.nav .seta{width:12px;flex:none;font-size:10px;color:var(--mu);text-align:center;cursor:pointer}
+.nav.pe span:not(.seta){font-size:12.5px}
+html body>.modalF{position:fixed;inset:0;background:rgba(0,0,0,.5);display:grid;place-items:center;z-index:60}
+.modal{width:min(420px,calc(100vw - 40px));background:var(--pn);color:var(--tx);border:1px solid var(--bd2);border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:10px;box-shadow:0 20px 60px rgba(0,0,0,.5);user-select:text}
+.modal b{font-size:15px}
+.modal input{width:100%}
+.modal .sm{align-self:flex-start}
+.nav.alvo{background:color-mix(in srgb,var(--ac) 30%,transparent);outline:1.5px dashed var(--ac);outline-offset:-2px}
+.nav.pulso{animation:pulsoB .5s ease}
+@keyframes pulsoB{0%{transform:scale(1)}40%{transform:scale(1.05);background:color-mix(in srgb,var(--ac) 35%,transparent)}100%{transform:scale(1)}}
+.chip.bb{gap:6px;padding:3px 4px 3px 10px;background:color-mix(in srgb,var(--ac) 14%,transparent)}
+.chip.bb button{width:auto;height:auto;padding:3px 9px;border-radius:99px;font-size:12px}
+.chip.bb button{background:var(--pn2);color:var(--tx);border:1px solid var(--bd2)}
+.chip.bb button.pri{background:var(--ac);border-color:var(--ac);color:#fff}
+.chip.bb .arr{cursor:grab}
+.modal.largo{width:min(1040px,calc(100vw - 40px));max-height:calc(100vh - 40px);overflow:auto}
+.iaTopo{display:flex;align-items:center;justify-content:space-between}
+.iaCorpo{display:flex;flex-direction:column;gap:9px}
+.iaLinha{display:flex;align-items:center;gap:10px}.iaLinha select{min-width:240px}
+.iaChk{display:flex;align-items:flex-start;gap:8px;font-size:12.5px;line-height:1.4;cursor:pointer}.iaChk input{width:auto;margin-top:2px}
+.iaTab{border-collapse:collapse;width:100%;font-size:12px}
+.iaTab th,.iaTab td{border-top:1px solid var(--bd);padding:8px;vertical-align:top;text-align:left}
+.iaTab th{position:sticky;top:-16px;background:var(--pn);z-index:1}
+.iaTab th .sm{margin-top:6px}
+.iaTab td:first-child{width:96px}.iaTab img{width:88px;height:88px;object-fit:cover;border-radius:8px;background:var(--pn2)}
+.iaBox{display:flex;flex-direction:column;gap:8px;padding:12px;border-radius:10px;background:var(--pn2);border:1px solid var(--bd)}
+.iaInst{display:flex;flex-direction:column;gap:7px;padding:12px;border-radius:10px;background:var(--pn2);font-size:12.5px}
+.iaInst .barra{height:6px;border-radius:99px;background:var(--bd2);overflow:hidden}.iaInst .barra i{display:block;height:100%;background:var(--ac);border-radius:99px;transition:width .4s ease}
+@keyframes iaPulso{0%,100%{opacity:.3}50%{opacity:.8}}
+.dica.er{color:var(--er,#ee7b72)}.dica.ok{color:var(--ok,#6fbf73)}
+.iaTags{display:flex;flex-wrap:wrap;gap:3px}.iaTags span{background:var(--pn2);border-radius:99px;padding:1px 7px}
+.tagsSb{display:flex;flex-wrap:wrap;gap:4px;padding:2px 4px}
+.nav.art em{font-style:normal;margin-left:auto;padding-left:6px}.nav.art small{color:var(--mu);font-size:11px;margin-left:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.nav.art span{flex:none;max-width:60%}
+.tagsSb button{font-size:11.5px;padding:2px 7px;border-radius:99px;background:var(--pn2);border-color:transparent}
+.tagsSb button.on{background:color-mix(in srgb,var(--ac) 30%,transparent)}
+.tgGrupo{margin:2px 0 6px}
+.tgCab{display:flex;align-items:center;gap:7px;width:100%;border:0;background:none;padding:4px 6px;border-radius:6px;color:var(--tx);font-size:12.5px;text-align:left}
+.tgCab:hover{background:var(--pn2)}
+.tgCab i{width:9px;height:9px;border-radius:3px;flex:none}
+.tgCab span{flex:1}.tgCab em{font-style:normal;color:var(--mu);font-size:11px}
+.tgCab .car{flex:none;width:10px;color:var(--mu);font-size:9px;transition:transform .12s}
+.tgCab.fechado .car{transform:rotate(-90deg)}
+.tagsSb .gc{background:color-mix(in srgb,var(--gc) 24%,transparent)}
+html.gsty.wsty .tagsSb button.gc{background:color-mix(in srgb,var(--gc) 34%,transparent)}
+.chip.modo{padding:2px;gap:0}
+.chip.modo button{font-size:11.5px;padding:2px 9px;border-radius:99px;color:var(--mu)}
+.chip.modo button.on{background:var(--ac);color:#fff}
+.sugTags{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
+.sugTags .r{font-size:11px;color:var(--mu);width:100%;margin-top:2px}
+.sugTags button{font-size:11.5px;padding:2px 8px;border-radius:99px;background:var(--pn2);border-color:transparent}
+.gerT{display:flex;flex-direction:column;gap:10px;min-height:min(560px,calc(100vh - 120px))}
+.gerT .lin{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.gerT .busca2{flex:1;min-width:180px}
+.gerT .gbar{display:flex;flex-wrap:wrap;gap:6px}
+.gerT .gbar button{display:inline-flex;align-items:center;gap:6px;font-size:12px;padding:4px 10px;border-radius:99px}
+.gerT .gbar button i{width:9px;height:9px;border-radius:3px}
+.gerT .gbar button.on{border-color:var(--ac);background:color-mix(in srgb,var(--ac) 18%,transparent)}
+.gerT .lista{flex:1;overflow:auto;border:1px solid var(--bd);border-radius:9px;min-height:240px;max-height:46vh}
+.gerT .row{display:grid;grid-template-columns:22px 22px 1fr auto auto;align-items:center;gap:6px;padding:4px 10px;min-height:30px;border-bottom:1px solid var(--bd);cursor:pointer}
+.gerT .row:hover{background:var(--pn2)}
+.gerT .row.on{background:color-mix(in srgb,var(--ac) 16%,transparent)}
+.gerT .row input{width:14px;height:14px;margin:0;padding:0}
+.gerT .row>*{line-height:1.3}
+.gerT .row .st{border:0;background:none;padding:0;font-size:15px;color:var(--mu)}
+.gerT .row .st.on{color:#f0c15c}
+.gerT .row .gd{display:flex;gap:3px}.gerT .row .gd i{width:8px;height:8px;border-radius:2px}
+.gerT .row em{font-style:normal;color:var(--mu);font-variant-numeric:tabular-nums;font-size:12px}
+.gerT .acoes{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding-top:4px;border-top:1px solid var(--bd)}
+.gerT .acoes input{width:180px}
+.gerT .cores9{display:flex;gap:4px}.gerT .cores9 button{width:18px;height:18px;border-radius:5px;padding:0;border:2px solid transparent}
+.gerT .cores9 button.on{border-color:var(--tx)}
+.tagsSb button.fora{background:color-mix(in srgb,var(--er) 22%,transparent);text-decoration:line-through;text-decoration-thickness:1.5px}
+
+/* ---- topo + grade ---- */
+main{grid-column:2;grid-row:1;display:flex;flex-direction:column;min-width:0;min-height:0}
+.topo{display:flex;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid var(--bd);flex-wrap:wrap;row-gap:8px}
+.busca{flex:1 1 240px;position:relative;min-width:180px}
+.busca input{width:100%;padding-left:32px;height:34px;border-radius:9px}
+.busca svg{position:absolute;left:10px;top:9px;color:var(--mu)}
+.cores{display:flex;gap:4px;align-items:center}
+.cores button{width:18px;height:18px;border-radius:50%;padding:0;border:2px solid transparent;box-shadow:inset 0 0 0 1px var(--bd2)}
+.cores button.on{border-color:var(--tx)}
+.cores .limpa{width:auto;height:auto;border:0;background:none;color:var(--mu);font-size:11px;padding:0 4px}
+#tam{width:90px}
+.filtros{display:flex;gap:6px;align-items:center;padding:6px 14px;border-bottom:1px solid var(--bd);font-size:12px;color:var(--mu);min-height:34px;flex-wrap:wrap}
+.chip{display:inline-flex;align-items:center;gap:5px;background:var(--pn2);border-radius:99px;padding:2px 4px 2px 9px;color:var(--tx)}
+.chip button{border:0;background:none;padding:0 4px;color:var(--mu);font-size:14px;line-height:1}
+.chip .sw{width:10px;height:10px;border-radius:50%}
+#info{margin-left:auto}
+#grade{flex:1;overflow:auto;position:relative;padding:0}
+#trilho{position:relative;margin:12px 14px}
+.card{position:absolute;border-radius:8px;overflow:hidden;background:var(--pn2);cursor:pointer;outline:2px solid transparent;outline-offset:2px;transition:outline-color .08s}
+.card img{width:100%;height:100%;object-fit:cover;display:block;opacity:0;transition:opacity .2s}
+.card img.ok{opacity:1}
+.card:hover{outline-color:var(--bd2)}
+.card.sel{outline-color:var(--sel)}
+.card .bt{position:absolute;left:0;right:0;bottom:0;padding:16px 7px 5px;background:linear-gradient(transparent,rgba(0,0,0,.6));color:#fff;font-size:11px;opacity:0;transition:opacity .12s;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card:hover .bt{opacity:1}
+.card .eg{position:absolute;top:6px;left:6px;font-size:10px;font-weight:700;background:rgba(0,0,0,.55);color:#fff;border-radius:5px;padding:1px 5px}
+.card .nm{position:absolute;top:6px;right:6px;width:8px;height:8px;border-radius:50%;background:#f0c15c;box-shadow:0 0 0 2px rgba(0,0,0,.35)}
+.card .stx{position:absolute;inset:0;display:grid;place-items:center;color:var(--mu);font-size:11px}
+.vazio{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;color:var(--mu);text-align:center;padding:30px;line-height:1.5}
+.vazio b{color:var(--tx);font-size:15px}
+.vazio .acoes{display:flex;gap:8px}
+
+/* ---- painel de detalhes ---- */
+#pnl{grid-column:3;grid-row:1/3;width:300px;background:var(--sb);border-left:1px solid var(--bd);overflow:auto;display:none;flex-direction:column;user-select:text}
+#pnl.on{display:flex}
+#pnl>*{flex:none}
+.prev{background:var(--pn2);aspect-ratio:4/3;display:grid;place-items:center;overflow:hidden;cursor:zoom-in}
+.prev img{max-width:100%;max-height:100%;object-fit:contain}
+.sec{padding:10px 14px;border-bottom:1px solid var(--bd)}
+.sec h4{margin:0 0 6px;font-size:11px;color:var(--mu);font-weight:650;text-transform:uppercase;letter-spacing:.05em;display:flex;justify-content:space-between;align-items:center}
+.nomeG{font-weight:650;font-size:14px;overflow-wrap:anywhere}
+.meta{color:var(--mu);font-size:12px;margin-top:3px;line-height:1.5;overflow-wrap:anywhere}
+.tags{display:flex;flex-wrap:wrap;gap:4px}
+.tag{display:inline-flex;align-items:center;gap:3px;background:var(--pn2);border-radius:6px;padding:2px 3px 2px 7px;font-size:12px}
+.tag.ia{background:transparent;border:1px dashed var(--bd2);padding:2px 7px;cursor:pointer}
+.tag.ia:hover{border-color:var(--ac)}
+.tag button{border:0;background:none;padding:0 3px;color:var(--mu);line-height:1}
+.addTag{margin-top:6px;width:100%}
+.desc{font-size:12.5px;line-height:1.5}
+#nota{width:100%;min-height:62px;resize:vertical}
+.estrelas{display:flex;gap:2px}
+.estrelas button{border:0;background:none;padding:0;font-size:18px;color:var(--mu);line-height:1}
+.estrelas button.on{color:#f0c15c}
+.swatches{display:flex;gap:5px}
+.swatches button{width:22px;height:22px;border-radius:6px;padding:0;border:1px solid var(--bd2)}
+.botoes{display:flex;flex-wrap:wrap;gap:6px}
+.dica{font-size:11.5px;color:var(--mu);line-height:1.45}
+
+/* ---- rodapé ---- */
+footer{grid-column:2/3;display:flex;align-items:center;gap:14px;padding:6px 14px;border-top:1px solid var(--bd);font-size:12px;color:var(--mu);white-space:nowrap;overflow:hidden}
+footer .fi{display:flex;align-items:center;gap:6px}
+footer button{padding:2px 8px;font-size:11.5px}
+footer .sp{flex:1}
+#toast{position:fixed;left:50%;bottom:44px;transform:translateX(-50%) translateY(10px);background:var(--pn);border:1px solid var(--bd2);border-radius:9px;padding:8px 14px;box-shadow:0 8px 26px rgba(0,0,0,.35);opacity:0;pointer-events:none;transition:.18s;z-index:50}
+#toast.on{opacity:1;transform:translateX(-50%)}
+#toast.er{border-color:var(--er)}
+
+/* ---- visualizador ---- */
+#lb{position:fixed;inset:0;background:rgba(10,10,12,.95);display:none;z-index:40;overflow:hidden;user-select:none}
+#lb.on{display:block}
+#lbV{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;cursor:zoom-in}
+#lbV.zoom{cursor:grab}#lbV.arrastando{cursor:grabbing}
+#lbI{max-width:calc(100vw - 120px);max-height:calc(100vh - 110px);object-fit:contain;box-shadow:0 10px 50px rgba(0,0,0,.6);transform-origin:0 0;will-change:transform}
+#lbI.cinza{filter:grayscale(1)}
+#lb .nv{position:absolute;top:50%;transform:translateY(-50%);background:rgba(255,255,255,.08);border:0;color:#fff;border-radius:50%;width:44px;height:44px;font-size:20px;z-index:2}
+#lb .nv:hover{background:rgba(255,255,255,.18)}
+#lbP{left:18px}#lbN{right:18px}
+#lbBar{position:absolute;top:12px;left:50%;transform:translateX(-50%);display:flex;gap:4px;align-items:center;background:rgba(30,30,34,.85);border:1px solid rgba(255,255,255,.12);border-radius:11px;padding:4px;z-index:3;backdrop-filter:blur(8px)}
+#lbBar button{background:none;border:0;color:#ddd;border-radius:8px;padding:6px 9px;font-size:12px;display:flex;align-items:center;gap:5px;white-space:nowrap}
+#lbBar button:hover{background:rgba(255,255,255,.1)}
+#lbBar button.on{background:color-mix(in srgb,var(--ac) 70%,transparent);color:#fff}
+#lbBar select{background:rgba(255,255,255,.08);color:#ddd;border:0;border-radius:7px;padding:4px 6px;font-size:12px}
+#lbBar .sep{width:1px;height:18px;background:rgba(255,255,255,.15);margin:0 3px}
+#lbBar kbd{font:10px system-ui;opacity:.55}
+#lbX{position:absolute;top:14px;right:16px;background:none;border:0;color:#fff;font-size:22px;z-index:3}
+/* no Windows os botões da janela (minimizar, maximizar, fechar) ficam por cima do canto: o X vai para a esquerda deles */
+#lbX{top:2px;right:calc(100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, calc(100vw - 138px)) + 8px);width:36px;height:35px;border-radius:8px;display:grid;place-items:center;padding:0}
+#lbX:hover{background:rgba(255,255,255,.12)}
+#lbT{position:absolute;bottom:14px;left:0;right:0;text-align:center;color:#ccc;font-size:12px;pointer-events:none}
+#lbZ{position:absolute;bottom:14px;right:18px;color:#999;font-size:11px;pointer-events:none}
+#lbRel{position:absolute;left:0;bottom:0;height:3px;background:var(--ac);width:0}
+#lbCont{position:absolute;top:58px;left:50%;transform:translateX(-50%);color:#fff;font:600 13px system-ui;background:rgba(0,0,0,.45);padding:3px 10px;border-radius:99px;display:none}
+
+/* menu de seleção múltipla */
+.multi{padding:14px;display:flex;flex-direction:column;gap:10px}
+.multi b{font-size:15px}
+/* ======== layout no estilo do Eagle ======== */
+.arrasta{-webkit-app-region:drag}
+.arrasta button,.arrasta input,.arrasta select,.arrasta .pop,.arrasta .tamBox,.arrasta .busca,.arrasta a{-webkit-app-region:no-drag}
+.marca{height:var(--barra);padding:0 14px;font-size:13.5px;gap:9px}
+.marca i{width:20px;height:20px;border-radius:6px;background:linear-gradient(135deg,#4d93ff,#2d6fe8)}
+.marca span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.grupo h3{text-transform:none;letter-spacing:0;font-size:12px;font-weight:600;margin:10px 8px 4px}
+.nav{padding:5px 9px;border-radius:6px;font-size:13px}
+.nav svg{width:16px;height:16px;color:var(--mu);flex:none}
+.nav.on{background:color-mix(in srgb,var(--ac) 22%,transparent)}
+.nav.on svg{color:var(--tx)}
+.nav.alvo{background:color-mix(in srgb,var(--ac) 38%,transparent);outline:1.5px solid var(--ac);outline-offset:-1.5px}
+.sbFiltro{position:relative;margin:8px 10px 10px;flex:none}
+.sbFiltro input{width:100%;height:30px;padding-left:30px;border-radius:7px;background:var(--pn);border-color:var(--bd)}
+.sbFiltro svg{position:absolute;left:9px;top:7px;width:15px;height:15px;color:var(--mu)}
+.sbOculto{display:none!important}
+.topo{height:var(--barra);flex-wrap:nowrap;padding:0 8px;gap:4px}
+.ib{display:inline-grid;place-items:center;width:30px;height:30px;padding:0;border:0;background:none;border-radius:7px;color:var(--mu);position:relative;flex:none}
+.ib:hover:not(:disabled){background:var(--pn2);color:var(--tx);border:0}
+.ib:disabled{opacity:.35}
+.ib.on{color:var(--ac)}
+.ib.mini{width:22px;height:22px;font-size:15px}
+.ib .bolinha{position:absolute;top:5px;right:5px;width:6px;height:6px;border-radius:50%;background:var(--ac);display:none}
+.ib.ativo .bolinha{display:block}
+.titulo{font-weight:600;font-size:13.5px;margin:0 8px 0 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:0 0 auto;max-width:240px}
+@media (max-width:1250px){#tam{width:80px}.titulo{max-width:170px}}
+@media (max-width:1060px){.tamBox{display:none}}
+.tamBox{display:flex;align-items:center;gap:2px;margin-left:10px}
+#tam{width:110px;accent-color:var(--tx)}
+.esp{flex:1}
+.popW{position:relative}
+.pop{position:absolute;top:36px;right:0;z-index:30;background:var(--pn);border:1px solid var(--bd2);border-radius:10px;padding:10px 12px;box-shadow:0 14px 40px rgba(0,0,0,.4);display:none;flex-direction:column;gap:7px;width:254px}
+.pop.on{display:flex}
+.popT{font-size:11.5px;color:var(--mu);font-weight:600}
+.popChk{display:flex;align-items:center;gap:7px;font-size:12.5px;cursor:pointer}.popChk input{width:auto;margin:0}
+.popDica{font-size:11px;color:var(--mu);line-height:1.35}
+.modal.extM{width:min(680px,calc(100vw - 40px))}
+.extM .passos{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px;font-size:12.5px;line-height:1.5}
+.extM .passos .sm{margin:2px 4px 0 0}
+.pop{max-height:calc(100vh - 60px);overflow:auto}
+.fGrid{display:grid;grid-template-columns:auto 1fr;gap:6px 8px;align-items:center;font-size:12px}
+.fGrid label{color:var(--mu)}
+.fGrid select{width:100%;min-width:0}
+.popBot{display:flex;gap:6px;flex-wrap:wrap;margin-top:2px}
+.popLay{width:280px;gap:4px}
+.popLay .lay{display:flex;flex-direction:column;align-items:flex-start;gap:1px;text-align:left;border:1px solid transparent;background:none;border-radius:8px;padding:7px 9px;color:var(--tx)}
+.popLay .lay:hover{background:var(--pn2)}
+.popLay .lay.on{border-color:var(--ac);background:color-mix(in srgb,var(--ac) 12%,transparent)}
+.popLay .lay b{font-size:13px;font-weight:600}.popLay .lay small{font-size:11px;color:var(--mu)}
+#trilho.lay-grade .card .th img{object-fit:contain}
+#trilho.lay-grade .card .th{background:var(--pn2)}
+.card.linha .th{right:auto;bottom:0;width:var(--lh);border-radius:5px}
+.card.linha{display:block}
+.card.linha .lin{position:absolute;left:calc(var(--lh) + 12px);right:0;top:0;bottom:0;display:grid;grid-template-columns:minmax(0,2.2fr) 110px 80px 60px minmax(0,2fr) 90px;align-items:center;gap:10px;font-size:12px;border-bottom:1px solid var(--bd);padding-right:8px}
+.card.linha .lin b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.card.linha .lin span{color:var(--mu);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card.linha .lin .tg{color:var(--mu)}
+.card.linha.sel .lin{background:color-mix(in srgb,var(--sel) 14%,transparent);border-radius:5px}
+.card.linha:hover .lin{background:var(--pn2);border-radius:5px}
+#soltar{position:fixed;inset:10px;z-index:80;border:2px dashed var(--ac);border-radius:14px;background:color-mix(in srgb,var(--bg) 70%,transparent);display:none;place-items:center;pointer-events:none;font-size:16px;font-weight:600;color:var(--tx)}
+#soltar.on{display:grid}
+#soltar.naBusca{opacity:.35}
+/* busca por imagem arrastando (como no Yandex/Google Lens): a área desce embaixo da busca enquanto se arrasta uma imagem */
+#soltaBusca{position:fixed;left:50%;transform:translate(-50%,-8px);width:min(560px,82vw);height:132px;z-index:81;display:none;flex-direction:column;align-items:center;justify-content:center;gap:6px;
+  border:2px dashed var(--ac);border-radius:16px;background:color-mix(in srgb,var(--bg) 92%,var(--ac));color:var(--tx);box-shadow:0 12px 34px rgba(0,0,0,.28);opacity:0;transition:opacity .12s,transform .12s,background-color .12s}
+#soltaBusca.on{display:flex}
+#soltaBusca.vis{opacity:1;transform:translate(-50%,0)}
+#soltaBusca svg{width:30px;height:30px;fill:none;stroke:var(--ac);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+#soltaBusca b{font-size:15px;pointer-events:none}#soltaBusca small{color:var(--mu);font-size:12px;pointer-events:none}
+#soltaBusca.alvo{background:color-mix(in srgb,var(--bg) 78%,var(--ac));border-style:solid}
+@media (prefers-reduced-motion:reduce){#soltaBusca{transition:none}}
+#btCaptura.esperando{color:var(--ac)}
+#btAlea.on{color:var(--ac);background:color-mix(in srgb,var(--ac) 14%,transparent)}
+.pop .cores{flex-wrap:wrap;gap:6px}
+.pop select{width:100%}
+#sty{height:30px;padding:0}
+.busca{flex:0 1 230px;min-width:150px;margin-left:4px}
+.busca input{height:30px;border-radius:7px;padding-left:30px;padding-right:30px;background:var(--pn);border-color:var(--bd)}
+.busca>svg{top:7px;left:9px;width:15px;height:15px}
+.busca .ib{position:absolute;right:4px;top:4px}
+.busca input::-webkit-calendar-picker-indicator{display:none!important;opacity:0}
+.busca .ib svg{position:static;width:15px;height:15px}
+.filtros{min-height:0;padding:0 14px;border-bottom:0}
+.filtros:has(.chip){padding:6px 14px;border-bottom:1px solid var(--bd)}
+#info{display:none}
+#trilho{margin:14px 16px}
+/* cartões: miniatura + nome + dimensões embaixo */
+.card{background:none;border-radius:0;overflow:visible;outline:0}
+.card .th{position:absolute;left:0;right:0;top:0;bottom:var(--cap);border-radius:5px;overflow:hidden;background:var(--pn2);outline:2px solid transparent;outline-offset:2px;transition:outline-color .08s}
+.card:hover .th{outline-color:var(--bd2)}
+.card.sel .th{outline-color:var(--sel)}
+.card .cap{position:absolute;left:0;right:0;bottom:0;height:var(--cap);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0 4px;line-height:1.3;text-align:center}
+.card .cap b{font-weight:600;font-size:12px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.card .cap small{font-size:11px;color:var(--mu)}
+.card.sel .cap b{color:var(--tx)}
+.card.semCap .cap{display:none}.card.semCap .th{bottom:0}
+/* painel da direita sempre aberto */
+#pnl{display:flex;width:auto;flex-direction:column;overflow:hidden}
+.pnlTopo{height:var(--barra);flex:none;display:flex;align-items:center;padding:0 8px}
+#pnlC{flex:1;overflow:auto;display:flex;flex-direction:column;min-height:0}
+#pnlC>*{flex:none}
+.prev{margin:0 12px;border-radius:6px;aspect-ratio:4/3}
+.campo{margin:0 12px 8px}
+.campo input,.campo textarea{width:100%;background:var(--pn);border-color:var(--bd)}
+.campo textarea{min-height:58px;resize:vertical}
+.pnlNome{margin:10px 12px 8px;font-weight:600;font-size:14px;overflow-wrap:anywhere}
+.props{margin:4px 12px 12px;display:grid;grid-template-columns:auto 1fr;gap:5px 14px;font-size:12px}
+.props dt{color:var(--tx);font-weight:600}.props dd{margin:0;color:var(--mu);overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.pnlSec{margin:6px 12px 4px;font-size:12px;font-weight:600;color:var(--mu);display:flex;justify-content:space-between;align-items:center}
+.sec{border-bottom:0;padding:6px 12px}
+.sec h4{text-transform:none;letter-spacing:0;font-size:12px}
+.linhaSep{height:1px;background:var(--bd);margin:8px 12px}
+.pnlInfo .pnlNome{margin-top:4px}
+footer{padding:4px 14px;font-size:11.5px}
+/* ghost do arraste (pilha) */
+#fantasma{position:fixed;left:-9999px;top:0}
+
+/* ---- visual da barra (botão ◐): html.gsty + html.wsty com as variáveis do estilo escolhido ---- */
+#sty{padding:0 9px;height:34px;line-height:0}
+#sty.on{border-color:var(--ac);color:var(--ac)}
+html.gsty{--sb:var(--nbarbg);--pn:color-mix(in srgb,var(--npaper) 86%,var(--nink));--pn2:color-mix(in srgb,var(--npaper) 80%,var(--nink));--bd:var(--nline);--bd2:color-mix(in srgb,var(--nink) 22%,transparent);--sel:hsl(var(--hs) 58%);--ac:hsl(var(--hs) 54%);--ac2:hsl(var(--hs) 62%);--r:var(--inrad,10px)}
+html.gsty body{background:var(--npaper);color:var(--nink)}
+html.gsty body::after{opacity:.35}
+html.gsty aside{background:var(--nbarbg);color:var(--nbarink);border-right:var(--nbd,1px solid var(--nline))}
+html.gsty.wsty aside button.nav{background:none;border:0;color:var(--nbarink)}
+html.gsty.wsty aside button.nav:hover{background:color-mix(in srgb,var(--nbarink) 12%,transparent)}
+html.gsty.wsty aside button.nav.on{background:color-mix(in srgb,var(--nbarc,var(--ac)) 30%,transparent)}
+html.gsty aside .grupo h3,html.gsty aside .nav em,html.gsty aside .vazioSb{color:color-mix(in srgb,var(--nbarink) 62%,transparent)}
+html.gsty.wsty aside .grupo h3 button{background:none;border:0;color:inherit}
+html.gsty.wsty .tagsSb button{background:color-mix(in srgb,var(--nbarink) 12%,transparent);border-color:transparent;color:var(--nbarink)}
+html.gsty.wsty .tagsSb button.on{background:color-mix(in srgb,var(--nbarc,var(--ac)) 40%,transparent)}
+html.gsty.wsty .tagsSb button.fora{background:color-mix(in srgb,#e5484d 30%,transparent)}
+html.gsty .marca i{background:linear-gradient(135deg,hsl(var(--hs) 58%),hsl(calc(var(--h) + 30) calc(var(--s)*1%) 66%))}
+html.gsty #pnl{background:var(--nbarbg);color:var(--nbarink);border-left:var(--nbd,1px solid var(--nline))}
+html.gsty #pnl .sec{border-color:var(--nline)}
+html.gsty #pnl .meta,html.gsty #pnl .dica,html.gsty #pnl .sec h4{color:color-mix(in srgb,var(--nbarink) 62%,transparent)}
+html.gsty.wsty #pnl button:not(.pri){background:color-mix(in srgb,var(--nbarink) 10%,transparent);border-color:color-mix(in srgb,var(--nbarink) 26%,transparent);color:var(--nbarink)}
+html.gsty.wsty #pnl .estrelas button{background:none;border:0}
+html.gsty.wsty #pnl .estrelas button:not(.on){color:color-mix(in srgb,var(--nbarink) 45%,transparent)}
+html.gsty #pnl input,html.gsty #pnl textarea{background:var(--nfield,var(--pn));border-color:color-mix(in srgb,var(--nbarink) 22%,transparent);color:var(--nbarink)}
+html.gsty #pnl .tag{background:color-mix(in srgb,var(--nbarink) 12%,transparent)}
+html.gsty #pnl .tag.ia{background:transparent;border-color:color-mix(in srgb,var(--nbarink) 35%,transparent)}
+html.gsty #pnl .prev{background:color-mix(in srgb,var(--nbarink) 8%,transparent)}
+html.gsty .busca input{background:var(--inbg,var(--pn));border:var(--inbd,1px solid var(--bd2));color:var(--intx,var(--tx));border-radius:var(--inrad,9px)}
+html.gsty .busca input::placeholder{color:var(--inph,var(--mu))}
+html.gsty .card{border-radius:var(--inrad,8px)}
+html.gsty footer{background:color-mix(in srgb,var(--nbarbg) 70%,transparent)}
+html.gsty #lbBar{border-radius:var(--inrad,11px)}
+html.gsty #lbBar button.on,html.gsty #lbRel{background:hsl(var(--hs) 54%)}
+/* ---------- animações (estilo Eagle): só com as animações do sistema ligadas ---------- */
+@media (prefers-reduced-motion:no-preference){
+  /* miniaturas: sobem um pouco com o mouse, a imagem aproxima, afundam no clique e "pulam" ao serem selecionadas */
+  .card:not(.linha) .th{transition:outline-color .08s,transform .22s cubic-bezier(.2,.75,.3,1),box-shadow .22s}
+  .card:not(.linha):hover .th{transform:translateY(-2px);box-shadow:0 8px 22px rgba(0,0,0,.3)}
+  .card:not(.linha):active .th{transform:scale(.97);transition-duration:.07s}
+  .card .th img{transition:opacity .25s,transform .4s cubic-bezier(.2,.75,.3,1)}
+  .card:not(.linha):hover .th img.ok{transform:scale(1.045)}
+  .card.sel:not(.linha) .th{animation:selPop .26s cubic-bezier(.3,1.5,.5,1)}
+  @keyframes selPop{0%{transform:scale(.95)}100%{transform:none}}
+  /* resultados novos entram em cascata */
+  .card.entra .th,.card.entra .cap,.card.entra .lin{animation:entra .34s cubic-bezier(.2,.75,.3,1) backwards;animation-delay:inherit}
+  @keyframes entra{from{opacity:0;transform:translateY(10px) scale(.96)}}
+  /* mudou o tamanho, o painel ou o filtro: as miniaturas deslizam até o lugar novo */
+  #trilho.reflui .card{transition:transform .3s cubic-bezier(.2,.75,.25,1),width .3s cubic-bezier(.2,.75,.25,1),height .3s cubic-bezier(.2,.75,.25,1)}
+  /* visualizador */
+  #lb.on{animation:lbFundo .2s ease}
+  @keyframes lbFundo{from{background:rgba(10,10,12,0)}}
+  #lbI.entra{animation:lbImg .26s cubic-bezier(.2,.75,.3,1)}
+  @keyframes lbImg{from{opacity:0;translate:0 14px}}
+  /* menus, janelinhas, filtros e avisos */
+  .pop.on{animation:popIn .15s cubic-bezier(.2,.8,.3,1);transform-origin:top right}
+  @keyframes popIn{from{opacity:0;transform:translateY(-5px) scale(.97)}}
+  html body>.modalF{animation:fundoIn .16s ease}
+  @keyframes fundoIn{from{opacity:0}}
+  .modalF .modal{animation:modalIn .22s cubic-bezier(.2,.8,.3,1)}
+  @keyframes modalIn{from{opacity:0;transform:translateY(8px) scale(.97)}}
+  .chip{animation:popIn .16s cubic-bezier(.2,.8,.3,1)}
+  .nav{transition:background-color .12s,color .12s}
+  .ib{transition:transform .1s,background-color .12s,color .12s}
+  .ib:active{transform:scale(.9)}
+}
+</style>
+</head>
+<body>
+<aside>
+  <div class="marca arrasta"><i></i><span>Galeria do Du-Du</span></div>
+  <div class="sbscroll">
+    <div class="grupo">
+      <button class="nav on" data-vista="tudo"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg><span>Tudo</span><em id="nTudo"></em></button>
+      <button class="nav" data-vista="semtag"><svg viewBox="0 0 24 24"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><path d="M4 4l16 16"/></svg><span>Sem tags</span></button>
+      <button class="nav" data-vista="estrelas"><svg viewBox="0 0 24 24"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg><span>Favoritas</span></button>
+      <button class="nav" data-vista="duplicadas"><svg viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg><span>Duplicadas</span></button>
+      <button class="nav" data-vista="board" id="navBoard" title="Arraste imagens para cá (ou selecione e aperte B). Depois mande todas pro PureRef de uma vez."><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="14" rx="2"/><rect x="6" y="7" width="5" height="4" rx="1"/><rect x="13" y="9" width="5" height="6" rx="1"/><path d="M8 21h8"/></svg><span>Board</span><em id="nBoard"></em></button>
+    </div>
+    <div class="grupo">
+      <h3>Minhas pastas <button id="addPasta" title="Adicionar pasta">＋</button></h3>
+      <div id="pastas"></div>
+    </div>
+    <div class="grupo">
+      <h3>Eagle <button id="eagleSync" title="Atualizar do Eagle">↻</button></h3>
+      <div id="eagleBox"></div>
+    </div>
+    <div class="grupo">
+      <h3>Pastas inteligentes <button id="addInt" title="Salvar os filtros de agora como pasta inteligente">+</button></h3>
+      <div id="inteligentes"></div>
+    </div>
+    <div class="grupo">
+      <h3>Coleções</h3>
+      <div id="colecoes"></div>
+    </div>
+    <div class="grupo">
+      <h3 id="hArt" hidden>Artistas</h3>
+      <div id="artistasSb"></div>
+    </div>
+    <div class="grupo">
+      <h3>Tags <button id="gerTags" title="Todas as tags: juntar, renomear, apagar, grupos">⋯</button></h3>
+      <div id="tagsSb" class="tagsSb"></div>
+    </div>
+  </div>
+  <div class="sbFiltro"><svg viewBox="0 0 24 24"><path d="M4 5h16l-6 7v6l-4 2v-8z"/></svg><input id="sbq" placeholder="Filtrar" autocomplete="off" spellcheck="false"></div>
+</aside>
+
+<main>
+  <div class="topo arrasta">
+    <button class="ib" id="tgSb" title="Mostrar ou esconder a barra lateral"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+    <button class="ib" id="volta" title="Voltar (Alt + ←)" disabled><svg viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg></button>
+    <button class="ib" id="avanca" title="Avançar (Alt + →)" disabled><svg viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></button>
+    <div class="titulo" id="titulo">Tudo</div>
+    <div class="tamBox"><button class="ib mini" id="tamMenos" title="Miniaturas menores">−</button><input type="range" id="tam" min="120" max="420" value="210" title="Tamanho das miniaturas"><button class="ib mini" id="tamMais" title="Miniaturas maiores">+</button></div>
+    <div class="esp"></div>
+    <button class="ib" id="btAlea" title="Embaralhar as imagens (ordem aleatória). Clique de novo ou aperte R para sortear outra; clique com o botão direito para voltar à ordem normal"><svg viewBox="0 0 24 24"><path d="M3 7h3.5c2.5 0 4 1.5 5.5 4.5S15 16 17.5 16H21M3 16h3.5c1.4 0 2.5-.5 3.4-1.5M14.1 8.5c.9-1 2-1.5 3.4-1.5H21M18 4l3 3-3 3M18 13l3 3-3 3"/></svg></button>
+    <div class="popW">
+      <button class="ib" id="btFiltro" title="Filtrar por cor e ordenar"><svg viewBox="0 0 24 24"><path d="M4 5h16l-6 7v6l-4 2v-8z"/></svg><i class="bolinha"></i></button>
+      <div class="pop" id="popFiltro">
+        <div class="popT">Cor</div>
+        <div class="cores" id="cores"></div>
+        <div class="fGrid">
+          <label for="fFormato">Formato</label>
+          <select id="fFormato"><option value="">Qualquer</option><option value="retrato">Retrato (em pé)</option><option value="paisagem">Paisagem (deitada)</option><option value="quadrado">Quadrado</option></select>
+          <label for="fMinLado">Tamanho</label>
+          <select id="fMinLado"><option value="">Qualquer</option><option value="800">800 px ou mais</option><option value="1500">1500 px ou mais</option><option value="2500">2500 px ou mais</option><option value="4000">4000 px ou mais</option></select>
+          <label for="fExt">Arquivo</label>
+          <select id="fExt"><option value="">Qualquer</option><option value="jpg">JPG</option><option value="png">PNG</option><option value="gif">GIF</option><option value="webp">WEBP</option><option value="bmp">BMP</option></select>
+          <label for="fDesde">Salvas</label>
+          <select id="fDesde"><option value="">Em qualquer época</option><option value="1">Hoje</option><option value="7">Nos últimos 7 dias</option><option value="30">Nos últimos 30 dias</option><option value="365">No último ano</option></select>
+          <label for="fEst">Avaliação</label>
+          <select id="fEst"><option value="">Qualquer</option><option value="1">★ ou mais</option><option value="2">★★ ou mais</option><option value="3">★★★ ou mais</option><option value="4">★★★★ ou mais</option><option value="5">★★★★★</option></select>
+          <label for="ordem">Ordem</label>
+          <select id="ordem" title="Ordenar">
+            <option value="">Relevância / recentes</option>
+            <option value="recentes">Mais recentes</option>
+            <option value="nome">Nome</option>
+            <option value="estrelas">Estrelas</option>
+            <option value="tamanho">Resolução</option>
+            <option value="aleatorio">Aleatória</option>
+          </select>
+        </div>
+        <button class="sm" id="btEmbaralha" hidden title="Sortear outra ordem (R)">🔀 Embaralhar de novo</button>
+        <label class="popChk" title="Toda vez que a Galeria abrir, as imagens vêm numa ordem sorteada"><input type="checkbox" id="aleaSempre"> Sempre abrir em ordem aleatória</label>
+        <div class="popT">Conteúdo</div>
+        <label class="popChk"><input type="checkbox" id="escAdulto"> Esconder conteúdo adulto</label>
+        <div class="popDica">Vale para as imagens que o WD Tagger já classificou.</div>
+        <div class="popBot"><button class="sm" id="btLimpaF">Limpar filtros</button><button class="sm pri" id="btSalvaInt" title="Guardar estes filtros (e as tags/busca) como uma pasta que se atualiza sozinha">Salvar como pasta inteligente</button></div>
+      </div>
+    </div>
+    <div class="popW">
+      <button class="ib" id="btLay" title="Layout da grade"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="9" rx="1.5"/><rect x="13" y="4" width="7" height="5" rx="1.5"/><rect x="4" y="15" width="7" height="5" rx="1.5"/><rect x="13" y="11" width="7" height="9" rx="1.5"/></svg></button>
+      <div class="pop popLay" id="popLay">
+        <div class="popT">Layout</div>
+        <button class="lay" data-lay="cascata"><b>Cascata</b><small>Colunas, cada imagem na proporção dela (como o Pinterest)</small></button>
+        <button class="lay" data-lay="justificado"><b>Justificado</b><small>Linhas da mesma altura, sem espaço sobrando</small></button>
+        <button class="lay" data-lay="grade"><b>Grade</b><small>Quadrados iguais, a imagem inteira dentro</small></button>
+        <button class="lay" data-lay="lista"><b>Lista</b><small>Uma por linha, com medidas, tamanho e tags</small></button>
+      </div>
+    </div>
+    <button class="ib" id="btCaptura" title="Capturar um pedaço da tela e salvar na Galeria (dá pra colar com Ctrl+V e soltar arquivos aqui também)"><svg viewBox="0 0 24 24"><path d="M7 3v14h14M3 7h14v14"/></svg></button>
+    <button class="ib" id="sty" title="Alternar entre o visual da barra e o visual padrão da galeria"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor" stroke="none"/></svg></button>
+    <div class="busca">
+      <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input id="q" list="dlArt" placeholder="Buscar" title="Pelo sentido, nome ou @artista. #tag soma tags exatas (#pose #&quot;de baixo&quot;) e -tag exclui (-colorido). Ex.: #pose -colorido espada" autocomplete="off" spellcheck="false"><datalist id="dlArt"></datalist>
+      <button class="ib mini" id="btPorImagem" title="Buscar por imagem: escolha um arquivo e veja as parecidas"><svg viewBox="0 0 24 24"><path d="M4 8a2 2 0 0 1 2-2h2l1.5-2h5L16 6h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><circle cx="12" cy="12.5" r="3.5"/></svg></button>
+    </div>
+    <button class="ib" id="tgPnl" title="Mostrar ou esconder o painel de detalhes"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M15 4v16"/></svg></button>
+  </div>
+  <div class="filtros" id="filtros"><span id="info"></span></div>
+  <div id="grade"><div id="trilho"></div></div>
+</main>
+
+<div id="pnl"><div class="pnlTopo arrasta"><button class="ib" id="btTopo" title="Manter a galeria por cima dos outros programas"><svg viewBox="0 0 24 24"><path d="M12 17v5M8 3h8l-1 6 3 3v2H6v-2l3-3z"/></svg></button></div><div id="pnlC"></div></div>
+
+<footer>
+  <div class="fi" id="fIdx"></div>
+  <div class="fi" id="fMarc"></div>
+  <div class="fi" id="fSent"></div>
+  <div class="sp"></div>
+  <div class="fi" id="fSel"></div>
+</footer>
+
+<div id="lb">
+  <div id="lbV"><img id="lbI" alt="" draggable="false"></div>
+  <div id="lbBar">
+    <button id="lbCinza" title="Escala de cinza: ver os valores (G)">◐ Cinza <kbd>G</kbd></button>
+    <button id="lbEsp" title="Espelhar na horizontal (H)">⇋ Espelhar <kbd>H</kbd></button>
+    <button id="lbFit" title="Ajustar à tela / tamanho real (0)">⤢ <span id="lbFitT">100%</span> <kbd>0</kbd></button>
+    <span class="sep"></span>
+    <button id="lbTopo" title="Manter a galeria por cima dos outros programas (T)">📌 Por cima <kbd>T</kbd></button>
+    <span class="sep"></span>
+    <button id="lbPlay" title="Apresentação: troca sozinha (P). Espaço pausa.">▶ Apresentação <kbd>P</kbd></button>
+    <select id="lbSeg" title="Tempo por imagem">
+      <option value="30">30 s</option><option value="60" selected>1 min</option><option value="120">2 min</option><option value="300">5 min</option><option value="600">10 min</option><option value="5">5 s</option><option value="10">10 s</option>
+    </select>
+    <button id="lbAle" title="Ordem aleatória na apresentação (R)">🔀 <kbd>R</kbd></button>
+  </div>
+  <div id="lbCont"></div>
+  <button id="lbX" title="Fechar (Esc)">✕</button>
+  <button class="nv" id="lbP">‹</button><button class="nv" id="lbN">›</button>
+  <div id="lbT"></div><div id="lbZ"></div><div id="lbRel"></div>
+</div>
+<div id="soltar">Solte para salvar na Galeria</div>
+<div id="soltaBusca" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 8a2 2 0 0 1 2-2h2l1.5-2h5L16 6h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><circle cx="12" cy="12.5" r="3.5"/></svg><b>Solte aqui para buscar imagens parecidas</b><small>Fora daqui, a imagem é salva na Galeria</small></div>
+<div id="toast"></div>
+
+<script src="galeria.js"></script>
+</body>
+</html>

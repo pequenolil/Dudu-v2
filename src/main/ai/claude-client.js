@@ -47,6 +47,12 @@ const PRICES = [
   ['claude-haiku-4-5',  [1,    5,    0.10, 1]]
 ];
 const _model = () => String(config.get('ai.claude.model', 'claude-haiku-5-5'));
+/* Modelo por tarefa ("ai.claude.tarefas": { "acoes": "...", "conversa": "...", "visao": "...", "leve": "..." }); sem tarefa: o modelo normal */
+function _modelo(tarefa) {
+  const t = tarefa && (config.get('ai.claude.tarefas') || {})[tarefa];
+  const v = Array.isArray(t) ? t[0] : t;
+  return v && String(v).trim() ? String(v).trim() : _model();
+}
 /** @returns {[number, number, number, number]|null} [entrada, saída, fraçãoCache, multLongo] */
 function _price() {
   const p = config.get('ai.claude.price');
@@ -100,6 +106,10 @@ function _key() {
 const JSON_MAX_CHARS = 4000;   // antes cortava em 300 sem avisar
 
 async function _post(body, timeout) {
+  const data = await _postRaw(body, timeout);
+  return (data.content || []).map(c => c.text || '').join('').trim();
+}
+async function _postRaw(body, timeout) {
   _guard();
   const key = _key();
   let res;
@@ -123,7 +133,7 @@ async function _post(body, timeout) {
     throw Object.assign(uerr(m === API_BLOCK_MSG ? m : 'Erro ' + res.status + ': ' + m), { kind: 'http', status: res.status });
   }
   try { _account(data.usage); } catch (_) {}
-  return (data.content || []).map(c => c.text || '').join('').trim();
+  return data;
 }
 
 async function callJson(system, text, opts = {}) {
@@ -132,19 +142,51 @@ async function callJson(system, text, opts = {}) {
     console.warn('[claude] callJson: texto com ' + t.length + ' caracteres cortado em ' + JSON_MAX_CHARS + '.');
     t = t.slice(0, JSON_MAX_CHARS);
   }
-  const raw = await _post({ model: _model(), max_tokens: opts.maxTokens || 1000,
+  const raw = await _post({ model: _modelo(opts.tarefa), max_tokens: opts.maxTokens || 1000,
     system: cacheBlocks(system), messages: [{ role: 'user', content: t }] }, opts.timeout || 30000);
   return parseAIJson(raw);
 }
 
 async function callText(system, msgs, opts = {}) {
-  return _post({ model: _model(), max_tokens: opts.maxTokens || 1000,
+  return _post({ model: _modelo(opts.tarefa), max_tokens: opts.maxTokens || 1000,
     system: cacheBlocks(system), messages: msgs }, opts.timeout || 30000);
+}
+
+/* ---- Ferramentas (tool use da Anthropic) ----
+ * msgs neutras do cérebro -> blocos da Anthropic: assistant com tool_use; resultados das ferramentas juntos numa
+ * mensagem do usuário com tool_result. Devolve { texto, chamadas:[{id,nome,args}], provedor:'claude', modelo }. */
+function _msgsAnthropic(msgs) {
+  const out = [];
+  for (const m of msgs || []) {
+    if (m.role === 'tool') {
+      const bloco = { type: 'tool_result', tool_use_id: m.id, content: String(m.content == null ? '' : m.content).slice(0, 6000) };
+      const ult = out[out.length - 1];
+      if (ult && ult.role === 'user' && Array.isArray(ult.content) && ult.content.every(b => b.type === 'tool_result')) ult.content.push(bloco);
+      else out.push({ role: 'user', content: [bloco] });
+    } else if (m.role === 'assistant') {
+      const c = [];
+      if (m.content) c.push({ type: 'text', text: String(m.content) });
+      for (const k of m.calls || []) c.push({ type: 'tool_use', id: k.id, name: k.nome, input: k.args || {} });
+      out.push({ role: 'assistant', content: c.length ? c : [{ type: 'text', text: '.' }] });
+    } else out.push({ role: 'user', content: String(m.content || '') });
+  }
+  return out;
+}
+async function callTools(system, msgs, tools, opts = {}) {
+  const modelo = _modelo(opts.tarefa || 'acoes');
+  const data = await _postRaw({ model: modelo, max_tokens: opts.maxTokens || 500, temperature: 0.3,
+    system: cacheBlocks(system), messages: _msgsAnthropic(msgs),
+    tools: (tools || []).map(t => ({ name: t.nome, description: t.desc, input_schema: t.params })) }, opts.timeout || 20000);
+  const blocos = data.content || [];
+  const texto = blocos.filter(b => b.type === 'text').map(b => b.text || '').join('').trim();
+  const chamadas = blocos.filter(b => b.type === 'tool_use').map(b => ({ id: b.id, nome: b.name, args: b.input && typeof b.input === 'object' ? b.input : {} }));
+  if (!texto && !chamadas.length) throw Object.assign(uerr('A Claude respondeu em branco.'), { kind: 'json' });
+  return { texto, chamadas, provedor: 'claude', modelo };
 }
 
 async function callVision(system, text, base64Jpeg, opts = {}) {
   // E3: visão manda o prompt sem o marcador <<DIN>> (antes ia o texto "<<DIN>>" literal para a API)
-  return _post({ model: _model(), max_tokens: opts.maxTokens || 1500,
+  return _post({ model: _modelo(opts.tarefa || 'visao'), max_tokens: opts.maxTokens || 1500,
     system: stripMarker(system),
     messages: [{ role: 'user', content: [
       { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: base64Jpeg } },
@@ -190,6 +232,6 @@ function isServiceError(e) {
 }
 
 module.exports = {
-  callJson, callText, callVision, preconnect,
+  callJson, callText, callVision, callTools, preconnect,
   usageInfo, setBudget, isBlocked, clearBlock, isServiceError, parseAIJson
 };

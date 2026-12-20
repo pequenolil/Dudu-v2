@@ -165,6 +165,33 @@ function abrir(serie, vol) {
   return { serie: s, vol: v >= 1 && v <= 9999 ? v : null };
 }
 
+/* Nomes da biblioteca (pastas e arquivos, sem extensão), para a barra saber se "abrir X" é um mangá seu.
+ * Fica em cache por 60 s para não varrer a pasta a cada comando. */
+let _nomes = null, _nomesEm = 0;
+const _n = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\.(?:pdf|cbz|cbr)$/i, '').replace(/[^a-z0-9]+/g, ' ').trim();
+function nomesBiblioteca() {
+  if (_nomes && Date.now() - _nomesEm < 60000) return _nomes;
+  const set = new Set();
+  try {
+    if (_libRoot && fs.existsSync(_libRoot)) {
+      for (const it of scanLib(_libRoot).slice(0, 5000)) {
+        set.add(_n(it.name));
+        for (const seg of String(it.dir || '').split('/')) if (seg) set.add(_n(seg));
+      }
+    }
+  } catch (_) {}
+  set.delete('');
+  _nomes = set; _nomesEm = Date.now();
+  return set;
+}
+/** true se a série pedida aparece no nome de alguma pasta/arquivo da biblioteca. */
+function temSerie(serie) {
+  const q = _n(serie);
+  if (!q || q.length < 2) return false;
+  for (const n of nomesBiblioteca()) if (n.includes(q)) return true;
+  return false;
+}
+
 /** Janela do leitor (empurra o tema enquanto estiver aberta). */
 function setWindow(win) {
   _win = win || null;
@@ -173,4 +200,4 @@ function setWindow(win) {
 
 function getTema() { lerTema(); return _tema; }
 
-module.exports = { init, abrir, setWindow, getTema };
+module.exports = { init, abrir, setWindow, getTema, temSerie };

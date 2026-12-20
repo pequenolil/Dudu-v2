@@ -1,0 +1,127 @@
+'use strict';
+/**
+ * @module ia-remoto
+ * @description Ponte para o ia-worker.js: os modelos de IA locais rodam numa linha de execução separada e o processo
+ * principal (janelas, busca, mouse da galeria) nunca fica parado esperando um cálculo.
+ *
+ * Duas linhas, para uma não esperar a outra: 'wd' (WD Tagger, lotes pesados na placa) e 'ml' (o modelo de sentido
+ * da busca e do Du-Du, cálculos curtos que precisam responder rápido).
+ *
+ *   ort('wd')            -> objeto com a mesma cara do onnxruntime-node (Tensor, InferenceSession.create, run, release)
+ *   ml.carregar(opc, fn) / ml.embed(texto) / ml.soltar()
+ *
+ * Se a linha cair no meio, os pedidos em andamento falham com erro.morto = true; o próximo pedido abre outra.
+ */
+const path = require('path');
+const { Worker } = require('worker_threads');
+
+const ARQ = path.join(__dirname, 'ia-worker.js');
+let _workerData = {};   // testes: { ortModulo, tfModulo } trocam os módulos por falsos
+
+const _nota = (t) => { try { require('../features/galeria/lentidao').nota(t); } catch (_) {} };
+const _morto = (nome, motivo) => Object.assign(new Error('a linha de IA "' + nome + '" parou' + (motivo ? ': ' + motivo : '')), { morto: true });
+
+class Linha {
+  constructor(nome) { this.nome = nome; this.w = null; this.ger = 0; this.seq = 0; this.pend = new Map(); }
+  _abre() {
+    if (this.w) return this.w;
+    const w = new Worker(ARQ, { workerData: _workerData });
+    this.ger++;
+    w.on('message', (m) => {
+      if (!m || m.pronto) return;
+      const p = this.pend.get(m.id);
+      if (!p) return;
+      if (m.progresso) { if (p.prog) { try { p.prog(m.progresso); } catch (_) {} } return; }
+      this.pend.delete(m.id);
+      if (m.ok) p.res(m.val); else p.rej(Object.assign(new Error(m.erro || 'erro na linha de IA'), { remoto: true }));
+    });
+    const morre = (motivo) => {
+      if (this.w !== w) return;
+      this.w = null;
+      const e = _morto(this.nome, motivo);
+      for (const p of this.pend.values()) p.rej(e);
+      this.pend.clear();
+    };
+    w.on('error', (e) => { _nota('linha de IA "' + this.nome + '": ERRO ' + ((e && (e.stack || e.message)) || e)); morre(e && e.message); });
+    w.on('exit', (c) => { if (this.w === w) _nota('linha de IA "' + this.nome + '" saiu (código ' + c + ')'); morre('saiu (' + c + ')'); });
+    w.on('online', () => _nota('linha de IA "' + this.nome + '" aberta'));
+    w.unref();   // não segura o Du-Du aberto ao fechar
+    this.w = w;
+    return w;
+  }
+  vivo() { return !!this.w; }
+  pedir(msg, transferir, prog) {
+    return new Promise((res, rej) => {
+      let w;
+      try { w = this._abre(); } catch (e) { rej(Object.assign(_morto(this.nome, e && e.message), { naoAbre: true })); return; }
+      const id = ++this.seq;
+      this.pend.set(id, { res, rej, prog });
+      try { w.postMessage(Object.assign({}, msg, { id }), transferir || []); }
+      catch (e) { this.pend.delete(id); rej(e); }
+    });
+  }
+  encerrar() {
+    const w = this.w;
+    if (!w) return;
+    this.w = null;
+    const e = _morto(this.nome, 'encerrada');
+    for (const p of this.pend.values()) p.rej(e);
+    this.pend.clear();
+    try { w.terminate(); } catch (_) {}
+  }
+}
+
+const _linhas = new Map();
+function linha(nome) { if (!_linhas.has(nome)) _linhas.set(nome, new Linha(nome)); return _linhas.get(nome); }
+
+/* dados que dá para passar sem copiar (só se o vetor ocupa a memória inteira dele) */
+function _paraEnviar(data, tr) {
+  if (ArrayBuffer.isView(data) && data.byteOffset === 0 && data.byteLength === data.buffer.byteLength) {
+    if (!tr.includes(data.buffer)) tr.push(data.buffer);
+    return data;
+  }
+  return ArrayBuffer.isView(data) ? new data.constructor(data) : data;
+}
+
+/** Imitação do onnxruntime-node que calcula na linha `nome`. */
+function ort(nome) {
+  const L = linha(nome);
+  class Tensor { constructor(type, data, dims) { this.type = type; this.data = data; this.dims = dims; } }
+  return {
+    remoto: true,
+    Tensor,
+    InferenceSession: {
+      async create(arq, opc) {
+        const r = await L.pedir({ tipo: 'ortCriar', arq, opc });
+        const ger = L.ger;
+        const viva = () => L.vivo() && L.ger === ger;
+        return {
+          inputNames: r.inputNames, outputNames: r.outputNames, inputMetadata: r.inputMetadata || [],
+          async run(feeds) {
+            if (!viva()) throw _morto(nome, 'sessão perdida');
+            const f = {}, tr = [];
+            for (const [k, t] of Object.entries(feeds || {})) f[k] = { type: t.type, dims: t.dims, data: _paraEnviar(t.data, tr) };
+            return L.pedir({ tipo: 'ortRodar', sid: r.sid, feeds: f }, tr);
+          },
+          async release() { if (viva()) await L.pedir({ tipo: 'ortSoltar', sid: r.sid }).catch(() => {}); }
+        };
+      }
+    }
+  };
+}
+
+const ml = {
+  carregar: (opc, prog) => linha('ml').pedir({ tipo: 'mlCarregar', modelo: opc.modelo, cacheDir: opc.cacheDir }, [], prog),
+  embed: (texto) => linha('ml').pedir({ tipo: 'mlEmbed', texto }),
+  soltar: () => (linha('ml').vivo() ? linha('ml').pedir({ tipo: 'mlSoltar' }).catch(() => {}) : Promise.resolve())
+};
+
+const img = {
+  carregar: (opc, prog) => linha('img').pedir({ tipo: 'imgCarregar', modelo: opc.modelo, cacheDir: opc.cacheDir, threads: opc.threads }, [], prog),
+  embed: (arq) => linha('img').pedir({ tipo: 'imgEmbed', arq }),
+  soltar: () => (linha('img').vivo() ? linha('img').pedir({ tipo: 'imgSoltar' }).catch(() => {}) : Promise.resolve())
+};
+
+function encerrarTodas() { for (const l of _linhas.values()) l.encerrar(); }
+
+module.exports = { ort, ml, img, linha, encerrarTodas, _teste: { setWorkerData: (d) => { _workerData = d || {}; encerrarTodas(); } } };

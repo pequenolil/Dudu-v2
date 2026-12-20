@@ -259,6 +259,94 @@ async function command(a, arg) {
 }
 
 
+/* ---- Tocar a pedido (cérebro da barra): "toque um álbum do meu spotify", "minhas curtidas", "toca Jão" ----
+ * o: { o_que: 'album_salvo' | 'curtidas' | 'busca', busca?: string, tipo?: 'musica'|'album'|'artista'|'playlist' }
+ * Devolve { ok, msg } ou { ok:false, semLogin:true } (Spotify não conectado no mini player). */
+const _sorteia = (n) => Math.floor(Math.random() * n);
+const _nomes = (l) => (l || []).map((a) => a && a.name).filter(Boolean).join(', ');
+const _semAcento = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+async function _play(body) {
+  let r = await _api('PUT', '/v1/me/player/play', null, body);
+  if (r.status === 404) {   // nenhum aparelho ativo: abre o app do Spotify e toca no primeiro aparelho que aparecer
+    try { shell.openExternal('spotify:'); } catch (_) {}
+    for (let k = 0; k < 8 && r.status === 404; k++) {
+      await new Promise((ok) => setTimeout(ok, 1500));
+      const d = await _api('GET', '/v1/me/player/devices');
+      const dev = d.status === 200 && d.body && (d.body.devices || []).find((x) => !x.is_restricted);
+      if (dev) r = await _api('PUT', '/v1/me/player/play', { device_id: dev.id }, body);
+    }
+  }
+  if (r.status < 300) _lastPlaying = true;
+  return r;
+}
+async function _total(path) {
+  const t = await _api('GET', path, { limit: 1 });
+  return t.status === 200 && t.body ? { n: +t.body.total || 0 } : { erro: erroMsg(t.status, t.erro) };
+}
+async function tocar(o) {
+  o = o || {};
+  if (!_clientId || !(await _access())) return { ok: false, semLogin: true, msg: 'O Spotify não está conectado no Du-Du: abra o mini player do Spotify e entre na sua conta.' };
+  let body = null, nome = '';
+  if (o.o_que === 'album_salvo') {
+    const t = await _total('/v1/me/albums');
+    if (t.erro) return { ok: false, msg: t.erro };
+    if (!t.n) return { ok: false, msg: 'Você não tem álbuns salvos no Spotify.' };
+    const r = await _api('GET', '/v1/me/albums', { limit: 1, offset: _sorteia(t.n) });
+    const al = r.body && r.body.items && r.body.items[0] && r.body.items[0].album;
+    if (!al) return { ok: false, msg: erroMsg(r.status, r.erro) };
+    body = { context_uri: al.uri }; nome = 'o álbum ' + al.name + ' (' + _nomes(al.artists) + ')';
+  } else if (o.o_que === 'curtidas') {
+    const t = await _total('/v1/me/tracks');
+    if (t.erro) return { ok: false, msg: t.erro };
+    if (!t.n) return { ok: false, msg: 'Você ainda não curtiu nenhuma música no Spotify.' };
+    const r = await _api('GET', '/v1/me/tracks', { limit: 50, offset: _sorteia(Math.max(1, t.n - 49)) });
+    const uris = ((r.body && r.body.items) || []).map((i) => i && i.track && i.track.uri).filter(Boolean);
+    if (!uris.length) return { ok: false, msg: erroMsg(r.status, r.erro) };
+    for (let i = uris.length - 1; i > 0; i--) { const j = _sorteia(i + 1); [uris[i], uris[j]] = [uris[j], uris[i]]; }
+    body = { uris }; nome = 'suas músicas curtidas, embaralhadas';
+  } else {
+    const q = String(o.busca || '').trim().slice(0, 100);
+    if (!q) return { ok: false, msg: 'Faltou dizer o que tocar.' };
+    const tipo = { musica: 'track', album: 'album', artista: 'artist', playlist: 'playlist' }[o.tipo] || '';
+    const r = await _api('GET', '/v1/search', { q, type: tipo || 'artist,track,album,playlist', limit: 5 });   // limite máximo da busca agora é 10
+    if (r.status !== 200 || !r.body) return { ok: false, msg: erroMsg(r.status, r.erro) };
+    const L = (k) => ((r.body[k] && r.body[k].items) || []).filter(Boolean);
+    const art = L('artists'), trk = L('tracks'), alb = L('albums'), pl = L('playlists');
+    let it = null, k = '';
+    if (tipo === 'track') { it = trk[0]; k = 'track'; }
+    else if (tipo === 'album') { it = alb[0]; k = 'album'; }
+    else if (tipo === 'artist') { it = art[0]; k = 'artist'; }
+    else if (tipo === 'playlist') { it = pl[0]; k = 'playlist'; }
+    else if (art[0] && _semAcento(art[0].name) === _semAcento(q)) { it = art[0]; k = 'artist'; }   // nome exato de artista: toca o artista
+    else if (trk[0]) { it = trk[0]; k = 'track'; }
+    else if (alb[0]) { it = alb[0]; k = 'album'; }
+    else if (pl[0]) { it = pl[0]; k = 'playlist'; }
+    if (!it) return { ok: false, msg: 'Não achei “' + q + '” no Spotify.' };
+    body = k === 'track' ? { uris: [it.uri] } : { context_uri: it.uri };
+    nome = k === 'track' ? '“' + it.name + '”, de ' + _nomes(it.artists) : k === 'artist' ? it.name : k === 'album' ? 'o álbum ' + it.name + ' (' + _nomes(it.artists) + ')' : 'a playlist ' + it.name;
+    if (k === 'artist') await _api('PUT', '/v1/me/player/shuffle', { state: 'true' });
+  }
+  const r = await _play(body);
+  return r.status < 300 ? { ok: true, msg: 'Tocando ' + nome + '.' } : { ok: false, msg: erroMsg(r.status, r.erro) };
+}
+/** Álbuns salvos (nome e artista), para a IA escolher um pelo clima do pedido. */
+async function meusAlbuns(limite) {
+  if (!_clientId || !(await _access())) return { ok: false, semLogin: true, msg: 'O Spotify não está conectado no Du-Du.' };
+  const r = await _api('GET', '/v1/me/albums', { limit: Math.max(1, Math.min(50, +limite || 50)) });
+  if (r.status !== 200 || !r.body) return { ok: false, msg: erroMsg(r.status, r.erro) };
+  return { ok: true, total: +r.body.total || 0, albuns: (r.body.items || []).map((i) => i && i.album).filter(Boolean).map((a) => a.name + ' — ' + _nomes(a.artists)) };
+}
+/** O que está tocando agora, em uma linha (contexto para a IA). Rápido: desiste em 1,5 s. */
+async function tocandoAgora() {
+  if (!_clientId || !_tok) return null;
+  try {
+    const e = await Promise.race([estado(), new Promise((ok) => setTimeout(() => ok(null), 1500))]);
+    if (!e || e.st !== 'ok') return null;
+    return (e.playing ? 'tocando' : 'pausado') + ': ' + e.title + (e.artist ? ' — ' + e.artist : '') + (e.vol != null ? ' (volume ' + e.vol + '%)' : '');
+  } catch (_) { return null; }
+}
+const conectado = () => !!(_clientId && _tok);
+
 /* ---- Ciclo de vida ---- */
 function _startPoll() {
   if (_pollTimer) return;
@@ -330,7 +418,8 @@ module.exports = {
   init, shutdown, PORT, REDIR,
   getState: estado, command, startLogin: login, setClientId, reset,
   safeState, safeCommand, safeLogin,
-  getArtBase64, setBloom, setPin, setMini
+  getArtBase64, setBloom, setPin, setMini,
+  tocar, meusAlbuns, tocandoAgora, conectado
 };
 
 

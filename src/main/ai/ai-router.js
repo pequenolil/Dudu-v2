@@ -77,7 +77,31 @@ function _erroDeServico(e) {
  * @param {string} primeiro  provedor preferido
  * @param {{ visao?: boolean }} [opts]
  */
+/* Grátis x pago ("ai.ordem" no config.json), só quando há chave do Gemini e outro provedor escolhido:
+ *   'intercalar' (padrão): um pedido vai primeiro para o Gemini grátis, o seguinte para o provedor escolhido
+ *                          (ex.: Haiku 5.5 no OpenRouter), alternando; a contagem é separada por tarefa.
+ *   'gratis':              sempre o Gemini primeiro.
+ *   'escolhido':           sempre o provedor escolhido primeiro (o jeito antigo; "ai.gratisPrimeiro": false também).
+ * Em qualquer modo, se o primeiro falhar ou estiver sem cota, o mesmo pedido segue para o outro.
+ * opts.preferir: fixa o provedor (o cérebro usa para ficar no mesmo durante as etapas de um pedido). */
+function _ordem() {
+  const o = config.get('ai.ordem', '');
+  if (['intercalar', 'gratis', 'escolhido'].includes(o)) return o;
+  return config.get('ai.gratisPrimeiro', true) === false ? 'escolhido' : 'intercalar';
+}
+const _vez = {};
+function _primeiro(escolhido, opts) {
+  if (opts.preferir && _configurado(opts.preferir)) return opts.preferir;
+  if (escolhido === 'ollama' || escolhido === 'gemini' || !gemini.hasKey()) return escolhido;
+  const ord = _ordem();
+  if (ord === 'gratis') return 'gemini';
+  if (ord !== 'intercalar' || opts.contar === false) return escolhido;
+  const k = opts.tarefa || 'geral';
+  _vez[k] = (_vez[k] || 0) + 1;
+  return _vez[k] % 2 ? 'gemini' : escolhido;
+}
 function _cadeia(primeiro, opts = {}) {
+  primeiro = _primeiro(primeiro, opts);
   const lista = [primeiro, ...ORDEM_PADRAO].filter((p, i, a) => p && a.indexOf(p) === i);
   return lista.filter((p) => !(opts.visao && p === 'ollama') && _configurado(p));
 }
@@ -150,7 +174,8 @@ async function _executa(cadeia, chamadas) {
  * @returns {Promise<object>}
  */
 async function callJson(system, text, opts = {}) {
-  return _executa(_cadeia(_provider()), {
+  opts = { tarefa: 'json', ...opts };   // modelo por tarefa (ai.<provedor>.tarefas); sem configuração = o modelo normal
+  return _executa(_cadeia(_provider(), opts), {
     gemini:     () => gemini.callJson(system, text, opts),
     claude:     () => claude.callJson(system, text, opts),
     openrouter: () => openrouter.callJson(system, text, opts),
@@ -168,7 +193,8 @@ async function callJson(system, text, opts = {}) {
  * @returns {Promise<string>}
  */
 async function callText(system, msgs, opts = {}) {
-  return _executa(_cadeia(_provider()), {
+  opts = { tarefa: 'conversa', ...opts };
+  return _executa(_cadeia(_provider(), opts), {
     gemini:     () => gemini.callText(system, msgs, opts),
     claude:     () => claude.callText(system, msgs, opts),
     openrouter: () => openrouter.callText(system, msgs, opts),
@@ -179,6 +205,7 @@ async function callText(system, msgs, opts = {}) {
 /* ---- Public: text (light tasks — prefer free models) ---- */
 
 async function callTextLight(system, msgs, opts = {}) {
+  opts = { tarefa: 'leve', ...opts };
   return _executa(_cadeia('gemini'), {
     gemini:     () => gemini.callText(system, msgs, { ...opts, light: true }),
     claude:     () => claude.callText(system, msgs, opts),
@@ -208,8 +235,8 @@ function _chamadasVisao(system, text, base64Jpeg, o, leve) {
 
 async function callVision(system, text, base64Jpeg, opts = {}) {
   // Visão reduzida para jogos/análises rápidas: max_tokens = 220
-  const o = { ...opts, maxTokens: opts.maxTokens || (opts.vision ? 220 : 1000) };
-  const cadeia = _cadeia(_provider(), { visao: true });
+  const o = { tarefa: 'visao', ...opts, maxTokens: opts.maxTokens || (opts.vision ? 220 : 1000) };
+  const cadeia = _cadeia(_provider(), { visao: true, tarefa: o.tarefa, preferir: o.preferir });
   if (!cadeia.length) throw uerr('Para olhar a tela preciso de uma API de IA (Gemini, Claude ou OpenRouter).');
   _contaVisao(opts);
   return _executa(cadeia, _chamadasVisao(system, text, base64Jpeg, o, false));
@@ -217,11 +244,26 @@ async function callVision(system, text, base64Jpeg, opts = {}) {
 
 /** Vision preferring free models */
 async function callVisionLight(system, text, base64Jpeg, opts = {}) {
-  const o = { ...opts, maxTokens: opts.maxTokens || 220 };
+  const o = { tarefa: 'visao', ...opts, maxTokens: opts.maxTokens || 220 };
   const cadeia = _cadeia('gemini', { visao: true });
   if (!cadeia.length) throw uerr('Para olhar a tela preciso de uma API de IA (Gemini, Claude ou OpenRouter).');
   _contaVisao(opts);
   return _executa(cadeia, _chamadasVisao(system, text, base64Jpeg, o, true));
+}
+
+/* ---- Public: ferramentas (tool calling) — o cérebro da barra (ai/cerebro.js) ----
+ * Mesma cadeia e disjuntores do resto; o Ollama fica de fora (modelos pequenos erram a escolha de ferramenta).
+ * @returns {Promise<{ texto: string, chamadas: Array<{id,nome,args}>, provedor: string, modelo: string, bruto?: object }>} */
+function temFerramentas() { return _cadeia(_provider(), { contar: false }).some((p) => p !== 'ollama'); }
+async function callTools(system, msgs, tools, opts = {}) {
+  opts = { tarefa: 'acoes', ...opts };
+  const cadeia = _cadeia(_provider(), opts).filter((p) => p !== 'ollama');
+  if (!cadeia.length) throw uerr('Nenhuma IA na nuvem configurada para entender pedidos.');
+  return _executa(cadeia, {
+    gemini:     () => gemini.callTools(system, msgs, tools, opts),
+    claude:     () => claude.callTools(system, msgs, tools, opts),
+    openrouter: () => openrouter.callTools(system, msgs, tools, opts)
+  });
 }
 
 /* ---- Warm-up / preconnect (called when bar opens) ---- */
@@ -248,6 +290,6 @@ function estadoProvedores() {
 
 module.exports = {
   callJson, callText, callTextLight,
-  callVision, callVisionLight,
+  callVision, callVisionLight, callTools, temFerramentas,
   warmup, currentProvider, hasCloudProvider, estadoProvedores
 };

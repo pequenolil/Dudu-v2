@@ -50,7 +50,7 @@
 
 /* ---------- Frutiger Aero (clássico): aqua + verde, brilho e bolhas ---------- */
 [data-sty=aero]{--a0:.5;--tx:#08283d;--mu:#4a7388;--pbd:1px solid rgba(255,255,255,.75);--rad:22px;--psh:0 3px 9px rgba(0,60,90,.35);
-  --t1:hsl(var(--hs) calc(64% - var(--dk)*28%) / var(--a));--t2:hsl(calc(var(--h) + 42) var(--s)% calc(52% - var(--dk)*24%) / var(--a));--tn:linear-gradient(180deg,var(--t1),var(--t2));
+  --t1:hsl(var(--hs) calc(64% - var(--dk)*28%) / var(--a));--t2:hsl(calc(var(--h) + 42) calc(var(--s)*1%) calc(52% - var(--dk)*24%) / var(--a));--tn:linear-gradient(180deg,var(--t1),var(--t2));
   --ring:inset 0 1px 0 rgba(255,255,255,.95),inset 0 0 0 1px rgba(255,255,255,.25),inset 0 -14px 26px hsl(var(--hs) 70% /.25);
   --gloss:linear-gradient(180deg,rgba(255,255,255,calc(.6 - var(--dk)*.36)),rgba(255,255,255,calc(.14 - var(--dk)*.1)) 50%,transparent 50.4%);
   --deco:radial-gradient(circle at 32% 28%,rgba(255,255,255,.9) 0 6%,rgba(255,255,255,.2) 7% 58%,hsl(var(--hs) 75% /.35) 100%) no-repeat right 18px bottom -24px/50px 50px,radial-gradient(circle,rgba(255,255,255,.35),rgba(255,255,255,.06)) no-repeat right 80px bottom 4px/20px 20px,radial-gradient(120% 70% at 15% 130%,hsl(calc(var(--h) + 70) 70% 55% /.4),transparent 60%);
@@ -59,7 +59,7 @@
 
 /* ---------- Frutiger Aqua: água profunda, muitas bolhas ---------- */
 [data-sty=aqua]{--a0:.6;--tx:#f2fbff;--mu:#a9d4e6;--pbd:1px solid hsl(var(--hs) 82% /.65);--rad:16px;--psh:0 2px 8px hsl(var(--hs) 30% /.45);
-  --t1:hsl(var(--hs) calc(44% - var(--dk)*14%) / var(--a));--t2:hsl(calc(var(--h) - 14) var(--s)% calc(22% - var(--dk)*8%) / var(--a));--tn:linear-gradient(180deg,var(--t1),var(--t2));
+  --t1:hsl(var(--hs) calc(44% - var(--dk)*14%) / var(--a));--t2:hsl(calc(var(--h) - 14) calc(var(--s)*1%) calc(22% - var(--dk)*8%) / var(--a));--tn:linear-gradient(180deg,var(--t1),var(--t2));
   --ring:inset 0 1px 0 rgba(255,255,255,.55),inset 0 -10px 22px hsl(var(--hs) 70% /.25);
   --gloss:linear-gradient(180deg,rgba(255,255,255,.28),rgba(255,255,255,.04) 42%,transparent 42.4%),repeating-linear-gradient(104deg,rgba(255,255,255,.07) 0 12px,transparent 12px 34px);
   --bub:radial-gradient(circle at 32% 28%,rgba(255,255,255,.85) 0 7%,rgba(255,255,255,.12) 9% 62%,rgba(255,255,255,.4) 100%);
@@ -70,10 +70,10 @@
 
 /* ---------- Frutiger Eco: verdes, folhas e luz do sol ---------- */
 [data-sty=eco]{--a0:.5;--tx:#12301a;--mu:#4c6e52;--pbd:1px solid rgba(255,255,255,.7);--rad:26px 8px 26px 8px;--psh:0 3px 9px rgba(20,70,30,.32);
-  --t1:hsl(var(--hs) calc(68% - var(--dk)*30%) / var(--a));--t2:hsl(calc(var(--h) + 38) var(--s)% calc(50% - var(--dk)*22%) / var(--a));--tn:linear-gradient(160deg,var(--t1),var(--t2));
+  --t1:hsl(var(--hs) calc(68% - var(--dk)*30%) / var(--a));--t2:hsl(calc(var(--h) + 38) calc(var(--s)*1%) calc(50% - var(--dk)*22%) / var(--a));--tn:linear-gradient(160deg,var(--t1),var(--t2));
   --ring:inset 0 1px 0 rgba(255,255,255,.85),inset 0 -12px 22px hsl(calc(var(--h) + 30) 60% 40% /.22);
   --gloss:radial-gradient(60% 130% at 94% -25%,rgba(255,252,200,calc(.9 - var(--dk)*.45)),transparent 62%),linear-gradient(180deg,rgba(255,255,255,calc(.3 - var(--dk)*.15)),transparent 45%);
-  --leaf:hsl(calc(var(--h) + 34) var(--s)% 38% /.45);
+  --leaf:hsl(calc(var(--h) + 34) calc(var(--s)*1%) 38% /.45);
   --deco:radial-gradient(ellipse 34px 12px at 4% 105%,var(--leaf) 0 100%,transparent 101%),radial-gradient(ellipse 26px 9px at 12% 112%,var(--leaf) 0 100%,transparent 101%),radial-gradient(ellipse 30px 11px at 99% 112%,var(--leaf) 0 100%,transparent 101%),radial-gradient(circle at 30% 26%,rgba(255,255,255,.9) 0 6%,rgba(255,255,255,.15) 8% 56%,rgba(190,255,200,.35) 100%) no-repeat right 60px bottom -20px/40px 40px;
   --inbg:rgba(255,255,255,.62);--inbd:1px solid rgba(255,255,255,.9);--intx:#12301a;--inrad:11px;--inpr:12px;--insh:inset 0 1px 3px rgba(20,70,30,.28);
   --sgbg:rgba(250,255,245,.7);--sgbd:rgba(255,255,255,.7);--itrad:9px;--itsel:linear-gradient(rgba(255,255,255,.9),hsl(var(--hs) 85% /.5));--itbd:rgba(255,255,255,.8);--itmu:#4c6e52;--mtx:#12301a;--brad:20px 8px 20px 8px}
@@ -112,7 +112,7 @@
 
 /* ---------- DORFic: pôr do sol quente, sol com brilho e nuvens ---------- */
 [data-sty=dorfic]{--a0:.55;--tx:#3a1606;--mu:#8a5a3c;--pbd:1px solid rgba(255,240,210,.75);--rad:18px;--psh:0 3px 9px rgba(120,40,0,.35);
-  --t1:hsl(calc(var(--h) + 20) var(--s)% calc(68% - var(--dk)*28%) / var(--a));--t2:hsl(calc(var(--h) - 8) var(--s)% calc(48% - var(--dk)*20%) / var(--a));--tn:linear-gradient(180deg,var(--t1),var(--t2));
+  --t1:hsl(calc(var(--h) + 20) calc(var(--s)*1%) calc(68% - var(--dk)*28%) / var(--a));--t2:hsl(calc(var(--h) - 8) calc(var(--s)*1%) calc(48% - var(--dk)*20%) / var(--a));--tn:linear-gradient(180deg,var(--t1),var(--t2));
   --ring:inset 0 1px 0 rgba(255,250,225,.9),inset 0 -12px 24px hsl(var(--hs) 60% /.25);
   --gloss:radial-gradient(circle at 10% -8%,rgba(255,247,200,.95) 0 6%,rgba(255,220,150,.45) 16%,transparent 44%),linear-gradient(180deg,rgba(255,255,255,calc(.28 - var(--dk)*.14)),transparent 50%);
   --deco:radial-gradient(ellipse 54px 16px at 78% 112%,rgba(255,255,255,.5) 0 100%,transparent 101%),radial-gradient(ellipse 36px 11px at 92% 106%,rgba(255,255,255,.45) 0 100%,transparent 101%),radial-gradient(ellipse 44px 12px at 30% 114%,rgba(255,255,255,.35) 0 100%,transparent 101%);
@@ -125,7 +125,7 @@
   --t1:hsl(calc(var(--h) + 100) 50% calc(9% + var(--dk)*0%) / var(--a));--tn:linear-gradient(var(--t1),var(--t1));
   --ring:inset 0 1px 0 rgba(255,255,255,.22),inset 0 0 0 1px rgba(255,255,255,.05);
   --gloss:linear-gradient(180deg,rgba(255,255,255,.13),transparent 45%);
-  --deco:radial-gradient(60% 90% at 20% 110%,hsl(var(--hs) 62% /.6),transparent 70%),radial-gradient(55% 80% at 62% 118%,hsl(calc(var(--h) + 55) var(--s)% 58% /.5),transparent 70%),radial-gradient(50% 90% at 95% 100%,hsl(calc(var(--h) + 115) var(--s)% 62% /.45),transparent 70%);
+  --deco:radial-gradient(60% 90% at 20% 110%,hsl(var(--hs) 62% /.6),transparent 70%),radial-gradient(55% 80% at 62% 118%,hsl(calc(var(--h) + 55) calc(var(--s)*1%) 58% /.5),transparent 70%),radial-gradient(50% 90% at 95% 100%,hsl(calc(var(--h) + 115) calc(var(--s)*1%) 62% /.45),transparent 70%);
   --orb:radial-gradient(circle at 50% 120%,hsl(calc(var(--h) + 55) 85% 70%),hsl(var(--h) 70% 45%) 50%,hsl(calc(var(--h) + 110) 60% 20%));--orbsh:0 0 10px hsl(var(--h) 80% 55% /.85);
   --inbg:rgba(255,255,255,.08);--inbd:1px solid rgba(255,255,255,.22);--intx:#f4faff;--inrad:10px;--inpr:12px;--insh:inset 0 1px 3px rgba(0,0,0,.4);--infoc:0 0 0 2px hsl(var(--hs) 70% /.5);
   --sgbg:rgba(8,14,26,.8);--sgbd:rgba(255,255,255,.18);--ittx:#eaf6ff;--itmu:#9bb7d6;--itrad:9px;--itsel:hsl(var(--hs) 60% /.3);--itbd:hsl(var(--hs) 60% /.5);--mtx:#cfe4f7;
@@ -143,7 +143,7 @@
 
 /* ---------- Miguel (Kingdom Hearts): azul, prata, coração e Keyblade ---------- */
 [data-sty=miguel]{--a0:.75;--tx:#e8f4ff;--mu:#a8c8e5;--pbd:2px solid rgba(255,255,255,.5);--rad:16px;--psh:0 3px 12px rgba(30,90,180,.45);
-  --t1:hsl(var(--hs) calc(45% - var(--dk)*12%) / var(--a));--t2:hsl(calc(var(--h) - 15) var(--s)% calc(28% - var(--dk)*8%) / var(--a));--tn:linear-gradient(135deg,var(--t1),var(--t2));
+  --t1:hsl(var(--hs) calc(45% - var(--dk)*12%) / var(--a));--t2:hsl(calc(var(--h) - 15) calc(var(--s)*1%) calc(28% - var(--dk)*8%) / var(--a));--tn:linear-gradient(135deg,var(--t1),var(--t2));
   --ring:inset 0 1px 0 rgba(255,255,255,.75),inset 0 -14px 28px hsl(var(--hs) 70% /.22);
   --gloss:radial-gradient(ellipse 50% 40% at 50% -10%,rgba(255,255,255,.8),transparent 60%),linear-gradient(180deg,rgba(255,255,255,.25),transparent 50%);
   --deco:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M12 2 L14 8 L20 9 L15 14 L17 21 L12 17.5 L7 21 L9 14 L4 9 L10 8 Z' fill='%23ffd700' opacity='.5'/></svg>") no-repeat right 20px top 8px/22px 22px,
@@ -153,7 +153,7 @@
   --inbg:rgba(255,255,255,.12);--inbd:1px solid rgba(255,255,255,.35);--intx:#fff;--inrad:12px;--inpr:12px;--insh:inset 0 1px 3px rgba(0,30,90,.35);
   --sgbg:hsl(calc(var(--h) - 5) 55% 18% /.88);--sgbd:rgba(255,255,255,.22);--ittx:#e8f4ff;--itmu:#a8c8e5;--itrad:10px;--itsel:hsl(var(--hs) 60% /.35);--itbd:hsl(var(--hs) 60% /.5);--mtx:#c8e0f7;
   --bbg:hsl(calc(var(--h) - 5) 55% 22%);--bbd:rgba(255,255,255,.4);--btx:#e8f4ff;--brad:14px;--jp:"キングダムハーツ";--jpc:rgba(255,215,0,.85);--jpo:.9;--jpv:"心"}
-[data-sty=miguel]{--nbarbg:linear-gradient(135deg,hsl(var(--hs) 48%),hsl(calc(var(--h) - 15) var(--s)% 32%));--nbarink:#e8f4ff;--nk:1;--npaper:hsl(calc(var(--h) - 5) 55% 20%);--nbd:2px solid rgba(255,255,255,.4)}
+[data-sty=miguel]{--nbarbg:linear-gradient(135deg,hsl(var(--hs) 48%),hsl(calc(var(--h) - 15) calc(var(--s)*1%) 32%));--nbarink:#e8f4ff;--nk:1;--npaper:hsl(calc(var(--h) - 5) 55% 20%);--nbd:2px solid rgba(255,255,255,.4)}
 
 
 /* ---------- Cyber (Edgerunners): HUD vermelho/ciano, cantos cortados, scanlines ---------- */
@@ -379,6 +379,27 @@ html.gb[data-sty=cyber] .q,html.gb[data-sty=cmin] .q{animation:cybTxtB .55s step
 [data-sty=quadra] .it.sel,[data-sty=quadra] .it:hover{color:var(--ball)}
 [data-sty=quadra] .it.sel .tg,[data-sty=quadra] .it:hover .tg{color:#fff}
 [data-sty=quadra] .ic.spin+.orb{animation:tatHop .5s ease-in-out infinite}
+/* ---------- Chaveiro: acrílico verde-limão de player (contorno escuro por dentro, borda de acrílico creme com a linha
+   rosa do corte por fora), traço solto por cima, botão de pausa preto, linha de progresso e "repetir" embaixo ---------- */
+[data-sty=chaveiro]{--a0:.97;--ink:#1c2410;--lima:hsl(var(--h) 92% 56%);--lima2:hsl(calc(var(--h) - 10) 96% 68%);--rosa:hsl(calc(var(--h) + 282) 82% 60%);--acr:#fffaf0;
+  --tx:var(--ink);--mu:hsl(var(--h) 45% 24%);
+  --pbd:0;--rad:16px;--psh:0 0 0 4px var(--acr),0 0 0 5.5px var(--rosa),0 4px 8px rgba(40,50,0,.28);
+  --t1:var(--lima);--tn:linear-gradient(168deg,var(--lima2),var(--lima) 58%);
+  --ring:inset 0 0 0 4px var(--lima),inset 0 0 0 6px var(--ink);
+  --gloss:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='170' height='120' viewBox='0 0 170 120'%3E%3Cg fill='none' stroke-linecap='round' stroke-linejoin='round'%3E%3Cg stroke='rgba(70,90,0,.26)' stroke-width='1.6'%3E%3Cpath d='M8 34 C26 6 56 10 50 33 S20 52 34 68 C44 80 62 74 60 62'/%3E%3Cpath d='M98 16 C118 4 142 12 146 30 C126 36 106 30 98 16 Z M98 16 Q122 22 146 30'/%3E%3Cpath d='M66 74 C82 56 100 88 118 72 S152 60 166 80'/%3E%3Cpath d='M14 100 c10 -14 28 -8 22 6 s-20 10 -12 -6'/%3E%3Cpath d='M128 92 C140 84 158 92 156 106 C146 112 132 106 128 92 Z'/%3E%3Cpath d='M82 10 c6 8 4 18 -4 22'/%3E%3C/g%3E%3Cg stroke='rgba(255,255,255,.42)' stroke-width='1.3'%3E%3Cpath d='M12 30 C30 4 58 12 52 30'/%3E%3Cpath d='M70 70 C86 54 102 84 120 68'/%3E%3Cpath d='M102 13 C120 3 140 10 144 26'/%3E%3C/g%3E%3Cg stroke='rgba(240,70,115,.34)' stroke-width='1.3'%3E%3Cpath d='M56 112 C72 98 94 114 110 100'/%3E%3Cpath d='M150 46 c-8 6 -6 16 4 18'/%3E%3Ccircle cx='40' cy='86' r='3'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E") 0 0/170px 120px;
+  --deco:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='150' height='12' viewBox='0 0 150 12'%3E%3Cpath d='M2 6 H94' stroke='%231c2410' stroke-width='2.2' stroke-linecap='round'/%3E%3Cpath d='M100 6 H148' stroke='rgba(28,36,16,.3)' stroke-width='1.6' stroke-linecap='round' stroke-dasharray='1 4'/%3E%3Ccircle cx='96' cy='6' r='3.8' fill='%231c2410'/%3E%3C/svg%3E") no-repeat left 58px bottom 6px/120px 10px;
+  --orbs:30px;--orbbd:0;--orbgl:0;--orbsh:0 0 0 2px var(--lima);
+  --orb:linear-gradient(var(--lima),var(--lima)) no-repeat 37% 50%/3.5px 11px,linear-gradient(var(--lima),var(--lima)) no-repeat 63% 50%/3.5px 11px,radial-gradient(circle,var(--ink) 0 69%,transparent 71%);
+  --inbg:transparent;--inbd:0;--inrad:8px;--intx:var(--ink);--inph:hsl(var(--h) 40% 26%);--inst:italic;--insh:none;--infoc:none;--inh:32px;
+  --sgbg:var(--acr);--sgbd:var(--ink);--ittx:var(--ink);--itmu:#56603a;--itrad:8px;--itsel:var(--lima);--itbd:var(--ink);--mtx:var(--ink);
+  --bbg:var(--lima);--bbd:var(--ink);--btx:var(--ink);--brad:12px;--bsh:0 0 0 3px var(--acr),0 0 0 4px var(--rosa);
+  --jp:"いま再生中";--jp2:"♪";--jpc:var(--ink);--jpo:.7;--jpi:auto 20px 8px auto;--jpf:700 9px/1 "Yu Gothic","Meiryo",sans-serif}
+[data-sty=chaveiro] .q{font-weight:700;letter-spacing:.01em}
+[data-sty=chaveiro] .q::placeholder{font-weight:500}
+[data-sty=chaveiro] .sg{border-top:2px solid var(--ink)}
+[data-sty=chaveiro] .it.sel .tg,[data-sty=chaveiro] .it:hover .tg{color:var(--ink)}
+[data-sty=chaveiro] .ic.spin+.orb{animation:chavGira 1.4s linear infinite}
+@keyframes chavGira{to{transform:rotate(360deg)}}
 
 
 /* Tatami animado: traço que "ferve" (cantos e sombra mudando em poucos quadros), colagem tremendo, flor girando, pontilhado andando, quique elástico */
@@ -404,19 +425,20 @@ html:has(.ic.spin)[data-sty=tatami] .orb{animation:tatHop .5s ease-in-out infini
 [data-sty]{--nk:0;--npaper:hsl(var(--h) 35% calc(93% - var(--nk)*84%));--nink:hsl(var(--h) 30% calc(13% + var(--nk)*80%));--nmu:hsl(var(--h) 18% calc(40% + var(--nk)*24%));--nline:hsl(var(--h) 30% calc(78% - var(--nk)*58%));
   --nbarc:hsl(var(--hs) calc(72% - var(--nk)*40%));--nfield:rgba(255,255,255,calc(.7 - var(--nk)*.6));--nbarbg:var(--nbarc);--nbarink:var(--nink)}
 [data-sty=w7]{--nbarbg:linear-gradient(180deg,rgba(255,255,255,.5),transparent 50%),hsl(var(--hs) 58%);--nbarink:#0d2a4d;--nbarc:hsl(var(--hs) 70%)}
-[data-sty=aero]{--nbarbg:linear-gradient(180deg,rgba(255,255,255,.55),transparent 50%),linear-gradient(90deg,hsl(var(--hs) 66%),hsl(calc(var(--h) + 42) var(--s)% 58%));--nbarink:#08283d}
-[data-sty=aqua]{--nk:1;--nbarbg:linear-gradient(180deg,hsl(var(--hs) 44%),hsl(calc(var(--h) - 14) var(--s)% 24%));--nbarink:#f2fbff;--npaper:hsl(var(--h) 30% 14%)}
-[data-sty=eco]{--nbarbg:linear-gradient(120deg,hsl(var(--hs) 66%),hsl(calc(var(--h) + 38) var(--s)% 52%));--nbarink:#12301a}
+[data-sty=aero]{--nbarbg:linear-gradient(180deg,rgba(255,255,255,.55),transparent 50%),linear-gradient(90deg,hsl(var(--hs) 66%),hsl(calc(var(--h) + 42) calc(var(--s)*1%) 58%));--nbarink:#08283d}
+[data-sty=aqua]{--nk:1;--nbarbg:linear-gradient(180deg,hsl(var(--hs) 44%),hsl(calc(var(--h) - 14) calc(var(--s)*1%) 24%));--nbarink:#f2fbff;--npaper:hsl(var(--h) 30% 14%)}
+[data-sty=eco]{--nbarbg:linear-gradient(120deg,hsl(var(--hs) 66%),hsl(calc(var(--h) + 38) calc(var(--s)*1%) 52%));--nbarink:#12301a}
 [data-sty=dark]{--nk:1;--nbarbg:hsl(var(--h) 38% 13%);--nbarink:#e8f1ff;--nbd:1px solid hsl(var(--hs) 58%);--npaper:rgb(10,13,22)}
 [data-sty=technozen]{--nbarbg:hsl(var(--h) 10% 90%);--nbd:1px solid hsl(var(--h) 10% 50% /.28);--npaper:hsl(var(--h) 10% 96%)}
 [data-sty=metro]{--nbarbg:hsl(var(--hs) 42%);--nbarink:#fff;--nbarc:hsl(var(--hs) 42%)}
-[data-sty=dorfic]{--nbarbg:linear-gradient(180deg,hsl(calc(var(--h) + 20) var(--s)% 68%),hsl(calc(var(--h) - 8) var(--s)% 52%));--nbarink:#3a1606;--npaper:hsl(calc(var(--h) + 8) 60% 93%)}
-[data-sty=aurora]{--nk:1;--nbarbg:radial-gradient(60% 200% at 20% 120%,hsl(var(--hs) 62% /.7),transparent 70%),radial-gradient(60% 200% at 80% 130%,hsl(calc(var(--h) + 115) var(--s)% 62% /.55),transparent 70%),hsl(calc(var(--h) + 100) 50% 9%);--nbarink:#eaf6ff;--npaper:hsl(calc(var(--h) + 100) 50% 8%)}
+[data-sty=dorfic]{--nbarbg:linear-gradient(180deg,hsl(calc(var(--h) + 20) calc(var(--s)*1%) 68%),hsl(calc(var(--h) - 8) calc(var(--s)*1%) 52%));--nbarink:#3a1606;--npaper:hsl(calc(var(--h) + 8) 60% 93%)}
+[data-sty=aurora]{--nk:1;--nbarbg:radial-gradient(60% 200% at 20% 120%,hsl(var(--hs) 62% /.7),transparent 70%),radial-gradient(60% 200% at 80% 130%,hsl(calc(var(--h) + 115) calc(var(--s)*1%) 62% /.55),transparent 70%),hsl(calc(var(--h) + 100) 50% 9%);--nbarink:#eaf6ff;--npaper:hsl(calc(var(--h) + 100) 50% 8%)}
 [data-sty=cyber]{--nk:1;--nbarbg:linear-gradient(100deg,hsl(var(--h) 65% 20%),rgb(10,4,8));--nbarink:#ffe9ea;--nbd:1px solid hsl(var(--hs) 58%);--npaper:rgb(14,6,10);--nink:#ffe9ea;--nmu:#d98a90;--nline:hsl(var(--h) 40% 24%);--nbarc:hsl(var(--h) 60% 18%)}
 [data-sty=cmin]{--nk:1;--nbarbg:#0a0a0b;--nbarink:#f4f4ee;--nbd:1.5px solid #f4f4ee;--npaper:#0a0a0b;--nink:#f4f4ee;--nmu:#8a8a86;--nline:#34343a;--nbarc:#15151a}
 [data-sty=papel]{--nbarbg:hsl(var(--h) 42% 78%);--nbarink:hsl(30 30% 17%);--npaper:hsl(var(--h) 42% 88%);--nbd:1.5px solid hsl(30 30% 17%)}
 [data-sty=bocchi]{--nk:1;--nbarbg:linear-gradient(98deg,hsl(var(--hs) 54%) 0 90px,transparent 90.6px),hsl(var(--h) 30% 5%);--nbarink:#f4f4ee;--npaper:hsl(var(--h) 30% 7%);--nline:hsl(var(--h) 30% 24%);--nbarc:hsl(var(--h) 40% 22%)}
 [data-sty=tatami]{--nbarbg:hsl(var(--h) 92% 58%);--nbarink:hsl(calc(var(--h) + 193) 70% 18%);--npaper:hsl(calc(var(--h) - 12) 100% 92%);--nink:hsl(calc(var(--h) + 193) 70% 18%);--nmu:hsl(calc(var(--h) + 250) 55% 36%);--nline:hsl(calc(var(--h) + 193) 40% 70%);--nbd:3px solid hsl(calc(var(--h) + 193) 72% 30%);--nbarc:hsl(var(--h) 92% 62%)}
+[data-sty=chaveiro]{--nbarbg:hsl(var(--h) 92% 56%);--nbarink:#1c2410;--npaper:#fffaf0;--nink:#1c2410;--nmu:#5b6340;--nline:#e4dcc6;--nbd:2px solid #1c2410;--nbarc:hsl(var(--h) 92% 64%)}
 [data-sty=quadra]{--nbarbg:hsl(var(--h) 88% 58%);--nbarink:#0b0b0b;--npaper:#fff;--nink:#0b0b0b;--nmu:#444;--nline:#ccc;--nbd:3px solid #0b0b0b;--nbarc:hsl(var(--h) 88% 62%)}
 [data-sty=dmc]{--nk:1;--nbarbg:linear-gradient(180deg,hsl(var(--h) 58% 20%),hsl(var(--h) 55% 9%));--nbarink:#f3ece8;--nbd:2px solid hsl(var(--h) 55% 24%);--npaper:hsl(var(--h) 30% 7%);--nink:#f1e9e4;--nmu:#b08a86;--nline:hsl(var(--h) 40% 20%);--nbarc:hsl(var(--h) 55% 16%)}
 html.nsty body{background:var(--npaper)}
@@ -585,6 +607,7 @@ html.nsty[data-sty=bocchi] #note::before,html.nsty[data-sty=bocchil] #note::befo
 [data-sty=bocchi],[data-sty=bocchil]{--cgh:5px;--cgr:0;--cgbg:rgba(128,128,128,.28);--cgbd:0;--cgsh:none;--cgtf:skewX(-22deg);
   --cgf:repeating-linear-gradient(120deg,hsl(var(--h) 80% 62%) 0 5px,hsl(var(--h) 80% 48%) 5px 9px);--cgfl:repeating-linear-gradient(120deg,#e0332b 0 5px,#a81f19 5px 9px)}
 [data-sty=tatami]{--cgh:10px;--cgr:3px 6px 4px 7px;--cgbg:#fff8;--cgbd:2px solid #1a1a1a;--cgsh:2px 2px 0 #1a1a1a;--cgtx:inherit;--cgf:repeating-linear-gradient(90deg,hsl(var(--h) 92% 52%) 0 8px,hsl(calc(var(--h) + 150) 80% 55%) 8px 16px);--cgfl:#ff3b3b}
+[data-sty=chaveiro]{--cgh:8px;--cgr:99px;--cgbg:#fffaf0;--cgbd:2px solid #1c2410;--cgsh:none;--cgtx:#1c2410;--cgf:#1c2410;--cgfl:hsl(calc(var(--h) + 282) 82% 60%)}
 [data-sty=quadra]{--cgh:9px;--cgr:0;--cgbg:#000;--cgbd:2px solid #fff;--cgsh:none;--cgtx:#000;--cgf:linear-gradient(90deg,hsl(var(--h) 88% 55%),#d6ff3a);--cgfl:#ff5a1f}
 [data-sty=dmc]{--cgh:5px;--cgr:0;--cgbg:#1a0508;--cgbd:1px solid #7a1522;--cgsh:none;--cgtx:#e8c9a0;--cgf:linear-gradient(90deg,#5c0a14,#c0182c);--cgfl:linear-gradient(90deg,#c0182c,#ff4a4a)}
 [data-sty=jojo]{--cgh:11px;--cgr:0;--cgbg:#fff;--cgbd:3px solid var(--ink);--cgsh:3px 3px 0 var(--ink);--cgtf:skewX(-14deg);--cgtx:inherit;
@@ -613,18 +636,9 @@ html.nsty[data-sty=bocchi] #note::before,html.nsty[data-sty=bocchil] #note::befo
    .sw é uma camada extra dentro da barra, usada pelos brilhos e efeitos de cada estilo */
 .pill>.sw{display:none;position:absolute;inset:0;z-index:2;pointer-events:none;border-radius:inherit;overflow:hidden}
 .pill>.sw::before,.pill>.sw::after{content:"";position:absolute;pointer-events:none}
-[data-sty=w7] .pill>.sw,[data-sty=aero] .pill>.sw,[data-sty=aqua] .pill>.sw,[data-sty=eco] .pill>.sw,[data-sty=dorfic] .pill>.sw,[data-sty=dark] .pill>.sw,[data-sty=xp] .pill>.sw,[data-sty=bocchi] .pill>.sw,[data-sty=bocchil] .pill>.sw,[data-sty=dmc] .pill>.sw,[data-sty=jojo] .pill>.sw{display:block}
+[data-sty=w7] .pill>.sw,[data-sty=aero] .pill>.sw,[data-sty=aqua] .pill>.sw,[data-sty=eco] .pill>.sw,[data-sty=dorfic] .pill>.sw,[data-sty=dark] .pill>.sw,[data-sty=xp] .pill>.sw,[data-sty=bocchi] .pill>.sw,[data-sty=bocchil] .pill>.sw,[data-sty=dmc] .pill>.sw,[data-sty=jojo] .pill>.sw,[data-sty=w7t] .pill>.sw,[data-sty=garden] .pill>.sw,[data-sty=metal] .pill>.sw{display:block}
 @keyframes swp{0%{transform:translateX(-130%) skewX(-14deg);opacity:1}100%{transform:translateX(340%) skewX(-14deg);opacity:1}}
 @keyframes swpI{0%{transform:translateX(-130%) skewX(-14deg);opacity:1}12%{transform:translateX(340%) skewX(-14deg);opacity:1}13%,100%{transform:translateX(340%) skewX(-14deg);opacity:0}}
-/* vidro (Windows 7, Aero, Aqua, Eco, Dorfic, Dark): faixa de brilho que passa ao abrir e de tempos em tempos */
-[data-sty=w7] .pill>.sw::before,[data-sty=aero] .pill>.sw::before,[data-sty=aqua] .pill>.sw::before,[data-sty=eco] .pill>.sw::before,[data-sty=dorfic] .pill>.sw::before,[data-sty=dark] .pill>.sw::before{top:-20%;bottom:-20%;left:0;width:34%;opacity:0;transform:translateX(-130%) skewX(-14deg);background:linear-gradient(105deg,transparent 28%,var(--swc,rgba(255,255,255,.55)) 50%,transparent 72%)}
-[data-sty=w7] .pill>.sw::before{animation:swpI 12s ease-in-out 3s infinite}
-[data-sty=aero] .pill>.sw::before{animation:swpI 9s ease-in-out 2s infinite}
-[data-sty=aqua] .pill>.sw::before{animation:swpI 8s ease-in-out 2s infinite}
-[data-sty=eco] .pill>.sw::before{--swc:rgba(255,246,190,.6);animation:swpI 13s ease-in-out 4s infinite}
-[data-sty=dorfic] .pill>.sw::before{--swc:rgba(255,226,170,.6);animation:swpI 11s ease-in-out 3s infinite}
-[data-sty=dark] .pill>.sw::before{--swc:hsl(var(--h) 100% 70%/.38);animation:swpI 10s ease-in-out 3s infinite}
-html.ab[data-sty=w7] .pill>.sw::before,html.ab[data-sty=aero] .pill>.sw::before,html.ab[data-sty=aqua] .pill>.sw::before,html.ab[data-sty=eco] .pill>.sw::before,html.ab[data-sty=dorfic] .pill>.sw::before,html.ab[data-sty=dark] .pill>.sw::before{animation:swp .8s ease-out}
 /* entradas */
 @keyframes aOpenGlass{0%{opacity:0;transform:translateY(7px) scale(.97)}100%{opacity:1;transform:none}}
 @keyframes aOpenXP{0%{opacity:0;transform:scale(.88)}70%{opacity:1;transform:scale(1.012)}100%{transform:none}}
@@ -636,11 +650,10 @@ html.ab[data-sty=w7] .pill>.sw::before,html.ab[data-sty=aero] .pill>.sw::before,
 @keyframes aOpenJelly{0%{transform:scale(.78,1.2);opacity:0}45%{transform:scale(1.1,.9);opacity:1}70%{transform:scale(.97,1.04)}100%{transform:none}}
 @keyframes aOpenBlood{0%{transform:translateX(-5px)}20%{transform:translateX(6px)}40%{transform:translateX(-3px)}60%{transform:translateX(2px)}100%{transform:none}}
 @keyframes aOpenDrop{0%{transform:translateY(-38px)}38%{transform:translateY(0)}54%{transform:translateY(-13px)}68%{transform:translateY(0)}80%{transform:translateY(-4px)}100%{transform:translateY(0)}}
-html.ab[data-sty=w7] .pill,html.ab[data-sty=aero] .pill,html.ab[data-sty=aqua] .pill,html.ab[data-sty=technozen] .pill,html.ab[data-sty=vidro] .pill,html.ab[data-sty=aurora] .pill,html.ab[data-sty=eco] .pill{animation:aOpenGlass .42s cubic-bezier(.2,.9,.3,1)}
+html.ab[data-sty=vidro] .pill{animation:aOpenGlass .42s cubic-bezier(.2,.9,.3,1)}
 html.ab[data-sty=xp] .pill{animation:aOpenXP .3s cubic-bezier(.2,.9,.3,1)}
 html.ab[data-sty=metro] .pill{animation:aOpenWipe .34s cubic-bezier(.7,0,.2,1)}
 html.ab[data-sty=bocchi] .pill,html.ab[data-sty=bocchil] .pill{animation:aOpenBoc .4s cubic-bezier(.7,0,.2,1)}
-html.ab[data-sty=dorfic] .pill{animation:aOpenSun .6s ease-out}
 html.ab[data-sty=papel] .pill{transform-origin:50% 0;animation:aOpenPaper .45s cubic-bezier(.2,.9,.3,1)}
 html.ab[data-sty=dark] .pill{animation:aOpenNeon .55s steps(1,end)}
 html.ab[data-sty=pop] .pill{animation:aOpenJelly .5s ease-out}
@@ -655,9 +668,8 @@ html.ab[data-sty=quadra] .orb{animation:aOpenDrop .75s cubic-bezier(.3,0,.4,1)}
 [data-sty=dark] .pill{animation:darkNeon 3.6s ease-in-out infinite}
 html.ab[data-sty=dark] .pill{animation:aOpenNeon .55s steps(1,end)}
 @keyframes wOrbGlow{0%,100%{filter:brightness(1)}50%{filter:brightness(1.18)}}
-[data-sty=w7] .orb,[data-sty=aero] .orb,[data-sty=technozen] .orb{animation:wOrbGlow 4.5s ease-in-out infinite}
+[data-sty=w7] .orb,[data-sty=technozen] .orb{animation:wOrbGlow 4.5s ease-in-out infinite}
 @keyframes cloudDrift{to{background-position:420px 0}}
-[data-sty=dorfic] .pill>.sw::after{inset:0;opacity:.5;background:radial-gradient(ellipse 60px 14px at 30px 70%,rgba(255,255,255,.55),transparent 70%) 0 0/220px 100% repeat-x,radial-gradient(ellipse 44px 10px at 130px 28%,rgba(255,255,255,.4),transparent 70%) 0 0/260px 100% repeat-x;animation:cloudDrift 40s linear infinite}
 @keyframes bocStripe{0%{transform:translateX(-30%) skewX(-24deg);opacity:0}8%{opacity:.8}30%{transform:translateX(420%) skewX(-24deg);opacity:0}100%{transform:translateX(420%) skewX(-24deg);opacity:0}}
 [data-sty=bocchi] .pill>.sw::before,[data-sty=bocchil] .pill>.sw::before{top:0;bottom:0;left:0;width:7px;background:hsl(var(--h) 85% 62%);box-shadow:12px 0 0 hsl(var(--h) 85% 62%/.55);animation:bocStripe 7s ease-in-out 2s infinite}
 @keyframes dmcFlash{0%{opacity:.55}100%{opacity:0}}
@@ -671,6 +683,382 @@ html.bz[data-sty=xp] .pill>.sw::before{opacity:1;animation:xpMar 1.15s linear in
 html.bz[data-sty=metro] .pill::after{background:repeating-linear-gradient(90deg,#fff 0 10px,transparent 10px 20px) 0 100%/100% 3px no-repeat;animation:thinkBar .5s linear infinite;opacity:.9}
 html.bz[data-sty=technozen] .pill::after,html.bz[data-sty=vidro] .pill::after{background:linear-gradient(90deg,transparent,hsl(var(--h) 60% 55%),transparent) 0 100%/40% 2px no-repeat;animation:thinkSlide 1.2s ease-in-out infinite alternate}
 @keyframes thinkSlide{from{background-position:-20% 100%}to{background-position:120% 100%}}
+/* ===== Família Aero: cada estilo com a sua animação (antes quase todos repetiam a mesma faixa de brilho) =====
+   parado · ao abrir (html.ab) · pensando (html.bz) */
+@property --dang{syntax:'<angle>';inherits:false;initial-value:0deg}
+/* Aero 2000: o brilho clássico do Windows 7 (agora só ele tem a faixa passando); abre com o "zoom" das janelas do 7;
+   pensando: o reflexo da barra de progresso correndo na borda de baixo */
+[data-sty=w7] .pill>.sw::before{top:-20%;bottom:-20%;left:0;width:34%;opacity:0;transform:translateX(-130%) skewX(-14deg);background:linear-gradient(105deg,transparent 28%,rgba(255,255,255,.55) 50%,transparent 72%);animation:swpI 12s ease-in-out 3s infinite}
+html.ab[data-sty=w7] .pill>.sw::before{animation:swp .8s ease-out}
+@keyframes aOpenW7{0%{opacity:0;transform:scale(.93)}100%{opacity:1;transform:none}}
+html.ab[data-sty=w7] .pill{animation:aOpenW7 .3s cubic-bezier(.2,.9,.3,1)}
+@keyframes w7Prog{from{transform:translateX(-100%)}to{transform:translateX(420%)}}
+[data-sty=w7] .pill>.sw::after{left:0;bottom:0;width:25%;height:3px;opacity:0;background:linear-gradient(90deg,transparent,hsl(var(--hs) 80%),#fff,hsl(var(--hs) 80%),transparent)}
+html.bz[data-sty=w7] .pill>.sw::after{opacity:1;animation:w7Prog 1.3s ease-in-out infinite}
+/* Aero 7 transparente: um reflexo largo que balança devagar, como vidro inclinado; abre desembaçando; pensando: a borda acende e apaga */
+@keyframes w7tRefl{0%{transform:translateX(-22%) skewX(-20deg)}100%{transform:translateX(22%) skewX(-20deg)}}
+[data-sty=w7t] .pill>.sw::before{top:-30%;bottom:-30%;left:20%;width:60%;background:linear-gradient(100deg,transparent 0,rgba(255,255,255,.18) 30%,rgba(255,255,255,.04) 55%,rgba(255,255,255,.13) 70%,transparent 100%);animation:w7tRefl 16s ease-in-out infinite alternate}
+@keyframes aOpenBlur{0%{opacity:0;filter:blur(6px)}100%{opacity:1;filter:none}}
+html.ab[data-sty=w7t] .pill{animation:aOpenBlur .45s ease-out}
+@keyframes w7tBreath{0%,100%{box-shadow:inset 0 0 0 1px rgba(255,255,255,.3)}50%{box-shadow:inset 0 0 0 1px rgba(255,255,255,.95),inset 0 0 14px rgba(190,230,255,.55)}}
+[data-sty=w7t] .pill>.sw::after{inset:0;border-radius:inherit}
+html.bz[data-sty=w7t] .pill>.sw::after{animation:w7tBreath 1.1s ease-in-out infinite}
+/* Frutiger Aero: bolhinhas subindo por trás do texto; abre como bolha (estica e assenta); pensando: as bolhas sobem rápido */
+[data-sty=aero]{--bbG:radial-gradient(circle 4px at 50% 50%,rgba(255,255,255,.95) 0 1.1px,rgba(255,255,255,.22) 1.7px 2.9px,rgba(255,255,255,.75) 3.3px 3.9px,transparent 4.3px);
+  --bbP:radial-gradient(circle 2.5px at 50% 50%,rgba(255,255,255,.9) 0 .8px,rgba(255,255,255,.2) 1.2px 1.8px,rgba(255,255,255,.7) 2px 2.4px,transparent 2.7px)}
+@keyframes aeroBub{from{transform:translateY(0)}to{transform:translateY(-64px)}}
+[data-sty=aero] .pill>.sw::after{left:0;right:0;top:0;height:calc(100% + 64px);opacity:.8;
+  background:var(--bbG) 9% 0/10px 64px repeat-y,var(--bbP) 27% 23px/6px 64px repeat-y,var(--bbG) 49% 44px/10px 64px repeat-y,var(--bbP) 66% 10px/6px 64px repeat-y,var(--bbP) 79% 37px/6px 64px repeat-y,var(--bbG) 93% 54px/10px 64px repeat-y;
+  animation:aeroBub 7s linear infinite}
+html.bz[data-sty=aero] .pill>.sw::after{opacity:1;animation-duration:1.5s}
+@keyframes aOpenBubble{0%{opacity:0;transform:scale(.9,.82);filter:brightness(1.35)}55%{opacity:1;transform:scale(1.025,1.05)}78%{transform:scale(.995,.98)}100%{transform:none;filter:none}}
+html.ab[data-sty=aero] .pill{animation:aOpenBubble .55s ease-out}
+/* Frutiger Aero (refs. do GPT): uma onda de luz passa pela barra em intervalos irregulares; com o mouse em cima as bolhas sobem mais rápido */
+@keyframes aeroShine{0%{transform:translateX(-130%) skewX(-14deg);opacity:1}9%{transform:translateX(360%) skewX(-14deg);opacity:1}9.1%,45%{transform:translateX(360%) skewX(-14deg);opacity:0}45.1%{transform:translateX(-130%) skewX(-14deg);opacity:1}52%{transform:translateX(360%) skewX(-14deg);opacity:1}52.1%,100%{transform:translateX(360%) skewX(-14deg);opacity:0}}
+[data-sty=aero] .pill>.sw::before{top:-20%;bottom:-20%;left:0;width:30%;opacity:0;background:linear-gradient(105deg,transparent 25%,rgba(255,255,255,.65) 50%,transparent 75%);animation:aeroShine 11s ease-in-out 2s infinite}
+.ab[data-sty=aero] .pill>.sw::before{animation:swp .8s ease-out}
+.pill:hover ~ .fz-cam .fa-sobe{animation-duration:1.6s}
+/* Frutiger Aqua: luz de piscina (cáusticas) mexendo no fundo; abre espirrando a partir do orbe; pensando: uma onda corre embaixo */
+@keyframes aqCaus{0%,100%{transform:translate(-4%,2%) rotate(-2deg)}50%{transform:translate(3%,-3%) rotate(1.5deg)}}
+[data-sty=aqua] .pill>.sw::before{inset:-40%;opacity:.6;mix-blend-mode:screen;background:radial-gradient(ellipse 26px 9px at 30% 40%,rgba(200,245,255,.4),transparent 70%) 0 0/110px 48px,radial-gradient(ellipse 18px 7px at 70% 70%,rgba(200,245,255,.32),transparent 70%) 30px 12px/90px 40px,radial-gradient(ellipse 12px 5px at 50% 20%,rgba(220,250,255,.3),transparent 70%) 60px 30px/70px 36px;animation:aqCaus 12s ease-in-out infinite}
+@keyframes aOpenSplash{0%{clip-path:circle(0 at 28px 50%)}100%{clip-path:circle(140% at 28px 50%)}}
+html.ab[data-sty=aqua] .pill{animation:aOpenSplash .5s cubic-bezier(.3,.7,.2,1)}
+@keyframes aqWave{to{transform:translateX(-40px)}}
+[data-sty=aqua] .pill>.sw::after{left:0;bottom:0;width:calc(100% + 40px);height:7px;opacity:0;background:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 7'><path d='M0 4 Q10 0 20 4 T40 4 V7 H0Z' fill='white' fill-opacity='.5'/></svg>") repeat-x 0 0/40px 7px}
+html.bz[data-sty=aqua] .pill>.sw::after{opacity:1;animation:aqWave .8s linear infinite}
+/* Frutiger Eco: raios de sol girando no canto e uma folha que atravessa de vez em quando; abre "crescendo" da esquerda; pensando: o sol gira rápido */
+@keyframes ecoRays{to{transform:rotate(360deg)}}
+[data-sty=eco] .pill>.sw::before{right:-70px;top:-70px;width:170px;height:170px;border-radius:50%;opacity:.9;background:repeating-conic-gradient(rgba(255,250,205,.34) 0 6deg,transparent 6deg 20deg);-webkit-mask:radial-gradient(circle,#000 18%,transparent 68%);mask:radial-gradient(circle,#000 18%,transparent 68%);animation:ecoRays 40s linear infinite}
+html.bz[data-sty=eco] .pill>.sw::before{animation-duration:4s}
+@keyframes ecoLeaf{0%{left:-4%;transform:translateY(0) rotate(0)}9%{transform:translateY(7px) rotate(100deg)}18%{transform:translateY(-1px) rotate(210deg)}27%{transform:translateY(8px) rotate(290deg)}36%,100%{left:104%;transform:translateY(3px) rotate(380deg)}}
+[data-sty=eco] .pill>.sw::after{left:-4%;top:28%;width:12px;height:6px;border-radius:0 100% 0 100%;background:hsl(calc(var(--h) + 34) calc(var(--s)*1%) 34% /.75);animation:ecoLeaf 16s linear 3s infinite}
+@keyframes aOpenGrow{0%{opacity:0;transform:scaleX(.55)}100%{opacity:1;transform:none}}
+html.ab[data-sty=eco] .pill{transform-origin:0 50%;animation:aOpenGrow .5s cubic-bezier(.2,.9,.3,1)}
+/* DORFic: listras de aviso correndo num cantinho (HUD); abre entrando de lado com o traço laranja/vermelho correndo embaixo
+   ("runner vision"); pensando: o quadradinho gira em passos e a linha laranja pisca */
+@keyframes dorStripe{to{background-position:9.9px 0}}
+[data-sty=dorfic] .pill>.sw::before{right:12px;top:7px;width:28px;height:5px;opacity:.85;background:repeating-linear-gradient(-45deg,hsl(var(--hs) 54%) 0 3px,transparent 3px 7px);animation:dorStripe 2.4s linear infinite}
+@keyframes aOpenDash{0%{opacity:0;transform:translateX(-22px);filter:blur(1.5px)}60%{opacity:1;filter:none}100%{opacity:1;transform:none}}
+html.ab[data-sty=dorfic] .pill{animation:aOpenDash .32s cubic-bezier(.2,.9,.3,1)}
+@keyframes dorLine{0%{transform:scaleX(0);opacity:1}70%{transform:scaleX(1);opacity:1}100%{transform:scaleX(1);opacity:0}}
+[data-sty=dorfic] .pill>.sw::after{left:0;right:0;bottom:0;height:3px;opacity:0;transform-origin:0 50%;background:linear-gradient(90deg,hsl(var(--hs) 54%) 0 70%,hsl(calc(var(--h) - 20) 85% 46%) 70%)}
+html.ab[data-sty=dorfic] .pill>.sw::after{animation:dorLine .6s cubic-bezier(.6,0,.2,1)}
+@keyframes dorSpin{to{transform:rotate(360deg)}}
+html.bz[data-sty=dorfic] .orb{animation:dorSpin .9s steps(4,end) infinite}
+@keyframes dorBlink{0%,100%{opacity:0}50%{opacity:1}}
+html.bz[data-sty=dorfic] .pill>.sw::after{transform:none;animation:dorBlink .7s steps(1,end) infinite}
+/* Dark Aero: um raio verde-limão pisca de vez em quando; pensando: a luz corre em volta da borda */
+@keyframes darkBolt{0%,86%,100%{opacity:0}87%{opacity:1}89%{opacity:.25}91%{opacity:1}96%{opacity:0}}
+[data-sty=dark] .pill>.sw::before{right:20%;top:-8%;width:30px;height:116%;opacity:0;background:linear-gradient(180deg,hsl(var(--h) 100% 82%),hsl(var(--h) 100% 55%));clip-path:polygon(58% 0,100% 0,52% 46%,78% 46%,8% 100%,36% 54%,12% 54%);filter:drop-shadow(0 0 4px hsl(var(--h) 100% 60%));animation:darkBolt 8s linear 2s infinite}
+@keyframes darkChase{to{--dang:360deg}}
+[data-sty=dark] .pill>.sw::after{inset:0;border-radius:inherit;padding:1.5px;opacity:0;background:conic-gradient(from var(--dang),transparent 0 62%,hsl(var(--h) 100% 65%) 86%,transparent 100%);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
+html.bz[data-sty=dark] .pill>.sw::after{opacity:1;animation:darkChase 1.2s linear infinite}
+/* Frutiger Aurora: abre com as cores "acendendo"; pensando: as fitas correm */
+@keyframes aOpenAur{0%{opacity:0;filter:hue-rotate(-70deg) saturate(1.8)}100%{opacity:1;filter:none}}
+html.ab[data-sty=aurora] .pill{animation:aOpenAur .8s ease-out}
+html.bz[data-sty=aurora] .pill::after{animation-duration:3s}
+/* Vector Garden: pétalas caindo na diagonal; abre desabrochando do meio; pensando: chove pétala */
+[data-sty=garden]{--ptA:radial-gradient(ellipse 4.5px 2.6px at 50% 50%,hsl(calc(var(--h) + 10) 95% 88% /.95) 0 70%,transparent 100%);--ptB:radial-gradient(ellipse 3px 1.8px at 50% 50%,hsl(calc(var(--h) - 8) 90% 80% /.9) 0 70%,transparent 100%)}
+@keyframes gardenFall{from{transform:rotate(-18deg) translateY(-60px)}to{transform:rotate(-18deg) translateY(0)}}
+[data-sty=garden] .pill>.sw::after{inset:-80px;opacity:.85;background:var(--ptA) 10px 6px/60px 60px,var(--ptB) 42px 34px/60px 60px,var(--ptB) 24px 48px/60px 60px;animation:gardenFall 8s linear infinite}
+html.bz[data-sty=garden] .pill>.sw::after{animation-duration:1.8s}
+@keyframes aOpenBloom{0%{clip-path:circle(0 at 50% 50%)}100%{clip-path:circle(75% at 50% 50%)}}
+html.ab[data-sty=garden] .pill{animation:aOpenBloom .5s cubic-bezier(.3,.7,.2,1)}
+/* Metal Heart: estrelinhas de brilho piscando no cromado; abre caindo pesado ("clank"); pensando: brilha sem parar */
+@keyframes metTw{0%,70%,100%{transform:scale(0) rotate(0);opacity:0}80%{transform:scale(1.2) rotate(45deg);opacity:1}90%{transform:scale(.6) rotate(90deg);opacity:.8}}
+[data-sty=metal] .pill>.sw::before,[data-sty=metal] .pill>.sw::after{width:11px;height:11px;background:hsl(var(--h) 90% 92%);clip-path:polygon(50% 0,60% 40%,100% 50%,60% 60%,50% 100%,40% 60%,0 50%,40% 40%);filter:drop-shadow(0 0 3px hsl(var(--h) 90% 75%));opacity:0;animation:metTw 5s ease-out 1s infinite}
+[data-sty=metal] .pill>.sw::before{right:18%;top:22%}
+[data-sty=metal] .pill>.sw::after{left:38%;bottom:20%;width:8px;height:8px;animation-delay:3.5s}
+html.bz[data-sty=metal] .pill>.sw::before,html.bz[data-sty=metal] .pill>.sw::after{animation-duration:1.1s}
+@keyframes aOpenClank{0%{opacity:0;transform:translateY(-10px)}55%{opacity:1;transform:translateY(1px)}68%{transform:translate(-1.5px,0)}82%{transform:translate(1px,0)}100%{transform:none}}
+html.ab[data-sty=metal] .pill{animation:aOpenClank .4s ease-out}
+/* Technozen: abre como uma linha fina que se abre na barra */
+@keyframes aOpenZen{0%{clip-path:inset(48% 0 48% 0)}100%{clip-path:inset(0 0 0 0)}}
+html.ab[data-sty=technozen] .pill{animation:aOpenZen .45s cubic-bezier(.6,0,.2,1)}
+/* ---------- Kingdom Hearts: azul, prata, coroa, estrelas e chave (enfeites de fora em shared/fora.js) ---------- */
+[data-sty=kh]{--a0:.75;--tx:#e8f4ff;--mu:#a8c8e5;--pbd:2px solid rgba(255,255,255,.5);--rad:16px;--psh:0 3px 12px rgba(30,90,180,.45);
+  --t1:hsl(var(--hs) calc(45% - var(--dk)*12%) / var(--a));--t2:hsl(calc(var(--h) - 15) calc(var(--s)*1%) calc(28% - var(--dk)*8%) / var(--a));--tn:linear-gradient(135deg,var(--t1),var(--t2));
+  --ring:inset 0 1px 0 rgba(255,255,255,.75),inset 0 -14px 28px hsl(var(--hs) 70% /.22);
+  --gloss:radial-gradient(ellipse 50% 40% at 50% -10%,rgba(255,255,255,.8),transparent 60%),linear-gradient(180deg,rgba(255,255,255,.25),transparent 50%);
+  --deco:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M12 2 L14 8 L20 9 L15 14 L17 21 L12 17.5 L7 21 L9 14 L4 9 L10 8 Z' fill='%23ffd700' opacity='.5'/></svg>") no-repeat right 20px top 8px/22px 22px,
+    linear-gradient(hsl(var(--hs) 70%),hsl(var(--hs) 70%)) no-repeat left 50px bottom 6px/48px 2.5px;
+  --orbs:32px;--orbbd:2px solid rgba(255,255,255,.8);--orbgl:0;--orbsh:0 0 10px hsl(var(--hs) 70% /.85);
+  --orb:radial-gradient(circle at 36% 35%,hsl(calc(var(--h) + 15) 85% 75%),hsl(var(--h) 75% 55%) 55%,hsl(calc(var(--h) - 8) 65% 30%));
+  --inbg:rgba(255,255,255,.12);--inbd:1px solid rgba(255,255,255,.35);--intx:#fff;--inrad:12px;--inpr:12px;--insh:inset 0 1px 3px rgba(0,30,90,.35);
+  --sgbg:hsl(calc(var(--h) - 5) 55% 18% /.88);--sgbd:rgba(255,255,255,.22);--ittx:#e8f4ff;--itmu:#a8c8e5;--itrad:10px;--itsel:hsl(var(--hs) 60% /.35);--itbd:hsl(var(--hs) 60% /.5);--mtx:#c8e0f7;
+  --bbg:hsl(calc(var(--h) - 5) 55% 22%);--bbd:rgba(255,255,255,.4);--btx:#e8f4ff;--brad:14px;--jp:"キングダムハーツ";--jpc:rgba(255,215,0,.85);--jpo:.9;--jpv:"心"}
+[data-sty=kh]{--nbarbg:linear-gradient(135deg,hsl(var(--hs) 48%),hsl(calc(var(--h) - 15) calc(var(--s)*1%) 32%));--nbarink:#e8f4ff;--nk:1;--npaper:hsl(calc(var(--h) - 5) 55% 20%);--nbd:2px solid rgba(255,255,255,.4)}
+/* ===== Enfeites de fora da barra (shared/fora.js): só nos estilos que têm; a janela ganha sobra e o clique atravessa ===== */
+#fora{display:none;position:absolute;z-index:6;pointer-events:none}
+html.fx #fora{display:block}
+html.mini #fora{display:none!important}
+.fz-cam .fz-i{position:absolute;display:block}
+.fz-cam svg{display:block;width:100%;height:100%;overflow:visible}
+/* traço de "adesivo": contorno escuro do próprio tom */
+.fz-cam .fb{fill:hsl(var(--h) 90% 84% /.45);stroke:hsl(var(--h) 70% 36%);stroke-width:1.1}
+.fz-cam .fh{fill:none;stroke:#fff;stroke-width:1.7;stroke-linecap:round}
+.fz-cam .fw{fill:#fff}
+[data-sty=aero] .fz-cam{--lh:105}
+[data-sty=eco] .fz-cam{--lh:var(--h)}
+.fz-cam .fl{fill:hsl(var(--lh,110) 62% 50%);stroke:hsl(var(--lh,110) 60% 22%);stroke-width:1.4;stroke-linejoin:round}
+.fz-cam .fv{fill:none;stroke:hsl(var(--lh,110) 60% 26% /.7);stroke-width:1;stroke-linecap:round}
+.fz-cam .fp{fill:hsl(var(--h) 85% 83%);stroke:hsl(var(--h) 55% 42%);stroke-width:1}
+.fz-cam .fc{fill:#ffd95a;stroke:hsl(35 80% 42%);stroke-width:.8}
+.fz-cam .fa path{fill:hsl(var(--h) 85% 80%);stroke:hsl(var(--h) 55% 40%);stroke-width:1;stroke-linejoin:round}
+.fz-cam .fcorpo{stroke:hsl(var(--h) 45% 26%);stroke-width:1.6;stroke-linecap:round}
+.fz-cam .fk{fill:hsl(var(--h) 45% 84%)}
+.fz-cam .fk2{fill:hsl(var(--h) 45% 58% /.8)}
+.fz-cam .fko{fill:none;stroke:hsl(var(--h) 45% 22%);stroke-width:1;stroke-linejoin:round}
+.fz-cam .fz{fill:hsl(var(--h) 95% 55%);stroke:hsl(var(--h) 80% 10%);stroke-width:1.4;stroke-linejoin:round}
+.fz-cam .fe{fill:#fff;stroke:hsl(var(--h) 60% 45%);stroke-width:.8}
+.fz-cam .ffo{stroke:#fff;stroke-opacity:.75;stroke-width:1;opacity:.88}
+.fz-cam .fq{fill:none;stroke:hsl(var(--hs) 54%);stroke-width:2.5;stroke-linecap:square}
+.fz-cam .fa-traco{background:repeating-linear-gradient(90deg,hsl(var(--hs) 54%) 0 10px,transparent 10px 14px)}
+/* Persona: lascas vermelhas, prédios pretos, alvo e estrela de contorno duplo */
+.fz-cam .fla{fill:#e3101f;stroke:#0b0b0b;stroke-width:1.6;stroke-linejoin:round}
+.fz-cam .fct{fill:#e3101f}
+.fz-cam .fpr{fill:#0b0b0b;stroke:#e3101f;stroke-width:.8}
+.fz-cam .fjan rect{fill:#f2f2f2}
+.fz-cam .fal{fill:none;stroke:#e3101f;stroke-width:3.4}
+.fz-cam .fal2{fill:#e3101f}
+.fz-cam .fs1{fill:#0b0b0b;stroke:#fff;stroke-width:2;stroke-linejoin:round}
+.fz-cam .fs2{fill:#fff;stroke:#0b0b0b;stroke-width:2;stroke-linejoin:round}
+.fz-cam .f-pontos{background:radial-gradient(circle,#e3101f 0 1.6px,transparent 2px) 0 0/6px 6px}
+/* Kingdom: coroa dourada, coração, castelo, chave e estrelas */
+.fz-cam .fcr{fill:#f4c84a;stroke:#7a4a08;stroke-width:1.3;stroke-linejoin:round}
+.fz-cam .fcb{fill:#ffe08a;stroke:#7a4a08;stroke-width:1}
+.fz-cam .fcl{stroke:#c98d1a;stroke-width:1.4}
+.fz-cam .fco{fill:hsl(var(--h) 60% 80%);stroke:hsl(var(--h) 55% 28%);stroke-width:1.4;stroke-linejoin:round}
+.fz-cam .fcs{fill:hsl(calc(var(--h) + 30) 55% 78%);stroke:hsl(var(--h) 50% 30%);stroke-width:1;stroke-linejoin:round}
+.fz-cam .fch{stroke:#cfd6e2;stroke-width:3.4;stroke-linecap:round}
+.fz-cam .fch2{stroke-width:2.6}
+.fz-cam .fcg{fill:#f4c84a;stroke:#7a4a08;stroke-width:1.3}
+.fz-cam .fcd{fill:none;stroke:#c98d1a;stroke-width:1.4;stroke-dasharray:2 1.6}
+/* Vidro fosco: placas de vidro soltas */
+.fz-cam .f-vidro{position:absolute;inset:0;border-radius:6px;background:linear-gradient(135deg,rgba(255,255,255,.5),rgba(255,255,255,.12));border:1px solid rgba(255,255,255,.75);box-shadow:0 2px 6px rgba(0,0,0,.18)}
+.fz-cam .fci rect{fill:hsl(var(--h) 75% 62% /.55);stroke:rgba(255,255,255,.85);stroke-width:.8}
+.fz-cam .fci2 rect{fill:rgba(255,255,255,.55)}
+@keyframes foOrb{0%,100%{rotate:0deg;scale:1}50%{rotate:-2deg;scale:1.01 1.06}}
+.fa-orbita{animation:foOrb 7s ease-in-out infinite}
+/* movimento (usa translate/rotate/scale soltos para não apagar o "transform" de posição de cada peça) */
+@keyframes foBoia{0%,100%{translate:0 0}50%{translate:0 -2.5px}}
+.fa-boia{animation:foBoia 4.6s ease-in-out infinite}
+@keyframes foBal{0%,100%{rotate:0deg}50%{rotate:6deg}}
+.fa-balanca{animation:foBal 3.8s ease-in-out infinite;transform-origin:20% 70%}
+@keyframes foSobe{0%{translate:0 0;opacity:0}15%{opacity:.9}100%{translate:0 -30px;opacity:0}}
+.fa-sobe{animation:foSobe 3.4s ease-in infinite}
+@keyframes foCai{0%{translate:0 -6px;rotate:0deg;opacity:0}10%{opacity:1}100%{translate:-24px 60px;rotate:240deg;opacity:0}}
+.fa-cai{animation:foCai 6s linear infinite}
+@keyframes foPisc{50%{opacity:.25}}
+html.bz .fa-canto{animation:foPisc .5s steps(1,end) infinite}
+@keyframes foTraco{to{background-position:14px 0}}
+html.bz .fa-traco{animation:foTraco .6s linear infinite}
+@keyframes foOnda{0%,100%{translate:0 0;scale:1}50%{translate:6px 1px;scale:1.03 .92}}
+.fa-onda{animation:foOnda 6s ease-in-out infinite}
+@keyframes foPisca{0%,100%{scale:.6;opacity:.4}50%{scale:1.1;opacity:1}}
+.fa-pisca{animation:foPisca 2.4s ease-in-out infinite}
+@keyframes foFaisca{0%,80%,100%{filter:none}84%{filter:brightness(1.8) drop-shadow(0 0 4px hsl(var(--h) 100% 60%))}88%{filter:none}92%{filter:brightness(1.6) drop-shadow(0 0 3px hsl(var(--h) 100% 60%))}}
+.fa-faisca{animation:foFaisca 4s linear infinite}
+@keyframes foGira{0%,100%{rotate:-8deg}50%{rotate:8deg}}
+.fa-gira{animation:foGira 5s ease-in-out infinite}
+@keyframes foGira5{to{rotate:360deg}}
+.fa-gira5{animation:foGira5 14s linear infinite}
+@keyframes foAlvo{0%,100%{scale:1}50%{scale:1.08}}
+.fa-alvo{animation:foAlvo 2.2s ease-in-out infinite}
+@keyframes foCorte{0%,88%,100%{translate:0 0}91%{translate:-2px 1px}94%{translate:2px -1px}}
+.fa-corte{animation:foCorte 5s steps(1,end) infinite}
+@keyframes foVoa{0%,100%{translate:0 0}50%{translate:-4px -3px}}
+.fa-voa{animation:foVoa 3s ease-in-out infinite}
+.fa-voa .fa{transform-box:fill-box;transform-origin:100% 50%;animation:foAsa .32s ease-in-out infinite alternate}
+.fa-voa .fa2{transform-origin:0 50%}
+@keyframes foAsa{to{transform:scaleX(.45)}}
+@keyframes foBrilho{0%,85%,100%{filter:none}92%{filter:brightness(1.5)}}
+.fa-brilho{animation:foBrilho 4.5s ease-in-out infinite}
+@keyframes foFlutua{0%,100%{translate:0 0;rotate:0deg}50%{translate:0 -3px;rotate:8deg}}
+.fa-flutua{animation:foFlutua 5s ease-in-out infinite}
+/* ---- mais motivos (briefing das nove skins) ---- */
+.fz-cam .fpe{fill:hsl(var(--h) 70% 30% /.55);stroke:hsl(var(--h) 70% 22% /.6);stroke-width:.6}
+@keyframes foPeixe{0%{translate:-30px 0;opacity:0}3%{opacity:1}30%{translate:640px -4px;opacity:1}31%,100%{translate:640px -4px;opacity:0}}
+.fa-peixe{animation:foPeixe 18s linear infinite}
+.fz-cam .f-polen{width:4px;height:4px;border-radius:50%;background:radial-gradient(circle,#fff6b0 0 40%,rgba(255,240,150,0) 75%)}
+@keyframes foPolen{0%,100%{translate:0 0;opacity:.4}25%{translate:6px -5px;opacity:1}50%{translate:12px 1px;opacity:.6}75%{translate:5px 5px;opacity:1}}
+.fa-polen{animation:foPolen 6s ease-in-out infinite}
+.fz-cam .fcc{fill:none;stroke:hsl(var(--h) 95% 55%);stroke-width:1.4;stroke-linejoin:round}
+.fz-cam .fcn{fill:hsl(var(--h) 100% 75%)}
+@keyframes foCirc{0%,100%{opacity:.18;filter:none}10%,22%{opacity:1;filter:drop-shadow(0 0 3px hsl(var(--h) 100% 60%))}32%{opacity:.18;filter:none}}
+.fa-circ{animation:foCirc 3s linear infinite}
+.fz-cam .f-scan{opacity:0;background:linear-gradient(90deg,transparent,hsl(var(--h) 100% 70%),transparent);box-shadow:0 0 6px hsl(var(--h) 100% 60%)}
+@keyframes foScan{0%{translate:0 0;opacity:1}90%{opacity:1}100%{translate:0 54px;opacity:0}}
+html.ab .fz-cam .fz-i.f-scan{animation:foScan .6s ease-in-out!important}
+@keyframes foPulso{0%,60%,100%{scale:1}66%{scale:1.16}72%{scale:.96}78%{scale:1.1}84%{scale:1}}
+.fa-pulso{animation:foPulso 2.6s ease-out infinite}
+[data-sty=metal] .fz-cam .fco{fill:hsl(var(--h) 25% 82%);stroke:hsl(var(--h) 40% 22%)}
+/* borboleta: voo em curva maior */
+@keyframes foVoa{0%,100%{translate:0 0}25%{translate:-26px -4px}50%{translate:-52px 3px}75%{translate:-24px 7px}}
+.fa-voa{animation-duration:9s}
+/* aurora: as cores correm pelas fitas */
+@keyframes foHue{to{filter:hue-rotate(360deg)}}
+.fz-cam[data-fora=aurora] .f-fita{animation:foHue 10s linear infinite}
+/* Frutiger Aero: reflexo líquido no orbe */
+@keyframes aeroLiq{0%,100%{border-radius:50%/60% 60% 40% 40%;translate:0 0}33%{border-radius:46% 54% 50% 50%/64% 56% 44% 36%;translate:1px 0}66%{border-radius:54% 46% 48% 52%/56% 64% 36% 44%;translate:-1px .5px}}
+[data-sty=aero] .orb::before{animation:aeroLiq 3.2s ease-in-out infinite}
+/* passar o mouse: os enfeites reagem (mais balanço, bolhas sobem um pouco, tudo mais vivo) */
+@keyframes foBalH{0%,100%{rotate:-4deg}50%{rotate:12deg}}
+.pill:hover ~ .fz-cam .fa-balanca{animation:foBalH 1.4s ease-in-out infinite}
+.pill:hover ~ .fz-cam .fa-boia{translate:0 -3px;transition:translate .4s}
+.pill:hover ~ .fz-cam .fa-pisca,.pill:hover ~ .fz-cam .fa-circ,.pill:hover ~ .fz-cam .fa-brilho,.pill:hover ~ .fz-cam .fa-faisca{animation-duration:1.2s}
+.pill:hover ~ .fz-cam .fa-orbita,.pill:hover ~ .fz-cam .fa-onda{animation-duration:2.4s}
+.pill:hover ~ .fz-cam .fa-canto{translate:-1px -1px}
+/* clique: resposta no ponto clicado (duduFora.clique) */
+.fz-cam .fz-ck{position:absolute;width:0;height:0;pointer-events:none}
+.fz-cam .fz-ck>svg,.fz-cam .fz-ck>span{position:absolute;left:-9px;top:-9px;width:18px;height:18px}
+@keyframes ckSobe{0%{scale:.3;opacity:0}30%{scale:1;opacity:1}100%{translate:0 -26px;scale:1.2;opacity:0}}
+@keyframes ckBrota{0%{scale:0;rotate:-40deg;opacity:0}50%{scale:1.2;opacity:1}100%{scale:1;rotate:-10deg;translate:0 -6px;opacity:0}}
+@keyframes ckEstoura{0%{scale:.2;rotate:0deg;opacity:1}60%{scale:1.6;opacity:1}100%{scale:2;rotate:90deg;opacity:0}}
+@keyframes ckOndas{0%{box-shadow:0 0 0 0 rgba(255,255,255,.9),0 0 0 0 rgba(255,255,255,.6);opacity:1}100%{box-shadow:0 0 0 16px rgba(255,255,255,0),0 0 0 28px rgba(255,255,255,0);opacity:1}}
+@keyframes ckPing{0%{scale:.4;opacity:1}100%{scale:2.2;opacity:0}}
+.fz-cam [data-ck=aero]>svg{animation:ckSobe .8s ease-out forwards}
+.fz-cam [data-ck=eco]>svg{width:22px;height:13px;animation:ckBrota .8s ease-out forwards}
+.fz-cam [data-ck=garden]>svg{animation:ckBrota .8s ease-out forwards}
+.fz-cam [data-ck=aurora]>svg,.fz-cam [data-ck=kh]>svg,.fz-cam [data-ck=p5]>svg{animation:ckEstoura .6s ease-out forwards}
+.fz-cam [data-ck=aqua]>span{border-radius:50%;animation:ckOndas .8s ease-out forwards}
+.fz-cam [data-ck=dorfic]>span{border:2px solid hsl(var(--hs) 54%);animation:ckPing .5s ease-out forwards}
+.fz-cam [data-ck=dark]>span{border-radius:50%;border:1.5px solid hsl(var(--h) 100% 60%);box-shadow:0 0 6px hsl(var(--h) 100% 60%);animation:ckPing .45s ease-out forwards}
+.fz-cam [data-ck=vidro]>span{animation:ckPing .6s ease-out forwards}
+@keyframes ckCaco1{0%{translate:0 0;opacity:1}50%{translate:-14px -10px;rotate:-60deg;opacity:1}100%{translate:0 0;rotate:0deg;opacity:0}}
+@keyframes ckCaco2{0%{translate:0 0;opacity:1}50%{translate:14px -8px;rotate:70deg;opacity:1}100%{translate:0 0;rotate:0deg;opacity:0}}
+@keyframes ckCaco3{0%{translate:0 0;opacity:1}50%{translate:2px 14px;rotate:120deg;opacity:1}100%{translate:0 0;rotate:0deg;opacity:0}}
+.fz-cam [data-ck=metal]>svg{width:8px;height:16px;left:-4px;top:-8px}
+.fz-cam [data-ck=metal]>svg:nth-child(1){animation:ckCaco1 .8s ease-in-out forwards}
+.fz-cam [data-ck=metal]>svg:nth-child(2){animation:ckCaco2 .8s ease-in-out forwards}
+.fz-cam [data-ck=metal]>svg:nth-child(3){animation:ckCaco3 .8s ease-in-out forwards}
+@media (prefers-reduced-motion:reduce){.fz-cam .fz-ck{display:none}[data-sty=aero] .orb::before{animation:none}}
+/* ---- versão "exagerada": camada de trás (#foraT, por trás da barra) e peças grandes ---- */
+#foraT{display:none;position:absolute;z-index:0;pointer-events:none}
+html.fx #foraT{display:block}
+html.mini #foraT{display:none!important}
+.fz-cam .f-agua,.fz-cam .f-aneis{display:block;width:100%;height:100%;overflow:visible}
+.fz-cam .fag{stroke:rgba(255,255,255,.85);stroke-width:1.6;vector-effect:non-scaling-stroke}
+.fz-cam .fagh{fill:none;stroke:#fff;stroke-opacity:.8;stroke-width:2.4;stroke-linecap:round;vector-effect:non-scaling-stroke}
+.fz-cam .fagh2{stroke-opacity:.45;stroke-width:1.6}
+.fz-cam .fag2{fill:hsl(var(--h) 90% 82% /.85);stroke:hsl(var(--h) 70% 36%);stroke-width:1}
+.fz-cam .fdo{fill:hsl(var(--h) 75% 55%);stroke:hsl(var(--h) 75% 22%);stroke-width:1.3;stroke-linejoin:round}
+.fz-cam .fdb{fill:none;stroke:#fff;stroke-opacity:.7;stroke-width:1.6;stroke-linecap:round}
+.fz-cam .fdk{fill:hsl(var(--h) 75% 15%)}
+.fz-cam .f-raios{position:absolute;inset:0;background:repeating-linear-gradient(100deg,rgba(255,255,255,0) 0 18px,rgba(255,255,255,.28) 18px 30px,rgba(255,255,255,0) 30px 52px);-webkit-mask:linear-gradient(180deg,#000,transparent 85%);mask:linear-gradient(180deg,#000,transparent 85%)}
+.fz-cam .fso{fill:#ffe57a;stroke:#d08a10;stroke-width:1.4}
+.fz-cam .fsr{stroke:#ffd34a;stroke-width:3;stroke-linecap:round}
+.fz-cam .flm{fill:hsl(var(--h) 95% 52%);stroke:hsl(var(--h) 80% 10%);stroke-width:1.6;stroke-linejoin:round}
+.fz-cam .flmh{stroke:hsl(var(--h) 100% 85%);stroke-width:1.6;stroke-linecap:round}
+.fz-cam .fcm{stroke:hsl(var(--h) 40% 18%);stroke-width:1.6;stroke-linejoin:round}
+.fz-cam .fcm2{fill:none;stroke:rgba(255,255,255,.7);stroke-width:1.4}
+.fz-cam .fan{fill:none;stroke-width:5;opacity:.85;vector-effect:non-scaling-stroke}
+.fz-cam .fan2{stroke-width:3;opacity:.6}
+.fz-cam .f-guirlanda{position:absolute;inset:0;background:radial-gradient(circle 7px,hsl(var(--h) 85% 82%) 0 70%,hsl(var(--h) 55% 45%) 72% 82%,transparent 86%) 0 50%/26px 100% repeat-x,radial-gradient(ellipse 9px 5px,hsl(120 45% 52%) 0 80%,transparent 90%) 13px 70%/26px 100% repeat-x}
+.fz-cam .f-painel{position:absolute;inset:0;background:linear-gradient(180deg,rgba(255,255,255,.9),rgba(235,238,242,.8));border-left:4px solid hsl(var(--hs) 54%);box-shadow:0 2px 8px rgba(0,0,0,.25)}
+.fz-cam .f-veloc{background:linear-gradient(90deg,transparent,hsl(var(--hs) 54%))}
+@keyframes foMare{0%,100%{scale:1 1;translate:0 0}50%{scale:1.015 1.06;translate:0 -1px}}
+.fa-mare{animation:foMare 5s ease-in-out infinite}
+@keyframes foRaios{0%,100%{opacity:.5;translate:-6px 0}50%{opacity:1;translate:8px 0}}
+.fa-raios{animation:foRaios 7s ease-in-out infinite}
+@keyframes foSalto{0%,55%,100%{translate:0 0;rotate:0deg}65%{translate:-10px -12px;rotate:-14deg}75%{translate:-22px -14px;rotate:4deg}85%{translate:-30px -2px;rotate:18deg}92%{translate:-30px 2px;rotate:10deg;opacity:.0}93%{translate:0 0;rotate:0deg;opacity:0}100%{opacity:1}}
+.fa-salto{animation:foSalto 7s ease-in-out infinite}
+@keyframes foResp{0%,100%{scale:.9;opacity:.8}50%{scale:1.08;opacity:1}}
+.fa-respingo{animation:foResp 2.2s ease-in-out infinite}
+@keyframes foSol{0%,100%{scale:1;filter:brightness(1)}50%{scale:1.08;filter:brightness(1.25)}}
+.fa-sol{animation:foSol 5s ease-in-out infinite}
+.fa-sol svg{animation:foGira5 30s linear infinite}
+@keyframes foPainel{0%,100%{translate:0 0}50%{translate:4px 0}}
+.fa-painel{animation:foPainel 6s ease-in-out infinite}
+@keyframes foVeloc{0%{translate:10px 0;opacity:0}30%{opacity:1}100%{translate:-16px 0;opacity:0}}
+.fa-veloc{animation:foVeloc 1.2s linear infinite}
+@keyframes foAneis{0%,100%{rotate:0deg;scale:1}50%{rotate:2deg;scale:1.02 .94}}
+.fa-aneis{animation:foAneis 8s ease-in-out infinite}
+@keyframes foLamina{0%,100%{translate:0 0;filter:none}50%{translate:4px -2px;filter:drop-shadow(0 0 5px hsl(var(--h) 100% 55%))}}
+.fa-lamina{animation:foLamina 3.4s ease-in-out infinite}
+@keyframes foDesliza{0%,100%{translate:0 0}50%{translate:6px 2px}}
+.fa-desliza{animation:foDesliza 7s ease-in-out infinite}
+.fz-cam[data-fora=aqua] .f-fita,.fz-cam[data-fora=aurora] .f-aneis{animation:foHue 12s linear infinite}
+/* Mononoke: chamas psicodélicas e olhos (combina com wallpapers coloridos em papel washi) */
+.fz-cam .fmc{stroke:#e3b13a;stroke-width:1.5;stroke-linejoin:round}
+.fz-cam .fmo{fill:#ffe3f3;stroke:#e3b13a;stroke-width:1.6}
+.fz-cam .fmr{fill:#e0242b;stroke:#36d6e0;stroke-width:2}
+.fz-cam .fmp{fill:#2a0a10}
+.fz-cam .fml{fill:none;stroke:#1b0f3d;stroke-width:1.8;stroke-linecap:round}
+@keyframes foChama{0%,100%{scale:1 1;skew:0deg}30%{scale:1.04 1.1}55%{scale:.96 .94}80%{scale:1.03 1.06}}
+.fa-chama{animation:foChama 1.9s ease-in-out infinite;transform-origin:50% 100%}
+@keyframes foChama2{0%,100%{rotate:0deg}50%{rotate:4deg}}
+.fa-chama svg{animation:foChama2 2.6s ease-in-out infinite;transform-origin:50% 100%}
+@keyframes foOlho{0%,44%,52%,100%{scale:1 1}48%{scale:1 .08}}
+.fa-olho{animation:foOlho 5.5s ease-in-out infinite}
+@keyframes foOlhar{0%,30%{translate:0 0}40%,60%{translate:-4px 0}70%,90%{translate:4px .5px}100%{translate:0 0}}
+.fa-olho .fmi{animation:foOlhar 7s ease-in-out infinite}
+.pill:hover ~ .fz-cam .fa-olho .fmi{translate:0 1px;animation:none}
+html.bz .fz-cam .fa-chama{animation-duration:.6s}
+.fz-cam [data-ck=mononoke]>svg{width:30px;height:18px;left:-15px;top:-9px;animation:ckEstoura .6s ease-out forwards}
+/* barra do Mononoke: textura de papel por cima */
+[data-sty=mononoke] .pill>.tn::after{content:"";position:absolute;inset:0;border-radius:inherit;opacity:.22;mix-blend-mode:overlay;background:repeating-linear-gradient(17deg,rgba(255,255,255,.5) 0 1px,transparent 1px 7px),repeating-linear-gradient(-63deg,rgba(0,0,0,.4) 0 1px,transparent 1px 11px)}
+/* Frutiger Aero: redoma, nuvens e horizonte */
+.fz-cam .frc{fill:hsl(calc(var(--h) - 5) 85% 78%)}
+.fz-cam .frp{fill:hsl(var(--h) 70% 58%);stroke:#fff;stroke-opacity:.8;stroke-width:.8}
+.fz-cam .frv{fill:hsl(110 60% 50%);stroke:hsl(120 55% 30%);stroke-width:1}
+.fz-cam .frv2{fill:hsl(95 65% 58%);stroke:hsl(110 55% 32%);stroke-width:1}
+.fz-cam .frb{stroke:#fff;stroke-width:1.8;stroke-opacity:.95}
+.fz-cam .fnu{fill:#fff;stroke:hsl(var(--h) 60% 70%);stroke-width:1.2;stroke-linejoin:round}
+.fz-cam .fnu2{fill:none;stroke:hsl(var(--h) 60% 85%);stroke-width:2;stroke-linecap:round}
+@keyframes foRedoma{0%,100%{translate:0 0;rotate:0deg}50%{translate:0 -2px;rotate:-1.5deg}}
+.fa-redoma{animation:foRedoma 6s ease-in-out infinite}
+@keyframes foNuvem{0%,100%{translate:0 0}50%{translate:12px 0}}
+.fa-nuvem{animation:foNuvem 14s ease-in-out infinite}
+/* ---------- JoJo · Morioh (Parte 4): tons pastel, contorno grosso, corações, diamantes e ドドド ---------- */
+[data-sty=jojo4]{--a0:1;--ink:#2b1748;--pk:#ff5fa2;--mt:#5fe0c0;--lv:#a98bff;--yl:#ffd84a;
+  --tx:#fff;--mu:#ffe0f0;--pbd:3px solid var(--ink);--rad:8px;--psh:3px 3px 0 var(--ink);
+  --tn:linear-gradient(160deg,var(--lv) 0 36%,#fff 36% 38%,var(--pk) 38% 76%,#fff 76% 78%,var(--mt) 78%);
+  --ring:inset 0 0 0 1px rgba(255,255,255,.3);--gloss:radial-gradient(circle,rgba(43,23,72,.2) 1px,transparent 1.6px) 0 0/6px 6px;--deco:none;
+  --orbs:30px;--orbr:50%;--orbbd:3px solid var(--ink);--orbgl:0;--orbsh:2px 2px 0 var(--ink);
+  --orb:radial-gradient(circle at 50% 50%,var(--yl) 0 28%,var(--pk) 29% 58%,var(--mt) 59%);
+  --inbg:#fff;--inbd:3px solid var(--ink);--inrad:6px;--intx:var(--ink);--inph:#8a6bb8;--inpr:10px;--insh:none;--infoc:0 0 0 2px var(--yl);--inh:30px;
+  --sgbg:#fff;--sgbd:var(--ink);--ittx:var(--ink);--itmu:#8a6bb8;--itrad:4px;--itsel:var(--mt);--itbd:var(--ink);--mtx:#fff;
+  --bbg:#fff;--bbd:var(--ink);--btx:var(--ink);--brad:6px;--bsh:3px 3px 0 var(--ink);
+  --jp:"杜王町";--jp2:"ドドド";--jpv:"良";--jpc:#fff;--jpo:.95;--jpf:900 11px/1.2 "Yu Gothic","Meiryo",sans-serif;--jpi:3px 30px auto auto;
+  --nk:0;--nbarbg:var(--pk);--nbarink:#fff;--nbd:3px solid var(--ink);--npaper:#fff;--nink:#2b1748;--nmu:#6b4f9f;--nline:#e8d8ff;--nbarc:var(--lv);
+  --cgh:11px;--cgr:0;--cgbg:#fff;--cgbd:3px solid var(--ink);--cgsh:3px 3px 0 var(--ink);--cgtx:inherit}
+[data-sty=jojo4] .pill>.jp{-webkit-text-stroke:2.5px var(--ink);paint-order:stroke fill;font-style:italic}
+[data-sty=jojo4] #m{text-shadow:-1px -1px 0 #2b1748,1px -1px 0 #2b1748,-1px 1px 0 #2b1748,1px 1px 0 #2b1748}
+@keyframes j4Dom{0%,90%,100%{transform:none}92%{transform:translate(2px,-2px) skewX(-2deg)}95%{transform:translate(-2px,1px)}}
+[data-sty=jojo4] .row{animation:j4Dom 8s steps(1,end) 3s infinite}
+@keyframes j4Open{0%{transform:scale(.9) rotate(-1.5deg);filter:brightness(1.6)}50%{transform:scale(1.03) rotate(.6deg);filter:none}100%{transform:none}}
+html.ab[data-sty=jojo4] .pill{animation:j4Open .45s cubic-bezier(.2,.9,.3,1)}
+.fz-cam .fjc{fill:#a98bff;stroke:#2b1748;stroke-width:2;stroke-linejoin:round}
+.fz-cam .fjw rect{fill:#ffd84a;stroke:#2b1748;stroke-width:1}
+.fz-cam .fjd{fill:#5fe0c0;stroke:#2b1748;stroke-width:1.6;stroke-linejoin:round}
+.fz-cam .fjdl{fill:none;stroke:#2b1748;stroke-width:1;stroke-opacity:.6}
+.fz-cam[data-fora=jojo4] .fco{fill:#ff5fa2;stroke:#2b1748;stroke-width:2}
+.fz-cam[data-fora=jojo4] .fe{fill:#ffd84a;stroke:#2b1748;stroke-width:1.2}
+.fz-cam .f-dodo{display:block;font:italic 900 20px/1 "Yu Gothic","Meiryo",sans-serif;color:#ffd84a;-webkit-text-stroke:3px #2b1748;paint-order:stroke fill;letter-spacing:-1px;white-space:nowrap}
+@keyframes foDodo{0%,100%{translate:0 0;scale:1}20%{translate:1px -1px}40%{translate:-1px 1px}60%{scale:1.08}80%{translate:1px 0}}
+.fa-dodo{animation:foDodo .5s steps(2,end) infinite}
+.fz-cam [data-ck=jojo4]>span{left:-10px;top:-12px;width:auto;height:auto;animation:ckEstoura .5s ease-out forwards}
+.fz-cam .f-img{display:block;width:100%;height:100%;object-fit:contain;pointer-events:none;-webkit-user-drag:none;user-select:none}
+/* Frutiger Aero (foto): grama recortada pelo alto, vento na grama e borboleta voando */
+.fz-cam .f-img.f-capa{object-fit:cover;object-position:50% 70%}
+@keyframes foVento{0%,100%{transform:skewX(0deg)}50%{transform:skewX(-2.5deg)}}
+.fa-vento{animation:foVento 5s ease-in-out infinite;transform-origin:50% 100%}
+@keyframes foBorb{0%,100%{translate:0 0}25%{translate:30px -6px}50%{translate:70px 0}75%{translate:34px 6px}}
+@keyframes foBatida{0%,100%{scale:1 1}50%{scale:.55 1}}
+.fa-borb{animation:foBorb 14s ease-in-out infinite}
+.fa-borb .f-img{animation:foBatida .35s ease-in-out infinite}
+[data-sty=aero]{--jp:"エーテル"}
+/* pensando: tudo mais agitado */
+html.bz .fz-cam .fz-i{animation-duration:1.2s}
+html.bz .fz-cam .fa-gira5{animation-duration:1.6s}
+/* abrindo: as peças "pulam" para o lugar, uma depois da outra */
+@keyframes foEntra{0%{scale:.3;opacity:0}70%{scale:1.15;opacity:1}100%{scale:1;opacity:1}}
+html.ab .fz-cam .fz-i{animation:foEntra .45s cubic-bezier(.2,.9,.3,1) backwards!important}
+html.ab .fz-cam .fz-i:nth-child(2n){animation-delay:.05s!important}
+html.ab .fz-cam .fz-i:nth-child(3n){animation-delay:.1s!important}
+html.ab .fz-cam .fz-i:nth-child(4n){animation-delay:.15s!important}
+@media (prefers-reduced-motion:reduce){.fz-cam .fz-i,.fz-cam .fa{animation:none!important}}
 /* ===== JoJo melhorado =====
    abertura: flash invertido ("ZA WARUDO") + tremida; linhas de velocidade; tracejado à mão que fica tremendo; aura que pulsa; laranja/ciano girando no orbe */
 [data-sty=jojo]{--gloss:repeating-linear-gradient(118deg,transparent 0 4px,rgba(21,10,44,.13) 4px 5px)}
@@ -737,13 +1125,19 @@ html.pz #onom .o0::after{animation-play-state:paused}
 [data-sty=mosaico]{--cgh:10px;--cgr:4px;--cgbg:#fffc;--cgbd:2px solid #2a1f1f;--cgsh:2px 2px 0 #2a1f1f;--cgtx:inherit;--cgf:repeating-linear-gradient(90deg,hsl(var(--h) 100% 55%) 0 10px,#b9b43a 10px 20px,#f5a3a6 20px 30px);--cgfl:#ffd21f}
 
 /* ================= Família Frutiger redesenhada + novos estilos ================= */
-/* ---- DORFic: anéis laranja concêntricos, sol no canto ---- */
-[data-sty=dorfic]{--a0:.62;--rad:22px;--pbd:1px solid rgba(255,236,190,.85);
-  --t1:hsl(calc(var(--h) + 26) 100% calc(64% - var(--dk)*26%) / var(--a));--t2:hsl(calc(var(--h) - 6) 95% calc(46% - var(--dk)*18%) / var(--a));--tn:linear-gradient(100deg,var(--t1),var(--t2));
-  --gloss:linear-gradient(180deg,rgba(255,255,255,.34),rgba(255,255,255,.04) 48%,transparent 48.4%);
-  --deco:repeating-radial-gradient(circle at 96% 50%,rgba(255,244,205,.5) 0 2px,transparent 2px 15px);
-  --orb:radial-gradient(circle at 50% 50%,#fff8d0 0 18%,#ffc24a 34%,#ff8a1f 70%,#e55a00);--orbsh:0 0 0 3px rgba(255,215,130,.55),0 0 0 7px rgba(255,170,70,.35),0 0 16px rgba(255,170,50,.9)}
-[data-sty=dorfic] .pill>.sw::after{display:none}
+/* ---- DORFic (Daylight, Orange, Red, Futurism): branco limpo, laranja e vermelho, grade técnica, estilo Mirror's Edge ---- */
+[data-sty=dorfic]{--a0:.86;--tx:#161616;--mu:#7b7b7b;--pbd:1px solid rgba(255,255,255,.95);--rad:3px;--psh:0 2px 8px rgba(0,0,0,.28);
+  --t1:hsl(0 0% calc(99% - var(--dk)*4%) / var(--a));--t2:hsl(210 6% calc(91% - var(--dk)*5%) / var(--a));--tn:linear-gradient(180deg,var(--t1),var(--t2));
+  --ring:inset 0 1px 0 #fff,inset 0 0 0 1px rgba(0,0,0,.06);
+  --gloss:linear-gradient(90deg,hsl(var(--hs) 52% /.28) 1px,transparent 1px) 0 0/96px 100%,linear-gradient(rgba(0,0,0,.05) 1px,transparent 1px) 0 0/12px 12px,linear-gradient(90deg,rgba(0,0,0,.05) 1px,transparent 1px) 0 0/12px 12px;
+  --deco:linear-gradient(hsl(var(--hs) 52%),hsl(var(--hs) 52%)) no-repeat left 0 bottom 0/36% 3px,linear-gradient(hsl(calc(var(--h) - 20) 85% 46%),hsl(calc(var(--h) - 20) 85% 46%)) no-repeat left 36% bottom 0/7% 3px;
+  --orbs:22px;--orbr:2px;--orbbd:0;--orbgl:0;--orb:linear-gradient(135deg,hsl(var(--hs) 54%) 0 50%,hsl(calc(var(--h) - 20) 85% 46%) 50%);--orbsh:0 0 0 3px #fff,0 0 0 4px rgba(0,0,0,.12);
+  --inbg:#fff;--inbd:1px solid rgba(0,0,0,.13);--intx:#151515;--inph:#8c8c8c;--inrad:2px;--inpr:12px;--insh:none;--infoc:0 0 0 2px hsl(var(--hs) 54%);
+  --sgbg:rgba(250,250,250,.95);--sgbd:rgba(0,0,0,.1);--ittx:#1a1a1a;--itmu:#7b7b7b;--itrad:2px;--itsel:hsl(var(--hs) 54% /.14);--itbd:hsl(var(--hs) 54%);--itsh:none;--mtx:#2e2e2e;
+  --bbg:#fbfbfb;--bbd:hsl(var(--hs) 54%);--btx:#161616;--brad:3px;--bsh:0 2px 8px rgba(0,0,0,.25);
+  --jp:"ランナー";--jp2:"ガラスの街";--jpc:hsl(calc(var(--h) - 20) 85% 46%);--jpo:.8;--jpv:"走";
+  --nbarbg:hsl(var(--hs) 54%);--nbarink:#fff;--npaper:#f7f7f7}
+[data-sty=dorfic] #m{text-shadow:none}
 /* ---- Aurora: fitas translúcidas que se cruzam ---- */
 [data-sty=aurora]{--rad:18px;--t1:hsl(calc(var(--h) + 110) 55% 8% / var(--a));
   --deco:linear-gradient(112deg,transparent 14%,hsl(var(--hs) 80% /.5) 30%,hsl(calc(var(--h) + 40) 85% 62% /.35) 44%,transparent 58%),linear-gradient(68deg,transparent 30%,hsl(calc(var(--h) + 90) 85% 66% /.4) 48%,hsl(calc(var(--h) + 140) 80% 62% /.3) 62%,transparent 76%),linear-gradient(158deg,transparent 40%,hsl(calc(var(--h) + 20) 90% 70% /.28) 56%,transparent 68%)}
@@ -1117,6 +1511,24 @@ html.ab[data-sty=vhs] .pill{animation:vhsOpen .6s steps(1,end) 1}
 [data-sty=w11]{--cgh:6px;--cgr:3px;--cgbg:hsl(0 0% calc(85% - var(--dk)*60%));--cgbd:0;--cgsh:none;--cgtx:var(--tx)}
 html.ab[data-sty=w11] .pill{animation:w11Open .24s cubic-bezier(.1,.9,.2,1) 1}
 @keyframes w11Open{from{opacity:0;transform:translateY(8px) scale(.97)}to{opacity:1;transform:none}}
+/* ---------- Eagle: grafite escuro do app Eagle, azul de destaque, cantos suaves, nada de enfeite ---------- */
+[data-sty=eagle]{--a0:.96;--tx:#ececef;--mu:#9a9aa3;--er:#ee7b72;
+  --pbd:1px solid rgba(255,255,255,.09);--rad:10px;--psh:0 6px 22px rgba(0,0,0,.45),0 0 0 1px rgba(0,0,0,.5);
+  --t1:hsl(240 6% 12% / var(--a));--tn:linear-gradient(hsl(240 5% 14% / var(--a)),hsl(240 6% 11% / var(--a)));
+  --ring:inset 0 1px 0 rgba(255,255,255,.06);
+  --gloss:none;
+  --deco:linear-gradient(hsl(var(--hs) 58%),hsl(var(--hs) 58%)) no-repeat 0 50%/2px 46%;
+  --orbs:24px;--orbr:50%;--orbgl:0;--orbbd:0;--orbsh:0 0 0 1px rgba(255,255,255,.12),0 2px 6px rgba(0,0,0,.4);
+  --orb:radial-gradient(circle at 66% 36%,hsl(var(--hs) 56%) 0 31%,transparent 32%),radial-gradient(circle at 52% 52%,#fff 0 41%,transparent 42%),linear-gradient(145deg,hsl(var(--hs) 62%),hsl(var(--h) calc(var(--s)*1%) 44%));
+  --inbg:rgba(255,255,255,.05);--inbd:1px solid rgba(255,255,255,.1);--inrad:8px;--intx:var(--tx);--inph:#7c7c86;--inpr:12px;--insh:none;--infoc:0 0 0 2px hsl(var(--hs) 58% / .55);--inh:32px;
+  --sgbg:hsl(240 6% 13% / .98);--sgbd:rgba(255,255,255,.1);--ittx:var(--tx);--itmu:var(--mu);--itrad:7px;--itsel:hsl(var(--hs) 58% / .22);--itbd:transparent;--itsh:none;--mtx:var(--tx);
+  --bbg:hsl(240 6% 15%);--bbd:rgba(255,255,255,.12);--btx:var(--tx);--brad:10px;--bsh:0 6px 20px rgba(0,0,0,.45)}
+[data-sty=eagle] .pill,[data-sty=eagle] .q,[data-sty=eagle] .it,[data-sty=eagle] #bubble{font-family:"Segoe UI Variable Text","Segoe UI",system-ui,sans-serif}
+[data-sty=eagle] .q{caret-color:hsl(var(--hs) 62%)}
+[data-sty=eagle]{--nk:1;--npaper:hsl(240 5% 11.5%);--nink:#ececef;--nmu:#9a9aa3;--nline:rgba(255,255,255,.08);--nbarbg:hsl(240 5% 8.5%);--nbarink:#e4e4e8;--nbarc:hsl(var(--hs) 58%);--nfield:rgba(255,255,255,.05);--nbd:1px solid rgba(255,255,255,.06)}
+[data-sty=eagle]{--cgh:6px;--cgr:99px;--cgbg:rgba(255,255,255,.1);--cgbd:0;--cgsh:none;--cgtx:var(--tx)}
+html.ab[data-sty=eagle] .pill{animation:eagleOpen .2s cubic-bezier(.2,.8,.2,1) 1}
+@keyframes eagleOpen{from{opacity:0;transform:scale(.98)}to{opacity:1;transform:none}}
 
 /* ---------- Retrowave: roxo-noite, grade neon ciano, sol listrado, contorno rosa ---------- */
 [data-sty=retrowave]{--a0:.94;--tx:#fff;--mu:#f0b6ff;--pbd:2px solid #ff2bd6;--rad:4px;--psh:0 0 0 1px #2a0a4a,0 0 12px rgba(255,43,214,.7),0 0 22px rgba(0,229,255,.4);

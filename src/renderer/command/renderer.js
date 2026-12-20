@@ -89,10 +89,68 @@
   }
 
   function fit() {
+    posFora();
     if (window.api && window.api.cmdResize) {
-      window.api.cmdResize(wrap.offsetHeight + 28);
+      var fx = foraFx();
+      // fx: sobra de cada lado para os enfeites de fora (o main alarga a janela e mantém a barra no mesmo lugar)
+      // pill: onde o painel visível está dentro da janela (a coluna de programas se alinha por ele, não pela janela,
+      // que tem sobra em volta e o espaço do personagem em cima)
+      var pr = document.getElementById('pill').getBoundingClientRect();
+      window.api.cmdResize({ height: wrap.offsetHeight + 28 + 2 * fx, width: 580 + 2 * fx, fx: fx,
+        pill: { x: Math.round(pr.left), y: Math.round(pr.top), w: Math.round(pr.width), h: Math.round(pr.height) } });
     }
   }
+
+  /* ===== Enfeites de fora (shared/fora.js): bolhas, folhas, cristais… em volta da barra, sem serem cortados ===== */
+  var foraEl = document.getElementById('fora'), foraT = document.getElementById('foraT');   // frente e fundo
+  function foraFx() {
+    var h = document.documentElement;
+    return (window.duduFora && h.classList.contains('fx') && !h.classList.contains('mini')) ? window.duduFora.FX : 0;
+  }
+  function posFora() {
+    var p = document.getElementById('pill');
+    if (!foraEl || !p || !window.duduFora) return;
+    var F = window.duduFora.FX;
+    [foraEl, foraT].forEach(function (el) {
+      if (!el) return;
+      el.style.left = (p.offsetLeft - F) + 'px';
+      el.style.top = (p.offsetTop - F) + 'px';
+      el.style.width = (p.offsetWidth + 2 * F) + 'px';
+      el.style.height = (p.offsetHeight + 2 * F) + 'px';
+    });
+  }
+  function aplicaFora() {
+    var h = document.documentElement, st = h.getAttribute('data-sty') || '';
+    var tem = !!(window.duduFora && window.duduFora.tem(st));
+    h.classList.toggle('fx', tem);
+    if (window.duduFora && foraEl && foraEl.getAttribute('data-fora') !== (tem ? st : '')) window.duduFora.aplicar(foraEl, tem ? st : '', foraT);
+  }
+  try { new ResizeObserver(function () { posFora(); }).observe(document.getElementById('pill')); } catch (e) {}
+  /* clique na barra: uma resposta pequena no ponto clicado (bolha, ondas, flor, estilhaços…), do jeito de cada estilo */
+  try {
+    document.getElementById('pill').addEventListener('pointerdown', function (e) {
+      if (!foraFx() || !foraEl) return;
+      var r = foraEl.getBoundingClientRect();
+      window.duduFora.clique(foraEl, document.documentElement.getAttribute('data-sty'), e.clientX - r.left, e.clientY - r.top);
+    });
+  } catch (e) {}
+
+  /* Partes transparentes da janela (sobra em volta, espaço acima da barra): o clique atravessa para a janela de trás.
+   * Com { forward: true } o mousemove continua chegando aqui, então dá para voltar a aceitar clique sobre a barra. */
+  var passa = false;
+  function setPassa(v) {
+    if (v === passa) return;
+    passa = v;
+    if (window.api && window.api.cmdPassa) window.api.cmdPassa(v);
+  }
+  document.addEventListener('mousemove', function (e) {
+    var el = document.elementFromPoint(e.clientX, e.clientY);
+    var transp = !el || el === document.documentElement || el === document.body || el === wrap || el.id === 'stage' ||
+      !!(el.closest && el.closest('#fora,#foraT,#onom,#gx'));
+    setPassa(transp);
+  }, { passive: true });
+  window.addEventListener('focus', function () { setPassa(false); });
+  document.addEventListener('mouseleave', function () { setPassa(false); });
 
   var scT = 0;
   function rolar(el, len) {
@@ -187,7 +245,7 @@
     }
     
     // ✓ TTS: sempre toca a fala quando há texto (independente de sfxEnabled)
-    if (t && chars && mudo) {
+    if (t && mudo) {
       // sem TTS (ex.: "..."): o balão fica até a próxima fala
     } else if (t && window.api && window.api.vozFalar) {
       /* Voz pela fila única do main (tts/fila-fala.js): uma fala por vez, a resposta corta comentário de jogo.
@@ -997,7 +1055,7 @@
             if (res && (res.msg || res.error)) {
               var texto = res.msg || res.error;
               // Vermelho só quando res.ok === false; ações/status normais ficam na cor normal
-              say(texto, !!(res && res.ok === false));
+              say(texto, !!(res && res.ok === false), !!(res && res.semFala));   // semFala: só mostra (ex.: "uso de memória")
             } else {
               say('');
             }
@@ -1109,6 +1167,7 @@
          if (look && window.estiloApply) {
            themeSet = true;
            window.estiloApply(document.documentElement, look);
+           aplicaFora();
            ja = !!look.ja;
            if (look.gv) GV = look.gv;
            fit();
@@ -1116,6 +1175,8 @@
        });
      }
      
+     // visual salvo que veio junto com a abertura (index.html já aplicou antes de desenhar)
+     if (!themeSet && window.__lookIni) { themeSet = true; aplicaFora(); }
      // Tema padrão só se nenhum tema (ex.: "castelo") já tiver sido recebido do main
      if (!themeSet && window.estiloApply && document.documentElement) {
        var defaultLook = {
@@ -1124,6 +1185,7 @@
          alpha: 0.65
        };
        window.estiloApply(document.documentElement, defaultLook);
+       aplicaFora();
      }
      
    });

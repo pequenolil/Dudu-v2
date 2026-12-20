@@ -48,6 +48,13 @@ extraResources:
   - from: "assets/cursores"
     to: "cursores"
     filter: ["**/*"]
+  # extensões do navegador (arrastar e Pinterest): a Galeria copia para %AppData%\dudu-v2\extensoes ao instalar
+  - from: "extensao-arrastar"
+    to: "extensoes/extensao-arrastar"
+    filter: ["**/*", "!**/*.md"]
+  - from: "extensao-pinterest"
+    to: "extensoes/extensao-pinterest"
+    filter: ["**/*", "!**/*.md"]
   - from: "assets/universo-dudu.txt"
     to: "universo-dudu.txt"
   - from: "assets/som-abrir.mp3"
@@ -56,6 +63,9 @@ extraResources:
     to: "build/icon.png"
   - from: "assets/build/tray.png"
     to: "build/tray.png"
+  - from: "assets/build/icones"
+    to: "build/icones"
+    filter: ["*.ico"]
 
 win:
   target:
@@ -71,9 +81,6 @@ publish:
   releaseType: release
 
 nsis:
-  # instalador em português (sem isto as telas do instalador saíam em inglês)
-  installerLanguages: ["pt_BR"]
-  language: "1046"
   oneClick: false
   allowToChangeInstallationDirectory: true
   perMachine: false

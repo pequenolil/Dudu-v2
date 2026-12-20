@@ -8,7 +8,7 @@
     dark:      { n: 'Dark Aero',      d: 'Preto com raios de luz verde-limão', h: 95, s: 90 },
     technozen: { n: 'Technozen',      d: 'Calmo, limpo e minimalista',        h: 170, s: 40 },
     metro:     { n: 'Frutiger Metro', d: 'Plano, geométrico, cor viva',       h: 205, s: 85 },
-    dorfic:    { n: 'DORFic',         d: 'Pôr do sol quente e nuvens',        h: 24,  s: 92 },
+    dorfic:    { n: 'DORFic',         d: "Mirror's Edge: branco, laranja e grade técnica", h: 22,  s: 95 },
     aurora:    { n: 'Frutiger Aurora',d: 'Fitas de luz em movimento',         h: 160, s: 85 },
     cyber:     { n: 'Cyber',          d: 'Edgerunners: HUD vermelho e ciano',  h: 355, s: 90 },
     cmin:      { n: 'Cyber Mínimo',   d: 'Preto, contorno fino e coral',       h: 6,   s: 85 },
@@ -18,10 +18,12 @@
     tatami:    { n: 'Tatami',         d: 'Psicodélico, cores chapadas e traço torto', h: 72, s: 92 },
     mosaico:   { n: 'Mosaico',        d: 'Balão vermelho, azulejos e flor amarela', h: 355, s: 100 },
     quadra:    { n: 'Quadra',         d: 'Preto, branco, limão e bolas de tênis', h: 100, s: 88 },
+    chaveiro:  { n: 'Chaveiro',       d: 'Acrílico verde-limão de player: contorno duplo, traço solto e botão preto', h: 68, s: 92 },
     dmc:       { n: 'DMC',            d: 'Vinho sujo, sangue e letras góticas', h: 355, s: 78 },
     xp:        { n: 'Windows XP',     d: 'Luna azul e botão Iniciar verde',    h: 218, s: 100 },
     dudu:      { n: 'Dudu',           d: 'Amarelo, vermelho e preto, traço de caneta torto', h: 52, s: 100 },
     jojo:      { n: 'JoJo',           d: 'Rosa x cobalto, contorno grosso e ゴゴゴ', h: 205, s: 85 },
+    jojo4:     { n: 'JoJo · Morioh', d: 'Parte 4: tons pastel, corações, diamantes e ドドド', h: 330, s: 85 },
     pop:       { n: 'Pop Fever',      d: 'Verde vivo, contorno branco e roxo, tudo colorido', h: 120, s: 70 },
     w7t:       { n: 'Aero 7 transparente', d: 'Windows 7: vidro quase invisível', h: 208, s: 72 },
     garden:    { n: 'Vector Garden',  d: 'Rosa, flores e borboletas',         h: 335, s: 75 },
@@ -31,18 +33,11 @@
     cmin2:     { n: 'Cyber Mínimo · olho Capri', d: 'O mesmo, com o olho da Capri', h: 6, s: 85 },
     capri:     { n: 'Capri HUD',      d: 'Edgerunners 2: painel ciano chanfrado',  h: 190, s: 90 },
     miami:     { n: 'Miami Vice',     d: 'Neon anos 80, pôr do sol rosa e ciano', h: 330, s: 100 },
-    p5:        { n: 'Persona 5 · Joker', d: 'Vermelho e preto, o clássico', h: 355, s: 100 },
-    p5skull  : { n: 'Persona 5 · Skull', d: 'Amarelo trovão e preto', h: 50, s: 100 },
-    p5mona   : { n: 'Persona 5 · Mona', d: 'Azul e dourado, orelhas de gato', h: 220, s: 100 },
-    p5panther: { n: 'Persona 5 · Panther', d: 'Rosa choque e garras', h: 335, s: 100 },
-    p5fox    : { n: 'Persona 5 · Fox', d: 'Azul cobalto e branco, focinho de raposa', h: 230, s: 85 },
-    p5queen  : { n: 'Persona 5 · Queen', d: 'Prata e vinho, coroa', h: 0, s: 5 },
-    p5oracle : { n: 'Persona 5 · Oracle', d: 'Verde dados, hexágonos', h: 140, s: 70 },
-    p5noir   : { n: 'Persona 5 · Noir', d: 'Dourado e preto, flor', h: 42, s: 85 },
-    p5crow   : { n: 'Persona 5 · Crow', d: 'Vinho escuro e ouro, ponta de flecha', h: 350, s: 80 },
-    p5violet : { n: 'Persona 5 · Violet', d: 'Roxo e rosa-claro, estrela dupla', h: 285, s: 65 },
+    p5:        { n: 'Persona 5', d: 'Vermelho e preto: lascas, prédios, alvo e estrela', h: 355, s: 100 },
+    kh:        { n: 'Kingdom Hearts', d: 'Azul e prata: coroa, coração, castelo e chave', h: 225, s: 75 },
     gameboy:   { n: 'Game Boy',       d: 'LCD verde de 4 tons e pixels grossos', h: 75, s: 70 },
     vhs:       { n: 'VHS',            d: 'Fita velha, tracking e cores sangrando', h: 355, s: 90 },
+    eagle:     { n: 'Eagle',          d: 'Grafite do app Eagle, azul de destaque e cantos suaves', h: 214, s: 90 },
     w11:       { n: 'Windows 11',     d: 'Mica claro/escuro, cantos suaves e logo azul', h: 207, s: 100 },
     retrowave: { n: 'Retrowave',      d: 'Roxo-noite, grade neon e sol listrado', h: 305, s: 100 },
     vidro:     { n: 'Vidro fosco',    d: 'Simples, claro ou escuro',          h: 210, s: 25 },
@@ -81,6 +76,7 @@
     else if (id === 'papel') T = { fill: '#e9d6ab', stroke: '#5b3a1e', sw: 1.8, shadow: 'rgba(91,58,30,.35)', ring: '#b3402b', text: '#5b3a1e', textOut: '#f6ecd2', defs: '', extra: '<path d="M6 9 L6 15 M8 8 L8 12" stroke="#b3402b" stroke-width="1.3" stroke-linecap="round" opacity=".7"/>' };
     else if (id === 'dmc') T = { fill: '#8a0f1d', stroke: '#e8c9a0', sw: 1.2, shadow: 'rgba(0,0,0,.5)', ring: '#c0182c', text: '#c0182c', textOut: '#e8c9a0', defs: '', extra: '' };
     else if (id === 'mosaico') T = { fill: '#ff1a2e', stroke: '#2a1f1f', sw: 2, shadow: '#2a1f1f', sh: 1.6, ring: '#ffd21f', text: '#ff1a2e', textOut: '#fff', defs: '', extra: '' };
+    else if (id === 'chaveiro') T = { fill: '#d4f02a', stroke: '#1c2410', sw: 2, outer: '#fffaf0', shadow: '#f0507a', sh: 1.6, ring: '#f0507a', text: '#1c2410', textOut: '#d4f02a', defs: '', extra: '' };
     else if (id === 'quadra') T = { fill: '#d6ff3a', stroke: '#000', sw: 2, shadow: '#fff', sh: 1.6, ring: '#d6ff3a', text: '#000', textOut: '#d6ff3a', defs: '', extra: '' };
     else if (id === 'tatami') T = { fill: c1, stroke: '#1a1a1a', sw: 2.2, shadow: '#1a1a1a', sh: 2, ring: '#ff3b3b', text: c1, textOut: '#1a1a1a', defs: '', extra: '' };
     else if (id === 'w7t') T = { fill: 'rgba(255,255,255,.55)', stroke: '#fff', sw: 1.5, shadow: 'rgba(0,50,90,.4)', ring: c1, text: c2, textOut: '#fff', defs: '', extra: '' };
@@ -118,7 +114,8 @@
   }
   function apply(el, o) {
     o = o || {};
-    var id = STY[o.estilo] ? o.estilo : 'vidro', hs = hueSat({ estilo: id, cor: o.cor, wh: o.wh, ws: o.ws }), st = el.style;
+    var e0 = /^p5/.test(String(o.estilo || '')) ? 'p5' : o.estilo;   // as variações de Persona saíram: quem usava uma fica com a principal
+    var id = STY[e0] ? e0 : 'vidro', hs = hueSat({ estilo: id, cor: o.cor, wh: o.wh, ws: o.ws }), st = el.style;
     el.setAttribute('data-sty', (id === 'cmin2' || id === 'cmin3') ? 'cmin' : /^p5/.test(id) ? 'p5' : id);
     if (/^p5/.test(id)) el.setAttribute('data-pv', id === 'p5' ? 'joker' : id.slice(2)); else el.removeAttribute('data-pv');
     if (id === 'cmin2' || id === 'capri') el.setAttribute('data-eye', 'capri'); else if (id === 'cmin3') el.setAttribute('data-eye', 'dudu'); else el.removeAttribute('data-eye');

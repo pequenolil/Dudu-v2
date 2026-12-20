@@ -1,0 +1,28 @@
+Du-Du: arrastar para a Galeria
+==============================
+
+Arraste uma imagem de qualquer site e solte numa pasta da Galeria do Du-Du ou do Eagle.
+Quando você começa a arrastar, aparece um painel na direita da página com as suas pastas.
+Sites que não deixam arrastar: botão direito na imagem -> "Salvar no Du-Du" -> pasta.
+
+A imagem é salva com o link da página de onde veio. Na Galeria ela entra na hora, já com a tag da pasta,
+e vai para a fila da marcação com IA. No Eagle, entra na pasta escolhida.
+No Pinterest e no Twitter/X, ela pega a versão em tamanho original quando dá.
+
+INSTALAR (Chrome, Vivaldi, Edge, Brave, Opera)
+1. Abra chrome://extensions (no Vivaldi: vivaldi://extensions).
+2. "Modo do desenvolvedor" ligado -> "Carregar sem compactação" -> escolha esta pasta (extensao-arrastar).
+3. Com o Du-Du aberto, clique no ícone da extensão -> "Conectar ao Du-Du".
+4. O Du-Du mostra uma janela pedindo permissão: clique em "Permitir". Pronto, só precisa fazer isso uma vez.
+
+DESTINOS
+- Galeria: as pastas que você adicionou na Galeria e as subpastas delas (até dois níveis).
+  Para ter uma pasta nova no painel, crie a pasta no Windows dentro de uma pasta da Galeria e clique em
+  "Atualizar a lista de pastas" no ícone da extensão.
+- Eagle: as pastas do Eagle (precisa do Eagle aberto).
+
+SEGURANÇA
+- O Du-Du só aceita pedidos do próprio PC e só desta extensão, depois da sua permissão.
+- Sites comuns não conseguem usar esse canal.
+- Só imagens de verdade são salvas (png, jpg, gif, webp, bmp, avif), e só dentro das pastas da Galeria.
+- Para desconectar: apague "galeria.ponteTokens" no config do Du-Du.

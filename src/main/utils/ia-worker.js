@@ -1,0 +1,133 @@
+'use strict';
+/**
+ * @module ia-worker
+ * @description Roda os modelos de IA locais (onnxruntime) fora do processo principal.
+ *
+ * O onnxruntime-node calcula de forma síncrona: run() e o carregamento do modelo seguram a linha de execução até
+ * terminar (um lote do WD ou carregar os 470 MB do modelo travava o Du-Du inteiro por segundos). Aqui, numa linha
+ * separada, ele pode demorar o quanto for sem congelar janelas, busca e mouse da galeria.
+ *
+ * Mensagens (ia-remoto.js manda; cada uma com id, a resposta volta com o mesmo id):
+ *   ortCriar { arq, opc }            -> { sid, inputNames, outputNames, inputMetadata }
+ *   ortRodar { sid, feeds }          -> { nome: { type, dims, data } }
+ *   ortSoltar { sid }
+ *   mlCarregar { modelo, cacheDir }  -> true   (manda { progresso } enquanto baixa)
+ *   mlEmbed { texto }                -> Float32Array
+ *   mlSoltar
+ */
+const { parentPort, workerData } = require('worker_threads');
+const { pathToFileURL } = require('url');
+const path = require('path');
+
+const MOD_ORT = (workerData && workerData.ortModulo) || 'onnxruntime-node';
+const MOD_TF = (workerData && workerData.tfModulo) || '@huggingface/transformers';
+
+let _ort = null, _tf = null, _ex = null, _seq = 0;
+let _clipProc = null, _clipVis = null;   // CLIP (busca por imagem): processador e a parte de visão do modelo
+const _sessoes = new Map();
+
+const _clone = (x) => { try { return JSON.parse(JSON.stringify(x == null ? null : x)); } catch (_) { return null; } };
+const _copia = (d) => (ArrayBuffer.isView(d) ? new d.constructor(d) : d);   // a memória do onnxruntime pode não ser transferível
+
+async function _trata(m) {
+  switch (m.tipo) {
+    case 'ortCriar': {
+      _ort = _ort || require(MOD_ORT);
+      const s = await _ort.InferenceSession.create(m.arq, m.opc || {});
+      const sid = ++_seq;
+      _sessoes.set(sid, s);
+      return { val: { sid, inputNames: [...s.inputNames], outputNames: [...s.outputNames], inputMetadata: _clone(s.inputMetadata) } };
+    }
+    case 'ortRodar': {
+      const s = _sessoes.get(m.sid);
+      if (!s) throw new Error('sessão do modelo fechada');
+      const feeds = {};
+      for (const [k, t] of Object.entries(m.feeds || {})) feeds[k] = new _ort.Tensor(t.type, t.data, t.dims);
+      const r = await s.run(feeds);
+      const out = {}, tr = [];
+      for (const [k, t] of Object.entries(r)) {
+        const data = _copia(t.data);
+        out[k] = { type: t.type, dims: t.dims ? [...t.dims] : [], data };
+        if (data && data.buffer) tr.push(data.buffer);
+      }
+      return { val: out, tr };
+    }
+    case 'ortSoltar': {
+      const s = _sessoes.get(m.sid); _sessoes.delete(m.sid);
+      if (s) { try { await s.release(); } catch (_) {} }
+      return { val: true };
+    }
+    case 'mlCarregar': {
+      if (!_tf) {
+        const alvo = path.isAbsolute(MOD_TF) ? pathToFileURL(MOD_TF).href : MOD_TF;
+        _tf = await import(alvo);
+      }
+      _tf.env.cacheDir = m.cacheDir;
+      _tf.env.allowLocalModels = false;
+      _ex = await _tf.pipeline('feature-extraction', m.modelo, {
+        dtype: 'q8',
+        progress_callback: (p) => {
+          if (p && p.status === 'progress' && p.file) parentPort.postMessage({ id: m.id, progresso: { status: p.status, file: p.file, loaded: +p.loaded || 0, total: +p.total || 0 } });
+        }
+      });
+      return { val: true };
+    }
+    case 'mlEmbed': {
+      if (!_ex) throw new Error('modelo de sentido não carregado');
+      const out = await _ex(String(m.texto || ''), { pooling: 'mean', normalize: true });
+      const f = Float32Array.from(out.data);
+      return { val: f, tr: [f.buffer] };
+    }
+    case 'mlSoltar': {
+      const ex = _ex; _ex = null;
+      if (ex && typeof ex.dispose === 'function') { try { await ex.dispose(); } catch (_) {} }
+      return { val: true };
+    }
+    case 'imgCarregar': {   // CLIP: transforma uma imagem num vetor de "como ela parece" (busca imagem com imagem)
+      if (!_tf) {
+        const alvo = path.isAbsolute(MOD_TF) ? pathToFileURL(MOD_TF).href : MOD_TF;
+        _tf = await import(alvo);
+      }
+      _tf.env.cacheDir = m.cacheDir;
+      _tf.env.allowLocalModels = false;
+      const prog = (p) => { if (p && p.status === 'progress' && p.file) parentPort.postMessage({ id: m.id, progresso: { status: p.status, file: p.file, loaded: +p.loaded || 0, total: +p.total || 0 } }); };
+      _clipProc = await _tf.AutoProcessor.from_pretrained(m.modelo, { progress_callback: prog });
+      _clipVis = await _tf.CLIPVisionModelWithProjection.from_pretrained(m.modelo, {
+        dtype: 'q8', progress_callback: prog,
+        session_options: { intraOpNumThreads: Math.max(1, Math.min(4, +m.threads || 2)), interOpNumThreads: 1 }   // não toma o processador inteiro
+      });
+      return { val: true };
+    }
+    case 'imgEmbed': {
+      if (!_clipVis) throw new Error('modelo de imagem não carregado');
+      const buf = require('fs').readFileSync(m.arq);
+      const im = await _tf.RawImage.fromBlob(new Blob([buf]));
+      const ent = await _clipProc(im);
+      const { image_embeds } = await _clipVis(ent);
+      const f = Float32Array.from(image_embeds.data);
+      let n = 0; for (let k = 0; k < f.length; k++) n += f[k] * f[k];
+      n = Math.sqrt(n) || 1; for (let k = 0; k < f.length; k++) f[k] /= n;
+      return { val: f, tr: [f.buffer] };
+    }
+    case 'imgSoltar': {
+      const v = _clipVis; _clipVis = null; _clipProc = null;
+      if (v && typeof v.dispose === 'function') { try { await v.dispose(); } catch (_) {} }
+      return { val: true };
+    }
+    default: throw new Error('pedido desconhecido: ' + m.tipo);
+  }
+}
+
+/* um pedido de cada vez, na ordem em que chegaram (o modelo não roda dois cálculos juntos mesmo) */
+let _fila = Promise.resolve();
+parentPort.on('message', (m) => {
+  _fila = _fila.then(async () => {
+    try {
+      const { val, tr } = await _trata(m);
+      parentPort.postMessage({ id: m.id, ok: true, val }, tr || []);
+    } catch (e) {
+      parentPort.postMessage({ id: m.id, ok: false, erro: String((e && e.message) || e).slice(0, 500) });
+    }
+  });
+});
+parentPort.postMessage({ pronto: true });

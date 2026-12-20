@@ -263,4 +263,7 @@ function busyCount() { return _workers.filter(w => w.busy).length; }
 /** @returns {number} Total pool size */
 function poolSize() { return _workers.length; }
 
-module.exports = { init, exec, shutdown, busyCount, poolSize };
+/** PIDs dos PowerShell abertos (para o "uso de memória"). */
+function pids() { return _workers.filter((w) => _alive(w) && w.proc && w.proc.pid).map((w) => w.proc.pid); }
+
+module.exports = { init, exec, shutdown, busyCount, poolSize, pids };

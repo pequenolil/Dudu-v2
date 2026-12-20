@@ -1,0 +1,16 @@
+{
+  "manifest_version": 3,
+  "name": "Du-Du: arrastar para a Galeria",
+  "version": "1.1.0",
+  "description": "Arraste uma imagem de qualquer site e solte numa pasta da Galeria do Du-Du ou do Eagle. Também pelo botão direito: Salvar no Du-Du.",
+  "permissions": ["storage", "contextMenus"],
+  "host_permissions": ["<all_urls>"],
+  "background": { "service_worker": "background.js" },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Du-Du: arrastar para a Galeria",
+    "default_icon": { "16": "icones/icone16.png", "32": "icones/icone32.png", "48": "icones/icone48.png" }
+  },
+  "content_scripts": [{ "matches": ["<all_urls>"], "js": ["arrastar.js"], "run_at": "document_idle" }],
+  "icons": { "16": "icones/icone16.png", "32": "icones/icone32.png", "48": "icones/icone48.png", "128": "icones/icone128.png" }
+}

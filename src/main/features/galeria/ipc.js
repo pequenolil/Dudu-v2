@@ -1,0 +1,246 @@
+'use strict';
+/**
+ * @module galeria/ipc
+ * @description Canais da janela da Galeria (galeria.html). Registrado pelo ipc-registry.
+ *   invoke 'galeria:<acao>'  e  send 'galeria:arrastar' (arrastar imagens para fora: PureRef, Clip Studio, Explorer...).
+ *   push   'galeria:mudou'   (itens/progresso/eagle mudaram)  e  'galeria:consulta' (a barra pediu uma busca).
+ */
+const { ipcMain, dialog, shell, clipboard, nativeImage, BrowserWindow } = require('electron');
+
+function register(windows) {
+  const gal = require('./index');
+  const marcador = require('./marcador');
+  const eagle = require('../eagle-bridge');
+
+  const h = (canal, fn) => {
+    try { ipcMain.removeHandler(canal); } catch (_) {}
+    ipcMain.handle(canal, async (_e, ...a) => {
+      try { return await fn(...a); }
+      catch (e) { console.error('[galeria]', canal, e && e.message); return { ok: false, msg: 'Deu erro na galeria: ' + String((e && e.message) || e).slice(0, 140) }; }
+    });
+  };
+
+  h('galeria:estado', () => gal.estado());
+  h('galeria:buscar', (q) => gal.buscar(q || {}));
+  h('galeria:item', (id) => gal.item(String(id || '')));
+  h('galeria:salvar', (id, patch) => gal.salvar(String(id || ''), patch || {}));
+  h('galeria:parecidas', (id) => gal.parecidas(String(id || '')));
+  h('galeria:duplicadas', () => gal.duplicadas());
+  h('galeria:consultaInicial', () => windows.galeriaConsultaInicial());
+  h('galeria:extraInicial', () => (windows.galeriaExtraInicial ? windows.galeriaExtraInicial() : null));
+  h('galeria:reindexar', () => gal.reindexar());
+  h('galeria:removerPasta', (p) => gal.removerPasta(p));
+  h('galeria:adicionarPasta', async () => {
+    const win = BrowserWindow.getFocusedWindow() || windows.getGaleria();
+    const r = await dialog.showOpenDialog(win, { title: 'Escolha pastas de imagens para a galeria', properties: ['openDirectory', 'multiSelections'] });
+    if (r.canceled || !r.filePaths.length) return { ok: false, cancelado: true };
+    const res = [];
+    for (const p of r.filePaths) res.push(await gal.adicionarPasta(p));
+    const ruim = res.find((x) => !x.ok);
+    return ruim ? ruim : { ok: true, n: res.length };
+  });
+  h('galeria:abrir', (id) => { const p = gal.arquivo(String(id || '')); if (!p) return { ok: false, msg: 'Arquivo não encontrado.' }; shell.openPath(p); return { ok: true }; });
+  h('galeria:mostrar', (id) => { const p = gal.arquivo(String(id || '')); if (!p) return { ok: false, msg: 'Arquivo não encontrado.' }; shell.showItemInFolder(p); return { ok: true }; });
+  h('galeria:abrirEagle', (id) => {
+    const i = gal.item(String(id || ''));
+    if (!i || !i.eid) return { ok: false, msg: 'Essa imagem não é do Eagle.' };
+    return eagle.abrirNoEagle(i.eid) ? { ok: true } : { ok: false, msg: 'Não consegui abrir o Eagle.' };
+  });
+  h('galeria:copiar', async (id) => {
+    const p = gal.arquivo(String(id || ''));
+    if (!p) return { ok: false, msg: 'Arquivo não encontrado.' };
+    let ni = nativeImage.createFromPath(p);
+    if (!ni || ni.isEmpty()) ni = await require('./imagem').miniatura(p, 2048);
+    if (!ni || ni.isEmpty()) return { ok: false, msg: 'Não consegui copiar essa imagem.' };
+    clipboard.writeImage(ni);
+    return { ok: true, msg: 'Imagem copiada.' };
+  });
+  h('galeria:marcador', (on) => marcador.ligar(!!on));
+  h('galeria:marcarAgora', (ids) => marcador.marcarAgora([].concat(ids || []).map(String)));
+  h('galeria:compararModelos', (n) => marcador.comparar(n));
+  /* gerenciar tags (Todas as tags, grupos, favoritas) */
+  const tgs = () => require('./tagsGer');
+  h('galeria:tagsTodas', () => gal.todasAsTags());
+  h('galeria:tagOp', (o) => {
+    const x = o && typeof o === 'object' ? o : {};
+    const lst = (v) => (Array.isArray(v) ? v : [v]).filter((t) => typeof t === 'string').slice(0, 500);
+    if (x.op === 'renomear') return tgs().renomear(String(x.de || ''), String(x.para || ''));
+    if (x.op === 'juntar') return tgs().juntar(lst(x.origens), String(x.destino || ''));
+    if (x.op === 'apagar') return tgs().apagar(lst(x.tags));
+    if (x.op === 'desfazer') return tgs().desfazer();
+    return { ok: false, msg: 'Operação desconhecida.' };
+  });
+  h('galeria:tagGrupos', (l) => tgs().salvarGrupos(l));
+  h('galeria:tagFav', (l) => tgs().salvarFavoritas(Array.isArray(l) ? l.filter((t) => typeof t === 'string') : []));
+  h('galeria:tagsNoEagle', () => gal.aplicarTagsNoEagle());
+  h('galeria:tags', (frag) => gal.tagsQueBatem(typeof frag === 'string' ? frag.slice(0, 60) : '', 30));
+  /* miniaturas em dados (para a janela montar a pilha do arraste) — até 3 por vez */
+  h('galeria:miniDados', (ids) => {
+    const out = {};
+    for (const id of [].concat(ids || []).slice(0, 3).map(String)) {
+      const m = gal.miniaturaArquivo(id);
+      try { if (m) { const b = require('fs').readFileSync(m); if (b.length < 600000) out[id] = 'data:image/jpeg;base64,' + b.toString('base64'); } } catch (_) {}
+    }
+    return out;
+  });
+  /* busca por imagem a partir de uma imagem colada (Ctrl+V na busca) ou arrastada para a busca */
+  h('galeria:porImagemDados', async (dados) => {
+    const m = /^data:image\/(png|jpe?g|webp|gif|bmp);base64,([A-Za-z0-9+/=]+)$/.exec(String(dados || ''));
+    if (!m || m[2].length > 40 * 1024 * 1024) return { ok: false, msg: 'Não consegui ler essa imagem.' };
+    const arq = require('path').join(require('os').tmpdir(), 'dudu-busca-imagem.' + (m[1] === 'jpeg' ? 'jpg' : m[1]));
+    require('fs').writeFileSync(arq, Buffer.from(m[2], 'base64'));
+    const r = await gal.parecidasDeArquivo(arq);
+    return Object.assign(r, { nome: 'imagem colada' });
+  });
+  h('galeria:porImagemUrl', async (url) => gal.parecidasDeUrl(String(url || '').slice(0, 60 * 1024 * 1024)));
+  h('galeria:importarUrl', async (o) => {
+    o = o && typeof o === 'object' ? o : {};
+    return gal.importarUrl({ url: String(o.url || '').slice(0, 60 * 1024 * 1024), pagina: String(o.pagina || '').slice(0, 2000), raiz: typeof o.raiz === 'string' ? o.raiz : undefined });
+  });
+  h('galeria:porImagemArquivo', async (arq) => {
+    const a = String(arq || '');
+    if (!a || !/\.(png|jpe?g|webp|gif|bmp|avif)$/i.test(a) || !require('fs').existsSync(a)) return { ok: false, msg: 'Isso não parece uma imagem.' };
+    return gal.parecidasDeArquivo(a);
+  });
+  h('galeria:porImagem', async () => {
+    const w = windows.getGaleria();
+    const r = await dialog.showOpenDialog(w || undefined, { title: 'Buscar imagens parecidas com…', properties: ['openFile'], filters: [{ name: 'Imagens', extensions: ['png', 'jpg', 'jpeg', 'gif', 'webp', 'bmp', 'avif'] }] });
+    if (r.canceled || !r.filePaths.length) return { ok: false, cancelado: true };
+    return gal.parecidasDeArquivo(r.filePaths[0]);
+  });
+  /* cor dos botões de minimizar/fechar (a janela não tem barra de título, como no Eagle) */
+  h('galeria:barraJanela', (cor, simbolo) => {
+    const w = windows.getGaleria();
+    const ok = (c) => typeof c === 'string' && /^#[0-9a-f]{6}$/i.test(c);
+    if (!w || !ok(cor) || !ok(simbolo) || typeof w.setTitleBarOverlay !== 'function' || process.platform !== 'win32') return { ok: false };
+    try { w.setTitleBarOverlay({ color: cor, symbolColor: simbolo, height: 39 }); return { ok: true }; } catch (_) { return { ok: false }; }   // 39: a linha de baixo da barra (no px 40) continua aparecendo
+  });
+  h('galeria:ollamaInstalar', () => { const r = require('./instalaOllama').instalar(); return { ok: r.ok, msg: r.msg }; });
+  h('galeria:ollamaAbrir', () => { const r = require('./instalaOllama').abrir(); setTimeout(() => { marcador._vigiar().catch(() => {}); }, 6000); return r; });
+  h('galeria:ollamaPlaca', () => require('./instalaOllama').placa());
+  h('galeria:ollamaSite', () => { shell.openExternal('https://ollama.com/download'); return { ok: true }; });
+  /* board: juntar imagens e mandar todas pro PureRef */
+  h('galeria:board', (acao, ids) => {
+    const b = require('./board');
+    const l = [].concat(ids || []).map(String).slice(0, 2000);
+    if (acao === 'poe') return b.poe(l);
+    if (acao === 'tira') return b.tira(l);
+    if (acao === 'limpa') return b.limpa();
+    return { ok: true, ids: b.lista() };
+  });
+  h('galeria:pureref', (ids) => require('./board').mandarPureRef([].concat(ids || []).map(String).slice(0, 2000)));
+  h('galeria:escolherPureRef', async () => {
+    const w = windows.getGaleria();
+    const r = await dialog.showOpenDialog(w || undefined, { title: 'Onde está o PureRef.exe?', properties: ['openFile'], filters: [{ name: 'PureRef', extensions: ['exe'] }] });
+    if (r.canceled || !r.filePaths.length) return { ok: false, cancelado: true };
+    return require('./board').definirPureRef(r.filePaths[0]);
+  });
+  h('galeria:ollamaModelo', (nome) => marcador.escolherModelo(typeof nome === 'string' ? nome : ''));
+  h('galeria:inteligente', (o) => {
+    o = o && typeof o === 'object' ? o : {};
+    if (o.apagar) return gal.apagarInteligente(String(o.id || ''));
+    return gal.salvarInteligente({ id: typeof o.id === 'string' ? o.id : undefined, nome: o.nome, q: o.q });
+  });
+  h('galeria:importar', (o) => {
+    o = o && typeof o === 'object' ? o : {};
+    const dados = typeof o.dados === 'string' && o.dados.length <= 120 * 1048576 ? o.dados : undefined;
+    const caminhos = Array.isArray(o.caminhos) ? o.caminhos.filter((c) => typeof c === 'string').slice(0, 500) : undefined;
+    return gal.importar({ dados, caminhos, raiz: typeof o.raiz === 'string' ? o.raiz : undefined });
+  });
+  h('galeria:pastaEntrada', (p) => gal.definirPastaEntrada(String(p || '')));
+  h('galeria:capturar', async (o) => {
+    const w = windows.getGaleria();
+    const esconder = !!(o && o.esconder) && w && !w.isDestroyed();
+    if (esconder) w.minimize();
+    try { return await gal.capturarTela({ raiz: o && typeof o.raiz === 'string' ? o.raiz : undefined }); }
+    finally { if (esconder && !w.isDestroyed()) { w.restore(); w.focus(); } }
+  });
+  h('galeria:extensoes', async (o) => {
+    const ext = require('./extensoes');
+    o = o && typeof o === 'object' ? o : {};
+    if (o.acao === 'abrir' || o.acao === 'copiar') {
+      const r = ext.preparar(String(o.id || ''));
+      if (!r.ok) return r;
+      if (o.acao === 'abrir') { const erro = await shell.openPath(r.caminho); if (erro) return { ok: false, msg: erro }; }
+      else clipboard.writeText(r.caminho);
+      return Object.assign(r, { lista: ext.lista() });
+    }
+    if (o.acao === 'copiarTexto') {
+      const t = String(o.texto || '');
+      if (!/^(chrome|vivaldi|edge|brave|opera):\/\/extensions$/.test(t)) return { ok: false, msg: 'Texto não permitido.' };
+      clipboard.writeText(t); return { ok: true };
+    }
+    return { ok: true, lista: ext.lista() };
+  });
+  h('galeria:wdInstalar', () => { const r = marcador.instalarWd(); return { ok: !!r.ok, msg: r.msg }; });
+  h('galeria:lentidao', (o) => { try { require('./lentidao').daJanela(o); } catch (_) {} return true; });
+  h('galeria:lotePago', (o) => {
+    const lp = require('./lotePago');
+    o = o && typeof o === 'object' ? o : {};
+    if (o.acao === 'parar') return lp.parar();
+    if (o.acao === 'iniciar') return lp.iniciar({ limite: +o.limite, modelo: typeof o.modelo === 'string' ? o.modelo : undefined });
+    return { ok: true, estado: lp.estado() };
+  });
+  h('galeria:leveOpcoes', (o) => marcador.opcoesLeve(o && typeof o === 'object' && typeof o.ligado === 'boolean' ? { ligado: o.ligado } : {}));
+  h('galeria:wdOpcoes', (o) => marcador.opcoesWd(o && typeof o === 'object' && typeof o.ligado === 'boolean' ? { ligado: o.ligado } : {}));
+  h('galeria:esconderAdulto', (on) => require('./index').esconderAdulto(on === true));
+  h('galeria:ollamaOpcoes', (o) => marcador.opcoesOllama(o && typeof o === 'object' ? { ligado: o.ligado, refazer: o.refazer } : {}));
+  h('galeria:mandarEagle', (ids) => gal.mandarProEagle([].concat(ids || []).map(String)));
+  h('galeria:eagle', async (on) => {
+    if (typeof on === 'boolean') require('../../config-store').set('galeria.eagle', on);
+    return gal.sincronizarEagle();
+  });
+  h('galeria:ligarSentido', () => { require('../../ai/ml-brain').setEnabled(true); return { ok: true }; });
+  h('galeria:pastasEagle', () => eagle.pastas());
+  /* Chave grátis do Gemini direto pela galeria: grava só ai.gemini.key (a tela de Configurações também troca o
+   * provedor principal, o que a pessoa que usa OpenRouter não quer). Testa com um pedido curto; se o Google
+   * recusar, volta a chave anterior. */
+  h('galeria:chaveGemini', async (chave) => {
+    const k = String(chave || '').trim();
+    if (!/^[\w-]{20,80}$/.test(k)) return { ok: false, msg: 'Essa chave não parece uma chave do Gemini (começa com "AIza…").' };
+    const cfg = require('../../config-store');
+    const antiga = cfg.get('ai.gemini.key', '');
+    cfg.set('ai.gemini.key', k);
+    try {
+      await require('../../ai/gemini-client').call('Responda apenas: ok', [{ role: 'user', content: 'ok?' }], { light: true, maxTokens: 20 });
+    } catch (e) {
+      const m = String((e && e.message) || e);
+      if (/não foi aceita|API key|chave/i.test(m)) { cfg.set('ai.gemini.key', antiga); return { ok: false, msg: 'O Google não aceitou essa chave. Confira se copiou inteira.' }; }
+      // limite/sobrecarga não quer dizer chave errada: fica salva
+    }
+    try { require('./marcador').acorda(); } catch (_) {}
+    return { ok: true, msg: 'Chave do Gemini salva. A marcação começa em instantes.' };
+  });
+  h('galeria:pegarChaveGemini', () => { shell.openExternal('https://aistudio.google.com/apikey'); return { ok: true }; });
+  h('galeria:sempreTopo', (on) => {
+    const w = windows.getGaleria();
+    if (!w) return { ok: false, msg: 'A galeria não está aberta.' };
+    w.setAlwaysOnTop(!!on, 'floating');
+    return { ok: true, on: w.isAlwaysOnTop() };
+  });
+
+  try { ipcMain.removeAllListeners('galeria:arrastar'); } catch (_) {}
+  ipcMain.on('galeria:arrastar', (e, ids, icone) => {
+    try {
+      const lista = [].concat(ids || []).slice(0, 500).map(String);
+      const files = lista.map((id) => gal.arquivo(id)).filter(Boolean);
+      if (!files.length) return;
+      let icon = null;
+      // pilha de miniaturas com o número de imagens, montada pela janela (como no Eagle)
+      if (typeof icone === 'string' && icone.length < 3000000 && /^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(icone)) {
+        try { const ni = nativeImage.createFromDataURL(icone); if (ni && !ni.isEmpty()) icon = ni; } catch (_) {}
+      }
+      const m = icon ? null : gal.miniaturaArquivo(lista[0]);
+      if (m) { const ni = nativeImage.createFromPath(m); if (ni && !ni.isEmpty()) icon = ni.resize({ width: 72 }); }
+      if (!icon || icon.isEmpty()) icon = nativeImage.createFromDataURL('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAH0lEQVR4XmO8WR7+n4ECwESBXjAYNWA0DEbTwWDJCwABTQLGw7YwuAAAAABJRU5ErkJggg==');
+      e.sender.startDrag({ file: files[0], files, icon });
+    } catch (err) { console.error('[galeria] arrastar:', err && err.message); }
+  });
+
+  gal.onMudou((ev) => {
+    const w = windows.getGaleria();
+    if (w) { try { w.webContents.send('galeria:mudou', ev); } catch (_) {} }
+  });
+}
+
+module.exports = { register };

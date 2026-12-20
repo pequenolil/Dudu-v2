@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Configurações do Du-Du</title>
+<script src="shared/estilos.js"></script>
 <style>
 :root{--bg:#faf9f5;--tx:#1f1e1d;--mu:#7a776f;--bd:#dedbd2;--ac:#d97757;--cd:rgba(128,128,128,.08)}
 @media (prefers-color-scheme:dark){:root{--bg:#262523;--tx:#ecebe6;--mu:#9a968d;--bd:#3d3b37}}
@@ -18,6 +19,21 @@ button:hover{border-color:var(--ac);color:var(--ac)}
 .sw{position:relative;width:42px;height:24px;border-radius:12px;background:rgba(128,128,128,.4);cursor:pointer;flex:none;border:0;padding:0}
 .sw::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:left .15s}
 .sw.on{background:var(--ac)}.sw.on::after{left:21px}.sw:hover{color:inherit}
+/* Estilo do cursor: grade de cartões, como a escolha de estilo da barra */
+.cbtn{display:flex;align-items:center;gap:8px;padding:4px 10px 4px 6px}
+.cbtn img{height:22px;display:block;background:#8c8c99;border-radius:5px;padding:2px 4px}
+.cbtn i{font-style:normal;color:var(--mu);font-size:11px;transition:transform .15s}.cbtn[aria-expanded="true"] i{transform:rotate(180deg)}
+.cgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:8px;margin:-2px 0 10px;padding:10px;border-radius:10px;background:var(--cd)}
+.cc{display:flex;flex-direction:column;align-items:stretch;gap:6px;padding:6px 6px 7px;border:2px solid transparent;border-radius:10px;background:var(--bg);text-align:center;font-size:12px}
+.cc:hover{border-color:var(--bd);color:var(--tx)}
+.cc[aria-checked="true"]{border-color:var(--ac);color:var(--tx)}
+.cc .pv{position:relative;display:flex;align-items:center;justify-content:center;gap:2px;height:46px;border-radius:7px;background:#8c8c99}
+.cc .pv img{height:34px;display:block}
+.cc .pv img.esp{height:30px}
+.cc:hover .pv img.esp,.cc[aria-checked="true"] .pv img.esp{animation:gira .9s linear infinite}
+.cc small{display:block;color:var(--mu);font-size:10.5px;margin-top:-3px}
+@keyframes gira{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.cc .pv img.esp{animation:none!important}}
 </style>
 </head>
 <body>
@@ -40,7 +56,8 @@ button:hover{border-color:var(--ac);color:var(--ac)}
       ["o","folga","Horário de folga","Quando jogos e Discord ficam liberados mesmo com tarefas pendentes"],
       ["o","diario","Diário","Escreva seu dia; o Du-Du também anota o que você fez"]]],
     ["Aparência",[
-      ["t","cursor","Cursores personalizados","O cursor do Windows acompanha o estilo da barra"],
+      ["t","cursor","Cursores personalizados","O cursor do Windows acompanha o estilo da barra (ou o escolhido abaixo)"],
+      ["s","cursorEstilo","Estilo do cursor","Igual à barra, ou um estilo só pro cursor. Escolher um já liga os cursores personalizados"],
       ["t","capa","Cor da música","A barra usa a cor da capa do que toca no Spotify"],
       ["t","nota","Estilo da barra nas notas","As notas ficam com a cara da barra"],
       ["t","menus","Menus no estilo da barra","Modos, mixer, atalho e player"]]],
@@ -71,7 +88,7 @@ button:hover{border-color:var(--ac);color:var(--ac)}
       ["o","diagnostico","Copiar diagnóstico","Copia versão, IA ativa e o fim dos registros (sem chaves de API) para colar junto com um bug","Copiar"],
       ["o","reiniciar","Reiniciar o Du-Du","Fecha e abre de novo (pede confirmação no balão)","Reiniciar"]]]
   ];
-  var A=document.getElementById("app"),S={};
+  var A=document.getElementById("app"),S={},gradeAberta=false;
   /* Os 4 switches de Aparência gravam em appearance.* no config-store (o main aplica o efeito na hora). */
   var APAR={cursor:"appearance.cursor",capa:"appearance.capa",nota:"appearance.nota",menus:"appearance.menus",jogoCoach:"games.gameCoachEnabled",jogoCompanion:"games.companionInGame",lolCartas:"games.lol.autoCards",rocket:"games.rocketLeague.on",ml:"mlEnabled",mlCache:"mlCacheRespostas"};
   /* Switches com padrão ligado: ausente no config conta como ligado (igual ao código que lê). */
@@ -103,10 +120,43 @@ button:hover{border-color:var(--ac);color:var(--ac)}
         var t=document.createElement("div");t.className="t";var b=document.createElement("b");b.textContent=it[2];var s=document.createElement("span");s.textContent=it[3];t.appendChild(b);t.appendChild(s);r.appendChild(t);
         var c;
         if(it[0]==="o"){c=document.createElement("button");c.textContent=it[4]||"Abrir";if(it[1]==="reiniciar")c.className="rst";c.onclick=function(){window.api.cfgOpen(it[1])}}
+        else if(it[0]==="s"){   // Estilo do cursor: botão que abre a grade de cartões ("Igual à barra" + os estilos que têm cursor)
+          var g=gradeCursor();
+          c=document.createElement("button");c.className="cbtn";c.setAttribute("aria-expanded",gradeAberta);c.setAttribute("aria-controls","cgrid");
+          var im=document.createElement("img");im.src="cursores/"+g.efetivo+".png";im.alt="";
+          var nm=document.createElement("span");nm.textContent=g.atual?g.nome(g.atual):"Igual à barra";
+          var sg=document.createElement("i");sg.textContent="▾";
+          c.appendChild(im);c.appendChild(nm);c.appendChild(sg);
+          c.onclick=function(){gradeAberta=!gradeAberta;build()};
+          r.appendChild(c);A.appendChild(r);
+          if(gradeAberta)A.appendChild(g.el);
+          return}
         else if(it[0]==="c"){c=document.createElement("button");c.textContent={auto:"Automático",sempre:"Sempre",nunca:"Nunca"}[S[it[1]]]||"Automático";c.onclick=function(){window.api.cfgToggle(it[1],true).then(carrega)}}
         else{c=document.createElement("button");c.className="sw"+(S[it[1]]?" on":"");c.setAttribute("role","switch");c.setAttribute("aria-checked",!!S[it[1]]);c.title=it[2];
           c.onclick=function(){alterna(it[1],!S[it[1]])}}
         r.appendChild(c);A.appendChild(r)})})}
+  /* Grade de cartões do cursor: cada cartão mostra seta, mão e texto do estilo + o anel de espera (gira com o mouse em cima). */
+  function gradeCursor(){
+    var nomes=window.ESTILOS||{},ap=S.appearance||{},atual=ap.cursorEstilo||"",barra=ap.style||"cmin";
+    var tem=S.cursorEstilos||[];
+    if(tem.indexOf(barra)<0)barra=tem[0]||"cmin";
+    function nome(id){return (nomes[id]&&nomes[id].n)||id}
+    var lista=tem.slice().sort(function(a,b){return nome(a).localeCompare(nome(b),"pt-BR")});
+    var el=document.createElement("div");el.className="cgrid";el.id="cgrid";el.setAttribute("role","radiogroup");el.setAttribute("aria-label","Estilo do cursor");
+    function cartao(valor,id,rotulo,sub){
+      var b=document.createElement("button");b.className="cc";b.setAttribute("role","radio");b.setAttribute("aria-checked",valor===atual);b.title=rotulo;
+      var pv=document.createElement("div");pv.className="pv";
+      var f=document.createElement("img");f.src="cursores/"+id+".png";f.alt="";f.loading="lazy";
+      var e=document.createElement("img");e.className="esp";e.src="cursores/"+id+"-espera.png";e.alt="";e.loading="lazy";
+      pv.appendChild(f);pv.appendChild(e);b.appendChild(pv);
+      var t=document.createElement("span");t.textContent=rotulo;b.appendChild(t);
+      if(sub){var s=document.createElement("small");s.textContent=sub;b.appendChild(s)}
+      b.onclick=function(){if(valor===atual)return;window.api.cfgToggle("appearance.cursorEstilo",valor).then(carrega)};
+      return b}
+    el.appendChild(cartao("",barra,"Igual à barra","agora: "+nome(barra)));
+    lista.forEach(function(id){el.appendChild(cartao(id,id,nome(id)))});
+    return {el:el,atual:atual,efetivo:atual&&tem.indexOf(atual)>=0?atual:barra,nome:nome}
+  }
   carrega();
 })();
 </script>

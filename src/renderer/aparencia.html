@@ -89,7 +89,7 @@ input[type=checkbox]{accent-color:var(--ac)}input[type=range]{accent-color:var(-
   function opts(id){return{estilo:id,cor:S.cor,cor2:S.cor2,wh:S.wh,ws:S.ws,dark:S.dark,alpha:S.opac||null}}
   function render(){
     grid.textContent="";
-    var GR=[["Windows",["xp","w7","w7t","w11"]],["Vidro e Frutiger",["aero","aqua","eco","dorfic","aurora","dark","garden","metal","vidro"]],["Minimalistas",["technozen","metro","cmin","cmin2","cmin3","bocchi","bocchil"]],["Anime e arte",["cyber","papel","tatami","mosaico","quadra","dudu","jojo","pop","mononoke","miami","capri","castelo"]],["Persona 5",["p5","p5skull","p5mona","p5panther","p5fox","p5queen","p5oracle","p5noir","p5crow","p5violet"]],["Jogos",["dmc","gameboy"]],["Retrô",["vhs","retrowave"]]];
+    var GR=[["Windows",["xp","w7","w7t","w11"]],["Vidro e Frutiger",["aero","aqua","eco","dorfic","aurora","dark","garden","metal","vidro"]],["Minimalistas",["eagle","technozen","metro","cmin","cmin2","cmin3","bocchi","bocchil"]],["Anime e arte",["cyber","papel","tatami","mosaico","quadra","chaveiro","dudu","jojo","jojo4","pop","mononoke","miami","capri","castelo"]],["Jogos",["p5","kh","dmc","gameboy"]],["Retrô",["vhs","retrowave"]]];
     var listed={};GR.forEach(function(g){g[1].forEach(function(i){listed[i]=1})});
     var extra=Object.keys(window.ESTILOS).filter(function(i){return!listed[i]});if(extra.length)GR.push(["Outros",extra]);
     GR.forEach(function(g){

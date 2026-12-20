@@ -140,6 +140,7 @@ const SEND = {
   CMD_TYPING:     'cmd:typing',
   CMD_PIN:        'cmd:pin',
   CMD_RESIZE:     'cmd:resize',
+  CMD_PASSA:      'cmd:passa',
   LOOK_SET:       'look:set',
   CFG_OPEN:       'cfg:open',
   NOTES_OPEN:     'notes:open',

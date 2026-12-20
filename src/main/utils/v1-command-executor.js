@@ -323,6 +323,8 @@ async function runSom(so, demo) {
     return { msg: 'Não tenho esse som na pasta. Procurei “' + q + '” no Spotify.', humor: 'ok' };
   }
   if (so.tipo === 'parar') {
+    /* "desliga o pc", "para o timer": não é um som do mixer -> deixa os outros comandos tratarem (antes virava "Sons parados.") */
+    if (so.q && !X.matchSom(String(so.q), mixer.getState().sons)) return null;
     mixer.stopAll();
     try { const w = await windows.getPlayerWin(); if (w && !w.isDestroyed()) await w.webContents.executeJavaScript('window.parar()'); } catch (_) {}
     return { msg: 'Sons parados.' };
@@ -429,6 +431,160 @@ function leitorCmd(text) {
   if (vol != null && !(vol >= 1 && vol <= 9999)) return null;
   return { serie: t, vol };
 }
+/* "abra o site do Jovem Nerd no Vivaldi", "abrir jovemnerd.com.br", "abre o youtube no firefox".
+ * Site conhecido (youtube, twitch...) ou endereço com ponto vai direto; nome solto vai pelo "estou com sorte"
+ * do DuckDuckGo (abre o primeiro resultado). Navegador citado no fim: usa ele; senão, o padrão. */
+const NAVS = {
+  vivaldi: { nome: 'Vivaldi', re: /vivaldi/i }, chrome: { nome: 'Chrome', re: /chrome\.exe/i }, 'google chrome': { nome: 'Chrome', re: /chrome\.exe/i },
+  edge: { nome: 'Edge', re: /msedge/i }, 'microsoft edge': { nome: 'Edge', re: /msedge/i }, firefox: { nome: 'Firefox', re: /firefox/i },
+  'opera gx': { nome: 'Opera GX', re: /opera/i }, opera: { nome: 'Opera', re: /opera/i }, brave: { nome: 'Brave', re: /brave/i }, arc: { nome: 'Arc', re: /\barc\.exe/i }
+};
+const NAV_RE = '(?:' + Object.keys(NAVS).sort((a, b) => b.length - a.length).join('|') + ')';
+const ABRIR_RE = '^(?:du ?du )?(?:(?:oi|ola|opa|ei|por favor|pf|pfv) )*(?:(?:eu )?(?:quero|vou|pode|consegue) )*(?:me )?(?:abrir|abre|abra|entrar|entra|entre|acessar|acessa|acesse|ir|va|vai)\\s+(?:(?:no|na|em|pro|pra|para o|para a)\\s+)?';
+function siteCmd(text) {
+  const raw = String(text || '').trim().replace(/[.!?]+$/, '');
+  const t = X.norm(raw);
+  if (!t || t.length > 140) return null;
+  let nav = null, resto = t;
+  const mn = t.match(new RegExp('^(.+?)\\s+(?:no|na|pelo|pela|com o|com a|usando o|usando a)\\s+(?:navegador\\s+)?(' + NAV_RE + ')$'));
+  if (mn) { nav = mn[2]; resto = mn[1]; }
+  const m = resto.match(new RegExp(ABRIR_RE + '(.+)$'));
+  if (!m) return null;
+  let alvo = m[1].trim(), site = false;
+  const ms = alvo.match(/^(?:o |a )?(?:site|pagina|pag|portal|endereco|link)\s+(?:oficial\s+)?(?:do |da |de |dos |das )?(.+)$/);
+  if (ms) { alvo = ms[1].trim(); site = true; }
+  /* endereço com ponto: pega do texto original (o norm troca "." por espaço) */
+  const dom = raw.match(/(?:https?:\/\/)?((?:[a-z0-9-]+\.)+[a-z]{2,}(?:\/[^\s]*)?)/i);
+  if (dom && /\.(?:pdf|exe|txt|png|jpe?g|gif|webp|docx?|xlsx?|pptx?|zip|rar|7z|mp3|mp4|mkv|lnk|bat|cbz|cbr|epub|ini|json|log)$/i.test(dom[1].replace(/\/.*$/, ''))) return null;
+  if (dom) return { url: (/^https?:/i.test(dom[0]) ? dom[0] : 'https://' + dom[1]), nome: dom[1].replace(/\/.*$/, ''), nav };
+  if (!site && !nav) return null;   // "abrir bleach" sem "site" nem navegador: não é com este comando
+  alvo = alvo.replace(/\s+(?:pra mim|por favor|agora)$/, '').trim();
+  if (!alvo || alvo.length > 60) return null;
+  const k = alvo.replace(/^(?:o|a)\s+/, '').replace(/\s+/g, '');
+  const p = PROGS_BUILTIN[k] || PROGS_BUILTIN[alvo];
+  if (p && /^https?:/.test(p.abrir || '')) return { url: p.abrir, nome: p.nome, nav };
+  if (!site) return null;            // "abrir X no vivaldi" sem "site": só vale para sites conhecidos ou endereços
+  const nomeBonito = (String(raw).match(new RegExp('(?:site|p[aá]gina|portal|endere[cç]o|link)\\s+(?:oficial\\s+)?(?:d[oa]s?\\s+|de\\s+)?(.{1,60}?)(?:\\s+(?:no|na|pelo|pela|com o|com a|usando o|usando a)\\s+(?:navegador\\s+)?\\S+(?:\\s+gx)?)?$', 'i')) || [])[1] || alvo;
+  return { url: 'https://duckduckgo.com/?q=' + encodeURIComponent('\\' + alvo), nome: nomeBonito.trim(), nav };
+}
+let _navsInst = null;
+/* .exe dos navegadores instalados (registro StartMenuInternet do usuário e da máquina). */
+async function navegadoresInstalados() {
+  if (_navsInst) return _navsInst;
+  const q = (args) => new Promise((ok) => execFile('reg', args, { windowsHide: true, timeout: 6000 }, (e, so) => ok(e ? '' : String(so || ''))));
+  const out = [];
+  for (const raiz of ['HKCU\\Software\\Clients\\StartMenuInternet', 'HKLM\\SOFTWARE\\Clients\\StartMenuInternet', 'HKLM\\SOFTWARE\\WOW6432Node\\Clients\\StartMenuInternet']) {
+    const so = await q(['query', raiz, '/s', '/ve']);
+    for (const ln of so.split(/\r?\n/)) {
+      const exe = (ln.match(/REG_(?:EXPAND_)?SZ\s+"([^"]+\.exe)"/i) || ln.match(/REG_(?:EXPAND_)?SZ\s+(\S+\.exe)/i) || [])[1];
+      if (exe && !out.includes(exe)) { try { if (fs.existsSync(exe)) out.push(exe); } catch (_) {} }
+    }
+  }
+  _navsInst = out;
+  return out;
+}
+async function runSite(c) {
+  let nomeNav = '', usado = false;
+  if (c.nav) {
+    const n = NAVS[c.nav]; nomeNav = n.nome;
+    const exe = (await navegadoresInstalados()).find((e) => n.re.test(e) && !(c.nav === 'opera' && /gx/i.test(e)) );
+    if (exe) { try { const ch = spawn(exe, [c.url], { detached: true, stdio: 'ignore' }); ch.on('error', () => shell.openExternal(c.url)); ch.unref(); usado = true; } catch (_) {} }
+  }
+  if (!usado) await abreNoNavegador(c.url);
+  const onde = c.nav ? (usado ? ' no ' + nomeNav : ' (não achei o ' + nomeNav + ' instalado, usei o navegador padrão)') : '';
+  return { msg: 'Abrindo o site ' + (/^(?:o|a|os|as) /i.test(c.nome) ? 'd' : 'do ') + c.nome.replace(/^(?:o|a) /i, (s) => s.toLowerCase()) + onde + '…', humor: 'feliz' };
+}
+
+/* ---- Entender o pedido com IA (ai/intencao.js): executa a decisão pelos mesmos comandos de sempre ---- */
+async function _execDecisao(d, textoOrig) {
+  if (!d) return null;
+  const I = require('../ai/intencao');
+  if (d.app === 'comando') return await execLocal(d.texto, 'intencao');
+  if (d.app === 'site') {
+    const nav = d.navegador && NAVS[d.navegador] ? d.navegador : null;
+    return await runSite({ url: d.url || 'https://duckduckgo.com/?q=' + encodeURIComponent('\\' + d.nome), nome: d.nome, nav });
+  }
+  if (d.app === 'leitor') {
+    const s = String(d.serie || '').trim().slice(0, 80), v = parseInt(d.volume, 10);
+    if (!s) return null;
+    windows.openLeitor(s, v >= 1 && v <= 9999 ? v : null);
+    return { msg: 'Abrindo ' + s + (v >= 1 && v <= 9999 ? ' volume ' + v : '') + ' no leitor…', humor: 'feliz' };
+  }
+  if (d.app === 'lembretes') { const r = require('../features/lembrete-interpreta').valida(d); return r ? await _criaLembrete(r) : null; }
+  if (d.app === 'varios') {
+    const msgs = []; let algum = false;
+    for (const it of d.itens || []) {
+      const r = await _execDecisao(it, textoOrig);
+      if (r) { algum = true; if (r.msg || r.error) msgs.push(r.msg || r.error); }
+    }
+    return algum ? { msg: msgs.join(' '), humor: 'feliz' } : null;
+  }
+  if (d.app === 'pergunta') { I.setPendente({ texto: textoOrig, pergunta: d.pergunta, opcoes: d.opcoes }); return { msg: d.pergunta, humor: 'confuso' }; }
+  return null;   // conversa: segue para o chat do Du-Du
+}
+/* Site escolhido pelo cérebro (ai/cerebro.js): mesmo caminho do "abra o site do X no Vivaldi". */
+async function abrirSite(d) {
+  const nome = String((d && d.nome) || '').trim().slice(0, 60);
+  if (!nome) return { error: 'Faltou o nome do site.' };
+  const url = typeof d.url === 'string' && /^https?:\/\/[a-z0-9.-]+\.[a-z]{2,}(?:[/?#][^\s]*)?$/i.test(d.url.trim()) ? d.url.trim() : null;
+  const nv = d.navegador ? X.norm(d.navegador) : '';
+  return await runSite({ url: url || 'https://duckduckgo.com/?q=' + encodeURIComponent('\\' + nome), nome, nav: NAVS[nv] ? nv : null });
+}
+/* Atalho instantâneo: frase curta e exata que a barra resolve sozinha, sem gastar uma chamada de IA.
+ * Só TESTA (não executa nada). O resto vai para o cérebro, que entende o contexto. */
+const ATALHO_RE = /^(?:du ?du )?(?:spotify|mixer|leitor|diario|abrir diario|comandos|todos os comandos|ajuda|tour|status ia|vram|youtube music|mutar|desmutar|captura de tela|print|volume \d{1,3}|calar|cala a boca|pode falar|pomodoro|sair do modo foco)$/;
+function atalhoRapido(text) {
+  const tNorm = X.norm(text).replace(/[.!?]+$/, '').trim();
+  if (!tNorm) return false;
+  if (ATALHO_RE.test(tNorm) || NOTAS_RE.test(tNorm) || _telaDuDu(tNorm)) return true;
+  /* "upar atualização" (publicar, só no código-fonte): comando exato; a IA não pode responder no lugar dele */
+  try { if (require('../features/release-publisher').parseComando(text)) return true; } catch (_) {}
+  try { if (X.calc(text)) return true; } catch (_) {}
+  try { if (X.parseFoco(text)) return true; } catch (_) {}
+  try {
+    const so = X.parseSom(text);
+    if (so && (so.tipo === 'mixer' || so.tipo === 'lista')) return true;
+    if (so && (so.tipo === 'tocar' || so.tipo === 'parar') && so.q && X.matchSom(String(so.q), mixer.getState().sons)) return true;   // som da pasta do mixer, pelo nome
+  } catch (_) {}
+  return false;
+}
+/* Decide e executa; o que deu certo fica guardado para a mesma frase ser na hora da próxima vez. */
+async function _porIntencao(text, extra) {
+  const I = require('../ai/intencao');
+  const d = await I.decidir(text, extra);
+  if (!d) return null;
+  const r = await _execDecisao(d, text);
+  if (r && !r.error && d.app !== 'pergunta') { if (!d.guardada) I.lembrar(text, d); I.setUltima(text); }
+  return r;
+}
+/* Antes de tudo: resposta a uma pergunta do Du-Du ("o site ou o mangá?") e "não era isso". */
+async function _respostaIntencao(text, tNorm) {
+  const I = require('../ai/intencao');
+  const pd = I.pendente();
+  if (pd) {
+    I.setPendente(null);
+    if (/^(?:nao|nenhum|nenhuma|cancela|cancelar|deixa|deixa pra la|esquece|nada)$/.test(tNorm)) return { msg: 'Beleza, deixei quieto.', humor: 'ok' };
+    let esc = null;
+    if (/^(?:(?:o|a) )?(?:1|um|uma|primeir[oa])(?: opcao)?$/.test(tNorm)) esc = pd.opcoes[0];
+    else if (/^(?:(?:o|a) )?(?:2|dois|duas|segund[oa])(?: opcao)?$/.test(tNorm)) esc = pd.opcoes[1];
+    if (esc) {
+      const r = await _execDecisao(esc, pd.texto);
+      if (r && !r.error) { I.lembrar(pd.texto, esc); I.setUltima(pd.texto); }
+      return r || { msg: 'Não consegui fazer isso.', humor: 'confuso' };
+    }
+    if (tNorm.split(' ').length <= 8 && !I.precisaDecidir(text)) {
+      const r = await _porIntencao(pd.texto, 'Você perguntou: "' + pd.pergunta + '". A pessoa respondeu: "' + String(text).slice(0, 120) + '". Escolha a ação certa (não pergunte de novo).');
+      if (r) return r;
+    }
+  }
+  const ult = I.ultima();
+  if (ult && /^(?:nao )?(?:nao (?:era|e|foi|eh) (?:isso|esse|essa|bem isso)|errou|errado|(?:ta|esta) errado|nao foi isso que eu pedi)$/.test(tNorm)) {
+    I.esquecer(ult); I.setUltima(null);
+    return { msg: 'Foi mal! Esqueci essa. Me diz de outro jeito que eu tento de novo.', humor: 'triste' };
+  }
+  return null;
+}
+
 /* Telas do Du-Du que se abrem pelo nome. "modos" sozinho também abre (os outros nomes sozinhos podem ser outros comandos). */
 const TELAS = [
   [/^(?:os |meus )?modos(?: salvos)?$/, 'os modos', () => windows.openModos()],
@@ -441,10 +597,11 @@ const TELAS = [
   [/^(?:os )?(?:tokens|creditos|tokens e creditos)$/, 'os tokens e créditos', () => windows.openTokens()],
   [/^(?:o )?atalho(?: da barra)?$/, 'o atalho da barra', () => windows.openShortcut()],
   [/^(?:os |meus )?programas(?: mapeados| cadastrados| salvos)?$/, 'os programas mapeados', () => windows.openProgramas()],
+  [/^(?:a |minha )?galeria(?: do du ?du| de imagens| de refs?| de referencias)?$/, 'a galeria', () => windows.openGaleria()],
   [/^(?:as )?chaves(?: (?:de|da|das) (?:api|ia|ias))?$/, 'as chaves de IA', () => windows.openSettings()],
   [/^(?:o |a )?(?:tela )?(?:liga ?(?:\/|e|-)? ?desliga|ligar ?(?:\/|e|-)? ?desligar)(?: (?:os |dos |de )?(?:modos|recursos))?$/, 'o Liga/Desliga modos', () => windows.openLigaDesliga()]
 ];
-const SEM_VERBO = new Set(['os modos', 'as novidades', 'os programas mapeados', 'o Liga/Desliga modos', 'as configurações']);
+const SEM_VERBO = new Set(['os modos', 'as novidades', 'os programas mapeados', 'o Liga/Desliga modos', 'as configurações', 'a galeria']);
 function _telaDuDu(tNorm) {
   const t = String(tNorm || '').replace(/^(?:du ?du[, ]+)/, '').replace(/[.!?]+$/, '').trim();
   const m = t.match(/^(?:(?:abrir|abre|abra|mostrar|mostra|mostre|ver|exibir|exibe)\s+)(.+)$/);
@@ -460,6 +617,13 @@ function _telaDuDu(tNorm) {
 function abreLeitorCmd(text) {
   const l = leitorCmd(text);
   if (!l) return null;
+  /* "abrir X" (com ou sem volume) só vai pro leitor se X for um mangá/PDF da sua biblioteca. Com "ler"/"continuar"
+   * continua indo direto. Antes qualquer "abra <coisa>" virava leitor (até "... foco de 25" virava volume 25). */
+  const lerVerbo = /^(?:(?:oi|ola|opa|ei|por favor|pf|pfv) )*(?:(?:eu )?(?:quero|vou|pode|consegue) )*(?:me |nos )?(?:ler|le|leia|continuar|continua|continue|retomar|retoma|retome)\b/.test(X.norm(text));
+  if (!lerVerbo) {
+    let tem = false; try { tem = require('../features/leitor-pdf').temSerie(l.serie); } catch (_) {}
+    if (!tem) return null;
+  }
   windows.openLeitor(l.serie, l.vol);
   return { msg: 'Abrindo ' + l.serie + (l.vol ? ' volume ' + l.vol : '') + ' no leitor…', humor: 'feliz' };
 }
@@ -626,6 +790,16 @@ async function execLocal(text, deIA) {
   if (/^(?:du ?du )?(?:funcoes|funcao|o que voce faz|o que você faz|o que sabe fazer|lista de funcoes|lista de funções)$/.test(tNorm)) { windows.openFuncoes(); return { msg: 'Abri a lista das minhas funções.', humor: 'feliz' }; }
   // "quem é você" é conversa: não é comando local. Vai para a IA (aiRouter), como pedido.
   if (/^(?:du ?du )?quem (?:e|eh) (?:voce|vc|tu)\??$/.test(tNorm)) return null;
+  // "uso de memória" / "quanto de ram você está usando": RAM de cada parte do Du-Du (só mostra, não fala os números)
+  if (/^(?:du ?du )?(?:(?:ver |mostrar |mostra |status (?:da |de )?)?(?:uso|consumo|gasto)? ?(?:de |da )?(?:memoria|ram)(?: do du ?du)?|quanto (?:de )?(?:memoria|ram) (?:voce|vc|o du ?du) (?:esta |ta )?(?:usando|gastando|usa|gasta|consome|consumindo))$/.test(tNorm) && !/^(?:du ?du )?(?:memoria|ram)$/.test(tNorm)) {
+    try { return { msg: await require('../features/uso-memoria').texto(), humor: 'ok', semFala: true }; }
+    catch (e) { return { error: 'Não consegui medir a memória agora: ' + ((e && e.message) || e) }; }
+  }
+  const _daBarra = deIA === undefined;   // digitado/falado na barra (modos passam false; decisões da IA, 'intencao')
+  if (_daBarra) {
+    const ri = await _respostaIntencao(text, tNorm); if (ri) return ri;
+    require('../ai/intencao').setUltima(null);   // "não era isso" vale só para o pedido logo antes
+  }
 
   // "ativar cursor" / "desativar cursor": liga/desliga o switch appearance.cursor (efeito aplicado pelo ipc-registry)
   const cur = X.parseCursor(text);
@@ -803,6 +977,11 @@ async function execLocal(text, deIA) {
     if (r) return await _criaLembrete(r);
   }
 
+  // 3d2b. Sites ("abra o site do Jovem Nerd no Vivaldi", "abrir jovemnerd.com.br", "abre o youtube no firefox").
+  //       Antes iam para o leitor de mangá ("abrir <qualquer coisa>").
+  const st = siteCmd(text);
+  if (st) return await runSite(st);
+
   // 3d3. Jogos/programas instalados ANTES do leitor ("abrir rocket league", "jogar hades"): so nome exato; o resto cai no passo 11
   const appCedo = (/^(?:oi |ola |por favor |pf )*(?:(?:eu )?(?:quero|vou|pode|consegue) )*(?:me )?(?:abrir|abre|abra|iniciar|inicia|jogar|joga|jogue)\b/.test(tNorm)) ? localAppCmd(text, { cedo: true }) : null;
   if (appCedo) return await runApp(appCedo);
@@ -913,12 +1092,24 @@ async function execLocal(text, deIA) {
     // release-publisher não disponível ou falhou: ignora
   }
 
-  // 11. Programas e apps locais
-  const lr = localRoute(text);
-  if (lr && lr.kind === 'program') { const r = await runProgram(lr.c); return r; }
-  if (lr && lr.kind === 'app') { const r = await runApp(lr.a); return r; }
+  // 11. Programas e sites conhecidos com frase certinha ("pesquisar gatos no youtube", "abrir twitch")
+  const lpc = localProgramCmd(text);
+  if (lpc) return await runProgram(lpc);
+
+  // 11b. Nenhuma regra entendeu com certeza e parece pedido de ação: a IA escolhe o que fazer
+  //      (lista fechada de ações, ai/intencao.js). Antes caía na busca solta de apps ou no papo.
+  if (_daBarra) {
+    try {
+      const I = require('../ai/intencao');
+      if (I.precisaDecidir(text)) { const r = await _porIntencao(text); if (r) return r; }
+    } catch (e) { console.error('[intencao]', e && e.message); }
+  }
+
+  // 11c. Busca solta de jogos e programas instalados
+  const lap = localAppCmd(text);
+  if (lap) return await runApp(lap);
 
   return null;
 }
 
-module.exports = { execLocal };
+module.exports = { execLocal, abrirSite, atalhoRapido };

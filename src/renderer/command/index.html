@@ -5,6 +5,11 @@
 <title>Comando</title>
 <link rel="stylesheet" href="../shared/estilos.css">
 <script src="../shared/estilos.js"></script>
+<script>/* visual salvo aplicado antes de desenhar: antes a barra nascia no Cyber Mínimo (com o som dele) e só trocava
+   para o visual escolhido um instante depois, quando o programa principal mandava */
+try { var __lk = new URLSearchParams(location.search).get('look'); if (__lk) { __lk = JSON.parse(__lk); if (__lk && __lk.estilo && window.estiloApply) { window.estiloApply(document.documentElement, __lk); window.__lookIni = __lk; } } } catch (e) {}
+</script>
+<script src="../shared/fora.js"></script>
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -14,6 +19,7 @@
     <div id="bubble" class="hidden" role="status"></div>
     <div id="peek"><img id="ch" alt=""></div>
   </div>
+  <div id="foraT" class="fz-cam" aria-hidden="true"></div>
   <div class="pill" id="pill">
     <i class="gl"></i><i class="tn"></i><i class="jp"></i><i class="jv"></i><i class="sw"></i>
     <div class="row">
@@ -26,6 +32,7 @@
     <div id="rd" class="sg rd" aria-live="polite"></div>
     <div id="m" role="status"></div>
   </div>
+  <div id="fora" class="fz-cam" aria-hidden="true"></div>
   <div id="gx" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
 </div>
 <script src="renderer.js"></script>

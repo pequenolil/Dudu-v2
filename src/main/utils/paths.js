@@ -72,6 +72,14 @@ const iconPath = () =>
     ? path.join(process.resourcesPath, 'build', 'icon.png')
     : path.join(assetsRoot(), 'build', 'icon.png');
 
+/** Ícone de cada parte do Du-Du (galeria, spotify, ytmusic, leitor, diario, lembrete): build/icones/<nome>.ico.
+ * Se não existir, o ícone geral do Du-Du. */
+const iconeDe = (nome) => {
+  const p = path.join(assetsRoot(), 'build', 'icones', String(nome || '').replace(/[^a-z0-9-]/gi, '') + '.ico');
+  try { if (require('fs').existsSync(p)) return p; } catch (_) {}
+  return iconPath();
+};
+
 /** @returns {string} Absolute path to build/tray.png */
 const trayIconPath = () =>
   isPackaged()
@@ -121,6 +129,7 @@ module.exports = {
   cursoresDir,
   iconPath,
   trayIconPath,
+  iconeDe,
   rendererHtml,
   voiceCacheDir,
   pluginsDir,

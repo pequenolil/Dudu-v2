@@ -40,6 +40,12 @@ function _rotateKey() {
 /* ---- Model helpers ---- */
 
 const _model = () => String(config.get('ai.gemini.model', 'gemini-3.5-flash-lite')).trim();
+/* Modelo por tarefa ("ai.gemini.tarefas": { "acoes": "...", "conversa": "...", ... }); sem tarefa: o modelo normal */
+function _modeloTarefa(tarefa) {
+  const t = tarefa && (config.get('ai.gemini.tarefas') || {})[tarefa];
+  const v = Array.isArray(t) ? t[0] : t;
+  return v && String(v).trim() ? String(v).trim() : _model();
+}
 const _thinkLevel = () => {
   const n = String(config.get('ai.gemini.thinkingLevel', 'medium')).toLowerCase();
   return ['minimal', 'low', 'medium', 'high', 'xhigh'].includes(n) ? n : 'medium';
@@ -52,6 +58,20 @@ function _reserves() {
 }
 const _blocked = {};
 const _isBlocked = (m) => Date.now() < (_blocked[m] || 0);
+/* Cota do plano grátis: 429 "por dia" bloqueia o modelo até a meia-noite do Pacífico (quando a cota zera);
+ * 429 por minuto só por 1 min. Modelo que já chegou no limite diário conhecido nem é tentado. */
+function _meiaNoitePT() {
+  const agora = new Date(), pt = new Date(agora.toLocaleString('en-US', { timeZone: 'America/Los_Angeles' }));
+  const falta = (24 * 3600 - (pt.getHours() * 3600 + pt.getMinutes() * 60 + pt.getSeconds())) * 1000;
+  return Date.now() + Math.max(60000, falta) + 60000;
+}
+function _bloqueia429(mod, data) {
+  const m = JSON.stringify((data && data.error) || '');
+  _blocked[mod] = /per ?day|perday|daily|RPD/i.test(m) ? _meiaNoitePT() : Date.now() + 60000;
+}
+function _usoHoje(m) { try { const u = state.get('gemUso'); return u && u.dia === _dayPT() ? (u.m && u.m[m]) || 0 : 0; } catch (_) { return 0; } }
+function _semCota(m) { const lim = _limitFor(m); return lim > 0 && _usoHoje(m) >= lim; }
+const LIMITE_MSG = 'Gemini: limite do plano grátis por hoje.';
 
 let _modelList = null, _modelListTs = 0;
 async function _resolve(mod, key) {
@@ -99,6 +119,8 @@ async function _tryModel(mod, key, sys, contents, gc0, retries, extra) {
       data = await res.json();
     } catch (_) { throw uerr('Sem conexão com o Gemini. Verifique a internet.'); }
     const m = (data && data.error && data.error.message) || '';
+    // Modelo que não aceita mediaResolution (pedido da galeria para economizar tokens): repete sem ele
+    if (res.status === 400 && gc.mediaResolution && /media_?resolution|unknown name|invalid json payload/i.test(m)) { delete gc.mediaResolution; i--; continue; }
     const busy = !res.ok && (res.status === 503 || res.status === 500 || res.status === 504 || /high demand|overloaded|unavailable|try again/i.test(m));
     if (!busy || i >= retries - 1) break;
     await new Promise(r => setTimeout(r, i === 0 ? 1200 : 3000));
@@ -115,12 +137,17 @@ async function call(system, msgs, opts = {}) {
     parts: [{ text: typeof m.content === 'string' ? m.content : (m.content || []).map(b => b.text || '').join('') }]
   }));
   if (opts.image && contents.length) contents[contents.length - 1].parts.unshift({ inlineData: { mimeType: 'image/jpeg', data: opts.image } });
-  const modelo = _model();
+  const modelo = _modeloTarefa(opts.tarefa);
   const base = { maxOutputTokens: opts.maxTokens || 1000, temperature: opts.json ? 0.2 : 0.9 };
   if (opts.json) base.responseMimeType = 'application/json';
+  if (opts.image && /^MEDIA_RESOLUTION_(LOW|MEDIUM|HIGH)$/.test(String(opts.mediaResolution || ''))) base.mediaResolution = opts.mediaResolution;
   const reserves = _reserves().filter(r => r !== modelo);
-  let ordem = (opts.light ? reserves.concat([modelo]) : [modelo].concat(reserves)).filter(m => !_isBlocked(m));
-  if (!ordem.length) ordem = [modelo];
+  const todos = opts.light ? reserves.concat([modelo]) : [modelo].concat(reserves);
+  let ordem = todos.filter(m => !_isBlocked(m) && !_semCota(m));
+  if (!ordem.length) {
+    if (todos.every(m => _semCota(m) || (_blocked[m] || 0) - Date.now() > 10 * 60000)) throw uerr(LIMITE_MSG);
+    ordem = [modelo];
+  }
   let res, data, txt = '', lastErr = null;
   for (let k = 0; k < ordem.length; k++) {
     const mod = ordem[k];
@@ -132,7 +159,7 @@ async function call(system, msgs, opts = {}) {
       res = r.res; data = r.data; lastErr = null;
       if (res.ok) { _count(mod); txt = _extract(data); if (txt) break; continue; }
       if (res.status === 401 || res.status === 403) break;
-      if (res.status === 429) { _blocked[mod] = Date.now() + 60000; _rotateKey(); continue; }
+      if (res.status === 429) { if (ki >= Math.min(keys.length, 3) - 1) _bloqueia429(mod, data); _rotateKey(); continue; }
       if (res.status === 404) _blocked[mod] = Date.now() + 6 * 3600000;
       break;
     }
@@ -157,6 +184,77 @@ async function callJson(system, text, opts = {}) {
   catch (e) { if (e && e.user && /Não entendi|JSON|formato/i.test(e.message)) return parseAIJson(await call(system, msgs, { ...opts, json: true, light: true })); throw e; }
 }
 const callText = (system, msgs, opts = {}) => call(system, msgs, { ...opts, json: false });
+
+/* ---- Ferramentas (function calling do Gemini, funciona no plano grátis) ----
+ * As partes que o modelo devolve vão de volta exatamente como vieram (os modelos 3.x exigem a "thought signature"
+ * junto com a chamada). Devolve { texto, chamadas:[{id,nome,args}], provedor:'gemini', modelo, bruto:{parts} }. */
+function _contentsGemini(msgs) {
+  const out = [];
+  for (const m of msgs || []) {
+    if (m.role === 'tool') {
+      const parte = { functionResponse: { name: m.nome, response: { resultado: String(m.content == null ? '' : m.content).slice(0, 6000) } } };
+      const ult = out[out.length - 1];
+      if (ult && ult.role === 'user' && ult.parts.every(p => p.functionResponse)) ult.parts.push(parte);
+      else out.push({ role: 'user', parts: [parte] });
+    } else if (m.role === 'assistant') {
+      if (m.bruto && m.provedor === 'gemini' && Array.isArray(m.bruto.parts)) out.push({ role: 'model', parts: m.bruto.parts });
+      else {
+        const parts = [];
+        if (m.content) parts.push({ text: String(m.content) });
+        for (const k of m.calls || []) parts.push({ functionCall: { name: k.nome, args: k.args || {} } });
+        out.push({ role: 'model', parts: parts.length ? parts : [{ text: '.' }] });
+      }
+    } else out.push({ role: 'user', parts: [{ text: String(m.content || '') }] });
+  }
+  return out;
+}
+async function callTools(system, msgs, tools, opts = {}) {
+  const keys = _keys();
+  if (!keys.length) throw uerr('Coloque a geminiKey no config.json (ai.gemini.key).');
+  const sys = stripMarker(system), contents = _contentsGemini(msgs);
+  const extra = { tools: [{ functionDeclarations: (tools || []).map(t => ({ name: t.nome, description: t.desc, parameters: t.params })) }],
+    toolConfig: { functionCallingConfig: { mode: 'AUTO' } } };
+  const modelo = _modeloTarefa(opts.tarefa || 'acoes');
+  const todos = [modelo].concat(_reserves().filter(r => r !== modelo));
+  let ordem = todos.filter(m => !_isBlocked(m) && !_semCota(m));
+  if (!ordem.length) {
+    if (todos.every(m => _semCota(m) || (_blocked[m] || 0) - Date.now() > 10 * 60000)) throw uerr(LIMITE_MSG);
+    ordem = [modelo];
+  }
+  ordem = ordem.slice(0, 3);   // no máximo 3 modelos por pedido: a barra não fica esperando a lista toda
+  const base = { maxOutputTokens: opts.maxTokens || 500, temperature: 0.3 };
+  let res = null, data = null, lastErr = null;
+  for (const mod of ordem) {
+    for (let ki = 0; ki < Math.min(keys.length, 3); ki++) {
+      const key = keys[(_keyIdx + ki) % keys.length];
+      let r;
+      try { r = await _tryModel(mod, key, sys, contents, base, 1, extra); }
+      catch (e) { lastErr = e; continue; }
+      res = r.res; data = r.data; lastErr = null;
+      if (res.ok) {
+        _count(mod);
+        const parts = (data && data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts) || [];
+        const chamadas = parts.filter(p => p.functionCall && p.functionCall.name)
+          .map((p, i) => ({ id: p.functionCall.id || ('g' + i), nome: p.functionCall.name, args: p.functionCall.args && typeof p.functionCall.args === 'object' ? p.functionCall.args : {} }));
+        const texto = parts.filter(p => typeof p.text === 'string' && !p.thought).map(p => p.text).join('').trim();
+        if (texto || chamadas.length) return { texto, chamadas, provedor: 'gemini', modelo: mod, bruto: { parts } };
+        break;   // veio vazio: tenta o próximo modelo
+      }
+      if (res.status === 401 || res.status === 403) break;
+      if (res.status === 429) { if (ki >= Math.min(keys.length, 3) - 1) _bloqueia429(mod, data); _rotateKey(); continue; }
+      if (res.status === 404) _blocked[mod] = Date.now() + 6 * 3600000;
+      break;
+    }
+  }
+  if (lastErr && !res) throw lastErr;
+  if (res && !res.ok) {
+    const m = (data && data.error && data.error.message) || ('Erro ' + res.status);
+    if (res.status === 429) throw uerr('Gemini: limite do plano grátis. Tente em instantes.');
+    if (/API key/i.test(m)) throw uerr('A geminiKey não foi aceita pelo Google.');
+    throw uerr('Gemini: ' + String(m).slice(0, 160));
+  }
+  throw uerr('Gemini veio vazio. Tente de novo.');
+}
 function hasKey() { return _keys().length > 0; }
 
 function usageCmd() {
@@ -223,4 +321,4 @@ async function buscar(system, pergunta, opts = {}) {
   throw uerr('Não consegui pesquisar agora' + (/quota|limit|exceeded|429/i.test(ultimo) ? ' (limite da busca do Gemini).' : '.'));
 }
 
-module.exports = { call, callJson, callText, hasKey, usageCmd, buscar };
+module.exports = { call, callJson, callText, callTools, hasKey, usageCmd, buscar };

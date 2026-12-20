@@ -162,6 +162,38 @@ html.mini #mc{display:flex;position:absolute;left:0;right:0;bottom:2px;height:24
 #mc #mtg b{width:19px;height:19px}
 #mc button:hover{opacity:1;transform:scale(1.08)}
 #mc button:active{transform:scale(.92)}
+/* ---- botão ◐: visual padrão (vidro Aero acima) x visual igual ao da barra (html.bsty: as variáveis do estilo escolhido) ---- */
+#sty{position:absolute;top:3px;left:108px;z-index:5;border:0;background:none;color:#fff;opacity:.6;padding:0!important;width:22px;height:22px;border-radius:50%!important;display:flex;align-items:center;justify-content:center;-webkit-app-region:no-drag;cursor:pointer}
+#sty svg{width:12px;height:12px;display:block;pointer-events:none}
+#sty:hover{opacity:1}
+html.mini #in{padding-right:116px!important}
+html.mini #sty{left:auto;right:92px;top:4px;width:18px;height:18px}
+html.mini #sty svg{width:11px;height:11px}
+html.bsty #c{background:transparent!important;border:var(--pbd,1px solid rgba(0,0,0,.2))!important;border-radius:var(--rad,12px)!important;box-shadow:var(--psh,none)!important;color:var(--tx)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+html.bsty.bloom #c{background:transparent!important}
+html.bsty #c>.tn{display:block!important;position:absolute;inset:0;z-index:0;border-radius:inherit!important;background:var(--tn,none)!important;pointer-events:none}
+html.bsty #c::before,html.bsty #c::after{content:""!important;display:block!important;position:absolute!important;inset:0!important;width:auto!important;height:auto!important;border-radius:inherit!important;z-index:1!important;pointer-events:none!important;animation:none!important;opacity:1!important}
+html.bsty #c::before{background:var(--gloss,none)!important;box-shadow:var(--ring,none)!important}
+html.bsty #c::after{background:var(--deco,none)!important;box-shadow:none!important}
+html.bsty.mini #c::after{display:none!important}   /* faixa pequena: os enfeites da barra (feitos para 580 px) cobririam o nome da música */
+html.bsty #in,html.bsty #t,html.bsty #a,html.bsty #mq{text-shadow:none!important;color:var(--tx)!important}
+html.bsty #op,html.bsty #bl,html.bsty #pn,html.bsty #x,html.bsty #mn,html.bsty #hm,html.bsty #sty{background:transparent!important;border:0!important;box-shadow:none!important;color:var(--tx)!important}
+html.bsty #op:hover,html.bsty #bl:hover,html.bsty #pn:hover,html.bsty #mn:hover,html.bsty #hm:hover,html.bsty #sty:hover{background:color-mix(in srgb,var(--tx) 16%,transparent)!important}
+html.bsty #x:hover{background:rgba(220,50,50,.75)!important;color:#fff!important}
+html.bsty #pn.on,html.bsty #bl.on{color:hsl(var(--hs) 50%)!important}
+html.bsty #ct .orb:not(#tg){background:transparent!important;border:0!important;box-shadow:none!important;color:var(--tx)!important;text-shadow:none!important}
+html.bsty #ct .orb:not(#tg):hover{background:color-mix(in srgb,var(--tx) 14%,transparent)!important}
+html.bsty #ct .orb b{filter:none!important}
+html.bsty #ct #tg{background:hsl(var(--hs) 50%)!important;border:var(--orbbd,0)!important;border-radius:var(--orbr,50%)!important;box-shadow:var(--orbsh,none)!important;color:#fff!important}
+html.bsty #ct #tg:hover{filter:brightness(1.1)}
+html.bsty #ct #lk.on{color:#ff4f86!important}
+html.bsty #bar{background:color-mix(in srgb,var(--tx) 20%,transparent)!important;border:0!important;box-shadow:none!important;border-radius:var(--inrad,6px)!important}
+html.bsty #bar i{background:hsl(var(--hs) 52%)!important;box-shadow:none!important;border-radius:inherit!important}
+html.bsty #art{border:var(--pbd,0)!important;box-shadow:none!important;border-radius:10px!important}
+html.bsty #mc button{color:var(--tx)!important}
+html.bsty #mc button b{filter:none!important}
+html.bsty #vp{color:var(--tx)}
+html.bsty #grip{background:linear-gradient(135deg,transparent 52%,var(--tx) 52%,var(--tx) 58%,transparent 58%,transparent 70%,var(--tx) 70%,var(--tx) 76%,transparent 76%)!important}
 </style>
 <link rel="stylesheet" href="estilos.css"><script src="estilos.js"></script>
 </head><body>
@@ -170,6 +202,7 @@ html.mini #mc{display:flex;position:absolute;left:0;right:0;bottom:2px;height:24
   <button id="bl" title="Vidro desfocado (bloom)">✦</button>
   <button id="pn" title="Fixar por cima de tudo"><svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16 3l5 5-2 1-3 3 .8 5.2-1.6 1.6-3.7-3.7L6 20l-2-2 4.9-5.5L5.2 8.8 6.8 7.2 12 8l3-3z"/></svg></button>
   <button id="mn" title="Minimizar: só o nome da música"><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><rect x="2" y="5.2" width="8" height="1.6" rx=".8" fill="currentColor"/></svg></button>
+  <button id="sty" title="Visual: padrão ou igual ao da barra"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 1.7a6.3 6.3 0 0 1 0 12.6z" fill="currentColor"/></svg></button>
   <button id="hm" class="na" title="Salvar nas músicas curtidas"><b></b></button>
   <button id="x" title="Fechar">✕</button>
   <div id="in">
@@ -195,8 +228,13 @@ html.mini #mc{display:flex;position:absolute;left:0;right:0;bottom:2px;height:24
       if(w<2)return null;var hue=(Math.atan2(sy,sx)*180/Math.PI+360)%360;return hex2(hue,Math.max(55,Math.min(95,ss/w*100)),50)}catch(e){return null}}
   function tema(p){
     if(p)lastP=p;p=Object.assign({},lastP||{});if(capaHex&&p.capa!==false){p.cor=capaHex;p.wh=null}
-    var r=document.documentElement;p.alpha=Math.min(+p.alpha||.93,VIDRO);try{window.estiloApply(r,p)}catch(e){return}
+    var r=document.documentElement;
+    if(!barSty())p.alpha=Math.min(+p.alpha||.93,VIDRO);   // padrão: vidro bem transparente; igual à barra: a transparência da própria barra
+    try{window.estiloApply(r,p)}catch(e){return}
+    r.classList.toggle("bsty",barSty());
   }
+  /* ◐ visual padrão x igual ao da barra (fica guardado neste PC) */
+  function barSty(){try{return localStorage.getItem("gadget.sty.sp")==="barra"}catch(e){return false}}
   var VIDRO=.38,BASE=.22;   // quanto menor, mais transparente (a barra usa ~.93 e ~.9)
   var $=function(i){return document.getElementById(i)},S=null,t0=0,busy=false;
   var IC={prev:'<path d="M6 5h2.4v14H6zM20 5v14L9.5 12z"/>',next:'<path d="M15.6 5H18v14h-2.4zM4 5l10.5 7L4 19z"/>',play:'<path d="M7 4.5v15l12.5-7.5z"/>',pause:'<path d="M6.5 5h4v14h-4zM13.5 5h4v14h-4z"/>',
@@ -208,6 +246,10 @@ html.mini #mc{display:flex;position:absolute;left:0;right:0;bottom:2px;height:24
   function ic(btn,n){if(btn.dataset.i===n)return;btn.dataset.i=n;btn.firstChild.innerHTML='<svg viewBox="0 0 24 24" width="100%" height="100%" fill="currentColor" aria-hidden="true">'+IC[n]+'</svg>'}
   ic($("pv"),"prev");ic($("nx"),"next");ic($("tg"),"play");ic($("lk"),"heart");ic($("vl"),"vol2");
   if(window.api&&window.api.onSpTheme)window.api.onSpTheme(tema);
+  if(window.api&&window.api.onCmdTheme)window.api.onCmdTheme(tema);   // o estilo da barra (ao abrir e quando você troca)
+  $("sty").addEventListener("click",function(){try{localStorage.setItem("gadget.sty.sp",barSty()?"padrao":"barra")}catch(e){}tema();this.title=barSty()?"Visual: igual ao da barra (clique para o padrão)":"Visual: padrão (clique para igual ao da barra)"});
+  $("sty").title=barSty()?"Visual: igual ao da barra (clique para o padrão)":"Visual: padrão (clique para igual ao da barra)";
+  tema();
   $("art").addEventListener("load",function(){var h=corCapa(this);if(h!==capaHex){capaHex=h;tema();try{window.api.spCapa(h)}catch(e){}}});
   function say(m,er){var e=$("msg");e.textContent=m||"";e.className=er?"er":"";if(m)setTimeout(function(){if(e.textContent===m)e.textContent=""},4000)}
   function size(h){try{window.api.spResize(h)}catch(e){}}

@@ -25,6 +25,18 @@ const PASTAS = {
 
 const EXT_OK = /\.(png|jpe?g|gif|webp|svg)$/i;
 
+/* Hosts resolvidos por função (a Galeria): dudu-asset://gal/t/<id> (miniatura) e dudu-asset://gal/o/<id> (original).
+ * A função só devolve caminhos de imagens que estão no índice da galeria — nunca um caminho vindo da URL. */
+const RESOLVEDORES = {
+  gal: (nome) => {
+    const m = /^([to])\/([\w-]{2,40})$/.exec(nome);
+    if (!m) return null;
+    const g = require('../features/galeria');
+    return m[1] === 't' ? g.miniaturaArquivo(m[2]) : g.arquivo(m[2]);
+  }
+};
+const EXT_GAL = /\.(png|jpe?g|gif|webp|bmp|avif)$/i;
+
 function registrarEsquema() {
   protocol.registerSchemesAsPrivileged([{
     scheme: ESQUEMA,
@@ -36,6 +48,13 @@ function ativar() {
   protocol.handle(ESQUEMA, (req) => {
     try {
       const u = new URL(req.url);
+      const resolve = RESOLVEDORES[u.hostname];
+      if (resolve) {
+        const alvo = resolve(decodeURIComponent(u.pathname.replace(/^\/+/, '')));
+        if (!alvo) return new Response('Not found', { status: 404 });
+        if (!EXT_GAL.test(alvo)) return new Response('Forbidden', { status: 403 });
+        return net.fetch(pathToFileURL(alvo).toString());
+      }
       const base = PASTAS[u.hostname];
       if (!base) return new Response('Not found', { status: 404 });
       const raiz = path.resolve(base());

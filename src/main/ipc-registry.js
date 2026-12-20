@@ -81,6 +81,15 @@ function ehPerguntaAberta(t) {
   return RE_ABERTA.test(n);
 }
 
+/* Personalidade do Du-Du (chat da barra e cérebro): instrução base SEMPRE presente; o universo entra como complemento. */
+function _personaDudu() {
+  const univ = universoDudu();
+  return 'Você é Du-Du, assistente pessoal simpático, direto e levemente animado. ' +
+    'Responda sempre em português, de forma breve e útil (no máximo 2 ou 3 frases, sem listas nem markdown). ' +
+    'Não repita o comando do usuário. Vá direto ao ponto.' +
+    '\n\nSobre você e seu universo:\n' + (univ || UNIVERSO_RESERVA);
+}
+
 /* Mensagem de erro da IA para o balão: o motivo real, sem vazar chave/URL com credencial. */
 function _msgErroIA(e) {
   let m = String((e && e.message) || e || 'erro desconhecido');
@@ -168,6 +177,7 @@ function reiniciarDuDu() {
 }
 
 let _cmdMini = false;
+let _cmdFx = 0;   // sobra (px) em cada lado da janela da barra, para os enfeites de fora
 let _compChat = false;   // chat do companheiro aberto (comp:foco true)
 /* Vigia do Ctrl global (só com o mouse sobre o mascote durante um jogo; ~6 leituras por segundo). */
 let _ctrlT = null, _ctrlLendo = false, _ctrlSolto = true;
@@ -244,7 +254,8 @@ function _registerSend(windows) {
       spot: () => windows.openSpotify(), leitor: () => windows.openLeitor(''), atalho: () => windows.openShortcut(),
       modos: () => windows.openModos(), tarefas: () => windows.openTarefas(), folga: () => windows.openFolga(),
       diario: () => windows.openDiario(), reiniciar: () => windows.openReiniciar('RESTART???'),
-      tutorial: () => windows.openTutorial(), diagnostico: () => _copiaDiagnostico(), ligadesliga: () => windows.openLigaDesliga()
+      tutorial: () => windows.openTutorial(), diagnostico: () => _copiaDiagnostico(), ligadesliga: () => windows.openLigaDesliga(),
+      galeria: () => windows.openGaleria()
     }[String(nome || '')];
     (abre || (() => windows.openSettings()))();
   });
@@ -252,6 +263,7 @@ function _registerSend(windows) {
   on(SEND.CMD_MINI,       (v) => {   // bolinha (86 px, mantém o centro) ou barra inteira (580 px), como o main.js antigo
     const c = windows.getCommand(); if (!c || c.isDestroyed()) return;
     _cmdMini = !!v;
+    if (_cmdMini && _cmdFx) { const b0 = c.getBounds(); c.setBounds({ x: b0.x, y: b0.y + _cmdFx, width: b0.width, height: b0.height }); _cmdFx = 0; }   // bolinha não tem enfeite de fora
     const b = c.getBounds(), cx = b.x + b.width / 2, w = _cmdMini ? 86 : 580;
     c.setBounds({ x: Math.round(cx - w / 2), y: b.y, width: w, height: _cmdMini ? 86 : b.height });
   });
@@ -261,8 +273,21 @@ function _registerSend(windows) {
     const c = windows.getCommand(); if (!c || c.isDestroyed() || !sz) return;
     // renderer sends a plain number (height) OR an object {width, height}
     // altura: 60..460 (igual ao cmd:resize antigo); largura fixa 580 ou 86 (bolinha)
-    const h0 = Math.max(60, Math.min(460, Math.round(+(typeof sz === 'number' ? sz : sz.height) || 86)));
-    c.setContentSize(_cmdMini ? 86 : 580, h0);
+    const h0 = Math.max(60, Math.min(560, Math.round(+(typeof sz === 'number' ? sz : sz.height) || 86)));
+    /* estilos com enfeites de fora (shared/fora.js): a janela ganha fx px de cada lado. A barra fica parada na tela:
+     * o centro se mantém e, quando a sobra muda, a janela sobe/desce o mesmo tanto. */
+    const fx = _cmdMini || typeof sz !== 'object' ? 0 : Math.max(0, Math.min(40, Math.round(+sz.fx || 0)));
+    const w = _cmdMini ? 86 : 580 + 2 * fx;
+    const b = c.getBounds();
+    const dy = fx - _cmdFx; _cmdFx = fx;
+    if (b.width !== w || dy) c.setBounds({ x: Math.round(b.x + (b.width - w) / 2), y: b.y - dy, width: w, height: h0 });
+    else c.setContentSize(w, h0);
+    if (typeof sz === 'object' && sz.pill) windows.setBarPill(sz.pill);   // a coluna de programas se alinha pelo painel
+  });
+  /* A barra avisa quando o mouse está numa parte transparente (sobra em volta, espaço acima): aí o clique vai para a janela de trás. */
+  on(SEND.CMD_PASSA,      (v) => {
+    const c = windows.getCommand(); if (!c || c.isDestroyed()) return;
+    try { c.setIgnoreMouseEvents(!!v, { forward: true }); } catch (_) {}
   });
   /* look:set do Lembretes manda só {color} (cor da nota): não deve mexer no estilo da barra nem reenviar cmd:theme. */
   on(SEND.LOOK_SET,       (look) => {
@@ -477,6 +502,9 @@ function _registerWindowsCompat(windows) {
     return { ok: s.st === 'conectado', titulo: String(s.title || ''), artista: String(s.artist || ''), tocando: !!s.playing, fonte: String(s.source || ''), erro: s.st === 'erro' ? String(s.erro || 'sem detalhes') : '' };
   });
   /* volume do navegador no mixer do Windows (gadget do YouTube Music): sem arg lê, com número muda */
+  direct('dock:abrir', (n) => windows.dockAbrir(n));   // coluna de programas ao lado da barra
+  direct('dock:fixar', (v) => windows.dockFixar(v));
+  direct('dock:altura', (h) => windows.dockAltura(h));
   direct('ytm:volume', (v) => (v == null ? require('./features/app-volume').get() : require('./features/app-volume').set(null, v)));
   direct('novidades:get', () => windows.getNovidades());   // janela "O que mudou no Du-Du"
   direct('ytm:navegador',   (on) => windows.ytmModoNavegador(!!on));   // 🌐: troca o gadget completo pelo mini player (e volta)
@@ -504,7 +532,7 @@ function _registerWindowsCompat(windows) {
       const gm = require('./ai/gemini-client').usageCmd();
       prov.gemini = { configurado: est.gemini.configurado, linha: String((gm && gm.msg) || '').replace(/^Gemini grátis hoje:\n/, '').replace(/\n/g, ' · ') };
       const ou = require('./ai/openrouter-client').usageInfo();
-      prov.openrouter = { configurado: est.openrouter.configurado, linha: ou && ou.real ? 'saldo ' + ou.displayText : (est.openrouter.configurado ? 'saldo indisponível' : '') };
+      prov.openrouter = { configurado: est.openrouter.configurado, linha: est.openrouter.configurado && ou ? (ou.real ? 'saldo ' : '') + ou.displayText : '' };
       prov.ollama = { configurado: est.ollama.configurado, linha: est.ollama.configurado ? 'local (sem custo)' : 'desligado' };
       for (const p of Object.keys(prov)) if (est[p] && est[p].abertoAte) prov[p].pausado = 'pausado por erro: ' + est[p].ultimoErro;
       out.provedores = prov;
@@ -675,7 +703,7 @@ const vozEntradaStatus = () => require('./features/voz-entrada').status();
  * para não mudar comportamento, mesmo que nenhum módulo leia algumas delas. */
 const CFG_TOGGLE_PERMITIDAS = new Set([
   // config.html (switches)
-  'appearance.cursor', 'appearance.capa', 'appearance.nota', 'appearance.menus',
+  'appearance.cursor', 'appearance.cursorEstilo', 'appearance.capa', 'appearance.nota', 'appearance.menus',
   'games.gameCoachEnabled', 'games.companionInGame', 'games.lol.autoCards', 'games.rocketLeague.on', 'mlEnabled', 'mlCacheRespostas',
   'pin', 'spin', 'login', 'comp', 'guarda', 'diarioAuto', 'fechar', 'dev',
   // settings / onboarding
@@ -727,6 +755,7 @@ function _cfgGetSeguro(key, fb) {
     o.talkCooldown = config.get('games.watchTogether.talkCooldownSeconds', 100);
     o.aiProvider = config.get('ai.provider', 'auto');
     o.aiModel = config.get('ai.gemini.model', 'gemini-4-hydrogen');
+    try { o.cursorEstilos = Array.from(require('./features/cursores')._estilosDoZip()).sort(); } catch (_) { o.cursorEstilos = []; }   // lista "Estilo do cursor"
     return o;
   }
   if (SWITCHES[String(key)]) { try { return !!SWITCHES[String(key)].get(); } catch (_) { return fb; } }
@@ -742,6 +771,7 @@ function _cfgGetSeguro(key, fb) {
 /* Efeito imediato de alguns switches (antes só gravavam no config e nada acontecia). */
 function _efeitoCfg(k, v) {
   if (k === 'appearance.cursor') { try { require('./features/cursores').ligar(!!v).catch(() => {}); } catch (_) {} }
+  if (k === 'appearance.cursorEstilo') { try { require('./features/cursores').escolher(v).catch(() => {}); } catch (_) {} }
 }
 
 /** Mapa de chaves flat legadas (renderer) para dot-paths corretos (config-store). */
@@ -762,6 +792,7 @@ function _cfgTransform(flatKey, val) {
   if (flatKey === 'ttsProvider') return String(val || '') === 'elevenlabs' ? 'eleven' : val;
   if (flatKey === 'screenFreq') return Math.max(5, Math.min(240, Math.round(+val) || 30));
   if (flatKey === 'talkCooldown') return Math.max(30, Math.min(600, Math.round(+val) || 100));
+  if (flatKey === 'appearance.cursorEstilo') return /^[a-z0-9]{1,24}$/.test(String(val || '')) ? String(val) : '';   // '' = igual à barra
   return val;
 }
 
@@ -1003,6 +1034,26 @@ function register(windows) {
       }
       _duvida = null;
 
+      // ---- Cérebro: a IA entende o pedido pelo contexto e age pelas ferramentas (ai/cerebro.js) ----
+      //      Atalhos exatos ("notas", "mixer", "volume 30", contas...) e skills do usuário continuam instantâneos.
+      //      Sem IA na nuvem / sem crédito / cota acabada: devolve null e segue pelo caminho antigo logo abaixo.
+      {
+        const cer = (() => { try { return require('./ai/cerebro'); } catch (e) { console.error('[cerebro] carregar:', e && e.message); return null; } })();
+        const nei = cer && cer.naoEraIsso(t);
+        if (nei) { await _falaResp(nei, windows, _event); return nei; }
+        let _ehSkill = false; try { _ehSkill = !!skillEngine.findByTrigger(t); } catch (_) {}
+        if (cer && cer.disponivel() && !_ehSkill && !v1CommandExecutor.atalhoRapido(t)) {
+          let rc = null;
+          try { rc = await cer.pensar(t, { persona: _personaDudu(), hist: _historico() }); }
+          catch (e) { console.error('[cerebro]', e && e.message); }
+          if (rc && (rc.msg || rc.error)) {
+            if (rc.msg) _guardaTroca(t, rc.msg);
+            await _falaResp(rc, windows, _event);
+            return rc;
+          }
+        }
+      }
+
       // ---- v1 Command Interceptor ----
       const v1Result = await v1CommandExecutor.execLocal(t);
       if (v1Result) {
@@ -1084,12 +1135,7 @@ function register(windows) {
       // ---- Nenhuma skill encontrada → Dudu responde via IA ----
       // Instrução base SEMPRE presente; o universo do Du-Du entra como complemento
       // (antes o universo substituía a base e a resposta ia longe, com o TTS lendo tudo).
-      const univ = universoDudu();
-      const DUDU_BASE =
-        'Você é Du-Du, assistente pessoal simpático, direto e levemente animado. ' +
-        'Responda sempre em português, de forma breve e útil (no máximo 2 ou 3 frases, sem listas nem markdown). ' +
-        'Não repita o comando do usuário. Vá direto ao ponto.';
-      const DUDU_SYSTEM = DUDU_BASE + '\n\nSobre você e seu universo:\n' + (univ || UNIVERSO_RESERVA);
+      const DUDU_SYSTEM = _personaDudu();
       const pergunta = String(t || '').trim();
       const hist = _historico();   // E7: contexto das últimas trocas
 
@@ -1381,6 +1427,9 @@ function register(windows) {
     await playerJs('window.parar()');
     return true;
   });
+
+  /* Galeria do Du-Du (features/galeria): canais galeria:* da janela galeria.html */
+  try { require('./features/galeria/ipc').register(windows); } catch (e) { console.error('[ipc] galeria:', e && e.message); }
 
   try { ipcMain.removeHandler('modos:get'); } catch (_) {}
   /* Modos (features/modos.js): "Executar" roda os itens de verdade (antes chamava skillEngine com o nome

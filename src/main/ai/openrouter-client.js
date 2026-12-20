@@ -35,29 +35,63 @@ function _model() {
   return 'anthropic/claude-haiku-5.5';  // padrão
 }
 
-function _models() {
+function _models(tarefa) {
   const m = _model();
   const extra = config.get('ai.openrouter.reserveModels');
-  return [...new Set([m].concat(Array.isArray(extra) ? extra : []).map(x => String(x || '').trim()).filter(Boolean))];
+  return [...new Set(_daTarefa(tarefa).concat([m], Array.isArray(extra) ? extra : []).map(x => String(x || '').trim()).filter(Boolean))];
+}
+
+/* Modelo por tarefa: "ai.openrouter.tarefas" no config.json, ex.:
+ *   { "acoes": "anthropic/claude-haiku-5.5", "conversa": "anthropic/claude-sonnet-5.5", "visao": "google/gemini-3.5-flash", "leve": "..." }
+ * Cada valor pode ser um modelo ou uma lista (o primeiro que responder). Tarefa sem modelo usa o modelo normal. */
+const TAREFAS = ['acoes', 'conversa', 'visao', 'leve', 'json'];
+function _daTarefa(tarefa) {
+  if (!tarefa) return [];
+  const t = (config.get('ai.openrouter.tarefas') || {})[tarefa];
+  return (Array.isArray(t) ? t : t ? [t] : []).map(x => String(x || '').trim()).filter(Boolean);
+}
+function modelosPorTarefa() {
+  const o = {}; for (const t of TAREFAS) o[t] = _models(t)[0] || null; return o;
 }
 
 const _blocked = {};
 const _isBlocked = (m) => Date.now() < (_blocked[m] || 0);
 
-/* ---- Credits ---- */
+/* ---- Saldo (valores em dólar) ----
+ * 1) Saldo da CONTA: GET /credits, que só aceita uma "management key" (crie em openrouter.ai > Settings > Management
+ *    Keys e cole em "ai.openrouter.managementKey"; fica criptografada no config). saldo = total_credits - total_usage.
+ * 2) Sem ela: GET /key com a chave normal. Se a chave tiver um limite de gasto (definido no painel do OpenRouter),
+ *    limit_remaining é quanto ainda dá para gastar com ela. Sem limite: só o gasto acumulado (usage) é conhecido.
+ * (Antes o valor era dividido por 100 e o /credits era chamado com a chave normal, que sempre recusa.) */
 let _cred = null, _credAt = 0, _credBusy = false;
-async function _fetchCredits() {
+function _mgmtKey() { return String(config.get('ai.openrouter.managementKey', '') || '').trim(); }
+async function _fetchCredits(forcar) {
   if (_credBusy) return;
-  if (_cred && Date.now() - _credAt < 90000) return;  // cache: 90s, mas só se já tinha dados
+  if (!forcar && _cred && Date.now() - _credAt < 90000) return;  // cache: 90s, mas só se já tinha dados
   _credBusy = true; _credAt = Date.now();
-  const h = { authorization: 'Bearer ' + _key() };
   try {
-    const r = await fetch('https://openrouter.ai/api/v1/credits', { headers: h, signal: AbortSignal.timeout(8000) });
-    if (r.ok) { const d = await r.json(); if (d && d.data) { _cred = { total: +d.data.total_credits || 0, uso: +d.data.total_usage || 0, real: true }; return; } }
-    const r2 = await fetch('https://openrouter.ai/api/v1/key', { headers: h, signal: AbortSignal.timeout(8000) });
-    if (r2.ok) { const d = await r2.json(); if (d && d.data) _cred = { uso: +d.data.usage || 0, lim: d.data.limit_remaining != null ? +d.data.limit_remaining : null, real: false }; }
+    const novo = {};
+    const mk = _mgmtKey();
+    if (mk) {
+      const r = await fetch('https://openrouter.ai/api/v1/credits', { headers: { authorization: 'Bearer ' + mk }, signal: AbortSignal.timeout(8000) });
+      if (r.ok) { const d = await r.json(); if (d && d.data) { novo.total = +d.data.total_credits || 0; novo.usoConta = +d.data.total_usage || 0; novo.fonte = 'conta'; } }
+      else novo.erroGestao = r.status;
+    }
+    if (_key()) {
+      const r2 = await fetch('https://openrouter.ai/api/v1/key', { headers: { authorization: 'Bearer ' + _key() }, signal: AbortSignal.timeout(8000) });
+      if (r2.ok) {
+        const d = await r2.json(), k = d && d.data;
+        if (k) {
+          novo.usoChave = +k.usage || 0; novo.usoHoje = +k.usage_daily || 0; novo.usoMes = +k.usage_monthly || 0;
+          if (k.limit != null) { novo.limite = +k.limit; novo.limiteResta = k.limit_remaining != null ? +k.limit_remaining : null; }
+          if (!novo.fonte && novo.limiteResta != null) novo.fonte = 'chave';
+        }
+      }
+    }
+    if (novo.fonte || novo.usoChave != null) _cred = novo;
   } catch (_) {} finally { _credBusy = false; }
 }
+const _usd = (v) => 'US$ ' + (+v || 0).toFixed(2).replace('.', ',');
 
 function _accountTokens(usage) {
   try {
@@ -81,7 +115,8 @@ function _accountTokens(usage) {
  * @returns {Promise<string>}
  */
 async function call(system, msgs, opts = {}) {
-  const key = _key(), mods = _models();
+  // opts.modelos força a lista (a galeria usa só os modelos grátis, nunca o pago configurado)
+  const key = _key(), mods = Array.isArray(opts.modelos) && opts.modelos.length ? opts.modelos.map(String) : _models(opts.tarefa);
   if (!key || !mods.length) throw uerr('Coloque a openrouterKey e o openrouterModelo no config.json.');
   const sys = stripMarker(system);
   const messages = [{ role: 'system', content: sys }].concat(
@@ -127,6 +162,73 @@ async function callJson(system, text, opts = {}) {
   return parseAIJson(await call(system, [{ role: 'user', content: String(text).slice(0, 4000) /* E6: antes 300, cortava pedidos longos sem avisar */ }], { ...opts, json: true }));
 }
 const callText = (system, msgs, opts = {}) => call(system, msgs, opts);
+
+/* ---- Ferramentas (tool calling, formato OpenAI que o OpenRouter usa para qualquer modelo) ----
+ * msgs neutras do cérebro: {role:'user',content} | {role:'assistant',content,calls:[{id,nome,args}]} | {role:'tool',id,nome,content}
+ * tools: [{ nome, desc, params (JSON Schema) }]
+ * Devolve { texto, chamadas:[{id,nome,args}], provedor:'openrouter', modelo }. */
+function _sistemaComCache(system, mod) {
+  const { withUniverse, MARCA_DIN } = require('./prompt-builder');
+  const s = withUniverse(system), i = s.indexOf(MARCA_DIN);
+  if (i < 0 || !/^anthropic\//.test(mod)) return stripMarker(system);
+  // modelos da Anthropic: a parte fixa do prompt fica em cache (paga ~10% nas próximas chamadas)
+  return [{ type: 'text', text: s.slice(0, i), cache_control: { type: 'ephemeral' } }, { type: 'text', text: s.slice(i + MARCA_DIN.length) || '.' }];
+}
+function _msgsOpenAI(msgs) {
+  const out = [];
+  for (const m of msgs || []) {
+    if (m.role === 'tool') out.push({ role: 'tool', tool_call_id: m.id, content: String(m.content == null ? '' : m.content).slice(0, 6000) });
+    else if (m.role === 'assistant') {
+      const o = { role: 'assistant', content: m.content || (m.calls && m.calls.length ? null : '') };
+      if (m.calls && m.calls.length) o.tool_calls = m.calls.map(c => ({ id: c.id, type: 'function', function: { name: c.nome, arguments: JSON.stringify(c.args || {}) } }));
+      out.push(o);
+    } else out.push({ role: 'user', content: typeof m.content === 'string' ? m.content : String(m.content || '') });
+  }
+  return out;
+}
+async function callTools(system, msgs, tools, opts = {}) {
+  const key = _key(), mods = _models(opts.tarefa || 'acoes');
+  if (!key || !mods.length) throw uerr('Coloque a openrouterKey e o openrouterModelo no config.json.');
+  const ftools = (tools || []).map(t => ({ type: 'function', function: { name: t.nome, description: t.desc, parameters: t.params } }));
+  let last = null;
+  for (const mod of mods) {
+    if (_isBlocked(mod)) continue;
+    let res, data;
+    try {
+      res = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', authorization: 'Bearer ' + key, 'X-Title': 'Du-Du' },
+        body: JSON.stringify({ model: mod, messages: [{ role: 'system', content: _sistemaComCache(system, mod) }].concat(_msgsOpenAI(msgs)),
+          tools: ftools, tool_choice: 'auto', max_tokens: opts.maxTokens || 500, temperature: 0.3 }),
+        signal: AbortSignal.timeout(opts.timeout || 20000)
+      });
+      data = await res.json();
+    } catch (e) {
+      last = e && (e.name === 'TimeoutError' || e.name === 'AbortError') ? uerr('O OpenRouter demorou demais (timeout).') : uerr('Sem conexão com o OpenRouter.');
+      continue;
+    }
+    if (res.status === 401 || res.status === 403) throw uerr('openrouterKey não aceita.');
+    if (res.status === 402) throw uerr('Sem crédito no OpenRouter.');
+    if (!res.ok) {
+      if (res.status === 429) _blocked[mod] = Date.now() + 60000;
+      else if (res.status === 404) _blocked[mod] = Date.now() + 6 * 3600000;   // modelo sumiu ou não faz tool calling
+      last = uerr('OpenRouter (' + mod + '): ' + String((data && data.error && (data.error.message || data.error)) || 'erro ' + res.status).slice(0, 140));
+      continue;
+    }
+    _accountTokens(data && data.usage);
+    const msg = data && data.choices && data.choices[0] && data.choices[0].message;
+    if (!msg) { last = uerr('OpenRouter veio vazio (' + mod + ').'); continue; }
+    const chamadas = (msg.tool_calls || []).map((tc, i) => {
+      let args = {};
+      try { args = typeof tc.function.arguments === 'string' ? JSON.parse(tc.function.arguments || '{}') : (tc.function.arguments || {}); } catch (_) {}
+      return { id: tc.id || ('or' + i), nome: tc.function && tc.function.name, args: args && typeof args === 'object' ? args : {} };
+    }).filter(c => c.nome);
+    const texto = String(msg.content || '').trim();
+    if (!texto && !chamadas.length) { last = uerr('OpenRouter veio vazio (' + mod + ').'); continue; }
+    return { texto, chamadas, provedor: 'openrouter', modelo: mod };
+  }
+  throw last || uerr('Todos os modelos do OpenRouter em pausa.');
+}
 function hasKey() { return !!_key() && _models().length > 0; }
 
 function _provider() {
@@ -134,31 +236,35 @@ function _provider() {
   return hasKey() ? 'openrouter' : null;
 }
 
+/**
+ * Saldo para a tela de Tokens e o "status ia". real=true quando o valor restante é conhecido.
+ * @returns {{ real:boolean, remaining:number|null, total:number|null, percentage:number|null, fonte:'conta'|'chave'|null,
+ *             gastoHoje:number|null, gastoMes:number|null, displayText:string, formatted:string|null, active:boolean }}
+ */
 function usageInfo() {
   _fetchCredits();
-  const o = _cred;
-  if (!o) return { remaining: null, percentage: 100, real: false, active: hasKey(), displayText: 'OR • Auto (100%)' };
-  if (o.real) {
-    const remaining = Math.max(0, o.total - o.uso);
-    // Formato: "OR • Auto (100%)" quando crédito disponível, senão saldo em dólar
-    const pct = remaining > 0 ? Math.round((remaining / o.total) * 100) : 0;
-    const displayText = pct >= 100 ? 'OR • Auto (100%)' : '$' + (remaining / 100).toFixed(2);
-    return { remaining, total: o.total, percentage: pct, real: true, displayText };
-  }
-  // Fallback: exibe OR • Auto (100%) se não conseguir dados reais
-  return { remaining: o.lim, percentage: o.lim ? Math.round((o.lim / (o.lim + o.uso)) * 100) : 100, real: false, active: hasKey(), displayText: 'OR • Auto (100%)' };
+  const o = _cred, active = hasKey();
+  if (!o) return { real: false, remaining: null, total: null, percentage: null, fonte: null, gastoHoje: null, gastoMes: null, displayText: 'saldo ainda não lido', formatted: null, active };
+  let remaining = null, total = null;
+  if (o.fonte === 'conta') { total = o.total; remaining = Math.max(0, o.total - o.usoConta); }
+  else if (o.fonte === 'chave') { total = o.limite; remaining = Math.max(0, o.limiteResta); }
+  const real = remaining != null;
+  const pct = real && total > 0 ? Math.max(0, Math.min(100, Math.round((remaining / total) * 100))) : null;
+  const gasto = o.usoMes != null ? ' · gasto no mês ' + _usd(o.usoMes) : '';
+  const displayText = real
+    ? _usd(remaining) + (o.fonte === 'chave' ? ' (limite da chave)' : '') + gasto
+    : 'gasto total ' + _usd(o.usoChave) + gasto + (o.erroGestao ? ' · management key recusada (' + o.erroGestao + ')' : ' · para ver o saldo: management key ou limite na chave');
+  return { real, remaining, total, percentage: pct, fonte: o.fonte || null, gastoHoje: o.usoHoje != null ? o.usoHoje : null, gastoMes: o.usoMes != null ? o.usoMes : null,
+    displayText, formatted: real ? _usd(remaining) : null, active };
 }
 
-/**
- * Get exact credit balance: total_credits - total_usage, formatado em "$X.XX"
- * @returns {Promise<string|null>} Saldo em dólar (ex: "$5.25") ou null se indisponível
- */
+/** Saldo restante formatado ("US$ 7,00") ou null se não der para saber. Lê na hora (ignora o cache). */
 async function getCredits() {
-  await _fetchCredits();
-  const o = _cred;
-  if (!o || !o.real) return null;
-  const remaining = Math.max(0, o.total - o.uso);
-  return '$' + (remaining / 100).toFixed(2);  // Converte para formato monetário
+  await _fetchCredits(true);
+  const u = usageInfo();
+  return u.real ? u.formatted : null;
 }
 
-module.exports = { call, callJson, callText, hasKey, usageInfo, getCredits, _provider };
+function temChave() { return !!_key(); }
+
+module.exports = { call, callJson, callText, callTools, modelosPorTarefa, hasKey, temChave, usageInfo, getCredits, _provider, chave: _key };

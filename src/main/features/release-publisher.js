@@ -113,9 +113,21 @@ function incrementarVersao(raiz) {
     throw new Error('Versão no package.json está em formato inválido: ' + versaoAntiga);
   }
   
-  // Incrementa o patch
+  // Incrementa o patch — a não ser que já exista nota escrita à mão para uma versão mais nova (ex.: "2.2.0"
+  // numa atualização grande): aí publica direto essa (a maior delas; as notas das intermediárias também aparecem
+  // para quem atualiza, porque o aviso junta todas as versões entre a antiga e a nova).
   partes[2] = String(parseInt(partes[2], 10) + 1);
-  const versaoNova = partes.join('.');
+  let versaoNova = partes.join('.');
+  try {
+    const notas = JSON.parse(fs.readFileSync(path.join(raiz, 'src', 'release-notes.json'), 'utf8'));
+    const num = (v) => v.split('.').map((x) => parseInt(x, 10));
+    const maior = (a, b) => { const pa = num(a), pb = num(b); for (let i = 0; i < 3; i++) if (pa[i] !== pb[i]) return pa[i] > pb[i]; return false; };
+    for (const v of Object.keys(notas)) {
+      const n = notas[v];
+      if (!/^\d+\.\d+\.\d+$/.test(v) || !n || !n.resumo || !Array.isArray(n.novidades) || !n.novidades.length) continue;
+      if (maior(v, versaoAntiga) && maior(v, versaoNova)) versaoNova = v;
+    }
+  } catch (_) { /* sem notas: segue no patch */ }
   
   pkg.version = versaoNova;
   fs.writeFileSync(pkgPath, JSON.stringify(pkg, null, 2) + '\n', 'utf8');
@@ -483,5 +495,6 @@ module.exports = {
   handleCommand,
   parseComando,
   isDevEnvironment,
-  hasGithubToken
+  hasGithubToken,
+  _incrementarVersao: incrementarVersao
 };

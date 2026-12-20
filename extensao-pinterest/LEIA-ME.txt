@@ -1,0 +1,33 @@
+Du-Du: baixar pastas do Pinterest
+=================================
+
+Baixa TODAS as imagens de uma pasta do Pinterest (inclusive as seções e pastas secretas suas)
+para Downloads\Pinterest\<nome da pasta>\. Cada seção vira uma subpasta.
+Junto, grava _pins-001.json, _pins-002.json... com título, descrição e link de cada pin:
+a Galeria do Du-Du lê esses arquivos e mostra o título como nome, a descrição como nota e guarda o link.
+
+INSTALAR (Chrome, Vivaldi, Edge, Brave, Opera)
+1. Abra a página de extensões:  chrome://extensions  (no Vivaldi: vivaldi://extensions; no Edge: edge://extensions)
+2. Ligue o "Modo do desenvolvedor" (canto superior direito).
+3. Clique em "Carregar sem compactação" e escolha esta pasta (extensao-pinterest).
+4. Fixe o ícone laranja na barra do navegador.
+
+ANTES DE BAIXAR MUITAS IMAGENS
+- Nas configurações de download do navegador, DESLIGUE "Perguntar onde salvar cada arquivo".
+  Senão ele abre uma janela por imagem.
+
+USAR
+1. Entre no Pinterest e abra a pasta (pinterest.com/usuario/nome-da-pasta). Para baixar só uma seção, abra a seção.
+2. Clique no ícone e em "Baixar pasta inteira".
+3. Ela primeiro lista todos os pins (numa pasta de 25 mil leva alguns minutos), depois baixa 3 por vez.
+4. Pode fechar o popup: continua baixando. Pausar, continuar e cancelar ficam no popup.
+5. Rodar de novo na mesma pasta só baixa os pins novos.
+
+DEPOIS
+- Na Galeria do Du-Du, adicione a pasta Downloads\Pinterest (ou a pasta da coleção) pelo "+" de "Minhas pastas".
+
+OBSERVAÇÕES
+- Baixa devagar de propósito, para não sobrecarregar o Pinterest. Baixar em massa vai contra os termos
+  de uso do Pinterest; o risco para a conta é baixo nesse ritmo, mas não é zero.
+- Se a API do Pinterest mudar e a listagem falhar, a extensão cai no "modo rolagem": rola a página e pega
+  as imagens que aparecem (mais lento e sem descrições).

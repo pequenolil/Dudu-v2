@@ -6,7 +6,7 @@
  * Exposes `window.api` via contextBridge with strict channel whitelisting.
  * Only channels listed in channels.js are allowed — anything else is silently dropped.
  */
-const { contextBridge, ipcRenderer } = require('electron');
+const { contextBridge, ipcRenderer, webUtils } = require('electron');
 const { INVOKE_SET, SEND_SET, PUSH_SET } = require('./channels');
 
 contextBridge.exposeInMainWorld('api', {
@@ -69,6 +69,9 @@ contextBridge.exposeInMainWorld('api', {
   ytmCmd:         (acao, o)    => ipcRenderer.invoke('ytm:cmd', acao, o || {}),   // o.tecla: tecla de mídia do Windows
   ytmAgora:       ()           => ipcRenderer.invoke('ytm:agora'),
   novidades:      ()           => ipcRenderer.invoke('novidades:get'),
+  dockAbrir:      (n)          => ipcRenderer.invoke('dock:abrir', String(n || '')),   // coluna de programas ao lado da barra
+  dockFixar:      (v)          => ipcRenderer.invoke('dock:fixar', !!v),
+  dockAltura:     (h)          => ipcRenderer.invoke('dock:altura', Number(h) || 0),
   ytmVolume:      (v)          => ipcRenderer.invoke('ytm:volume', v == null ? null : +v),   // volume do navegador (mixer do Windows)   // janela "O que mudou no Du-Du"   // o que o Windows está tocando (teclas de mídia vão para ele)
   ytmNavegador:   (on)         => ipcRenderer.invoke('ytm:navegador', !!on),   // modo "tocando no navegador" (mini player)
   ytmMiniFechar:  ()           => ipcRenderer.invoke('ytm:mini-fechar'),
@@ -109,6 +112,7 @@ contextBridge.exposeInMainWorld('api', {
   cmdTyping: (on)  => ipcRenderer.send('cmd:typing', on),
   cmdPin:    (on)  => ipcRenderer.send('cmd:pin', on),
   cmdResize: (h)   => ipcRenderer.send('cmd:resize', h),
+  cmdPassa:  (v)   => ipcRenderer.send('cmd:passa', !!v),   // área transparente da barra: o clique atravessa
   tourState: (on)  => ipcRenderer.send('tour:state', on),
   /* Microfone da barra: diz se a escuta por voz está instalada e ligada (voz-ok.txt + voz-amigos.py). */
   vozStatus: ()    => ipcRenderer.invoke('voz:status'),
@@ -233,6 +237,73 @@ contextBridge.exposeInMainWorld('api', {
   vozWake:   () => ipcRenderer.invoke('voz:wake'),
   onCmdWake: (fn) => { const h = (_e,...a)=>fn(...a); ipcRenderer.on('cmd:wake',h); return ()=>ipcRenderer.removeListener('cmd:wake',h); },
   onCmdVozStatus: (fn) => { const h = (_e,...a)=>fn(...a); ipcRenderer.on('cmd:voz-status',h); return ()=>ipcRenderer.removeListener('cmd:voz-status',h); },
+
+  /* ---- Galeria do Du-Du (galeria.html) ---- */
+  galeria: {
+    estado: () => ipcRenderer.invoke('galeria:estado'),
+    buscar: (q) => ipcRenderer.invoke('galeria:buscar', q),
+    item: (id) => ipcRenderer.invoke('galeria:item', id),
+    salvar: (id, patch) => ipcRenderer.invoke('galeria:salvar', id, patch),
+    parecidas: (id) => ipcRenderer.invoke('galeria:parecidas', id),
+    duplicadas: () => ipcRenderer.invoke('galeria:duplicadas'),
+    consultaInicial: () => ipcRenderer.invoke('galeria:consultaInicial'),
+    extraInicial: () => ipcRenderer.invoke('galeria:extraInicial'),
+    reindexar: () => ipcRenderer.invoke('galeria:reindexar'),
+    adicionarPasta: () => ipcRenderer.invoke('galeria:adicionarPasta'),
+    removerPasta: (p) => ipcRenderer.invoke('galeria:removerPasta', p),
+    abrir: (id) => ipcRenderer.invoke('galeria:abrir', id),
+    mostrar: (id) => ipcRenderer.invoke('galeria:mostrar', id),
+    abrirEagle: (id) => ipcRenderer.invoke('galeria:abrirEagle', id),
+    copiar: (id) => ipcRenderer.invoke('galeria:copiar', id),
+    marcador: (on) => ipcRenderer.invoke('galeria:marcador', on),
+    marcarAgora: (ids) => ipcRenderer.invoke('galeria:marcarAgora', ids),
+    compararModelos: (n) => ipcRenderer.invoke('galeria:compararModelos', n),
+    ollamaInstalar: () => ipcRenderer.invoke('galeria:ollamaInstalar'),
+    ollamaAbrir: () => ipcRenderer.invoke('galeria:ollamaAbrir'),
+    ollamaPlaca: () => ipcRenderer.invoke('galeria:ollamaPlaca'),
+    ollamaSite: () => ipcRenderer.invoke('galeria:ollamaSite'),
+    board: (acao, ids) => ipcRenderer.invoke('galeria:board', acao, ids),
+    pureref: (ids) => ipcRenderer.invoke('galeria:pureref', ids),
+    escolherPureRef: () => ipcRenderer.invoke('galeria:escolherPureRef'),
+    ollamaModelo: (nome) => ipcRenderer.invoke('galeria:ollamaModelo', nome),
+    ollamaOpcoes: (o) => ipcRenderer.invoke('galeria:ollamaOpcoes', o),
+    wdInstalar: () => ipcRenderer.invoke('galeria:wdInstalar'),
+    inteligente: (o) => ipcRenderer.invoke('galeria:inteligente', o),
+    extensoes: (o) => ipcRenderer.invoke('galeria:extensoes', o),
+    importar: (o) => ipcRenderer.invoke('galeria:importar', o),
+    importarUrl: (o) => ipcRenderer.invoke('galeria:importarUrl', o),   // imagem arrastada de um site (só o endereço)
+    porImagemUrl: (url) => ipcRenderer.invoke('galeria:porImagemUrl', String(url || '')),
+    pastaEntrada: (p) => ipcRenderer.invoke('galeria:pastaEntrada', p),
+    capturar: (o) => ipcRenderer.invoke('galeria:capturar', o),
+    /* caminho no PC de um arquivo solto na janela (o File.path saiu do Electron) */
+    caminhoDe: (f) => { try { return webUtils.getPathForFile(f) || ''; } catch (_) { return ''; } },
+    wdOpcoes: (o) => ipcRenderer.invoke('galeria:wdOpcoes', o),
+    leveOpcoes: (o) => ipcRenderer.invoke('galeria:leveOpcoes', o),
+    lotePago: (o) => ipcRenderer.invoke('galeria:lotePago', o),
+    lentidao: (o) => ipcRenderer.invoke('galeria:lentidao', o).catch(() => {}),
+    porImagemDados: (d) => ipcRenderer.invoke('galeria:porImagemDados', d),
+    porImagemArquivo: (a) => ipcRenderer.invoke('galeria:porImagemArquivo', a),
+    esconderAdulto: (on) => ipcRenderer.invoke('galeria:esconderAdulto', on),
+    mandarEagle: (ids) => ipcRenderer.invoke('galeria:mandarEagle', ids),
+    eagle: (on) => ipcRenderer.invoke('galeria:eagle', on),
+    pastasEagle: () => ipcRenderer.invoke('galeria:pastasEagle'),
+    ligarSentido: () => ipcRenderer.invoke('galeria:ligarSentido'),
+    sempreTopo: (on) => ipcRenderer.invoke('galeria:sempreTopo', on),
+    chaveGemini: (k) => ipcRenderer.invoke('galeria:chaveGemini', k),
+    pegarChaveGemini: () => ipcRenderer.invoke('galeria:pegarChaveGemini'),
+    arrastar: (ids, icone) => ipcRenderer.send('galeria:arrastar', ids, icone),
+    miniDados: (ids) => ipcRenderer.invoke('galeria:miniDados', ids),
+    tags: (frag) => ipcRenderer.invoke('galeria:tags', frag),
+    tagsTodas: () => ipcRenderer.invoke('galeria:tagsTodas'),
+    tagOp: (o) => ipcRenderer.invoke('galeria:tagOp', o),
+    tagGrupos: (l) => ipcRenderer.invoke('galeria:tagGrupos', l),
+    tagFav: (l) => ipcRenderer.invoke('galeria:tagFav', l),
+    tagsNoEagle: () => ipcRenderer.invoke('galeria:tagsNoEagle'),
+    porImagem: () => ipcRenderer.invoke('galeria:porImagem'),
+    barraJanela: (cor, simbolo) => ipcRenderer.invoke('galeria:barraJanela', cor, simbolo),
+    onMudou: (fn) => { const h = (_e, ev) => fn(ev); ipcRenderer.on('galeria:mudou', h); return () => ipcRenderer.removeListener('galeria:mudou', h); },
+    onConsulta: (fn) => { const h = (_e, q, x) => fn(q, x); ipcRenderer.on('galeria:consulta', h); return () => ipcRenderer.removeListener('galeria:consulta', h); }
+  },
 
   /* ---- Lembretes / YouTube Music: botões minimizar e fechar ---- */
   notesClose: () => ipcRenderer.send('notes:close'),

@@ -115,7 +115,7 @@ function stop() {
 }
 
 function status() {
-  return { ouvindo: !!_timer, processo: !!_proc, arquivo: entradaFile() };
+  return { ouvindo: !!_timer, processo: !!_proc, pid: (_proc && _proc.pid) || 0, arquivo: entradaFile() };
 }
 
 module.exports = { start, stop, status, semWake };

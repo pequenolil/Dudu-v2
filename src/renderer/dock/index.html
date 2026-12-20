@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Programas do Du-Du</title>
+<link rel="stylesheet" href="../shared/estilos.css">
+<script src="../shared/estilos.js"></script>
+<script>/* visual salvo aplicado antes de desenhar: antes a coluna nascia sem visual e trocava um instante depois */
+try { var __lk = new URLSearchParams(location.search).get('look'); if (__lk) { __lk = JSON.parse(__lk); if (__lk && __lk.estilo && window.estiloApply) { window.estiloApply(document.documentElement, __lk); window.__lookIni = __lk; } } } catch (e) {}
+</script>
+<style>
+/* Coluna de programas ao lado da barra (como a coluna de poções e botas da loja do LoL): usa as mesmas variáveis
+   do estilo da barra, então acompanha Chaveiro, Quadra, Aero... */
+html,body{margin:0;background:transparent;overflow:hidden;user-select:none}
+body{padding:14px;font-family:"Segoe UI",system-ui,sans-serif}
+.pill.dock{padding:6px 0;width:56px;display:flex;flex-direction:column;align-items:center;gap:4px;-webkit-app-region:no-drag}
+.dock button{position:relative;z-index:3;width:42px;height:42px;padding:0;border:0;border-radius:calc(var(--rad,12px) * .7);background:transparent;cursor:pointer;display:grid;place-items:center;
+  transition:transform .12s ease,background-color .12s ease}
+.dock button img{width:34px;height:34px;display:block;pointer-events:none;filter:drop-shadow(0 1px 1.5px rgba(0,0,0,.25))}
+.dock button:hover{transform:translateY(-1px) scale(1.07);background:color-mix(in srgb,var(--tx,#000) 12%,transparent)}
+.dock button:active{transform:scale(.94)}
+.dock button:focus-visible{outline:2px solid var(--tx,#000);outline-offset:1px}
+/* alfinete: fixa/desfixa a coluna */
+.dock .pin{width:42px;height:22px;border-radius:7px;opacity:.55}
+.dock .pin svg{width:14px;height:14px;fill:none;stroke:var(--tx,#000);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transform:rotate(45deg);transition:transform .15s ease}
+.dock .pin[aria-pressed="true"]{opacity:.9}
+.dock .pin[aria-pressed="true"] svg{transform:none}
+.dock .pin[aria-pressed="true"] svg path.cabeca{fill:var(--tx,#000)}
+.dock .pin:hover{transform:none;opacity:1}
+/* desfixada e recolhida: só o alfinete e o 1º ícone */
+body.recolhida .dock button[data-p] ~ button[data-p]{display:none}
+@media (prefers-reduced-motion:reduce){.dock button{transition:none}.dock button:hover{transform:none}}
+</style>
+</head>
+<body>
+<div class="pill dock" id="dock" role="toolbar" aria-label="Programas do Du-Du">
+  <i class="gl"></i><i class="tn"></i>
+  <button class="pin" id="pin" title="Fixar a coluna" aria-label="Fixar a coluna" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="cabeca" d="M9 3h6l-1 6 3 3H7l3-3z"/><path d="M12 12v9"/></svg></button>
+  <button data-p="galeria"  title="Galeria"            aria-label="Galeria"><img src="galeria.svg" alt=""></button>
+  <button data-p="spotify"  title="Gadget do Spotify"  aria-label="Gadget do Spotify"><img src="spotify.svg" alt=""></button>
+  <button data-p="ytmusic"  title="Gadget do YT Music" aria-label="Gadget do YT Music"><img src="ytmusic.svg" alt=""></button>
+  <button data-p="leitor"   title="Leitor"             aria-label="Leitor"><img src="leitor.svg" alt=""></button>
+  <button data-p="diario"   title="Diário"             aria-label="Diário"><img src="diario.svg" alt=""></button>
+  <button data-p="lembrete" title="Lembretes"          aria-label="Lembretes"><img src="lembrete.svg" alt=""></button>
+</div>
+<script>
+(function () {
+  var api = window.api || {};
+  var root = document.documentElement;
+  function tema(t) {
+    if (!t || !window.estiloApply) return;
+    window.estiloApply(root, { estilo: t.estilo, cor: t.cor, cor2: t.cor2, dark: t.dark, alpha: t.alpha, wh: t.wh, ws: t.ws });
+  }
+  if (api.onCmdTheme) api.onCmdTheme(tema);
+  var dock = document.getElementById('dock'), pin = document.getElementById('pin');
+  var primeiro = dock.querySelector('button[data-p]');
+  var fixo = new URLSearchParams(location.search).get('fixo') !== '0';
+  var timer = 0;
+  function altura() { return dock.offsetHeight + 28; }   // 14 px de margem em cima e embaixo
+  function pedeAltura() { if (api.dockAltura) return api.dockAltura(altura()); return Promise.resolve(); }
+  function abre() {
+    clearTimeout(timer);
+    if (!document.body.classList.contains('recolhida')) return;
+    document.body.classList.remove('recolhida');
+    pedeAltura();
+  }
+  function recolhe() {
+    if (fixo || document.body.classList.contains('recolhida')) return;
+    document.body.classList.add('recolhida');
+    pedeAltura();
+  }
+  function mostraPin() {
+    pin.setAttribute('aria-pressed', fixo ? 'true' : 'false');
+    var t = fixo ? 'Desfixar a coluna (fica só o primeiro ícone; abre com o mouse em cima dele)' : 'Fixar a coluna';
+    pin.title = t; pin.setAttribute('aria-label', t);
+  }
+  mostraPin();
+  if (!fixo) document.body.classList.add('recolhida');
+  pedeAltura();
+  primeiro.addEventListener('mouseenter', abre);
+  // a barra fechou com a coluna aberta: volta recolhida
+  document.addEventListener('visibilitychange', function () { if (document.hidden) { clearTimeout(timer); recolhe(); } });
+  dock.addEventListener('mouseenter', function () { clearTimeout(timer); });
+  dock.addEventListener('mouseleave', function () { clearTimeout(timer); if (!fixo) timer = setTimeout(recolhe, 350); });
+  dock.addEventListener('click', function (e) {
+    if (e.target.closest('#pin')) {
+      fixo = !fixo; mostraPin();
+      if (api.dockFixar) api.dockFixar(fixo);
+      return;   // ao desfixar, recolhe quando o mouse sair
+    }
+    var b = e.target.closest('button[data-p]');
+    if (b && api.dockAbrir) api.dockAbrir(b.dataset.p);
+  });
+})();
+</script>
+</body>
+</html>
