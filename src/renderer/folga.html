@@ -69,12 +69,12 @@ footer{padding:6px 20px 14px;font-size:12px;color:var(--mu);line-height:1.5}
 <script src="estilos.js"></script>
 </head>
 <body>
-<header><h1>Horário de folga</h1><div class="sub">A guarda vigia do <b>começo do trabalho</b> até a <b>folga</b>. Antes do trabalho, durante as pausas e durante a folga, jogos e Discord ficam liberados mesmo com tarefas pendentes. Arraste a barra colorida (folga), o marcador preto (começo do trabalho) e as barras verdes (pausas, como o almoço).</div></header>
+<header><h1>Horário de folga</h1><div class="sub">Seu dia: do <b>começo do trabalho</b> até a <b>folga</b>, tirando as pausas, é horário de trabalho (é quando o modo do trabalho liga, ex.: “ao começar o trabalho ativar modo desenho”). Arraste a barra colorida (folga), o marcador preto (começo do trabalho) e as barras verdes (pausas, como o almoço).</div></header>
 <div id="agora"><i></i><span id="ag"></span></div>
 <div class="pre"><span>Atalhos</span><button data-p="padrao">Padrão</button><button data-p="fds">Só fim de semana</button><button data-p="noite">Todo dia à noite</button><button data-p="livre">Sempre livre</button><button data-p="nunca">Nunca</button><span id="ok">salvo ✓</span></div>
 <div class="av"><label><input type="checkbox" id="avon"> Avisar antes dos horários (começo do trabalho, pausas e folga)</label><span>aviso</span><select id="avlead"><option value="1">1 min</option><option value="2">2 min</option><option value="5">5 min</option><option value="10">10 min</option><option value="15">15 min</option><option value="30">30 min</option></select><span>antes e na hora</span></div>
 <div id="lista"></div>
-<footer>As tarefas e o modo da guarda ficam na barra: “tarefa …”, “tarefas”, “guarda modo fechar”. Fora da folga, “liberar 30 min” libera por um tempo.</footer>
+<footer>Pela barra: “trabalho 9h”, “folga das 18h às 23h”, “pausa 12h às 13h almoço”, “ao começar o trabalho ativar modo desenho”.</footer>
 <script>
 (function(){
   if(window.estiloJanela)window.estiloJanela();
@@ -89,7 +89,7 @@ footer{padding:6px 20px 14px;font-size:12px;color:var(--mu);line-height:1.5}
   function parse(v,fim){var p=/^(\d{1,2}):(\d{2})$/.exec(v||"");if(!p)return null;var m=+p[1]*60+ +p[2];if(fim&&m>=1439)m=1440;return m}
   function salva(){clearTimeout(saveT);saveT=setTimeout(function(){window.api.folgaSet({folga:F,trab:W,pausas:P,avisos:AV}).then(function(r){if(r){F=r.folga;W=r.trab||W;P=r.pausas||P;status(r)}var o=document.getElementById("ok");o.classList.add("on");clearTimeout(okT);okT=setTimeout(function(){o.classList.remove("on")},1200)})},250)}
   function status(r){var a=document.getElementById("agora");a.className=r.emFolga||r.pausaAgora||r.antesTrab?"livre":"";
-    var t=r.pausaAgora&&!r.emFolga?"<b>Agora é pausa"+(r.pausaAgora.n?" ("+r.pausaAgora.n+")":"")+".</b> Jogos e Discord estão liberados.":r.antesTrab&&!r.emFolga?"<b>Ainda antes do trabalho.</b> Jogos e Discord estão liberados.":r.emFolga?"<b>Agora é folga.</b> Jogos e Discord estão liberados.":(r.pend?"<b>Fora da folga com "+r.pend+(r.pend===1?" tarefa pendente":" tarefas pendentes")+".</b> Jogos e Discord estão segurados"+(r.prox?" até "+r.prox:"")+".":"<b>Sem tarefas pendentes.</b> Jogos e Discord estão liberados"+(r.prox?" (próxima folga: "+r.prox+")":"")+".");
+    var t=r.pausaAgora&&!r.emFolga?"<b>Agora é pausa"+(r.pausaAgora.n?" ("+r.pausaAgora.n+")":"")+".</b>":r.antesTrab&&!r.emFolga?"<b>Ainda antes do trabalho.</b>":r.emFolga?"<b>Agora é folga.</b>":"<b>Horário de trabalho</b>"+(r.prox?" até a folga, às "+r.prox:"")+".";
     document.getElementById("ag").innerHTML=t;if(r.agoraMin!=null){var n=document.querySelector(".now");if(n)n.style.left=(r.agoraMin/1440*100)+"%"}}
   function linha(d,hoje,nowMin){
     var f=F[d],el=document.createElement("div");el.className="d"+(f?"":" off")+(d===hoje?" hoje":"");
@@ -118,8 +118,8 @@ footer{padding:6px 20px 14px;font-size:12px;color:var(--mu);line-height:1.5}
     var wi=document.createElement("input");wi.type="time";wi.step=900;wi.value=w!=null?fmt(w):"";
     wi.onchange=function(){var m=parse(wi.value,false);W[d]=m;salva();desenha()};
     var wl=document.createElement("span");wl.textContent="Começo a trabalhar:";wr.appendChild(wl);wr.appendChild(wi);
-    var wx=document.createElement("button");wx.textContent="✕";wx.title="Sem horário de trabalho neste dia (vigia o dia todo até a folga)";wx.onclick=function(){W[d]=null;salva();desenha()};if(w!=null)wr.appendChild(wx);
-    var wh=document.createElement("span");wh.textContent=w!=null?"antes disso está liberado":"vigia desde a meia-noite";wr.appendChild(wh);
+    var wx=document.createElement("button");wx.textContent="✕";wx.title="Sem começo marcado neste dia (conta como trabalho desde a meia-noite até a folga)";wx.onclick=function(){W[d]=null;salva();desenha()};if(w!=null)wr.appendChild(wx);
+    var wh=document.createElement("span");wh.textContent=w!=null?"antes disso não é trabalho":"trabalho desde a meia-noite";wr.appendChild(wh);
     if(d===hoje){var n=document.createElement("div");n.className="now";n.style.left=(nowMin/1440*100)+"%";tr.appendChild(n)}
     var pr=document.createElement("div");pr.className="pr";var pl=P[d]||[];
     pr.appendChild(Object.assign(document.createElement("span"),{textContent:"Pausas:"}));
@@ -140,7 +140,7 @@ footer{padding:6px 20px 14px;font-size:12px;color:var(--mu);line-height:1.5}
         var up=function(){window.removeEventListener("pointermove",mv);window.removeEventListener("pointerup",up);P[d]=P[d].slice().sort(function(x,y){return x.a-y.a});salva();desenha()};
         window.addEventListener("pointermove",mv);window.addEventListener("pointerup",up)}};
       h1.addEventListener("pointerdown",dr("a"));h2.addEventListener("pointerdown",dr("b"));seg2.addEventListener("pointerdown",dr("m"))});
-    var pa=document.createElement("button");pa.textContent="＋ Pausa";pa.title="Adicionar uma pausa (a guarda fica liberada nesse horário)";pa.onclick=function(){var a1=12*60,b1=13*60;if(P[d].some(function(p){return p.a<b1&&p.b>a1})){a1=15*60;b1=15*60+30}P[d]=(P[d]||[]).concat([{a:a1,b:b1,n:a1===720?"Almoço":""}]);salva();desenha()};pr.appendChild(pa);
+    var pa=document.createElement("button");pa.textContent="＋ Pausa";pa.title="Adicionar uma pausa (não conta como trabalho)";pa.onclick=function(){var a1=12*60,b1=13*60;if(P[d].some(function(p){return p.a<b1&&p.b>a1})){a1=15*60;b1=15*60+30}P[d]=(P[d]||[]).concat([{a:a1,b:b1,n:a1===720?"Almoço":""}]);salva();desenha()};pr.appendChild(pa);
     var hs=document.createElement("div");hs.className="hs";a.type=b.type="time";a.step=b.step=900;a.value=f?fmt(f[0]):"";b.value=f?fmt(f[1]):"";
     var ch=function(){var x=parse(a.value,false),y=parse(b.value,true);if(x==null||y==null||y<=x)return;F[d]=[x,y];salva();desenha()};a.onchange=b.onchange=ch;
     var ate=document.createElement("span");ate.textContent="às";hs.appendChild(a);hs.appendChild(ate);hs.appendChild(b);

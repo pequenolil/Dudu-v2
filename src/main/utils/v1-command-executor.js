@@ -14,7 +14,6 @@ const pomodoro = require('../features/pomodoro');
 const screenComments = require('../features/screen-comments');
 const mixer = require('../features/sound-mixer');
 const diary = require('../features/diary');
-const guard = require('../features/guard');
 const spotify = require('../features/spotify-bridge');
 const aiRouter = require('../ai/ai-router');
 const gameCoach = require('../game/game-coach');
@@ -533,10 +532,15 @@ async function abrirSite(d) {
 /* Atalho instantâneo: frase curta e exata que a barra resolve sozinha, sem gastar uma chamada de IA.
  * Só TESTA (não executa nada). O resto vai para o cérebro, que entende o contexto. */
 const ATALHO_RE = /^(?:du ?du )?(?:spotify|mixer|leitor|diario|abrir diario|comandos|todos os comandos|ajuda|tour|status ia|vram|youtube music|mutar|desmutar|captura de tela|print|volume \d{1,3}|calar|cala a boca|pode falar|pomodoro|sair do modo foco)$/;
+/* "quero desenhar um samurai na chuva" / "refs pra desenhar…" / "me ajuda a desenhar…": refs de cada parte direto no Board */
+const RE_DESENHAR = /^(?:du ?du[,:]? )?(?:eu )?(?:(?:quero|queria|preciso) desenhar|me ajuda(?:r)? a desenhar|(?:refs?|referencias?) (?:pra|para) desenhar) \S.{2,}/;
 function atalhoRapido(text) {
   const tNorm = X.norm(text).replace(/[.!?]+$/, '').trim();
   if (!tNorm) return false;
   if (ATALHO_RE.test(tNorm) || NOTAS_RE.test(tNorm) || _telaDuDu(tNorm)) return true;
+  if (RE_DESENHAR.test(tNorm)) return true;
+  /* tarefas, listas, folga, trabalho e pausas ("tarefa @casa lavar louça", "listas", "feito 2"): comandos exatos, rodam direto */
+  try { const g = X.parseGuarda(text); if (g && g.tipo) return true; } catch (_) {}
   /* "upar atualização" (publicar, só no código-fonte): comando exato; a IA não pode responder no lugar dele */
   try { if (require('../features/release-publisher').parseComando(text)) return true; } catch (_) {}
   try { if (X.calc(text)) return true; } catch (_) {}
@@ -708,7 +712,7 @@ async function rotasExtras(text) {
     }
   }
   const g = X.parseGuarda(text);
-  if (g) { const r = rotaGuarda(g); if (r) return r; }   // tarefas, folga, trabalho, pausas, guarda
+  if (g) { const r = rotaGuarda(g); if (r) return r; }   // tarefas, folga, trabalho, pausas
   const vz = X.parseVoz(text);
   if (vz) {
     if (vz.teste) return { msg: 'Teste de voz: estou falando.', humor: 'ok' };
@@ -741,14 +745,19 @@ async function rotasExtras(text) {
   return null;
 }
 
-/* Tarefas, folga, trabalho, pausas e guarda (extras.parseGuarda). */
+/* Tarefas, folga, trabalho e pausas (extras.parseGuarda). */
 function rotaGuarda(g) {
   const hm = (m) => String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
   const tarefas = () => state.get('guarda.tarefas', []);
+  const TF = () => require('../features/tarefas');
   switch (g.tipo) {
-    case 'tList': { const l = tarefas(); return { msg: l.length ? 'Suas tarefas: ' + l.map((x, i) => (i + 1) + '. ' + x.texto + (x.feita ? ' (feita)' : '')).join(' · ') : 'Você não tem tarefas.', humor: 'ok' }; }
-    case 'tAdd': { const l = tarefas(); l.push({ id: 't' + Date.now(), texto: g.texto, feita: false, obrigatoria: !g.talvez, lista: g.lista || null }); state.set('guarda.tarefas', l); return { msg: 'Anotei a tarefa “' + g.texto + '”.', humor: 'feliz' }; }
-    case 'tFeito': { const l = tarefas(), k = String(g.ref).toLowerCase(); const x = l.find((t) => !t.feita && t.texto.toLowerCase().includes(k)) || l[Number(g.ref) - 1]; if (!x) return { msg: 'Não achei essa tarefa.', humor: 'erro' }; x.feita = true; state.set('guarda.tarefas', l); return { msg: 'Marquei “' + x.texto + '” como feita.', humor: 'feliz' }; }
+    case 'tList': { const l = TF().dados(); return { msg: l.tarefas.length ? 'Suas tarefas: ' + l.tarefas.map((x, i) => (i + 1) + '. ' + x.t + (x.feito ? ' (feita)' : '')).join(' · ') : 'Você não tem tarefas.', humor: 'ok' }; }
+    case 'tAdd': { const r = TF().adicionar(g.texto, { lista: g.lista, rep: g.rep }); return { msg: 'Anotei a tarefa “' + g.texto + '”' + (r.lista ? ' na lista ' + r.lista.nome : '') + (g.rep ? ', todo dia' : '') + '.', humor: 'feliz' }; }
+    case 'tFeito': { const x = TF().acharTarefa(g.ref, true); if (!x) return { msg: 'Não achei essa tarefa.', humor: 'erro' }; TF().op({ op: 'feito', id: x.id, v: true }); return { msg: 'Marquei “' + x.texto + '” como feita.', humor: 'feliz' }; }
+    case 'tLemb': { const x = TF().acharTarefa(g.ref); if (!x) return { msg: 'Não achei essa tarefa.', humor: 'erro' }; return TF().lemb({ id: x.id, kind: g.kind, target: g.target, start: g.start, end: g.end, every: g.every }).then((r) => ({ msg: r.msg, humor: r.ok ? 'feliz' : 'erro' })); }
+    case 'lList': { const d = TF().dados(); return { msg: 'Suas listas: ' + d.listas.map((l) => l.ico + ' ' + l.nome + ' (' + ((n) => n === 1 ? '1 pendente' : n + ' pendentes')(d.tarefas.filter((t) => t.lista === l.id && !t.feito).length) + ')').join(' · '), humor: 'ok' }; }
+    case 'lNova': { if (TF().listaPeloNome(g.nome)) return { msg: 'Já existe a lista ' + g.nome + '.', humor: 'ok' }; TF().op({ op: 'lnova', nome: g.nome.charAt(0).toUpperCase() + g.nome.slice(1) }); return { msg: 'Criei a lista ' + g.nome + '.', humor: 'feliz' }; }
+    case 'lDel': { const l = TF().listaPeloNome(g.nome); if (!l) return { msg: 'Não achei a lista ' + g.nome + '.', humor: 'erro' }; if (TF().dados().listas.length < 2) return { msg: 'Essa é a única lista; crie outra antes de apagar.', humor: 'ok' }; TF().op({ op: 'ldel', id: l.id }); return { msg: 'Apaguei a lista ' + l.nome + ' (as tarefas dela foram para a primeira lista).', humor: 'ok' }; }
     case 'tDesfaz': { const l = tarefas(), k = String(g.ref).toLowerCase(), x = l.find((t) => t.texto.toLowerCase().includes(k)); if (x) { x.feita = false; state.set('guarda.tarefas', l); } return { msg: x ? 'Reabri “' + x.texto + '”.' : 'Não achei essa tarefa.', humor: 'ok' }; }
     case 'tDel': { const k = String(g.ref).toLowerCase(); state.set('guarda.tarefas', tarefas().filter((t) => !t.texto.toLowerCase().includes(k))); return { msg: 'Removi a tarefa.', humor: 'ok' }; }
     case 'tLimpa': { state.set('guarda.tarefas', g.so === 'feitas' ? tarefas().filter((t) => !t.feita) : []); return { msg: g.so === 'feitas' ? 'Limpei as tarefas feitas.' : 'Limpei todas as tarefas.', humor: 'ok' }; }
@@ -762,20 +771,8 @@ function rotaGuarda(g) {
     case 'pList': { const p = state.get('pausas', []); return { msg: p.length ? 'Pausas: ' + p.map((x) => x.nome).join(', ') : 'Sem pausas cadastradas.', humor: 'ok' }; }
     case 'pAdd': { const p = state.get('pausas', []); p.push({ nome: g.nome || 'Pausa', dias: g.dias, inicio: hm(g.a), fim: hm(g.b) }); state.set('pausas', p); return { msg: 'Anotei a pausa ' + hm(g.a) + ' às ' + hm(g.b) + '.', humor: 'feliz' }; }
     case 'pLimpa': state.set('pausas', []); return { msg: 'Pausas removidas.', humor: 'ok' };
-    case 'gStatus': { const s = guardStatus(); return { msg: s.on ? 'A guarda de foco está ligada (modo ' + s.mode + ').' : 'A guarda de foco está desligada.', humor: 'ok' }; }
-    case 'gOn': state.set('guarda.on', !!g.on); return { msg: g.on ? 'Guarda de foco ligada.' : 'Guarda de foco desligada.', humor: 'ok' };
-    case 'gModo': state.set('guarda.mode', g.modo === 'fechar' ? 'hard' : 'soft'); return { msg: 'Guarda de foco: modo ' + g.modo + '.', humor: 'ok' };
-    case 'gVigiar': { const l = state.get('guarda.distractions', []), n = String(g.nome || '').toLowerCase(); if (g.sair) state.set('guarda.distractions', l.filter((x) => x !== n)); else if (n && !l.includes(n)) { l.push(n); state.set('guarda.distractions', l); } return { msg: (g.sair ? 'Parei de vigiar ' : 'Vou vigiar ') + g.nome + '.', humor: 'ok' }; }
-    case 'gLista': return { msg: 'Vigiados: ' + (state.get('guarda.distractions', []).join(', ') || 'nenhum') + '.', humor: 'ok' };
-    case 'gLibera': state.set('guarda.libera', Date.now() + g.min * 60000); return { msg: 'Liberei a guarda por ' + g.min + ' min.', humor: 'feliz' };
-    case 'gTrava': state.set('guarda.libera', 0); return { msg: 'A guarda voltou a vigiar.', humor: 'ok' };
     default: return null;
   }
-}
-
-/* Estado resumido da guarda (guard.status()). */
-function guardStatus() {
-  try { return require('../features/guard').status(); } catch (_) { return { on: false, mode: 'soft' }; }
 }
 
 function localRoute(text) {
@@ -799,6 +796,15 @@ async function execLocal(text, deIA) {
   if (_daBarra) {
     const ri = await _respostaIntencao(text, tNorm); if (ri) return ri;
     require('../ai/intencao').setUltima(null);   // "não era isso" vale só para o pedido logo antes
+  }
+
+  // "quero desenhar …": a Galeria junta refs de cada parte do pedido no Board e abre o Board
+  if (RE_DESENHAR.test(tNorm)) {
+    try {
+      const r = await require('../features/galeria/queroDesenhar').queroDesenhar(text);
+      if (r && r.ok) { windows.openGaleria('', { vista: 'board' }); return { msg: r.msg, humor: 'feliz' }; }
+      return { msg: (r && r.msg) || 'Não consegui juntar as refs agora.', humor: 'confuso' };
+    } catch (e) { return { error: 'Não consegui juntar as refs: ' + ((e && e.message) || e) }; }
   }
 
   // "ativar cursor" / "desativar cursor": liga/desliga o switch appearance.cursor (efeito aplicado pelo ipc-registry)

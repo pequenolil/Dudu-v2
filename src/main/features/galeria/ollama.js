@@ -9,6 +9,9 @@
  */
 const config = () => require('../../config-store');
 
+/* quanto tempo o modelo fica na placa depois do último pedido (antes 15 min). Marcando imagens em sequência ele não
+ * sai, porque cada pedido renova o prazo; parado, libera a placa em 5 min. */
+const SOLTA = '5m';
 const base = () => String(config().get('galeria.ollamaUrl', 'http://127.0.0.1:11434') || 'http://127.0.0.1:11434').replace(/\/+$/, '');
 
 async function _req(metodo, caminho, corpo, ms) {
@@ -78,12 +81,38 @@ async function chama(prompt, b64, ctx, nomeModelo) {
     ],
     stream: false,
     format: 'json',
-    keep_alive: '15m',
+    keep_alive: SOLTA,
     options: { temperature: 0.2, num_predict: 700 }
   }, 180000);   // a primeira chamada inclui carregar o modelo na placa
   const txt = (j.message && j.message.content) || '';
   if (!txt.trim()) throw new Error('Ollama respondeu vazio.');
   return txt;
+}
+
+/** Pedido só de texto, resposta em JSON (ex.: "Quero desenhar…" quebrando o pedido em partes). */
+async function textoJson(prompt, texto, nomeModelo, ms = 60000, maxTokens = 400) {
+  const j = await _req('POST', '/api/chat', {
+    model: nomeModelo,
+    messages: [{ role: 'system', content: prompt }, { role: 'user', content: String(texto || '').slice(0, 600) }],
+    stream: false, format: 'json', keep_alive: SOLTA,
+    options: { temperature: 0.2, num_predict: maxTokens }
+  }, ms);
+  const txt = (j.message && j.message.content) || '';
+  if (!txt.trim()) throw new Error('Ollama respondeu vazio.');
+  return txt;
+}
+
+/** O modelo já está na memória da placa? (/api/ps) — carregar do zero leva de 5 s a mais de 30 s. null = não deu para saber. */
+async function carregado(nomeModelo) {
+  try {
+    const j = await _req('GET', '/api/ps', null, 1500);
+    return (j.models || []).some((m) => m.name === nomeModelo || m.model === nomeModelo);
+  } catch (_) { return null; }
+}
+/** Carrega o modelo na placa em segundo plano (sem gerar nada), para o próximo pedido sair rápido. */
+async function aquecer(nomeModelo) {
+  if (!nomeModelo) return;
+  try { await _req('POST', '/api/generate', { model: nomeModelo, keep_alive: SOLTA }, 120000); } catch (_) {}
 }
 
 /** Tira o modelo da memória da placa (para liberar a VRAM num jogo). */
@@ -92,4 +121,4 @@ async function descarregar(nomeModelo) {
   try { await _req('POST', '/api/generate', { model: nomeModelo, keep_alive: 0 }, 10000); } catch (_) {}
 }
 
-module.exports = { status, ultimoStatus, modelo, chama, descarregar, _reset: () => { _st = { online: false, modelos: [], t: 0 }; _visao.clear(); } };
+module.exports = { status, ultimoStatus, modelo, chama, textoJson, carregado, aquecer, descarregar, _reset: () => { _st = { online: false, modelos: [], t: 0 }; _visao.clear(); } };

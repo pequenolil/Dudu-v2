@@ -439,7 +439,8 @@
       el('button', { class: 'sm', text: 'Parecidas', onclick: () => { S.base = it.id; vista('parecidas'); } }),
       el('button', { class: 'sm', text: noBoard(it.id) ? 'Tirar do board' : 'Pôr no board', title: 'Tecla B', onclick: () => alternaBoard([it.id]) }),
       it.eid ? el('button', { class: 'sm', text: 'Abrir no Eagle', onclick: () => G.abrirEagle(it.id).then(resp) }) : null,
-      it.fonte === 'pasta' && online ? el('button', { class: 'sm', text: 'Mandar pro Eagle', onclick: () => G.mandarEagle([it.id]).then(resp) }) : null);
+      it.fonte === 'pasta' && online ? el('button', { class: 'sm', text: 'Mandar pro Eagle', onclick: () => G.mandarEagle([it.id]).then(resp) }) : null,
+      el('button', { class: 'sm perigo', text: 'Excluir', title: 'Manda para a lixeira (dá para recuperar). Tecla Delete', onclick: () => excluirIds([it.id]) }));
     const secAc = el('div', { class: 'sec' }, botoes, el('div', { class: 'dica', style: 'margin-top:8px', text: 'Dica: arraste a miniatura direto para o PureRef, o Clip Studio ou uma pasta.' }));
 
     // como no Eagle: prévia, cores, nome, nota, link, tags, propriedades
@@ -453,6 +454,22 @@
     const secProps = el('div', {}, el('div', { class: 'pnlSec', text: 'Propriedades' }),
       el('dl', { class: 'props' }, ...props.flatMap(([a, b]) => [el('dt', { text: a }), el('dd', {}, b)])));
     return [prev, campoCores, nomeEl, campoNota, campoLink, secTags, secIa, secCol, secProps, secAc].filter(Boolean);
+  }
+
+  /* excluir: pede confirmação; as das pastas vão para a Lixeira do Windows, as do Eagle para a lixeira do Eagle */
+  async function excluirIds(ids) {
+    ids = [...new Set(ids)].filter(Boolean);
+    if (!ids.length) return;
+    const doEagle = ids.filter((id) => ((S.itens.find((i) => i.id === id) || (S.atual && S.atual.id === id ? S.atual : {})).fonte) === 'eagle').length;
+    const qual = ids.length === 1 ? 'esta imagem' : 'estas ' + ids.length + ' imagens';
+    if (!confirm('Excluir ' + qual + '?\n\nElas vão para a lixeira' + (doEagle ? (doEagle === ids.length ? ' do Eagle' : ' (as das pastas para a do Windows, as do Eagle para a do Eagle)') : ' do Windows') + ' e saem da Galeria. Dá para recuperar por lá.')) return;
+    const r = await G.excluir(ids);
+    if (!resp(r)) return;
+    for (const id of r.ids || []) S.sel.delete(id);
+    if (S.atual && (r.ids || []).includes(S.atual.id)) { S.atual = null; _pnlId = null; }
+    await atualizaEstado();
+    carregar(true);
+    painel();
   }
 
   async function salva(patch) {
@@ -493,7 +510,8 @@
         el('button', { class: 'sm', text: ids.every(noBoard) ? 'Tirar do board' : 'Pôr no board', title: 'Tecla B', onclick: () => alternaBoard(ids) }),
         el('button', { class: 'sm', text: 'Marcar com a IA', onclick: () => G.marcarAgora(ids).then((r) => resp(r, ids.length + ' imagens no começo da fila.')) }),
         temPasta && online ? el('button', { class: 'sm', text: 'Mandar pro Eagle', onclick: () => G.mandarEagle(ids).then(resp) }) : null,
-        el('button', { class: 'sm', text: 'Limpar seleção', onclick: () => { S.sel.clear(); marcaSel(); } })));
+        el('button', { class: 'sm', text: 'Limpar seleção', onclick: () => { S.sel.clear(); marcaSel(); } }),
+        el('button', { class: 'sm perigo', text: 'Excluir ' + ids.length, title: 'Manda para a lixeira (dá para recuperar). Tecla Delete', onclick: () => excluirIds(ids) })));
   }
 
   /* ---------------- visualizador (ferramentas de referência) ---------------- */
@@ -1127,6 +1145,7 @@
       const topo = el('div', { class: 'lin' }, busca,
         desf ? el('button', { class: 'sm', title: 'Desfazer: ' + desf, text: '↶ Desfazer', onclick: async () => resultado(await G.tagOp({ op: 'desfazer' })) }) : null,
         online ? el('button', { class: 'sm', title: 'Aplicar nas imagens do Eagle as tags renomeadas, juntadas e apagadas aqui', text: 'Levar pro Eagle', onclick: async () => { if (confirm('Mudar as tags das imagens do Eagle para ficarem iguais às daqui? (No Eagle não tem desfazer.)')) resp(await G.tagsNoEagle()); } }) : null,
+        el('button', { class: 'sm', title: 'Escreva uma tag (ou selecione uma aqui) e a IA acha as imagens onde ela encaixa', text: '✨ Sugerir onde pôr', onclick: () => { const t = [...SEL][0] || ''; fechar(); modalSugTag(t); } }),
         el('button', { class: 'sm', text: 'Fechar', onclick: fechar }));
       const gbar = el('div', { class: 'gbar' },
         el('button', { class: gAtivo === null ? 'on' : '', onclick: () => { gAtivo = null; desenhaG(); } }, 'Todas (' + todas.length + ')'),
@@ -1263,6 +1282,145 @@
     document.addEventListener('keydown', function esc(e) { if (e.key === 'Escape') { fechar(); document.removeEventListener('keydown', esc); } });
     document.body.append(fundo);
     await monta();
+  }
+
+  /* ---------- "Quero desenhar…": a pessoa diz o que vai desenhar e as refs de cada parte vão direto pro Board ---------- */
+  function modalDesenhar(texto) {
+    const fundo = el('div', { class: 'modalF' });
+    const caixa = el('div', { class: 'modal largo desM', style: 'width:min(680px,calc(100vw - 40px))' });
+    const fechar = () => { fundo.remove(); document.removeEventListener('keydown', esc); };
+    const esc = (e) => { if (e.key === 'Escape') fechar(); };
+    const ta = el('textarea', { placeholder: 'Ex.: um samurai correndo na chuva', 'aria-label': 'O que você quer desenhar', maxlength: '300' });
+    const qtd = el('select', { 'aria-label': 'Refs por parte' }, ...[4, 6, 10, 15].map((n) => el('option', { value: String(n), text: String(n), selected: n === 6 ? '' : null })));
+    const limpar = el('input', { type: 'checkbox', id: 'desLimpa' });
+    const btB = el('button', { class: 'pri', text: 'Juntar refs no Board' });
+    const status = el('div', { class: 'dica', text: 'O Du-Du separa o pedido nas partes que você vai precisar (a cena inteira, pose, roupa, ambiente…) e põe as melhores refs de cada uma no Board. Tudo no seu PC.' });
+    const res = el('div', { class: 'partes' });
+    const exemplos = ['uma garota lendo debaixo de uma árvore', 'mãos segurando uma espada', 'um dragão voando sobre uma cidade'];
+    const ex = el('div', { class: 'ex' }, ...exemplos.map((e) => el('button', { class: 'sm', text: e, onclick: () => { ta.value = e; ta.focus(); } })));
+    async function vai() {
+      const t = ta.value.trim();
+      if (!t) { ta.focus(); toast('Escreva o que você quer desenhar.', true); return; }
+      btB.disabled = true; res.replaceChildren();
+      status.textContent = 'Separando o pedido e procurando refs… (na primeira vez pode demorar um pouco: o Du-Du prepara os modelos)';
+      let r;
+      try { r = await G.queroDesenhar({ texto: t, porParte: +qtd.value, limparBoard: limpar.checked }); } finally { btB.disabled = false; }
+      if (!r || r.ok === false) { status.textContent = (r && r.msg) || 'Não deu certo.'; return; }
+      status.textContent = '✓ ' + r.msg + (r.semImagem ? ' ' + r.semImagem : '');
+      res.replaceChildren(...r.partes.filter((p) => p.ids.length).map((p) => el('div', { class: 'parte' },
+        el('b', { text: p.nome }), el('small', { text: p.busca }),
+        el('div', { class: 'tiras' }, ...p.ids.map((id) => el('img', { src: MINI(id), loading: 'lazy', alt: '' }))))),
+        el('div', { class: 'botoes' },
+          el('button', { class: 'pri', text: 'Ver o Board', onclick: () => { fechar(); vista('board'); } }),
+          el('button', { text: 'Pedir outra coisa', onclick: () => { ta.select(); ta.focus(); } })));
+      await atualizaEstado(); marcaNav();
+      if (S.vista === 'board') carregar(true);
+    }
+    btB.onclick = vai;
+    ta.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); vai(); } });
+    caixa.append(
+      el('div', { style: 'display:flex;align-items:center;justify-content:space-between;gap:8px' }, el('b', { text: '🎨 O que você quer desenhar?' }), el('button', { class: 'sm', text: 'Fechar', onclick: fechar })),
+      ta, ex,
+      el('div', { class: 'opc' }, el('label', {}, 'Refs por parte ', qtd), el('label', { for: 'desLimpa', style: 'display:flex;gap:6px;align-items:center' }, limpar, 'Esvaziar o Board antes'), el('span', { style: 'flex:1' }), btB),
+      status, res);
+    fundo.append(caixa);
+    fundo.addEventListener('mousedown', (e) => { if (e.target === fundo) fechar(); });
+    document.addEventListener('keydown', esc);
+    document.body.append(fundo);
+    if (texto) { ta.value = texto; vai(); } else ta.focus();
+  }
+
+  /* ---------- sugerir tag: escreve uma tag, a IA (no PC) acha onde encaixa, a pessoa confere e aplica ---------- */
+  function modalSugTag(tagInicial) {
+    const fundo = el('div', { class: 'modalF' });
+    const caixa = el('div', { class: 'modal largo sugT' });
+    let mudou = false;
+    const fechar = () => { fundo.remove(); document.removeEventListener('keydown', esc); if (mudou) atualizaEstado().then(() => { tagsSb(); filtraSb(); carregar(true); }); };
+    const esc = (e) => { if (e.key === 'Escape') fechar(); };
+    const inTag = el('input', { placeholder: 'Tag (ex.: estudo de mãos)', 'aria-label': 'Tag', maxlength: '60' });
+    const inEn = el('input', { class: 'en', placeholder: 'Em inglês, para olhar as imagens (ex.: hand study)', 'aria-label': 'A tag em inglês', maxlength: '80' });
+    const btP = el('button', { class: 'pri', text: 'Procurar' });
+    const status = el('div', { class: 'dica', text: 'Tudo roda no seu PC, sem gastar nada. O Du-Du procura pelo que já está escrito nas imagens, pelo sentido e olhando a própria imagem (esse último só entende inglês: o campo do lado é preenchido sozinho quando dá).' });
+    const area = el('div');
+    let enMexido = false, tT = null;
+    inEn.addEventListener('input', () => { enMexido = !!inEn.value.trim(); });
+    inTag.addEventListener('input', () => {
+      clearTimeout(tT);
+      tT = setTimeout(async () => { if (!enMexido) { try { inEn.value = (await G.traduzTag(inTag.value)) || ''; } catch (_) {} } }, 250);
+    });
+    const enter = (e) => { if (e.key === 'Enter') { e.preventDefault(); procura(); } };
+    inTag.addEventListener('keydown', enter); inEn.addEventListener('keydown', enter);
+    btP.onclick = () => procura();
+    let ult = null;
+    async function procura() {
+      const tag = inTag.value.trim();
+      if (!tag) { inTag.focus(); toast('Escreva a tag primeiro.', true); return; }
+      btP.disabled = true;
+      status.textContent = 'Procurando… (na primeira vez o Du-Du baixa a parte do modelo que lê texto, uns 60 MB)';
+      area.replaceChildren();
+      let r;
+      try { r = await G.sugerirTag({ tag, en: inEn.value, lim: 300 }); } finally { btP.disabled = false; }
+      if (!r || r.ok === false) { status.textContent = (r && r.msg) || 'Não deu certo.'; return; }
+      ult = r;
+      mostra(r);
+    }
+    function mostra(r) {
+      const avisos = [];
+      if (r.ja) avisos.push(fmtN(r.ja) + (r.ja === 1 ? ' imagem já tem' : ' imagens já têm') + ' essa tag (ficaram de fora).');
+      if (!r.sentido) avisos.push('A busca pelo sentido está desligada: liguei só as outras pistas.');
+      if (!r.imagem) avisos.push(r.clipMsg || 'Não deu para olhar as imagens desta vez.');
+      else if (r.feitasImg) avisos.push('Olhei ' + fmtN(r.feitasImg) + ' imagens pelo CLIP (as que a busca por imagem já preparou).');
+      status.textContent = r.total
+        ? (r.total > r.itens.length ? 'Achei ' + fmtN(r.total) + ' possíveis; mostrando as ' + r.itens.length + ' mais prováveis. ' : 'Achei ' + r.itens.length + ' possíveis. ') + 'As que vieram marcadas são as mais certeiras: desmarque as que não servem. ' + avisos.join(' ')
+        : 'Não achei nenhuma imagem para "' + r.tag + '". ' + avisos.join(' ');
+      if (!r.itens.length) { area.replaceChildren(); return; }
+      const sel = new Set(r.itens.filter((x) => x.marcar).map((x) => x.id));
+      const cont = el('span', { class: 'cont' });
+      const btA = el('button', { class: 'pri' });
+      const conta = () => { cont.textContent = sel.size + ' de ' + r.itens.length + ' marcadas'; btA.textContent = 'Pôr "' + r.tag + '" em ' + sel.size; btA.disabled = !sel.size; };
+      const NOMES = { texto: 'Texto', sentido: 'Sentido', imagem: 'Imagem' };
+      const DIC = { texto: 'Já está escrito no nome, nas tags ou na descrição', sentido: 'Parecida pelo sentido da descrição', imagem: 'Parecida olhando a própria imagem' };
+      const cards = r.itens.map((x) => {
+        const b = el('button', { class: 'gi' + (sel.has(x.id) ? ' on' : ''), title: (x.nome || '') + (x.por.length ? ' · ' + x.por.map((p) => DIC[p]).join('; ') : ''), 'aria-pressed': String(sel.has(x.id)) },
+          el('img', { src: MINI(x.id), loading: 'lazy', alt: '' }),
+          el('span', { class: 'ck', text: '✓' }),
+          el('span', { class: 'por' }, ...x.por.map((p) => el('i', { text: NOMES[p] }))));
+        b.onclick = () => { if (sel.has(x.id)) sel.delete(x.id); else sel.add(x.id); const on = sel.has(x.id); b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); conta(); };
+        b._id = x.id;
+        return b;
+      });
+      const refaz = () => { for (const b of cards) { const on = sel.has(b._id); b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); } conta(); };
+      btA.onclick = async () => {
+        const ids = [...sel];
+        btA.disabled = true;
+        const res = await G.aplicarTag({ tag: r.tag, ids });
+        if (!resp(res)) { btA.disabled = false; return; }
+        mudou = true;
+        const desf = el('button', { text: '↶ Desfazer' });
+        desf.onclick = async () => { desf.disabled = true; const d = await G.aplicarTag({ tag: r.tag, ids, tirar: true }); if (resp(d)) { pronto.replaceChildren(el('span', { text: 'Desfeito: ' + d.msg })); } };
+        const pronto = el('div', { class: 'pronto' }, el('b', { text: '✓ ' + res.msg }), desf, el('button', { class: 'pri', text: 'Fechar', onclick: fechar }));
+        area.replaceChildren(pronto);
+        status.textContent = 'Dá para procurar outra tag aqui mesmo.';
+      };
+      area.replaceChildren(
+        el('div', { class: 'barra' },
+          el('button', { class: 'sm', text: 'Marcar todas', onclick: () => { r.itens.forEach((x) => sel.add(x.id)); refaz(); } }),
+          el('button', { class: 'sm', text: 'Desmarcar todas', onclick: () => { sel.clear(); refaz(); } }),
+          el('button', { class: 'sm', title: 'Volta a marcar só as mais certeiras', text: 'Só as certeiras', onclick: () => { sel.clear(); r.itens.forEach((x) => { if (x.marcar) sel.add(x.id); }); refaz(); } }),
+          cont, btA),
+        el('div', { class: 'grade' }, ...cards));
+      conta();
+    }
+    caixa.append(
+      el('div', { style: 'display:flex;align-items:center;justify-content:space-between;gap:8px' }, el('b', { text: '✨ Sugerir onde pôr uma tag' }), el('button', { class: 'sm', text: 'Fechar', onclick: fechar })),
+      el('div', { class: 'lin' }, inTag, inEn, btP),
+      status, area);
+    fundo.append(caixa);
+    fundo.addEventListener('mousedown', (e) => { if (e.target === fundo) fechar(); });
+    document.addEventListener('keydown', esc);
+    document.body.append(fundo);
+    if (tagInicial) { inTag.value = tagInicial; G.traduzTag(tagInicial).then((t) => { if (!enMexido) inEn.value = t || ''; }).catch(() => {}); }
+    inTag.focus();
   }
 
   function modalIa() {
@@ -1662,6 +1820,8 @@
     alvoBusca(zb, 'alvo');
     $('#sbq').addEventListener('input', filtraSb);
     $('#gerTags').addEventListener('click', gerTags);
+    $('#sugTag').addEventListener('click', () => modalSugTag(''));
+    $('#navDesenhar').addEventListener('click', () => modalDesenhar(''));
     document.querySelectorAll('.nav[data-vista]').forEach((n) => n.addEventListener('click', () => vista(n.dataset.vista)));
     $('#addPasta').addEventListener('click', addPasta);
     $('#eagleSync').addEventListener('click', async () => { toast('Atualizando do Eagle…'); const r = await G.eagle(); if (resp(r, r && r.ok ? (r.n + ' imagens no Eagle' + (r.novos ? ', ' + r.novos + ' novas' : '') + '.') : '')) { await atualizaEstado(); carregar(true); } });
@@ -1682,6 +1842,7 @@
       else if (e.key === 'Escape') { S.sel.clear(); marcaSel(); }
       else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'a') { e.preventDefault(); S.itens.forEach((i) => S.sel.add(i.id)); marcaSel(); }
       else if (e.key.toLowerCase() === 'b' && !e.ctrlKey && !e.metaKey && !e.altKey && S.sel.size) { e.preventDefault(); alternaBoard([...S.sel]); }
+      else if (e.key === 'Delete' && !e.ctrlKey && !e.metaKey && !e.altKey && S.sel.size) { e.preventDefault(); excluirIds([...S.sel]); }
       else if (e.key.toLowerCase() === 'r' && !e.ctrlKey && !e.metaKey && !e.altKey && S.ordem === 'aleatorio') { e.preventDefault(); embaralha(); }
     });
 

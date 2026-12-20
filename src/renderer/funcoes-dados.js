@@ -45,9 +45,7 @@ window.FUNCOES=[
 ["abrir folga","janela do horário"],
 ["tarefa estudar inglês","anota uma tarefa"],
 ["tarefas","lista as tarefas"],
-["feito 2","marca a tarefa como feita"],
-["liberar 2h","libera a guarda de foco por um tempo"],
-["ligar a guarda | desligar a guarda","guarda de foco (segura jogos e Discord)"]]],
+["feito 2","marca a tarefa como feita"]]],
 ["Sons e música",[
 ["som chuva","toca um som ambiente"],
 ["chuva 50","volume do som"],

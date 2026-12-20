@@ -119,6 +119,7 @@ const ml = {
 const img = {
   carregar: (opc, prog) => linha('img').pedir({ tipo: 'imgCarregar', modelo: opc.modelo, cacheDir: opc.cacheDir, threads: opc.threads }, [], prog),
   embed: (arq) => linha('img').pedir({ tipo: 'imgEmbed', arq }),
+  texto: (textos, opc, prog) => linha('img').pedir({ tipo: 'imgTexto', textos, modelo: opc.modelo, cacheDir: opc.cacheDir, threads: opc.threads }, [], prog),   // CLIP: frases → vetores
   soltar: () => (linha('img').vivo() ? linha('img').pedir({ tipo: 'imgSoltar' }).catch(() => {}) : Promise.resolve())
 };
 

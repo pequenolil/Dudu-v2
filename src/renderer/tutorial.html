@@ -13,6 +13,8 @@ body{box-sizing:border-box;background:var(--bg);color:var(--tx);font-family:syst
 .dot{width:8px;height:8px;border-radius:50%;background:var(--bd)}
 .dot.on{background:var(--ac)}
 .passo{display:none;flex:1;flex-direction:column;gap:10px;margin-top:14px}
+/* clipe curto de cada passo (sem som, em repetição; só o do passo aberto toca) */
+.clip{display:block;align-self:center;height:250px;max-width:100%;aspect-ratio:16/9;border-radius:10px;border:1px solid var(--bd);background:#000;object-fit:cover;margin-bottom:4px}
 .passo.on{display:flex}
 h1{margin:0;font-size:1.25rem}
 p{margin:0;line-height:1.5;font-size:.93rem}
@@ -34,9 +36,10 @@ button.link:hover{color:var(--tx)}
 <script src="estilos.js"></script>
 </head>
 <body>
-<div class="top"><span id="cont">Passo 1 de 4</span><div class="dots" aria-hidden="true"><span class="dot on"></span><span class="dot"></span><span class="dot"></span><span class="dot"></span></div></div>
+<div class="top"><span id="cont">Passo 1 de 6</span><div class="dots" aria-hidden="true"><span class="dot on"></span><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="dot"></span></div></div>
 
 <section class="passo on" aria-label="Passo 1: atalho">
+  <video class="clip" src="guia/passo1.mp4" muted loop playsinline preload="auto" aria-hidden="true"></video>
   <h1>Oi! Eu sou o Du-Du 👋</h1>
   <p>Para me chamar de qualquer lugar, use o atalho <kbd id="atalho">Ctrl + Alt + L</kbd>. A barra aparece no meio da tela; é só digitar e dar Enter.</p>
   <p class="mu">Se o atalho brigar com outro programa, dá para trocar. Dois cliques no meu ícone perto do relógio também abrem a barra.</p>
@@ -44,6 +47,7 @@ button.link:hover{color:var(--tx)}
 </section>
 
 <section class="passo" aria-label="Passo 2: comandos e voz">
+  <video class="clip" src="guia/passo2.mp4" muted loop playsinline preload="auto" aria-hidden="true"></video>
   <h1>Comandos e voz</h1>
   <p>Escreva do jeito que você falaria. Alguns exemplos:</p>
   <ul>
@@ -56,7 +60,29 @@ button.link:hover{color:var(--tx)}
   <div class="acoes"><button type="button" data-abrir="comandos">Lista de comandos</button></div>
 </section>
 
-<section class="passo" aria-label="Passo 3: lembretes, mini players e programas">
+<section class="passo" aria-label="Passo 3: galeria de referências">
+  <video class="clip" src="guia/passo3.mp4" muted loop playsinline preload="auto" aria-hidden="true"></video>
+  <h1>Galeria de referências 🖼️</h1>
+  <p>Junte suas referências num lugar só: <b>arraste imagens</b> para a Galeria (do PC ou direto de sites) ou escolha uma pasta de imagens.</p>
+  <ul>
+    <li>Com uma IA configurada, eu <b>marco cada imagem sozinho</b> (pose, roupa, cores…).</li>
+    <li>Busque do seu jeito: <code>mão segurando espada</code>, <code>pose dinâmica</code>, ou arraste uma imagem para achar parecidas.</li>
+  </ul>
+  <p class="mu">Escreva <code>abrir galeria</code> na barra, ou use o menu do meu ícone.</p>
+  <div class="acoes"><button type="button" data-abrir="galeria">Abrir a Galeria</button></div>
+</section>
+
+<section class="passo" aria-label="Passo 4: board e quero desenhar">
+  <video class="clip" src="guia/passo4.mp4" muted loop playsinline preload="auto" aria-hidden="true"></video>
+  <h1>Board e “quero desenhar” ✏️</h1>
+  <p>O <b>Board</b> é um mural para juntar as refs do desenho que você vai fazer agora.</p>
+  <p>Escreva na barra <code>quero desenhar um samurai correndo na chuva</code>: eu separo o pedido em partes (a cena, a pose, a roupa, o ambiente) e ponho as melhores refs da sua Galeria direto no Board.</p>
+  <p class="mu">Quanto mais imagens marcadas na Galeria, melhores as refs.</p>
+  <div class="acoes"><button type="button" data-abrir="board">Abrir o Board</button></div>
+</section>
+
+<section class="passo" aria-label="Passo 5: lembretes, mini players e programas">
+  <video class="clip" src="guia/passo5.mp4" muted loop playsinline preload="auto" aria-hidden="true"></video>
   <h1>Lembretes, mini players e programas</h1>
   <ul>
     <li><b>Lembretes:</b> o quadro de notas guarda tudo e eu aviso na hora (<kbd>Ctrl + Alt + N</kbd> abre o quadro).</li>
@@ -67,10 +93,11 @@ button.link:hover{color:var(--tx)}
   <div class="acoes"><button type="button" data-abrir="notas">Lembretes</button><button type="button" data-abrir="programas">Programas mapeados</button></div>
 </section>
 
-<section class="passo" aria-label="Passo 4: aparência e chaves de IA">
+<section class="passo" aria-label="Passo 6: aparência e chaves de IA">
+  <video class="clip" src="guia/passo6.mp4" muted loop playsinline preload="auto" aria-hidden="true"></video>
   <h1>Aparência e chaves de IA</h1>
   <p>Escolha o estilo e as cores da barra em <b>Aparência</b>.</p>
-  <p>Para conversar, olhar a tela e acompanhar partidas eu preciso de pelo menos uma IA configurada (Gemini, Claude ou OpenRouter). A voz usa Fish Audio ou ElevenLabs. As chaves ficam guardadas só neste computador.</p>
+  <p>Para conversar e olhar a tela eu preciso de pelo menos uma IA configurada (Gemini, Claude ou OpenRouter). Para marcar as imagens da Galeria: Gemini, OpenRouter ou o Ollama, que roda no seu PC de graça. A voz usa Fish Audio ou ElevenLabs. As chaves ficam guardadas só neste computador.</p>
   <div class="acoes"><button type="button" data-abrir="aparencia">Aparência</button><button type="button" data-abrir="config">Configurações e chaves</button></div>
 </section>
 
@@ -87,7 +114,7 @@ button.link:hover{color:var(--tx)}
   var i=0;
   function mostra(n){
     i=Math.max(0,Math.min(passos.length-1,n));
-    passos.forEach(function(p,k){p.classList.toggle("on",k===i)});
+    passos.forEach(function(p,k){p.classList.toggle("on",k===i);var v=p.querySelector("video");if(!v)return;if(k===i){try{v.currentTime=0}catch(e){}var pr=v.play();if(pr&&pr.catch)pr.catch(function(){})}else v.pause()});
     dots.forEach(function(d,k){d.classList.toggle("on",k<=i)});
     cont.textContent="Passo "+(i+1)+" de "+passos.length;
     voltar.style.visibility=i===0?"hidden":"visible";
@@ -108,6 +135,7 @@ button.link:hover{color:var(--tx)}
   });
   /* mostra o atalho atual de verdade (pode não ser o padrão) */
   try{window.api.shortcutGet().then(function(a){if(a)document.getElementById("atalho").textContent=String(a).replace(/Control/g,"Ctrl").split("+").join(" + ")})}catch(e){}
+  [].forEach.call(document.querySelectorAll("video.clip"),function(v){v.addEventListener("error",function(){v.style.display="none"})});
   mostra(0);
 })();
 </script>

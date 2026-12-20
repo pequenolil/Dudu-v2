@@ -91,7 +91,7 @@ label{display:block;font-size:.7rem;color:var(--muted)}
 <div id="note">
   <i class="jp"></i><i class="jv"></i>
   <header id="hd">
-    <b>Lembretes</b><span id="obc" title="Obrigações pendentes: seguram jogos e Discord"></span>
+    <b>Lembretes</b><span id="obc"></span>
     <button class="ib" id="pin" title="Sempre por cima" aria-label="Sempre por cima">📌</button>
     <button class="ib" id="snd" title="Ajustes (aparência e som)" aria-label="Ajustes">⚙</button>
     <button class="ib" id="add" title="Nova tarefa" aria-label="Nova tarefa">＋</button>
@@ -185,24 +185,21 @@ label{display:block;font-size:.7rem;color:var(--muted)}
         '<div class="tx"><div class="nm">'+esc(t.name)+obHtml(t)+'</div><div class="mt">'+(t.once?'aviso único · '+quandoTxt(t.quando)+(t.fired?' · já avisei':''):t.start+'–'+t.end+' · a cada '+t.every+' min'+(!d&&!inWin(t)?' · fora do horário':''))+addLk(t)+'</div>'+tmHtml(t)+'</div>'+
         '<button class="ib" data-del="'+t.id+'" aria-label="Excluir '+esc(t.name)+'" style="-webkit-app-region:no-drag">✕</button></div>'}).join("");
   }
-  // ---- obrigação x opcional: vem das listas da janela Tarefas (ao vivo) ou de uma marca manual ----
+  // ---- lista da janela Tarefas de onde o lembrete veio (ao vivo) ----
   var TAR=null,TARJ="";
   function tarInfo(t){
     if(t.tid&&TAR){var tf=TAR.tarefas.find(function(x){return x.id===t.tid});if(tf){var L=TAR.listas.find(function(l){return l.id===tf.lista});if(L)return{ob:!!L.obrig,cor:L.cor,ico:L.ico,nome:L.nome,feito:!!tf.feito,vinc:1}}}
-    if(t.obr==="o"||t.obr==="l")return{ob:t.obr==="o",cor:null,ico:"",nome:"",feito:false,vinc:0};
     return null;
   }
+  // selo da lista de onde o lembrete veio (janela Tarefas): ícone + nome. (A guarda de foco foi removida: sem "obrigação".)
   function obHtml(t){
     var i=tarInfo(t);
-    if(!i)return' <button class="ob tg" data-ob="'+t.id+'" title="Marcar como obrigação ou opcional">＋ tipo</button>';
-    var tip=i.vinc?(i.ob?'Obrigação (lista “'+esc(i.nome)+'”): enquanto estiver pendente, segura jogos e Discord':'Opcional (lista “'+esc(i.nome)+'”): não segura nada'):(i.ob?'Obrigação (marca manual). Clique para trocar':'Opcional (marca manual). Clique para trocar');
-    var tg=i.vinc?'span':'button',cls='ob'+(i.ob?' o':'')+(i.feito?' fz':'');
-    return' <'+tg+' class="'+cls+'"'+(i.vinc?'':' data-ob="'+t.id+'"')+' title="'+tip+'">'+(i.vinc&&i.ico?i.ico+' ':'')+(i.ob?'🔒 obrigação':'🕊 livre')+'</'+tg+'>';
+    if(!i||!i.vinc)return'';
+    return' <span class="ob'+(i.feito?' fz':'')+'" title="Da lista “'+esc(i.nome)+'”">'+(i.ico?i.ico+' ':'')+esc(i.nome)+'</span>';
   }
   function lnAttr(t){var i=tarInfo(t);return i&&i.cor?' ln" style="--lc:'+i.cor:''}
   function obCount(){
-    var n=0;tasks.forEach(function(t){if(t.hidden)return;var i=tarInfo(t);if(i&&i.ob&&!isDone(t)&&!i.feito)n++});
-    var e=document.getElementById("obc");if(!e)return;e.textContent="🔒 "+n;e.className=n?"on":"";
+    var e=document.getElementById("obc");if(e)e.className="";   // contador de obrigações saiu com a guarda de foco
   }
   function tarPull(){
     if(!window.api||!window.api.tarefasGet)return;
@@ -313,7 +310,6 @@ label{display:block;font-size:.7rem;color:var(--muted)}
     else if((id=b.dataset.tx)){find(id).timer=null;save();render()}
     else if((id=b.dataset.ta)){find(id).timer={mode:"up",target:0,elapsed:0,run:false,last:0};save();render()}
     else if((id=b.dataset.tf)&&window.api){popped[id]=1;window.api.timerOpen({id:id,name:find(id).name})}
-    else if((id=b.dataset.ob)){var to=find(id);if(to){to.obr=to.obr==="o"?"l":to.obr==="l"?null:"o";save();render()}}
     else if((id=b.dataset.del)){tasks=tasks.filter(function(t){return t.id!==id});delete pending[id];save();render()}
     else if(b.id==="add"){f.classList.toggle("open");if(f.classList.contains("open"))n.focus()}
     else if(b.id==="pin"&&window.api){window.api.togglePin().then(function(v){setPin(pinVal(v))})}

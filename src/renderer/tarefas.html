@@ -38,9 +38,12 @@ h1{font-size:16px;margin:0 0 2px;font-weight:700}
 .t{display:flex;align-items:center;gap:8px;padding:7px 12px;border-top:1px solid color-mix(in srgb,var(--tx) 8%,transparent)}
 .t .x{flex:none;width:20px;height:20px;border-radius:var(--inrad,6px);border:2px solid color-mix(in srgb,var(--lc) 60%,var(--bd));padding:0;display:grid;place-items:center;font-size:12px;line-height:1;background:transparent;color:#fff}
 .t.f .x{background:var(--lc);border-color:var(--lc)}
-.t .tx{flex:1;min-width:0;overflow-wrap:anywhere}
+.t .tx{flex:1;min-width:0;overflow-wrap:break-word}
 .t.f .tx{text-decoration:line-through;color:var(--mu)}
-.t .tools{display:flex;gap:4px;opacity:0;transition:opacity .15s}
+/* botões da tarefa: aparecem por cima do fim da linha com o mouse (não roubam espaço do texto) */
+.t{position:relative}
+.t .tools{display:flex;gap:4px;opacity:0;pointer-events:none;transition:opacity .15s;position:absolute;right:10px;top:4px;padding:2px 2px 2px 16px;border-radius:var(--inrad,8px);background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--lc) 7%,var(--pn)) 14px)}
+.t:hover .tools,.t:focus-within .tools{pointer-events:auto}
 .t:hover .tools,.t:focus-within .tools{opacity:1}
 .t .rp.on{color:var(--lc);border-color:var(--lc)}
 button,select{font:inherit;color:inherit;border:1px solid var(--bd);background:var(--pn);border-radius:var(--inrad,8px);padding:3px 8px;cursor:pointer;font-size:12.5px}
@@ -51,6 +54,11 @@ select{max-width:96px}
 .lb .f{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .lb input[type=number],.lb input[type=time]{font:inherit;font-size:12.5px;color:var(--tx);background:transparent;border:1px solid var(--bd);border-radius:var(--inrad,7px);padding:3px 6px;width:84px}
 .lb .go{background:var(--lc);border-color:var(--lc);color:#fff;margin-left:auto}
+.ag .dias{display:flex;gap:4px;flex-wrap:wrap}.ag .dias button{min-width:34px;padding:3px 6px}.ag .dias button.on{background:var(--lc);border-color:var(--lc);color:#fff}
+.ag select{font:inherit;font-size:12.5px;color:var(--tx);background:var(--bg,transparent);border:1px solid var(--bd);border-radius:var(--inrad,7px);padding:3px 6px}
+.ag .tira{margin-left:6px}
+.t{flex-wrap:wrap}.t .bdg{flex-basis:100%;display:flex;flex-wrap:wrap;gap:5px;padding:2px 0 0 32px}.t .bdg .lbadge{margin-left:0}
+.t .tools button.on{color:var(--lc)}
 .lbadge{display:inline-block;margin-left:6px;font-size:10.5px;padding:0 6px;border-radius:99px;border:1px solid color-mix(in srgb,var(--lc) 55%,transparent);background:color-mix(in srgb,var(--lc) 16%,transparent);color:var(--tx);vertical-align:1px}
 #msg{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);background:var(--pn);border:1px solid var(--ac);border-radius:10px;padding:8px 14px;font-size:12.5px;max-width:80%;box-shadow:0 6px 20px rgba(0,0,0,.35);display:none;z-index:50}
 .add{display:flex;gap:6px;padding:8px 12px;border-top:1px solid color-mix(in srgb,var(--lc) 30%,var(--bd));margin-top:auto}
@@ -66,21 +74,25 @@ footer{padding:0 20px 12px;font-size:12px;color:var(--mu);line-height:1.5}
 <script src="estilos.js"></script>
 </head>
 <body>
-<header><h1>Tarefas</h1><div class="sub">Cada lista tem a sua regra. Em listas <b>obrigatórias</b>, tarefas pendentes seguram jogos e Discord; em listas <b>opcionais</b> (tarefas pessoais, por exemplo) o Du-Du só guarda a lista, sem bloquear nada.</div></header>
-<div id="st"><i></i><span id="stt"></span></div>
+<header><h1>Tarefas</h1><div class="sub">Organize suas tarefas em listas. Com o 🕒 uma tarefa ganha <b>horário</b>: na hora, o Du-Du liga o <b>modo</b> que você escolher (ex.: modo desenho às 14h, de segunda a sexta) e, no fim, pergunta se você terminou.</div></header>
 <div id="lista"></div>
-<div class="nova"><input type="text" id="nn" placeholder="Nova lista (ex.: Faculdade, Casa, Pessoal)" maxlength="30"><label><input type="checkbox" id="no" checked> Obrigatória (segura jogos)</label><button class="pri" id="nb">Criar lista</button><button id="lf" title="Remove todas as tarefas já feitas">Limpar feitas</button></div>
+<div class="nova"><input type="text" id="nn" placeholder="Nova lista (ex.: Faculdade, Casa, Pessoal)" maxlength="30"><button class="pri" id="nb">Criar lista</button><button id="lf" title="Remove todas as tarefas já feitas">Limpar feitas</button></div>
 <div id="msg"></div>
-<footer>Pela barra: “tarefa pessoal: ler”, “tarefa @casa lavar louça”, “feito 3”, “lista pessoal opcional”. Diárias voltam a ficar pendentes todo dia.</footer>
+<footer>Pela barra: “tarefa pessoal: ler”, “tarefa @casa lavar louça”, “feito 3”, “criar lista faculdade”. Diárias (↻) voltam a ficar pendentes todo dia.</footer>
 <script>
 (function(){
   if(window.estiloJanela)window.estiloJanela();
   var D={listas:[],tarefas:[],pend:0,emFolga:false,paleta:[],icones:[]},$=function(i){return document.getElementById(i)},box=$("lista");
   function op(o){window.api.tarefasOp(o).then(function(d){if(d){D=d;desenha()}})}
   function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
-  function status(){var s=$("st");s.className=D.pend&&!D.emFolga?"":"ok";$("stt").textContent=D.pend?(D.pend+(D.pend===1?" obrigação pendente":" obrigações pendentes")+(D.emFolga?" — mas agora é folga, tudo liberado.":" — jogos e Discord seguros até concluir.")):"Obrigações em dia. Jogos e Discord liberados."}
+  function status(){}   // (o aviso de obrigações saiu com a guarda de foco)
+  var DN=["Dom","Seg","Ter","Qua","Qui","Sex","Sáb"];
+  function diasTxt(d){d=d||[];var k=d.join();if(k==="0,1,2,3,4,5,6")return"todo dia";if(k==="0,6")return"fim de semana";
+    var seq=d.length>=3&&d.every(function(x,i){return i===0||x===d[i-1]+1});if(seq)return DN[d[0]].toLowerCase()+" a "+DN[d[d.length-1]].toLowerCase();
+    return d.map(function(x){return DN[x].toLowerCase()}).join(", ")}
+  function agTxt(a){return diasTxt(a.dias)+" "+a.ini+"–"+a.fim+(a.modo?" · modo "+a.modo:"")}
   function lista(l){
-    var c=el("div","L"+(l.obrig?" ob":""));c.style.setProperty("--lc",l.cor||"#888");
+    var c=el("div","L");c.style.setProperty("--lc",l.cor||"#888");
     var T=D.tarefas.filter(function(t){return t.lista===l.id}),fe=T.filter(function(t){return t.feito}).length;
     var h=el("div","lh"),ic=el("button","lic",l.ico||"📋");ic.title="Trocar cor e ícone";
     ic.onclick=function(e){e.stopPropagation();var ja=c.querySelector(".pick");closePick();if(ja)return;var pk=el("div","pick");
@@ -93,22 +105,21 @@ footer{padding:0 20px 12px;font-size:12px;color:var(--mu);line-height:1.5}
     var del=el("button",null,"🗑");del.title="Apagar lista (as tarefas vão para a primeira lista)";del.disabled=D.listas.length<2;del.onclick=function(){if(!l.__c){l.__c=1;del.textContent="Apagar?";setTimeout(function(){del.textContent="🗑";l.__c=0},2500);return}op({op:"ldel",id:l.id})};
     h.appendChild(ic);h.appendChild(n);h.appendChild(del);c.appendChild(h);
     var pg=el("div","prog"),pb=document.createElement("b");pb.style.width=(T.length?fe/T.length*100:0)+"%";pg.appendChild(pb);c.appendChild(pg);
-    var md=el("div","mod"),tg=el("span","tag",l.obrig?"🔒 segura jogos e Discord":"🕊 livre, não segura nada"),sw=el("button","sw"+(l.obrig?" on":""));sw.setAttribute("role","switch");sw.setAttribute("aria-checked",!!l.obrig);sw.title=l.obrig?"Tornar opcional":"Tornar obrigatória";sw.onclick=function(){op({op:"lobrig",id:l.id,v:!l.obrig})};
-    md.appendChild(tg);md.appendChild(sw);c.appendChild(md);
     if(!T.length)c.appendChild(el("div","vz","Nenhuma tarefa nesta lista."));
     T.forEach(function(t){
       var r=el("div","t"+(t.feito?" f":"")),x=el("button","x",t.feito?"✓":"");x.title=t.feito?"Marcar como pendente":"Concluir";x.onclick=function(){op({op:"feito",id:t.id,v:!t.feito})};
-      var tx=el("div","tx",t.t);if(t.lemb){var bd=el("span","lbadge","⏰ "+t.lemb);tx.appendChild(bd)}tx.title="Clique duas vezes para editar";tx.ondblclick=function(){var i=document.createElement("input");i.value=t.t;i.style.cssText="width:100%;font:inherit;color:inherit;background:transparent;border:1px solid var(--lc);border-radius:6px;padding:1px 5px";tx.textContent="";tx.appendChild(i);i.focus();var ok=false,fim=function(){if(ok)return;ok=true;if(i.value.trim()&&i.value.trim()!==t.t)op({op:"renomeia",id:t.id,texto:i.value});else desenha()};i.onblur=fim;i.onkeydown=function(e){if(e.key==="Enter")fim();if(e.key==="Escape"){ok=true;desenha()}}};
+      var tx=el("div","tx",t.t),bdg=el("div","bdg");if(t.lemb)bdg.appendChild(el("span","lbadge","⏰ "+t.lemb));if(t.ag){var ba=el("span","lbadge","🕒 "+agTxt(t.ag));ba.title="Horário da tarefa: clique no 🕒 para mudar";bdg.appendChild(ba)}tx.title="Clique duas vezes para editar";tx.ondblclick=function(){var i=document.createElement("input");i.value=t.t;i.style.cssText="width:100%;font:inherit;color:inherit;background:transparent;border:1px solid var(--lc);border-radius:6px;padding:1px 5px";tx.textContent="";tx.appendChild(i);i.focus();var ok=false,fim=function(){if(ok)return;ok=true;if(i.value.trim()&&i.value.trim()!==t.t)op({op:"renomeia",id:t.id,texto:i.value});else desenha()};i.onblur=fim;i.onkeydown=function(e){if(e.key==="Enter")fim();if(e.key==="Escape"){ok=true;desenha()}}};
       var tl=el("div","tools"),rp=el("button","rp"+(t.rep?" on":""),"↻");rp.title=t.rep?"Diária (volta a ficar pendente todo dia)":"Tornar diária";rp.onclick=function(){op({op:"rep",id:t.id,v:!t.rep})};
       var mv=document.createElement("select");mv.title="Mover para outra lista";D.listas.forEach(function(o){var op1=document.createElement("option");op1.value=o.id;op1.textContent=(o.ico||"")+" "+o.nome;if(o.id===t.lista)op1.selected=true;mv.appendChild(op1)});mv.onchange=function(){op({op:"mover",id:t.id,lista:mv.value})};
       var dl=el("button",null,"✕");dl.title="Apagar tarefa";dl.onclick=function(){op({op:"del",id:t.id})};
-      var lb=el("button",null,"⏰");lb.title="Jogar no Lembretes (meta de tempo ou aviso com horário)";lb.onclick=function(e){e.stopPropagation();abreLemb(c,r,t)};tl.appendChild(lb);tl.appendChild(rp);tl.appendChild(mv);tl.appendChild(dl);r.appendChild(x);r.appendChild(tx);r.appendChild(tl);c.appendChild(r)});
+      var ag=el("button",t.ag?"on":null,"🕒");ag.title=t.ag?"Horário: "+agTxt(t.ag)+" (clique para mudar)":"Dar um horário (e ligar um modo nessa hora)";ag.onclick=function(e){e.stopPropagation();abreAg(c,r,t)};tl.appendChild(ag);
+      var lb=el("button",null,"⏰");lb.title="Jogar no Lembretes (meta de tempo ou aviso com horário)";lb.onclick=function(e){e.stopPropagation();abreLemb(c,r,t)};tl.appendChild(lb);tl.appendChild(rp);tl.appendChild(mv);tl.appendChild(dl);r.appendChild(x);r.appendChild(tx);r.appendChild(tl);if(bdg.childNodes.length)r.appendChild(bdg);c.appendChild(r)});
     var a=el("div","add"),i=document.createElement("input");i.type="text";i.placeholder="Nova tarefa em "+l.nome+"…";i.maxLength=120;
     var ad=el("button",null,"+"),go=function(){if(!i.value.trim())return;op({op:"add",lista:l.id,texto:i.value});i.value=""};ad.onclick=go;i.onkeydown=function(e){if(e.key==="Enter")go()};
     a.appendChild(i);a.appendChild(ad);c.appendChild(a);return c}
   function toast(m){var e=$("msg");e.textContent=m;e.style.display="block";clearTimeout(toast.t);toast.t=setTimeout(function(){e.style.display="none"},4200)}
   function abreLemb(card,row,t){
-    var ja=card.querySelector(".lb");if(ja){ja.remove();return}
+    var ja=card.querySelector(".lb");if(ja){ja.remove();if(!ja.classList.contains("ag"))return}
     var b=el("div","lb"),modo="dur",seg=el("div","seg"),bm=el("button","on","Meta de tempo"),bh=el("button",null,"Aviso com horário"),f=el("div","f");
     var n=document.createElement("input");n.type="number";n.min=1;n.max=1439;n.value=30;
     var a=document.createElement("input"),z=document.createElement("input"),ev=document.createElement("input");a.type=z.type="time";a.value="09:00";z.value="18:00";ev.type="number";ev.min=1;ev.max=720;ev.value=60;
@@ -117,11 +128,27 @@ footer{padding:0 20px 12px;font-size:12px;color:var(--mu);line-height:1.5}
     var go=el("button","go","Criar no Lembretes");go.onclick=function(){go.disabled=true;var o=modo==="dur"?{id:t.id,kind:"dur",target:+n.value}:{id:t.id,kind:"sch",start:a.value,end:z.value,every:+ev.value};
       window.api.tarefasLemb(o).then(function(r){go.disabled=false;if(r&&r.dados){D=r.dados;desenha()}toast(r&&r.msg||"Pronto.")})};
     seg.appendChild(bm);seg.appendChild(bh);b.appendChild(seg);b.appendChild(f);b.appendChild(go);monta();row.after(b)}
+  /* 🕒 horário da tarefa: dias, início, fim e o modo que liga no início */
+  function abreAg(card,row,t){
+    var ja=card.querySelector(".lb");if(ja){ja.remove();if(ja.classList.contains("ag")&&ja._t===t.id)return}
+    var a0=t.ag||{dias:[1,2,3,4,5],ini:"14:00",fim:"17:00",modo:""},dias=a0.dias.slice();
+    var b=el("div","lb ag");b._t=t.id;
+    var dv=el("div","dias");DN.forEach(function(n,k){var x=el("button",dias.indexOf(k)>=0?"on":null,n);x.setAttribute("aria-pressed",dias.indexOf(k)>=0);x.onclick=function(){var i=dias.indexOf(k);if(i>=0)dias.splice(i,1);else dias.push(k);x.className=dias.indexOf(k)>=0?"on":"";x.setAttribute("aria-pressed",dias.indexOf(k)>=0)};dv.appendChild(x)});
+    var f=el("div","f"),a=document.createElement("input"),z=document.createElement("input");a.type=z.type="time";a.value=a0.ini;z.value=a0.fim;
+    var sm=document.createElement("select");[["","sem modo (só avisa)"]].concat((D.modos||[]).map(function(m){return[m,"ligar o modo "+m]})).forEach(function(o){var op1=document.createElement("option");op1.value=o[0];op1.textContent=o[1];if(o[0]===(a0.modo||""))op1.selected=true;sm.appendChild(op1)});
+    f.appendChild(el("span",null,"Das"));f.appendChild(a);f.appendChild(el("span",null,"às"));f.appendChild(z);f.appendChild(sm);
+    var bar=el("div","f"),go=el("button","go","Salvar horário");
+    go.onclick=function(){if(!dias.length){toast("Escolha pelo menos um dia.");return}if(!a.value||!z.value||z.value<=a.value){toast("O fim tem que ser depois do começo.");return}
+      op({op:"agenda",id:t.id,dias:dias.slice().sort(),ini:a.value,fim:z.value,modo:sm.value});toast("Horário salvo: "+agTxt({dias:dias.slice().sort(),ini:a.value,fim:z.value,modo:sm.value})+".")};
+    if(t.ag){var tr=el("button","tira","Tirar horário");tr.onclick=function(){op({op:"semAgenda",id:t.id});toast("Horário tirado.")};bar.appendChild(tr)}
+    bar.appendChild(go);
+    if(!(D.modos||[]).length)b.appendChild(el("div",null,"Você ainda não tem modos salvos: crie um na janela Modos (ex.: “desenho” abrindo o Clip Studio e uma playlist) para ligar aqui."));
+    b.appendChild(dv);b.appendChild(f);b.appendChild(bar);row.after(b)}
   function closePick(){[].forEach.call(document.querySelectorAll(".pick"),function(p){p.remove()})}
   document.addEventListener("click",closePick);
   function desenha(){var sc=box.scrollTop,foco=document.activeElement&&document.activeElement.placeholder;box.textContent="";D.listas.forEach(function(l){box.appendChild(lista(l))});box.scrollTop=sc;status();
     if(foco){var i=box.querySelector('input[placeholder="'+foco.replace(/"/g,'\\"')+'"]');if(i)i.focus()}}
-  $("nb").onclick=function(){var v=$("nn").value.trim();if(!v)return;op({op:"lnova",nome:v,obrig:$("no").checked});$("nn").value=""};
+  $("nb").onclick=function(){var v=$("nn").value.trim();if(!v)return;op({op:"lnova",nome:v});$("nn").value=""};
   $("nn").onkeydown=function(e){if(e.key==="Enter")$("nb").click()};
   $("lf").onclick=function(){op({op:"limpa"})};
   function carrega(){window.api.tarefasGet().then(function(d){D=d;if(!document.activeElement||document.activeElement===document.body)desenha();else{D=d;status()}})}

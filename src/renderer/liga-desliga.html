@@ -3,6 +3,8 @@
 <head>
 <meta charset="utf-8">
 <title>Liga/Desliga modos — Du-Du</title>
+<link rel="stylesheet" href="shared/estilos.css">
+<script src="shared/estilos.js"></script>
 <style>
 :root{--bg:#faf9f5;--tx:#1f1e1d;--mu:#7a776f;--bd:#dedbd2;--ac:#d97757;--cd:rgba(128,128,128,.08)}
 @media (prefers-color-scheme:dark){:root{--bg:#262523;--tx:#ecebe6;--mu:#9a968d;--bd:#3d3b37}}
@@ -34,6 +36,7 @@ button:hover{border-color:var(--ac);color:var(--ac)}
 <div id="resumo"></div>
 <div id="app"></div>
 <script>
+if(window.estiloJanela)window.estiloJanela();   // segue o visual da barra ("Menus no estilo da barra")
 (function(){
   var api=window.api||{};
   /* [chave, nome, descrição, comando de voz, ligado por padrão?] — chaves com ponto moram no config; as outras
@@ -55,7 +58,6 @@ button:hover{border-color:var(--ac);color:var(--ac)}
       ["games.rocketLeague.on","Rocket League","Comenta momentos das partidas de Rocket League.","—",1],
       ["modo100","Modo 100% (teste)","Comenta tudo o que puder, sem limite de frequência. Gasta mais tokens.","“modo 100% ligar / desligar”"]]],
     ["Rotina e foco",[
-      ["guarda","Guarda de foco","Avisa (e pode fechar) jogos e Discord com tarefas obrigatórias pendentes fora da folga.","—"],
       ["diarioAuto","Diário automático","Anota apps abertos, músicas, focos e jogos (só neste PC).","“diário automático ligar / desligar”"]]],
     ["Aparência e janelas",[
       ["appearance.cursor","Cursores personalizados","O cursor do Windows acompanha o estilo da barra.","“ativar / desativar cursores”"],

@@ -373,7 +373,8 @@ function openConfig() {
 function openTutorial() {
   if (_tutorial && !_tutorial.isDestroyed()) { _tutorial.show(); _tutorial.focus(); return; }
   _tutorial = new BrowserWindow({
-    width: 540, height: 440, resizable: false, minimizable: false, maximizable: false, autoHideMenuBar: true,
+    width: 600, height: 650, useContentSize: true,   // cabe o clipe de cada passo (guia/passoN.mp4)
+    resizable: false, minimizable: false, maximizable: false, autoHideMenuBar: true,
     title: 'Guia rápido do Du-Du', icon: paths.iconPath(), backgroundColor: AUX_BG,
     webPreferences: { preload: PRELOAD, contextIsolation: true, nodeIntegration: false, sandbox: false }
   });
@@ -403,15 +404,24 @@ function openDiario() {
 
 
 /* Telas auxiliares: recebem o tema ativo da barra (buildLook) ao terminar de carregar, sem resetar a barra. */
+/* Janelas de menu (Tarefas, Modos, Mixer, Folga, Diário…): visual da barra se "Menus no estilo da barra" estiver ligado
+ * (state.menuSty, padrão ligado). Antes mandava sempre ligado, e só quando a janela abria: trocar o estilo da barra com
+ * ela aberta não mudava nada. */
+function _temaMenus() {
+  const { buildLook } = require('./utils/bar-look');
+  return Object.assign({ menus: state.get('menuSty', true) !== false }, buildLook(state.get('barEstilo', undefined)));
+}
+const _JANELAS_MENU = () => [_aparencia, _shortcut, _comandos, _config, _diario, _folga, _mixer, _modos, _novidades, _programas, _tarefas, _tokens, _ligaDesliga, _funcoes];
 function _auxTema(win) {
   if (!win || win.isDestroyed()) return;
-  win.webContents.once('did-finish-load', () => {
-    try {
-      if (win.isDestroyed()) return;
-      const { buildLook } = require('./utils/bar-look');
-      win.webContents.send('note:theme', Object.assign({ menus: true }, buildLook(state.get('barEstilo', undefined))));
-    } catch (_) {}
+  win.webContents.on('did-finish-load', () => {   // "on": vale também se a página recarregar
+    try { if (!win.isDestroyed()) win.webContents.send('note:theme', _temaMenus()); } catch (_) {}
   });
+}
+/** manda o visual atual para as janelas de menu abertas (troca de estilo da barra, ou da opção "Menus no estilo da barra") */
+function pushTemaMenus() {
+  let t; try { t = _temaMenus(); } catch (_) { return; }
+  for (const w of _JANELAS_MENU()) { try { if (w && !w.isDestroyed()) w.webContents.send('note:theme', t); } catch (_) {} }
 }
 
 /* Janela do quadro de lembretes (para enviar o formulário do lembrete: cmd:fill). */
@@ -984,6 +994,7 @@ function emitChange() { try { if (_onChange) _onChange(); } catch (_) {} }
 
 
 function broadcast(channel, payload) {
+  if (channel === 'cmd:theme') { try { pushTemaMenus(); } catch (_) {} }   // o estilo da barra mudou: as janelas de menu acompanham
   const allWins = [_command, _dock, _companion, _settings, _onboarding, _aparencia, _shortcut, _comandos, _config, _diario, _folga, _mixer, _modos, _tarefas, _programas, _spotifyWin, _notes, _leitor, _reiniciar, _fab, _player, _tokens, _tutorial, _ytm, _ytmMini, _ligaDesliga, _funcoes, _galeria, ..._timers.values()];
   for (const win of allWins) {
     try { if (win && !win.isDestroyed()) win.webContents.send(channel, payload); } catch (_) {}
@@ -1050,7 +1061,7 @@ function destroyAll() {
 
 module.exports = {
   createAll, getCommand, getCompanion, getSettings, getOnboarding, openSettings, openOnboarding, showApp, broadcast, destroyAll,
-  openAparencia, openShortcut, openComandos, openConfig, openLigaDesliga, openDiario, openFolga, openMixer, openModos, openNovidades, getNovidades, openTokens, openTarefas, openProgramas, openSpotify, reopenSpotify, getSpotify, closeSpotify, openYtMusic, closeYtMusic, ytmPin, ytmCompacto, ytmIr, ytmAberto, openYtmMini, closeYtmMini, ytmModoNavegador, openNotes, getNotes, openFuncoes, betaSaudacao, openLeitor, pushNoteTheme, openReiniciar, closeReiniciar, openFab, openTimer, closeTimer, getPlayerWin,
+  openAparencia, openShortcut, openComandos, openConfig, openLigaDesliga, openDiario, openFolga, openMixer, openModos, openNovidades, getNovidades, openTokens, openTarefas, openProgramas, openSpotify, reopenSpotify, getSpotify, closeSpotify, openYtMusic, closeYtMusic, ytmPin, ytmCompacto, ytmIr, ytmAberto, openYtmMini, closeYtmMini, ytmModoNavegador, openNotes, getNotes, openFuncoes, betaSaudacao, openLeitor, pushNoteTheme, pushTemaMenus, openReiniciar, closeReiniciar, openFab, openTimer, closeTimer, getPlayerWin,
   openTutorial, closeTutorial, openGaleria, getGaleria, galeriaConsultaInicial, galeriaExtraInicial,
   dockAbrir,
   dockFixar,

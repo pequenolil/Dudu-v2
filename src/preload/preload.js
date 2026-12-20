@@ -295,6 +295,11 @@ contextBridge.exposeInMainWorld('api', {
     miniDados: (ids) => ipcRenderer.invoke('galeria:miniDados', ids),
     tags: (frag) => ipcRenderer.invoke('galeria:tags', frag),
     tagsTodas: () => ipcRenderer.invoke('galeria:tagsTodas'),
+    sugerirTag: (o) => ipcRenderer.invoke('galeria:sugerirTag', o),   // escreve uma tag, a IA acha onde encaixa
+    aplicarTag: (o) => ipcRenderer.invoke('galeria:aplicarTag', o),
+    traduzTag: (t) => ipcRenderer.invoke('galeria:traduzTag', String(t || '')),
+    excluir: (ids) => ipcRenderer.invoke('galeria:excluir', ids),   // manda para a lixeira (Windows ou Eagle)
+    queroDesenhar: (o) => ipcRenderer.invoke('galeria:queroDesenhar', o),   // refs para o que a pessoa quer desenhar, direto no Board
     tagOp: (o) => ipcRenderer.invoke('galeria:tagOp', o),
     tagGrupos: (l) => ipcRenderer.invoke('galeria:tagGrupos', l),
     tagFav: (l) => ipcRenderer.invoke('galeria:tagFav', l),

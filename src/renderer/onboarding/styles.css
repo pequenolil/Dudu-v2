@@ -74,6 +74,20 @@ html, body {
 }
 .sub strong { color: var(--text); }
 
+/* ---- Vídeo de apresentação (passo de boas-vindas) ---- */
+.apresentacao {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  background: #000;
+  cursor: pointer;
+  box-shadow: 0 8px 28px rgba(0,0,0,.5);
+}
+#step-welcome { max-width: 500px; gap: 16px; }
+#step-welcome .hero { gap: 10px; padding: 0; }
+#step-welcome .hero h1 { font-size: 20px; }
+
 /* ---- Orb decorativo ---- */
 .orb-wrap {
   position: relative;

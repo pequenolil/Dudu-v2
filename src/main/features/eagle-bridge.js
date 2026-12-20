@@ -187,6 +187,14 @@ function abrirNoEagle(eid) {
   try { require('electron').shell.openExternal('eagle://item/' + eid); return true; } catch (_) { return false; }
 }
 
+/** Manda itens para a lixeira do próprio Eagle (dá para recuperar por lá). */
+async function lixeira(ids) {
+  const itemIds = [...new Set([].concat(ids || []).map(String).filter(Boolean))];
+  if (!itemIds.length) return { ok: true, n: 0 };
+  const r = await _http('POST', '/api/item/moveToTrash', { body: { itemIds }, timeout: 15000 });
+  return r.ok ? { ok: true, n: itemIds.length } : r;
+}
+
 function _reset() { _token = null; _tokenT = 0; _biblioteca = null; _bibT = 0; _offlineAte = 0; }
 
-module.exports = { status, biblioteca, listar, info, atualizar, adicionarCaminhos, adicionarUrls, pastas, criarPasta, arquivos, abrirNoEagle, _reset };
+module.exports = { status, biblioteca, listar, info, atualizar, adicionarCaminhos, adicionarUrls, pastas, criarPasta, arquivos, abrirNoEagle, lixeira, _reset };

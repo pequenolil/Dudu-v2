@@ -61,6 +61,13 @@ function register(windows) {
   /* gerenciar tags (Todas as tags, grupos, favoritas) */
   const tgs = () => require('./tagsGer');
   h('galeria:tagsTodas', () => gal.todasAsTags());
+  /* sugerir tag: escreve uma tag e o Du-Du acha onde ela encaixa (sem API paga) */
+  h('galeria:sugerirTag', (o) => { o = o && typeof o === 'object' ? o : {}; return gal.sugerirTag({ tag: String(o.tag || '').slice(0, 60), en: typeof o.en === 'string' ? o.en.slice(0, 80) : undefined, lim: +o.lim || 300 }); });
+  h('galeria:aplicarTag', (o) => { o = o && typeof o === 'object' ? o : {}; return gal.aplicarTag({ tag: String(o.tag || '').slice(0, 60), ids: Array.isArray(o.ids) ? o.ids.slice(0, 5000).map(String) : [], tirar: !!o.tirar }); });
+  h('galeria:traduzTag', (t) => gal.traduzTag(String(t || '').slice(0, 60)));
+  h('galeria:excluir', (ids) => gal.excluir(Array.isArray(ids) ? ids.slice(0, 5000).map(String) : []));   // vai para a lixeira (recuperável)
+  /* "Quero desenhar…": quebra o pedido em partes, acha refs de cada uma e põe tudo no Board */
+  h('galeria:queroDesenhar', (o) => { o = o && typeof o === 'object' ? o : {}; return require('./queroDesenhar').queroDesenhar(String(o.texto || '').slice(0, 300), { porParte: +o.porParte || 6, limparBoard: !!o.limparBoard }); });
   h('galeria:tagOp', (o) => {
     const x = o && typeof o === 'object' ? o : {};
     const lst = (v) => (Array.isArray(v) ? v : [v]).filter((t) => typeof t === 'string').slice(0, 500);

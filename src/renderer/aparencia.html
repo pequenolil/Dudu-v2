@@ -22,7 +22,9 @@ p.s{margin:0;color:var(--mu)}
 .pv .pill{width:100%;-webkit-app-region:no-drag;pointer-events:none}
 .pv .pill>.gl{background:var(--wp,none) center/cover}
 .pv *,.pv *::before,.pv *::after{animation:none!important}
-.pv .row{min-height:46px}.pv .q{font-size:12px;display:flex;align-items:center;color:var(--inph,var(--mu))}
+.pv .row{min-height:46px}
+/* "Menus no estilo da barra" (html.wsty) achata as .row das janelas de menu; aqui elas são as prévias das barras */
+html.wsty .pv .row{min-height:46px;position:relative;z-index:3;gap:12px}.pv .q{font-size:12px;display:flex;align-items:center;color:var(--inph,var(--mu))}
 .card b{display:block;margin:8px 4px 0}.card span{color:var(--mu);font-size:12px;margin:0 4px}
 .sw{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .dot{width:28px;height:28px;border-radius:50%;border:2px solid rgba(128,128,128,.4);cursor:pointer;padding:0}
@@ -83,6 +85,22 @@ input[type=checkbox]{accent-color:var(--ac)}input[type=range]{accent-color:var(-
 <p class="s" id="vozaviso"></p>
 <details style="margin-top:8px"><summary class="s" id="vozresumo" style="cursor:pointer">Vozes instaladas</summary><div class="s" id="vozlista" style="margin-top:6px;line-height:1.6"></div></details>
 <script>
+if(window.estiloJanela)window.estiloJanela();   // segue o visual da barra ("Menus no estilo da barra")
+/* Aqui as prévias dos estilos usam data-sty: com o data-sty na página inteira, os enfeites do estilo da barra
+ * (ícones, letreiros, faixas) vazavam para todas as prévias. Então a página fica só com as cores: lê as variáveis
+ * do estilo num elemento escondido, copia para a página e tira o data-sty dela. */
+if(window.api&&window.api.onNoteTheme)window.api.onNoteTheme(function(){
+  var r=document.documentElement,sty=r.getAttribute("data-sty");
+  if(!sty||!r.classList.contains("wsty"))return;
+  var d=document.createElement("div");d.setAttribute("data-sty",sty);d.style.display="none";
+  var eye=r.getAttribute("data-eye");if(eye)d.setAttribute("data-eye",eye);
+  document.body.appendChild(d);
+  var cs=getComputedStyle(d);
+  ["--npaper","--nink","--nline","--nmu","--nbarbg","--nbarink","--nbd","--nbarc","--pbd","--inrad","--gloss","--deco","--nk"].forEach(function(k){
+    var v=cs.getPropertyValue(k).trim();if(v)r.style.setProperty(k,v);else r.style.removeProperty(k);
+  });
+  d.remove();r.removeAttribute("data-sty");r.removeAttribute("data-eye");
+});
 (function(){
   var S=null,grid=document.getElementById("grid");
   var PRE=["#e5484d","#f76b15","#f5b301","#46a758","#12a594","#3e63dd","#8e4ec6","#d6409f"];

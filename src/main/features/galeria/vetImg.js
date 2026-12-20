@@ -206,6 +206,22 @@ async function porArquivo(arq, lim = 300) {
   const qv = await _embedArq(arq);
   return { ok: true, lista: maisParecidas(qv, { lim }) };
 }
+/** CLIP texto→imagem: as imagens que mais parecem com uma frase em inglês ("a picture of hands"). Não precisa
+ *  do modelo de visão (os vetores das imagens já estão prontos), só da parte de texto (baixa uma vez, ~60 MB). */
+async function porTexto(en, lim = 3000) {
+  const t = String(en || '').trim().slice(0, 120);
+  if (!t) return { ok: false, msg: 'Sem termo em inglês para olhar as imagens.' };
+  _carrega();
+  if (!_vets || !_vets.size) return { ok: false, msg: 'A busca por imagem ainda não preparou nenhuma imagem.' };
+  let vs;
+  try { vs = await rem().img.texto(['a picture of ' + t, t], { modelo: MODELO, cacheDir: _cacheDir(), threads: 2 }); }
+  catch (e) { _nota('sugerir tag: a parte de texto do CLIP não carregou — ' + ((e && e.message) || e)); return { ok: false, msg: 'Não consegui carregar a parte do modelo que lê texto (' + String((e && e.message) || e).slice(0, 120) + ').' }; }
+  const D = vs[0].length, qv = new Float32Array(D);
+  for (const v of vs) for (let k = 0; k < D; k++) qv[k] += v[k];
+  let n = 0; for (let k = 0; k < D; k++) n += qv[k] * qv[k];
+  n = Math.sqrt(n) || 1; for (let k = 0; k < D; k++) qv[k] /= n;
+  return { ok: true, lista: maisParecidas(qv, { lim, min: -1 }), feitas: _vets.size };
+}
 async function porId(id, lim = 300) {
   let qv = vetor(id);
   if (!qv) {
@@ -221,6 +237,6 @@ async function porId(id, lim = 300) {
 }
 
 module.exports = {
-  MODELO, iniciar, parar, estado, porArquivo, porId, maisParecidas, poe, tem, tira, vetor, salvar, salvarJa, carregar,
+  MODELO, iniciar, parar, estado, porArquivo, porId, porTexto, maisParecidas, poe, tem, tira, vetor, salvar, salvarJa, carregar,
   _teste: { set: (o) => { Object.assign(_teste, o); _vets = null; _mat = null; _st = { pronto: false, carregando: false, pct: 0, erro: '', rodando: false }; _falhou.clear(); } }
 };

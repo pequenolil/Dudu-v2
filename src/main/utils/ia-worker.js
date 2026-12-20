@@ -24,6 +24,7 @@ const MOD_TF = (workerData && workerData.tfModulo) || '@huggingface/transformers
 
 let _ort = null, _tf = null, _ex = null, _seq = 0;
 let _clipProc = null, _clipVis = null;   // CLIP (busca por imagem): processador e a parte de visão do modelo
+let _clipTok = null, _clipTxt = null, _clipTxtP = null;    // CLIP, parte de texto (sugerir tag: compara uma frase com as imagens)
 const _sessoes = new Map();
 
 const _clone = (x) => { try { return JSON.parse(JSON.stringify(x == null ? null : x)); } catch (_) { return null; } };
@@ -109,9 +110,41 @@ async function _trata(m) {
       n = Math.sqrt(n) || 1; for (let k = 0; k < f.length; k++) f[k] /= n;
       return { val: f, tr: [f.buffer] };
     }
+    case 'imgTexto': {   // CLIP, parte de texto: frases (em inglês) → vetores no mesmo espaço das imagens
+      if (!_tf) {
+        const alvo = path.isAbsolute(MOD_TF) ? pathToFileURL(MOD_TF).href : MOD_TF;
+        _tf = await import(alvo);
+      }
+      if (!_clipTxt) {
+        /* vários pedidos ao mesmo tempo (o "Quero desenhar" busca as partes juntas): carrega o modelo uma vez só */
+        if (!_clipTxtP) _clipTxtP = (async () => {
+          _tf.env.cacheDir = m.cacheDir;
+          _tf.env.allowLocalModels = false;
+          const prog = (p) => { if (p && p.status === 'progress' && p.file) parentPort.postMessage({ id: m.id, progresso: { status: p.status, file: p.file, loaded: +p.loaded || 0, total: +p.total || 0 } }); };
+          const tok = await _tf.AutoTokenizer.from_pretrained(m.modelo, { progress_callback: prog });
+          const mdl = await _tf.CLIPTextModelWithProjection.from_pretrained(m.modelo, {
+            dtype: 'q8', progress_callback: prog,
+            session_options: { intraOpNumThreads: Math.max(1, Math.min(4, +m.threads || 2)), interOpNumThreads: 1 }
+          });
+          _clipTok = tok; _clipTxt = mdl;
+        })().finally(() => { _clipTxtP = null; });
+        await _clipTxtP;
+      }
+      const textos = (Array.isArray(m.textos) ? m.textos : [m.textos]).map((t) => String(t || '').slice(0, 300));
+      const ent = _clipTok(textos, { padding: true, truncation: true });
+      const { text_embeds } = await _clipTxt(ent);
+      const D = text_embeds.dims[text_embeds.dims.length - 1], dados = text_embeds.data, out = [];
+      for (let r = 0; r < textos.length; r++) {
+        const f = Float32Array.from(dados.subarray(r * D, (r + 1) * D));
+        let n = 0; for (let k = 0; k < D; k++) n += f[k] * f[k];
+        n = Math.sqrt(n) || 1; for (let k = 0; k < D; k++) f[k] /= n;
+        out.push(f);
+      }
+      return { val: out, tr: out.map((f) => f.buffer) };
+    }
     case 'imgSoltar': {
-      const v = _clipVis; _clipVis = null; _clipProc = null;
-      if (v && typeof v.dispose === 'function') { try { await v.dispose(); } catch (_) {} }
+      const v = _clipVis, tx = _clipTxt; _clipVis = null; _clipProc = null; _clipTxt = null; _clipTok = null;
+      for (const x of [v, tx]) if (x && typeof x.dispose === 'function') { try { await x.dispose(); } catch (_) {} }
       return { val: true };
     }
     default: throw new Error('pedido desconhecido: ' + m.tipo);

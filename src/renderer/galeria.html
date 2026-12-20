@@ -190,6 +190,34 @@ main{grid-column:2;grid-row:1;display:flex;flex-direction:column;min-width:0;min
 .swatches{display:flex;gap:5px}
 .swatches button{width:22px;height:22px;border-radius:6px;padding:0;border:1px solid var(--bd2)}
 .botoes{display:flex;flex-wrap:wrap;gap:6px}
+button.perigo{color:#ff6b6b}button.perigo:hover{background:rgba(229,72,77,.15);border-color:#e5484d;color:#ff8080}
+/* sugerir tag: a pessoa escreve a tag, confere a grade e aplica */
+.desM textarea{width:100%;min-height:64px;resize:vertical;font:inherit;color:var(--tx);background:var(--bg);border:1px solid var(--bd);border-radius:8px;padding:8px 10px}
+.desM textarea:focus{border-color:var(--ac);outline:none}
+.desM .opc{display:flex;flex-wrap:wrap;gap:14px;align-items:center;font-size:12.5px;color:var(--mu)}
+.desM .opc select{font:inherit;color:var(--tx);background:var(--bg);border:1px solid var(--bd);border-radius:6px;padding:3px 6px}
+.desM .ex{display:flex;flex-wrap:wrap;gap:6px}
+.desM .partes{display:flex;flex-direction:column;gap:8px}
+.desM .parte b{font-size:12.5px}.desM .parte small{color:var(--mu);margin-left:6px}
+.desM .tiras{display:flex;gap:6px;overflow-x:auto;padding:4px 0}
+.desM .tiras img{height:72px;border-radius:6px;flex:none;background:var(--pn2)}
+.sugT .lin{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.sugT .lin input{flex:1;min-width:160px}
+.sugT .lin input.en{flex:.8}
+.sugT .barra{display:flex;flex-wrap:wrap;gap:6px;align-items:center;position:sticky;top:-16px;z-index:2;background:var(--pn);padding:8px 0}
+.sugT .barra .cont{margin-left:auto;color:var(--mu);font-size:12px}
+.sugT .grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:8px}
+.sugT .gi{position:relative;aspect-ratio:1;border-radius:9px;overflow:hidden;background:var(--pn2);border:2px solid transparent;cursor:pointer;padding:0}
+.sugT .gi img{width:100%;height:100%;object-fit:cover;display:block;transition:opacity .12s,filter .12s}
+.sugT .gi:not(.on) img{opacity:.38;filter:grayscale(.6)}
+.sugT .gi.on{border-color:var(--ac)}
+.sugT .gi .ck{position:absolute;top:5px;left:5px;width:20px;height:20px;border-radius:6px;background:rgba(0,0,0,.55);border:1.5px solid #fff;display:grid;place-items:center;color:#fff;font-size:13px;line-height:1}
+.sugT .gi.on .ck{background:var(--ac);border-color:var(--ac)}
+.sugT .gi .por{position:absolute;right:4px;bottom:4px;display:flex;gap:3px}
+.sugT .gi .por i{font-style:normal;font-size:10px;padding:1px 5px;border-radius:6px;background:rgba(0,0,0,.6);color:#fff}
+.sugT .gi:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+.sugT .pronto{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:10px 12px;border-radius:10px;background:var(--pn2);border:1px solid var(--bd)}
+#sugTag{font-size:13px;padding:0 4px;margin-left:2px}
 .dica{font-size:11.5px;color:var(--mu);line-height:1.45}
 
 /* ---- rodapé ---- */
@@ -423,6 +451,7 @@ html.gsty #lbBar button.on,html.gsty #lbRel{background:hsl(var(--hs) 54%)}
       <button class="nav" data-vista="estrelas"><svg viewBox="0 0 24 24"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg><span>Favoritas</span></button>
       <button class="nav" data-vista="duplicadas"><svg viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg><span>Duplicadas</span></button>
       <button class="nav" data-vista="board" id="navBoard" title="Arraste imagens para cá (ou selecione e aperte B). Depois mande todas pro PureRef de uma vez."><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="14" rx="2"/><rect x="6" y="7" width="5" height="4" rx="1"/><rect x="13" y="9" width="5" height="6" rx="1"/><path d="M8 21h8"/></svg><span>Board</span><em id="nBoard"></em></button>
+      <button class="nav" id="navDesenhar" title="Diga o que você quer desenhar: o Du-Du junta refs de cada parte (pose, roupa, ambiente…) direto no Board"><svg viewBox="0 0 24 24"><path d="M4 20l4-1 10-10-3-3L5 16z"/><path d="M13 7l3 3"/><path d="M15 4l1-1 4 4-1 1"/></svg><span>Quero desenhar…</span></button>
     </div>
     <div class="grupo">
       <h3>Minhas pastas <button id="addPasta" title="Adicionar pasta">＋</button></h3>
@@ -445,7 +474,7 @@ html.gsty #lbBar button.on,html.gsty #lbRel{background:hsl(var(--hs) 54%)}
       <div id="artistasSb"></div>
     </div>
     <div class="grupo">
-      <h3>Tags <button id="gerTags" title="Todas as tags: juntar, renomear, apagar, grupos">⋯</button></h3>
+      <h3>Tags <button id="sugTag" title="Sugerir tag: escreva uma tag e a IA acha onde ela encaixa">✨</button><button id="gerTags" title="Todas as tags: juntar, renomear, apagar, grupos">⋯</button></h3>
       <div id="tagsSb" class="tagsSb"></div>
     </div>
   </div>

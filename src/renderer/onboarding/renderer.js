@@ -36,11 +36,18 @@
     api.invoke('link:abrir', 'fish-chave').catch(function () {});
   });
 
+  /* ---- vídeo de apresentação: clique pausa/continua; para quando sai das boas-vindas ---- */
+  var video = $('apresentacao');
+  if (video) {
+    video.addEventListener('click', function () { if (video.paused) { video.play().catch(function () {}); } else { video.pause(); } });
+    video.addEventListener('error', function () { video.style.display = 'none'; });   // sem o arquivo: só some
+  }
+
   /* ---- estado guardado durante a sessão ---- */
   var saved = { ai: false, tts: false };
 
   /* ---- Passo 1: Welcome → IA ---- */
-  $('btn-start').addEventListener('click', function () { goTo('step-ai'); });
+  $('btn-start').addEventListener('click', function () { if (video) { video.pause(); } goTo('step-ai'); });
 
   /* ---- Passo 2: IA ---- */
   $('ai-next').addEventListener('click', function () {

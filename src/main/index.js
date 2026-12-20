@@ -9,7 +9,7 @@
  *   3. Load .env on first run (importEnv)
  *   4. Create BrowserWindows (windows.createAll)
  *   5. Register IPC handlers (ipc-registry.register)
- *   6. Init feature subsystems (tts, companion, spotify, guard, screen-comments)
+ *   6. Init feature subsystems (tts, companion, spotify, tarefas, screen-comments)
  *   7. Register global shortcut (Ctrl+Alt+L or saved)
  *   8. Build system-tray icon
  *   9. Show command window (or onboarding if first run)
@@ -66,7 +66,6 @@ const ipcRegistry = require('./ipc-registry');
 const tts         = require('./tts/tts-manager');
 const companion   = require('./features/companion');
 const spotify     = require('./features/spotify-bridge');
-const guard       = require('./features/guard');
 const screenComments = require('./features/screen-comments');
 const mixer       = require('./features/sound-mixer');
 const skillEngine = require('./skills/skill-engine');
@@ -227,6 +226,7 @@ function _buildTrayMenu() {
       { label: 'Mixer de sons…',  click: () => windows.openMixer() },
       { label: 'YouTube Music (mini player)…', click: () => windows.openYtMusic() },
       { label: 'Lembretes (notas)…', click: () => windows.openNotes() },
+      { label: 'Galeria de referências…', click: () => windows.openGaleria() },
       { label: 'Leitor de mangá…',   click: () => windows.openLeitor('') },
       { label: 'Lista de comandos…', click: () => windows.openComandos('') },
       { label: 'Programas mapeados…', click: () => windows.openProgramas() },
@@ -371,7 +371,7 @@ app.whenReady().then(async () => {
   try { await tts.init(); } catch (e) { console.error('[index] tts.init:', e && e.message); }
   _passo('companion.init', () => companion.init(windows.getCompanion()));
   try { await spotify.init(); } catch (e) { console.error('[index] spotify.init:', e && e.message); }
-  _passo('guard.init', () => guard.init());
+  _passo('tarefas.iniciar', () => require('./features/tarefas').iniciar());   // horário das tarefas: liga o modo no início, pergunta no fim
   _passo('screenComments.init', () => screenComments.init());
   _passo('mixer.init', () => { mixer.init(paths.sonsDir()); mixer.stopAll(); });   // ao abrir, nenhum som está tocando (o player começa vazio)
   _passo('skillEngine.init', () => skillEngine.init(companion.say.bind(companion)));
@@ -546,7 +546,7 @@ app.on('before-quit', () => {
   _para(() => require('./features/watch-together').shutdown());   // salva o resumo do "veja comigo" aberto
   _para(() => mlBrain.shutdown());
   _para(() => require('./features/galeria').shutdown());
-  _para(() => guard.shutdown());
+  _para(() => require('./features/tarefas').parar());
   for (const m of [lolModule, genericGame, rocketModule, balatroModule, olheiro, gameCoach, gameDetector]) _para(() => m.stop());
   _para(() => spotify.shutdown());
   _para(() => tts.shutdown());

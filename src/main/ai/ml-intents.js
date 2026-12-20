@@ -50,7 +50,7 @@ const SEM_ARGUMENTO_OK = new Set([
   'tokens da claude', 'uso da claude', 'conversar', 'parar de conversar', 'esquecer a conversa', 'resumo da conversa',
   'olhar minha tela', 'cala a boca', 'pode falar', 'falar o resumo do dia', 'ler a tela e comentar', 'comentar a musica agora',
   'ler a tela', 'resumir a tela', 'limpar historico', 'ajuda', 'comandos', 'favoritos', 'diario hoje', 'diario ontem',
-  'resumo do dia no diario', 'desligar comentarios da tela', 'ver comentarios da tela', 'ligar a guarda', 'desligar a guarda',
+  'resumo do dia no diario', 'desligar comentarios da tela', 'ver comentarios da tela', 
   'voz ligar', 'voz desligar', 'pausar', 'tocar', 'pular musica', 'musica anterior', 'curtir', 'salvar', 'mutar',
   'ativar cursores', 'desativar cursores', 'proativo listar', 'proativo ligar', 'proativo desligar', 'o que voce sabe de mim'
 ]);

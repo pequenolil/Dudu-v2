@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Configurações do Du-Du</title>
+<link rel="stylesheet" href="shared/estilos.css">
 <script src="shared/estilos.js"></script>
 <style>
 :root{--bg:#faf9f5;--tx:#1f1e1d;--mu:#7a776f;--bd:#dedbd2;--ac:#d97757;--cd:rgba(128,128,128,.08)}
@@ -42,6 +43,7 @@ button:hover{border-color:var(--ac);color:var(--ac)}
 <button id="chaves" class="rst" style="width:100%;margin:10px 0 4px;padding:10px">🔑 Modelos de IA, Voz e Integrações</button>
 <div id="app"></div>
 <script>
+if(window.estiloJanela)window.estiloJanela();   // segue o visual da barra ("Menus no estilo da barra")
 (function(){
   var SEC=[
     ["Janelas",[
@@ -52,8 +54,8 @@ button:hover{border-color:var(--ac);color:var(--ac)}
       ["o","leitor","Leitor de mangá","Biblioteca e PDFs"],
       ["o","atalho","Atalho da barra","Trocar a tecla que abre o Du-Du"],
       ["o","modos","Modos","Seus modos salvos"],
-      ["o","tarefas","Tarefas","Listas de tarefas: as obrigatórias seguram jogos e Discord, as opcionais não"],
-      ["o","folga","Horário de folga","Quando jogos e Discord ficam liberados mesmo com tarefas pendentes"],
+      ["o","tarefas","Tarefas","Listas de tarefas; com horário, o Du-Du liga um modo na hora (ex.: modo desenho às 14h)"],
+      ["o","folga","Horário de trabalho e folga","Começo do trabalho, pausas e folga (o modo do trabalho usa esse horário)"],
       ["o","diario","Diário","Escreva seu dia; o Du-Du também anota o que você fez"]]],
     ["Aparência",[
       ["t","cursor","Cursores personalizados","O cursor do Windows acompanha o estilo da barra (ou o escolhido abaixo)"],
@@ -79,7 +81,6 @@ button:hover{border-color:var(--ac);color:var(--ac)}
       ["t","spin","Player do Spotify por cima de tudo","Fixa o player sobre qualquer janela"],
       ["t","login","Iniciar com o Windows","Abre o Du-Du ao ligar o computador"],
       ["t","comp","Modo companheiro","O Du-Du vira um mascotinho na tela (arraste para onde quiser); clique nele para conversar. Por voz: “modo companheiro ligar/desligar”"],
-      ["t","guarda","Guarda de foco","Avisa (e pode fechar) jogos e Discord enquanto houver tarefas pendentes fora do horário de folga. Comandos: tarefa, feito, folga, liberar 30 min"],
       ["c","fechar","Confirmar antes de fechar programas","Automático: só pergunta se o Du-Du não abriu o programa. Clique pra trocar (automático, sempre, nunca)"],
       ["t","ml","Machine Learning Local (Economia de tokens, comandos offline e memória)","Opcional. Baixa um modelo pequeno (cerca de 120 MB) só ao ligar, roda no seu PC e libera a memória ao desligar. Aprende suas frases para rodar comandos sem gastar tokens, evita enviar prints repetidos e lembra de partidas anteriores. Comandos: ativar machine learning, desativar machine learning"],
       ["t","mlCache","Reaproveitar respostas parecidas (ML local)","Pergunta quase igual a uma recente (até 7 dias) recebe a mesma resposta, sem gastar tokens. Nunca vale para hora, data, clima ou tela. Precisa do Machine Learning Local ligado"],

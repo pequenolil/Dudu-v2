@@ -158,5 +158,22 @@
       "A barra abre direto no seu estilo, sem piscar o Cyber Mínimo antes",
       "Volume do YouTube Music funciona também com fones e saídas de áudio que não são a padrão"
     ]
+  },
+  "2.3.0": {
+    "titulo": "Du-Du 2.3",
+    "resumo": "Pra quem desenha: escreva \"quero desenhar…\" e eu junto as refs no Board, sugiro onde pôr cada tag e a busca traz primeiro o que importa. E mais: tarefas com horário que ligam o modo certo sozinhas, menus no visual da barra e boas-vindas com vídeo.",
+    "novidades": [
+      "\"Quero desenhar…\": escreva na barra ou na Galeria (ex.: \"quero desenhar um samurai correndo na chuva\") e eu separo o pedido em partes e ponho as melhores refs de cada uma direto no Board",
+      "Sugerir tag ✨: escreva uma tag e eu acho as imagens que combinam com ela; você confere e aplica em todas de uma vez (com desfazer), tudo no seu PC",
+      "Excluir imagens da Galeria (botão Excluir ou tecla Delete): das pastas vão para a Lixeira do Windows, e do Eagle para a lixeira do Eagle",
+      "Busca da Galeria mais certeira: primeiro as imagens com a tag exata, depois as que só têm a palavra dentro de outra tag; e buscar em português também acha as tags em inglês (\"boca\" acha \"mouth\")",
+      "Tarefas refeitas: listas com nome, cor e ícone, tarefas diárias e virar lembrete; e os comandos de tarefa na barra (\"tarefa @casa lavar louça\", \"listas\", \"feito 2\") voltaram a funcionar",
+      "Tarefas com horário (🕒): escolha os dias, o horário e um modo — às 14h o modo desenho liga sozinho, e no fim eu pergunto se você terminou",
+      "As janelas de menu (Tarefas, Aparência, Configurações, Liga/Desliga, Tokens e outras) seguem o visual da barra e mudam junto na hora",
+      "\"Quero desenhar\" com o Ollama mais rápido: não espera o modelo carregar, e o modelo sai da placa de vídeo depois de 5 minutos parado",
+      "Boas-vindas com vídeo de apresentação, e o guia rápido (escreva \"tutorial\" na barra) com um clipe para cada função, incluindo Galeria e Board",
+      "A Galeria agora aparece no menu do meu ícone, perto do relógio",
+      "Saiu a Guarda de foco (o bloqueio de jogos e do Discord no horário das tarefas)"
+    ]
   }
 }

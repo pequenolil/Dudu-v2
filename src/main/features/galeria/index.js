@@ -629,15 +629,60 @@ function _sing(t) {
   if (t.length > 3 && /s$/.test(t) && !/ss$/.test(t)) return t.slice(0, -1);
   return t;
 }
+/* a palavra em inglês de cada palavra da busca ("boca" → "mouth"), pelo dicionário tirado das marcações (só as de uma
+ * palavra, para casar com as tags em inglês). Guardado por busca. */
+let _altsMemo = { k: '', v: [] };
+function _alts(qtoks) {
+  const k = qtoks.join(' ');
+  if (_altsMemo.k === k) return _altsMemo.v;
+  const v = qtoks.map((q) => { let e = ''; try { e = _norm(traduzTag(q)).trim(); } catch (_) {} return e && !/\s/.test(e) && e !== q && e.length >= 3 ? e : ''; });
+  _altsMemo = { k, v };
+  return v;
+}
 function _textScore(qtoks, qstr, t) {
   if (!qtoks.length) return 0;
+  const alts = _alts(qtoks);
   let bate = 0;
-  for (const q of qtoks) {
-    const qs = _sing(q);
-    if (t.toks.some((x) => x.startsWith(q) || (qs !== q && qs.length >= 3 && x.startsWith(qs)) || (q.length >= 4 && x.length >= 4 && q.startsWith(x)))) bate++;
+  for (let k = 0; k < qtoks.length; k++) {
+    const q = qtoks[k], qs = _sing(q), en = alts[k];
+    if (t.toks.some((x) => x.startsWith(q) || (qs !== q && qs.length >= 3 && x.startsWith(qs)) || (q.length >= 4 && x.length >= 4 && q.startsWith(x)) || (en && x === en))) bate++;
   }
   let s = bate / qtoks.length;
   if (qstr.length >= 4 && t.str.includes(qstr)) s = Math.min(1, s + 0.2);
+  return s;
+}
+/* Onde as palavras de cada imagem estão (para a ordem): nome do arquivo, tags inteiras (pt e en) e palavras das tags.
+ * Montado só para as imagens que entraram no resultado, e guardado junto com o resto do _tok. */
+function _pesosDe(t) {
+  if (t.pes) return t.pes;
+  const i = t.o, ia = i.ia || {};
+  const tags = [...tg().tagsDe(i), ...(ia.en || [])].map((x) => _norm(x).replace(/[_-]+/g, ' ').trim()).filter(Boolean);
+  const tagTok = new Set();
+  for (const x of tags.concat((ia.sin || []).map((y) => _norm(y)))) for (const w of _toks(x)) tagTok.add(w);
+  t.pes = { nome: new Set(_toks(_norm(i.nome))), inteira: new Set(tags), tagTok };
+  return t.pes;
+}
+/** Peso do texto para a ORDEM (0–1): o principal primeiro. Palavra no nome do arquivo ou numa tag que é só ela (pt
+ * ou a tradução em inglês) = 1; dentro de uma tag maior ("boca aberta") = 0,7; só na descrição = 0,45. Antes tudo
+ * que tinha a palavra em algum lugar valia o mesmo, e "boca aberta" num personagem qualquer empatava com estudo de boca. */
+function _pesoTexto(qtoks, qstr, t) {
+  if (!qtoks.length) return 0;
+  const P = _pesosDe(t), alts = _alts(qtoks);
+  let soma = 0;
+  for (let k = 0; k < qtoks.length; k++) {
+    const q = qtoks[k], qs = _sing(q), en = alts[k];
+    const igual = (x) => x === q || x === qs || (x.length > q.length && x.startsWith(q) && x.length - q.length <= 2) || (qs.length >= 3 && x.length > qs.length && x.startsWith(qs) && x.length - qs.length <= 2);
+    let w = 0;
+    if (P.inteira.has(q) || P.inteira.has(qs)) w = 1;
+    else if ([...P.nome].some(igual)) w = 1;
+    else if (en && P.inteira.has(en)) w = 0.95;
+    else if ([...P.tagTok].some(igual)) w = 0.7;
+    else if (en && P.tagTok.has(en)) w = 0.65;
+    else if (t.toks.some((x) => x.startsWith(q) || (qs !== q && qs.length >= 3 && x.startsWith(qs)) || (q.length >= 4 && x.length >= 4 && q.startsWith(x)) || (en && x === en))) w = 0.45;
+    soma += w;
+  }
+  let s = soma / qtoks.length;
+  if (qtoks.length > 1 && P.inteira.has(qstr)) s = 1;   // a busca inteira é uma tag ("boca aberta" buscando "boca aberta")
   return s;
 }
 
@@ -723,7 +768,8 @@ async function _buscar(q, lent) {
        * (antes bastava metade das palavras: "cabelo grande" trazia toda imagem com "cabelo" em alguma tag, 25 mil) */
       if (!(ts >= 0.999 || ss >= minSo || (ts >= 0.5 && ss >= minParte))) continue;
       const semN = Math.max(0, Math.min(1, (ss - 0.2) / 0.5));
-      res.push({ i: lista[k], s: 0.6 * ts + 0.4 * semN });
+      const tw = ts > 0 ? _pesoTexto(qtoks, qstr, _tok(lista[k])) : 0;   // ordem: o principal primeiro (ver _pesoTexto)
+      res.push({ i: lista[k], s: 0.6 * tw + 0.4 * semN });
     }
     res.sort((a, b) => b.s - a.s);
     res = res.map((r) => r.i);
@@ -755,6 +801,7 @@ async function preparaBusca() {
       if (k % 1500 === 1499) { f(); await new Promise((r) => setTimeout(r, 5)); f = lent.medir('preparar busca: palavras'); }
     }
     f();
+    try { _dicionarioPtEn(); } catch (_) {}   // a busca em português também procura a tag em inglês
     await banco.prepararMatriz();
   } catch (_) {} finally { _prepRodando = false; }
 }
@@ -873,6 +920,179 @@ async function salvar(id, patch = {}) {
   _agendaVetores();
   _avisa('itens');
   return { ok: true, item: item(id) };
+}
+
+/* ---------- sugerir tag: escreve uma tag e o Du-Du acha onde ela encaixa (tudo no PC, sem API paga) ----------
+ * Três pistas: o que já está escrito (nome, tags, descrição), o sentido do texto (o mesmo modelo da busca) e a
+ * própria imagem (CLIP texto→imagem: pega até as imagens que a IA ainda não marcou). A pessoa confere e aplica. */
+let _dicPtEn = null, _dicPtEnN = -1, _dicPtEnT = 0;
+/* português→inglês tirado das próprias marcações: a IA grava pt e en lado a lado, na mesma ordem ("garota"/"girl") */
+function _dicionarioPtEn() {
+  const todos = banco.todos();
+  if (_dicPtEn && Math.abs(_dicPtEnN - todos.length) < 300 && Date.now() - _dicPtEnT < 600000) return _dicPtEn;   // não remonta a cada imagem nova (no máx. a cada 10 min)
+  const cont = new Map();
+  for (const i of todos) {
+    const ia = i.ia;
+    if (!ia || !Array.isArray(ia.pt) || !Array.isArray(ia.en) || ia.pt.length !== ia.en.length) continue;
+    for (let k = 0; k < ia.pt.length; k++) {
+      const p = _norm(ia.pt[k]).trim(), e = String(ia.en[k] || '').trim().toLowerCase();
+      if (!p || !e || p === _norm(e).trim()) continue;
+      let m = cont.get(p); if (!m) cont.set(p, (m = new Map()));
+      m.set(e, (m.get(e) || 0) + 1);
+    }
+  }
+  const d = new Map();
+  for (const [p, m] of cont) { let melhor = '', n = 0; for (const [e, c] of m) if (c > n) { melhor = e; n = c; } if (n >= 2) d.set(p, melhor); }
+  _dicPtEn = d; _dicPtEnN = todos.length; _dicPtEnT = Date.now();
+  return d;
+}
+/** "estudo de mãos" → "hand study"-ish: frase inteira, senão palavra por palavra; '' se não souber. */
+function traduzTag(tag) {
+  const d = _dicionarioPtEn(), n = _norm(tag).replace(/\s+/g, ' ').trim();
+  if (!n) return '';
+  if (d.has(n)) return d.get(n);
+  if (d.has(_sing(n))) return d.get(_sing(n));
+  const LIGA = new Set(['de', 'da', 'do', 'das', 'dos', 'e', 'com', 'em', 'na', 'no', 'para', 'pra', 'a', 'o', 'as', 'os', 'um', 'uma']);
+  const ws = n.split(' ').filter((w) => !LIGA.has(w));
+  const out = ws.map((w) => d.get(w) || d.get(_sing(w)) || null);
+  if (out.length && out.every(Boolean)) return [...new Set(out)].join(' ');
+  return /^[a-z0-9 '-]+$/.test(String(tag).trim().toLowerCase()) && !out.some(Boolean) ? String(tag).trim().toLowerCase() : out.filter(Boolean).join(' ');
+}
+const _limpaTag = (t) => String(t || '').replace(/[\u0000-\u001f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 60);
+const _temTag = (i, tn) => (i.tags || []).some((t) => _norm(t).trim() === tn);
+const _ent01 = (x) => Math.max(0, Math.min(1, x));
+
+/* As três pistas para um texto: sentido (MiniLM) e a própria imagem (CLIP texto→imagem, precisa de inglês).
+ * Usado pela sugestão de tag e pelo "Quero desenhar…". */
+async function _pistas(texto, en) {
+  let sim = null;
+  const m = ml();
+  if (m.isReady && m.isReady()) {
+    let qv = null;
+    try { qv = await Promise.race([m.embed(texto), new Promise((r) => setTimeout(() => r(null), 8000))]); } catch (_) {}
+    if (qv) { let n = 0; for (let k = 0; k < qv.length; k++) n += qv[k] * qv[k]; n = Math.sqrt(n) || 1; qv = Float32Array.from(qv, (x) => x / n); sim = banco.pontuador(qv); }
+  }
+  let clip = null, clipMsg = '', cTopo = 0, cBaixo = 0;
+  if (en) {
+    const r = await require('./vetImg').porTexto(en, 3000);
+    if (r.ok && r.lista.length) {
+      clip = new Map(r.lista.map((x) => [x.id, x.nota]));
+      cTopo = r.lista[0].nota; cBaixo = r.lista[r.lista.length - 1].nota;
+    } else clipMsg = r.msg || 'A busca por imagem ainda não está pronta.';
+  } else clipMsg = 'Sem um termo em inglês, não dá para olhar as imagens (o modelo de imagem só entende inglês).';
+  return { sim, clip, clipMsg, cTopo, cBaixo, qtoks: [...new Set(_toks(texto))], tn: _norm(texto).trim() };
+}
+/* nota de uma imagem para as pistas: null = não tem nada a ver */
+function _notaPistas(i, P) {
+  const ts = P.qtoks.length ? _textScore(P.qtoks, P.tn, _tok(i)) : 0;
+  const ss = P.sim ? (P.sim(i.id) ?? 0) : 0;
+  const semN = _ent01((ss - 0.25) / 0.4);
+  const c = P.clip ? P.clip.get(i.id) : undefined;
+  const cN = c == null ? 0 : _ent01((c - P.cBaixo) / ((P.cTopo - P.cBaixo) || 1));
+  if (ts < 0.5 && semN < 0.3 && cN < 0.5) return null;
+  const por = [];
+  if (ts >= 0.5) por.push('texto');
+  if (semN >= 0.45) por.push('sentido');
+  if (cN >= 0.6) por.push('imagem');
+  /* certeira: a palavra está escrita, ou bem parecida pelo sentido, ou o CLIP tem certeza (nota absoluta alta e entre as melhores) */
+  const marcar = ts >= 0.999 || ss >= 0.52 || (c != null && c >= 0.27 && cN >= 0.75);
+  return { s: Math.max(ts, 0.9 * semN, 0.85 * cN) + 0.15 * (ts + semN + cN) / 3, marcar, por };
+}
+
+async function sugerirTag(o = {}) {
+  const tag = _limpaTag(o.tag);
+  if (!tag) return { ok: false, msg: 'Escreva a tag que você quer pôr.' };
+  const lim = Math.max(20, Math.min(600, Math.round(+o.lim || 300)));
+  const tn = _norm(tag).trim();
+  const todos = banco.todos();
+  const base = todos.filter((i) => !_temTag(i, tn));
+  const en = (typeof o.en === 'string' ? o.en : traduzTag(tag)).replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, 80);
+  const P = await _pistas(tag, en);
+  const res = [];
+  for (const i of base) { const n = _notaPistas(i, P); if (n) res.push(Object.assign(n, { i })); }
+  res.sort((a, b) => b.s - a.s);
+  const itens = res.slice(0, lim).map((r) => Object.assign(_compacto(r.i), { nota: Math.round(r.s * 100) / 100, marcar: r.marcar, por: r.por }));
+  return { ok: true, tag, en, total: res.length, ja: todos.length - base.length, itens, sentido: !!P.sim, imagem: !!P.clip, clipMsg: P.clipMsg, feitasImg: P.clip ? P.clip.size : 0 };
+}
+/** As melhores refs para um texto (usado pelo "Quero desenhar…"): [{ id, s, marcar, por }] */
+async function refsPara(texto, en, { lim = 12, tirar = null, min = 0.35 } = {}) {
+  const P = await _pistas(texto, en);
+  const res = [], escAd = _escondeAdulto();
+  for (const i of banco.todos()) {
+    if (tirar && tirar.has(i.id)) continue;
+    if (escAd && _adulta(i)) continue;
+    const n = _notaPistas(i, P);
+    if (n && n.s >= min) res.push(Object.assign(n, { id: i.id }));
+  }
+  res.sort((a, b) => b.s - a.s);
+  return { lista: res.slice(0, lim), sentido: !!P.sim, imagem: !!P.clip, clipMsg: P.clipMsg };
+}
+
+/* ---------- excluir ----------
+ * Imagens das pastas vão para a Lixeira do Windows (dá para recuperar por lá); as do Eagle, para a lixeira do Eagle
+ * (pela conversa com ele: mexer nos arquivos da biblioteca por fora quebraria o Eagle). Depois saem da Galeria. */
+let _lixeiraFn = null;   // testes trocam
+async function _paraLixeira(arq) {
+  if (_lixeiraFn) return _lixeiraFn(arq);
+  return require('electron').shell.trashItem(arq);
+}
+function _esquece(id) {
+  try { fs.rmSync(banco.miniaturaPath(id), { force: true }); } catch (_) {}
+  try { banco.tiraVetor(id); } catch (_) {}
+  try { require('./vetImg').tira(id); } catch (_) {}
+  banco.tira(id);
+}
+async function excluir(ids) {
+  const lista = [...new Set((Array.isArray(ids) ? ids : []).filter((x) => typeof x === 'string'))].slice(0, 5000);
+  const itens = lista.map((id) => banco.pega(id)).filter(Boolean);
+  if (!itens.length) return { ok: false, msg: 'Nenhuma imagem para excluir.' };
+  let n = 0, falhou = 0, eagleFora = 0;
+  const saiu = [];
+  for (const i of itens.filter((x) => x.fonte !== 'eagle')) {
+    try {
+      if (i.path && fs.existsSync(i.path)) await _paraLixeira(i.path);
+      _esquece(i.id); saiu.push(i.id); n++;
+    } catch (_) { falhou++; }
+  }
+  const doEagle = itens.filter((x) => x.fonte === 'eagle' && x.eid);
+  if (doEagle.length) {
+    const r = await eagle.lixeira(doEagle.map((x) => x.eid));
+    if (r.ok) { for (const i of doEagle) { _esquece(i.id); saiu.push(i.id); n++; } }
+    else eagleFora = doEagle.length;
+  }
+  if (saiu.length) { try { require('./board').tira(saiu); } catch (_) {} }
+  _memoLimpa();
+  _avisa('itens');
+  let msg = n ? (n === 1 ? '1 imagem foi para a lixeira.' : n + ' imagens foram para a lixeira.') + ' Dá para recuperar por lá.' : '';
+  if (eagleFora) msg += (msg ? ' ' : '') + eagleFora + (eagleFora === 1 ? ' imagem do Eagle ficou' : ' imagens do Eagle ficaram') + ': abra o Eagle e tente de novo.';
+  if (falhou) msg += (msg ? ' ' : '') + falhou + ' não ' + (falhou === 1 ? 'pôde' : 'puderam') + ' ser excluída' + (falhou === 1 ? '' : 's') + ' (arquivo em uso ou sem permissão).';
+  return { ok: n > 0, n, falhou, eagleFora, ids: saiu, msg };
+}
+
+/** Põe (ou tira, com o.tirar) a tag nas imagens escolhidas. Imagens do Eagle precisam do Eagle aberto. */
+async function aplicarTag(o = {}) {
+  const tag = _limpaTag(o.tag);
+  if (!tag) return { ok: false, msg: 'Sem tag.' };
+  const tn = _norm(tag).trim();
+  const ids = [...new Set((Array.isArray(o.ids) ? o.ids : []).filter((x) => typeof x === 'string'))].slice(0, 5000);
+  let n = 0, eagle = 0, k = 0;
+  for (const id of ids) {
+    const i = banco.pega(id);
+    if (!i) continue;
+    const tem = _temTag(i, tn);
+    if (o.tirar ? !tem : tem) continue;
+    const tags = o.tirar ? (i.tags || []).filter((t) => _norm(t).trim() !== tn) : [...(i.tags || []), tag];
+    if (i.fonte === 'eagle') { const r = await salvar(id, { tags }); if (r.ok) n++; else eagle++; continue; }
+    banco.poe({ ...i, tags: _limpaLista(tags, 80, 60) });
+    n++;
+    if (++k % 400 === 0) await new Promise((r) => setImmediate(r));   // não trava o Du-Du num lote grande
+  }
+  _memoLimpa();
+  _agendaVetores();
+  _avisa('itens');
+  const msg = (o.tirar ? 'Tirei "' + tag + '" de ' : 'Pus "' + tag + '" em ') + n + (n === 1 ? ' imagem.' : ' imagens.') +
+    (eagle ? ' ' + eagle + ' do Eagle ficaram de fora: abra o Eagle e tente de novo.' : '');
+  return { ok: true, n, eagle, msg };
 }
 
 function colecoes() {
@@ -1316,6 +1536,12 @@ module.exports = {
   apagarInteligente,
   importar,
   importarUrl,
+  sugerirTag,
+  excluir,
+  _setLixeira: (f) => { _lixeiraFn = f; },
+  refsPara,
+  aplicarTag,
+  traduzTag,
   parecidasDeUrl,
   definirPastaEntrada,
   capturarTela,

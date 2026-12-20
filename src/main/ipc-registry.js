@@ -25,7 +25,6 @@ const companion      = require('./features/companion');
 const spotify        = require('./features/spotify-bridge');
 const mixer          = require('./features/sound-mixer');
 const diary          = require('./features/diary');
-const guard          = require('./features/guard');
 const skillEngine    = require('./skills/skill-engine');
 const skillGenerator = require('./skills/skill-generator');
 const tourHealth     = require('./features/tour-health');
@@ -726,7 +725,6 @@ const SWITCHES = {
                  set: (v) => { if (v) companion.open(); else companion.close(); try { require('./windows').emitChange(); } catch (_) {} } },
   compJogos:   { get: () => config.get('games.companionAutoOnGame', true) !== false,
                  set: (v) => { try { companion.setAutoNosJogos(!!v); } catch (_) { config.set('games.companionAutoOnGame', !!v); } } },
-  guarda:      { get: () => !!state.get('guarda.on', false), set: (v) => { try { require('./features/guard').setOn(!!v); } catch (_) { state.set('guarda.on', !!v); } } },
   diarioAuto:  { get: () => state.get('diary.autoOn', true) !== false, set: (v) => require('./features/diary').autoSet(!!v) },
   pin:         { get: () => !!state.get('pinned', false),
                  set: (v) => { const w = require('./windows'); w.setCmdPinned(!!v); state.set('pinned', !!v); w.broadcast('pin:changed', !!v); } },
@@ -1014,12 +1012,12 @@ function register(windows) {
       const deVoz = _ehVoz(t);
 
       // ---- D3: resposta a "Você quis dizer …?" ----
-      if (_duvida && Date.now() - _duvida.t < 60_000) {
+      if (_duvida && Date.now() - _duvida.t < (_duvida.ttl || 60_000)) {
         const n = String(t || '').trim().toLowerCase().replace(/[.!?,]+/g, '').trim();
         if (RE_DUVIDA_SIM.test(n)) {
           const d = _duvida; _duvida = null;
           const r = await _execInterno(d.cmd);
-          if (r && !r.error && _ml) {   // confirmou: aprende a frase (de voz também)
+          if (r && !r.error && _ml && d.frase) {   // confirmou: aprende a frase (de voz também). Pergunta do Du-Du (sem frase): nada a aprender
             (d.voz ? _ml.learnVoicePhrase(d.frase, d.cmd) : _ml.learnUserPhrase(d.frase, d.cmd)).catch(() => {});
           }
           const out = r || { msg: 'Pronto.' };
@@ -1028,11 +1026,12 @@ function register(windows) {
         }
         if (RE_DUVIDA_NAO.test(n)) {
           const d = _duvida; _duvida = null;
+          if (!d.frase) return { msg: d.nao || 'Beleza, deixei como está.', humor: 'ok' };   // pergunta feita pelo Du-Du (ex.: fim do horário de uma tarefa)
           if (_ml) _ml.learnNegative(d.frase, d.cmd).catch(() => {});   // não pergunta isso de novo para essa frase
           return { msg: 'Beleza, anotado que não era isso. Pode me dizer de outro jeito?', humor: 'ok' };
         }
       }
-      _duvida = null;
+      if (!_duvida || _duvida.frase || Date.now() - _duvida.t >= (_duvida.ttl || 60_000)) _duvida = null;   // pergunta do Du-Du espera o "sim" até o prazo
 
       // ---- Cérebro: a IA entende o pedido pelo contexto e age pelas ferramentas (ai/cerebro.js) ----
       //      Atalhos exatos ("notas", "mixer", "volume 30", contas...) e skills do usuário continuam instantâneos.
@@ -1240,15 +1239,10 @@ function register(windows) {
   h(INVOKE.APAR_GET,   ()         => config.get('appearance'));
   h(INVOKE.APAR_SET,   (k,v)      => { config.set(`appearance.${k}`, v); return true; });
   /* Tasks / Guard */
-  h(INVOKE.TAREFAS_GET,  ()         => state.get('guarda.tarefas', []));
-  h(INVOKE.TAREFAS_LEMB, ()         => guard.status());
-  h(INVOKE.TAREFAS_OP,   (op, item) => {
-    const tasks = state.get('guarda.tarefas', []);
-    if (op === 'add')    tasks.push(item);
-    if (op === 'remove') { const i = tasks.findIndex(t => t.id === item.id); if (i !== -1) tasks.splice(i, 1); }
-    if (op === 'toggle') { const t = tasks.find(t => t.id === item.id); if (t) t.feita = !t.feita; }
-    state.set('guarda.tarefas', tasks); return tasks;
-  });
+  /* listas de tarefas (janela Tarefas e Lembretes): features/tarefas.js */
+  h(INVOKE.TAREFAS_GET,  ()  => require('./features/tarefas').dados());
+  h(INVOKE.TAREFAS_LEMB, (o) => require('./features/tarefas').lemb(o));
+  h(INVOKE.TAREFAS_OP,   (o) => require('./features/tarefas').op(o));
   h(INVOKE.FOLGA_GET, ()            => state.get('folga', { on: false, horarios: [] }));
   h(INVOKE.FOLGA_SET, (payload)     => { state.set('folga', payload); return true; });
   /* Shortcut */
@@ -1297,7 +1291,9 @@ function register(windows) {
       notas:     () => windows.openNotes(),
       programas: () => windows.openProgramas(),
       aparencia: () => windows.openAparencia(),
-      config:    () => windows.openConfig()
+      config:    () => windows.openConfig(),
+      galeria:   () => windows.openGaleria(),
+      board:     () => windows.openGaleria('', { vista: 'board' })
     }[String(alvo || '')];
     if (abre) { try { abre(); } catch (e) { console.error('[ipc] tutorial:abrir:', e.message); } }
   });
@@ -1493,17 +1489,16 @@ function register(windows) {
   try { ipcMain.removeHandler('folga:set'); } catch (_) {}
   ipcMain.handle('folga:set', (_e, a) => { state.set('folga', a); return true; });
 
+  /* tarefas: a janela manda { op, ... } e espera { listas, tarefas, ... } (features/tarefas.js). Antes este bloco
+   * guardava uma lista simples num formato que a janela não entendia: ela abria vazia. */
   try { ipcMain.removeHandler('tarefas:get'); } catch (_) {}
-  ipcMain.handle('tarefas:get', () => state.get('guarda.tarefas', []));
+  ipcMain.handle('tarefas:get', () => require('./features/tarefas').dados());
 
   try { ipcMain.removeHandler('tarefas:op'); } catch (_) {}
-  ipcMain.handle('tarefas:op', (_e, op, item) => {
-    const tasks = state.get('guarda.tarefas', []);
-    if (op === 'add')    tasks.push(item);
-    if (op === 'remove') { const i = tasks.findIndex(t => t.id === item.id); if (i !== -1) tasks.splice(i, 1); }
-    if (op === 'toggle') { const t = tasks.find(t => t.id === item.id); if (t) t.feita = !t.feita; }
-    state.set('guarda.tarefas', tasks); return tasks;
-  });
+  ipcMain.handle('tarefas:op', (_e, o) => require('./features/tarefas').op(o));
+
+  try { ipcMain.removeHandler('tarefas:lemb'); } catch (_) {}
+  ipcMain.handle('tarefas:lemb', (_e, o) => require('./features/tarefas').lemb(o));
 
   try { ipcMain.removeHandler('shortcut:get'); } catch (_) {}
   ipcMain.handle('shortcut:get', () => state.get('atalho', 'Control+Alt+L'));
@@ -1613,4 +1608,11 @@ function register(windows) {
   console.log('[ipc-registry] All handlers registered.');
 }
 
-module.exports = { register, marcaVoz, ehPerguntaAberta };
+/** O Du-Du pergunta algo que se responde com "sim"/"não" na barra (ex.: "Acabou o horário de X. Marco como feita?").
+ *  "sim" roda o comando cmd; vale por ttl ms (padrão 15 min). */
+function perguntar({ cmd, ttl = 15 * 60_000, nao = '' } = {}) {
+  if (!cmd) return;
+  _duvida = { frase: '', cmd: String(cmd), t: Date.now(), ttl: Math.max(10_000, Math.min(60 * 60_000, +ttl || 0)), nao: String(nao || '') };
+}
+
+module.exports = { register, marcaVoz, ehPerguntaAberta, perguntar };
