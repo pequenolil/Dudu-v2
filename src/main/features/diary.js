@@ -1,4 +1,5 @@
 'use strict';
+const { avisa: _avisaErro } = require('../utils/aviso-erro');   // erros que antes sumiam em silêncio vão para o log
 /**
  * @module diary
  * @description Diário do Du-Du (v2): entradas escritas à mão + registro automático do que o Du-Du viu.
@@ -153,14 +154,14 @@ function _gravaJa() {
   if (_timer) { clearTimeout(_timer); _timer = null; }
   try {
     if (_sujo) {
-      if (!_fezBackup && fs.existsSync(FILE())) { try { fs.copyFileSync(FILE(), FILE().replace(/\.json$/, '.bak.json')); } catch (_) {} _fezBackup = true; }
+      if (!_fezBackup && fs.existsSync(FILE())) { try { fs.copyFileSync(FILE(), FILE().replace(/\.json$/, '.bak.json')); } catch (_e) { _avisaErro('diario:157', _e); } _fezBackup = true; }
       _gravaAtomico(FILE(), _entries); _sujo = false;
     }
     if (_sujoAuto) { _gravaAtomico(AUTOF(), _auto); _sujoAuto = false; }
   } catch (e) { console.error('[diary] não consegui gravar:', e.message); }
 }
 function _grava() { if (!_timer) _timer = setTimeout(_gravaJa, 400); }
-try { app.on('before-quit', _gravaJa); } catch (_) {}
+try { app.on('before-quit', _gravaJa); } catch (_e) { _avisaErro('diario:164', _e); }
 
 const _travado = () => !!config.get('diary.pinHash', null) && !_desbloqueado;
 const _hash = (s) => crypto.createHash('sha256').update(String(s || '')).digest('hex');
@@ -309,7 +310,7 @@ async function resumo(data) {
       [{ role: 'user', content: 'Eventos do dia ' + dk + ':\n' + linhas }], { maxTokens: 300 });
     const txt = String(t || '').trim();
     if (txt.length > 20) return { ok: true, texto: txt, ia: true };
-  } catch (_) {}
+  } catch (_e) { _avisaErro('diario:313', _e); }
   return { ok: true, texto: _resumoLocal(L), ia: false };
 }
 

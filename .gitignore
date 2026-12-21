@@ -9,3 +9,5 @@ Claude outputs/
 assets/sons/chuva/*.mp3
 run-stderr.txt
 run-stdout.txt
+# backups .zip do codigo feitos antes de mudancas grandes (ficam so no PC, nao vao pro GitHub)
+backups-codigo/

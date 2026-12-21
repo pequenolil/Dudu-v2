@@ -1,4 +1,5 @@
 'use strict';
+const { avisa: _avisaErro } = require('../utils/aviso-erro');   // erros que antes sumiam em silêncio vão para o log
 /**
  * @module features/gatilhos
  * @description "Quando eu abrir X, faça Y": ao ver um programa abrir, o Du-Du roda um comando da barra.
@@ -89,7 +90,7 @@ async function executar(p) {
   const l = _lista();
   if (!p) return null;
   if (p.tipo === 'listar') {
-    try { require('../windows').openGatilhos(); } catch (_) {}
+    try { require('../windows').openGatilhos(); } catch (_e) { _avisaErro('gatilhos:93', _e); }
     if (!l.length) return { msg: 'Você ainda não tem gatilhos. Exemplo: “quando eu abrir o clip studio, liga o modo desenho”.', humor: 'ok' };
     return { msg: 'Seus gatilhos:\n' + l.map(_descreve).join('\n') + '\n(“apagar gatilho 2” apaga um)', humor: 'ok', semFala: true };
   }
@@ -144,12 +145,12 @@ let _avisa = (msg, humor) => {
       windows.showCommand();
       const c = windows.getCommand && windows.getCommand();
       if (c && !c.isDestroyed()) {
-        const manda = () => { try { if (!c.isDestroyed()) c.webContents.send('cmd:greet', msg, humor || 'feliz'); } catch (_) {} };
+        const manda = () => { try { if (!c.isDestroyed()) c.webContents.send('cmd:greet', msg, humor || 'feliz'); } catch (_e) { _avisaErro('gatilhos:148', _e); } };
         if (c.webContents.isLoading()) c.webContents.once('did-finish-load', () => setTimeout(manda, 800)); else manda();
       }
-    } catch (_) {}
+    } catch (_e) { _avisaErro('gatilhos:151', _e); }
   }
-  try { require('./companion').say(msg, humor || 'feliz', false, 10000); } catch (_) {}
+  try { require('./companion').say(msg, humor || 'feliz', false, 10000); } catch (_e) { _avisaErro('gatilhos:153', _e); }
 };
 let _agora = () => Date.now();
 
@@ -201,7 +202,7 @@ function parar() { if (_timer) { clearInterval(_timer); _timer = null; } _primei
 /* ---------------- janela Gatilhos ---------------- */
 async function painel() {
   let js = null;
-  try { js = await _janelas(); } catch (_) {}
+  try { js = await _janelas(); } catch (_e) { _avisaErro('gatilhos:205', _e); }
   if (js) _ultJanelas = js;
   const visto = new Set(), abertos = [];
   for (const j of (js || _ultJanelas || [])) {
@@ -209,7 +210,7 @@ async function painel() {
     if (n && n.length >= 2 && !visto.has(n.toLowerCase()) && !/^(?:explorer|applicationframehost|textinputhost|systemsettings|electron|du-du|dudu)$/i.test(n)) { visto.add(n.toLowerCase()); abertos.push(n); }
   }
   let sugestoes = [];
-  try { sugestoes = require('./modos').sugestoes(); } catch (_) {}
+  try { sugestoes = require('./modos').sugestoes(); } catch (_e) { _avisaErro('gatilhos:213', _e); }
   const estado = {};
   for (const g of _lista()) {
     const v = _vistos.get(g.id);

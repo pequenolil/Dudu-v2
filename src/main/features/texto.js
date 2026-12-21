@@ -1,4 +1,5 @@
 'use strict';
+const { avisa: _avisaErro } = require('../utils/aviso-erro');   // erros que antes sumiam em silêncio vão para o log
 /**
  * @module features/texto
  * @description Texto: pegar o texto de um pedaço da tela, traduzir e corrigir inglês — numa janelinha só.
@@ -54,7 +55,7 @@ async function corrigir(texto) {
   try {
     const raw = await _ia('You are an English writing assistant. Fix grammar, spelling and awkward phrasing in the user text, keeping its meaning, tone and formatting. Return ONLY a JSON object: {"corrected": "<the corrected text>", "notes": "<one short sentence in Brazilian Portuguese about the main fixes, or \\"Nenhuma correção necessária.\\">"}', t);
     let j = null;
-    try { j = JSON.parse(_limpa(raw).replace(/^[^{]*/, '').replace(/[^}]*$/, '')); } catch (_) {}
+    try { j = JSON.parse(_limpa(raw).replace(/^[^{]*/, '').replace(/[^}]*$/, '')); } catch (_e) { _avisaErro('texto:58', _e); }
     if (j && typeof j.corrected === 'string' && j.corrected.trim()) return { ok: true, texto: j.corrected.trim(), nota: String(j.notes || '').trim() };
     const r = _limpa(raw);
     return r ? { ok: true, texto: r, nota: '' } : { ok: false, msg: 'A IA não devolveu nada.' };
@@ -128,7 +129,7 @@ async function textoDaTela() {
   } catch (e) { return { ok: false, msg: 'Não consegui salvar o recorte: ' + _erro(e) }; }
   try {
     const o = await ocrArquivo(arq);
-    if (o.ok) { try { require('electron').clipboard.writeText(o.texto); } catch (_) {} }
+    if (o.ok) { try { require('electron').clipboard.writeText(o.texto); } catch (_e) { _avisaErro('texto:132', _e); } }
     return o;
   } finally { fs.promises.unlink(arq).catch(() => {}); }
 }
@@ -194,7 +195,7 @@ async function corrigirExplicando(texto) {
   let raw;
   try { raw = await _ia(PROMPT_INGLES, t); } catch (e) { return { ok: false, msg: 'Não consegui corrigir: ' + _erro(e) }; }
   let j = null;
-  try { j = JSON.parse(_limpa(raw).replace(/^[^{]*/, '').replace(/[^}]*$/, '')); } catch (_) {}
+  try { j = JSON.parse(_limpa(raw).replace(/^[^{]*/, '').replace(/[^}]*$/, '')); } catch (_e) { _avisaErro('texto:198', _e); }
   if (!j || typeof j.corrigido !== 'string' || !j.corrigido.trim()) return { ok: false, msg: 'A IA respondeu num formato que eu não entendi.' };
   const mud = (Array.isArray(j.mudancas) ? j.mudancas : []).filter((m) => m && (m.de || m.para)).slice(0, 20)
     .map((m) => ({ de: String(m.de || '').slice(0, 300), para: String(m.para || '').slice(0, 300), porque: String(m.porque || '').slice(0, 400) }));
@@ -220,10 +221,10 @@ function _guardaClip() {
 }
 function _devolveClip(c) {
   if (!c) return;
-  try { const { clipboard } = require('electron'); const o = {}; if (c.text) o.text = c.text; if (c.html) o.html = c.html; if (c.img) o.image = c.img; if (Object.keys(o).length) clipboard.write(o); else clipboard.clear(); } catch (_) {}
+  try { const { clipboard } = require('electron'); const o = {}; if (c.text) o.text = c.text; if (c.html) o.html = c.html; if (c.img) o.image = c.img; if (Object.keys(o).length) clipboard.write(o); else clipboard.clear(); } catch (_e) { _avisaErro('texto:224', _e); }
 }
 let _clipTexto = () => { try { return require('electron').clipboard.readText(); } catch (_) { return ''; } };
-let _clipPoe = (t) => { try { require('electron').clipboard.writeText(t); } catch (_) {} };
+let _clipPoe = (t) => { try { require('electron').clipboard.writeText(t); } catch (_e) { _avisaErro('texto:227', _e); } };
 
 /** O que está selecionado no programa em foco ('' se nada). Copia com Ctrl+C e devolve a área de transferência. */
 async function pegarSelecao() {
@@ -281,7 +282,7 @@ async function aoAtalhoDaBarra() {
     return true;
   } finally { _ocupado = false; }
 }
-let _avisa = (msg, humor) => { try { require('./companion').say(msg, humor || 'ok', false, 6000); } catch (_) {} try { const { Notification } = require('electron'); if (Notification && Notification.isSupported()) new Notification({ title: 'Du-Du · inglês', body: msg, silent: true }).show(); } catch (_) {} };
+let _avisa = (msg, humor) => { try { require('./companion').say(msg, humor || 'ok', false, 6000); } catch (_e) { _avisaErro('texto:285', _e); } try { const { Notification } = require('electron'); if (Notification && Notification.isSupported()) new Notification({ title: 'Du-Du · inglês', body: msg, silent: true }).show(); } catch (_e) { _avisaErro('texto:285', _e); } };
 
 function modoLigado() { return state.get('ingles.on', false) === true; }
 function ligarModo(on) {

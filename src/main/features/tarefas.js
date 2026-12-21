@@ -1,4 +1,5 @@
 'use strict';
+const { avisa: _avisaErro } = require('../utils/aviso-erro');   // erros que antes sumiam em silêncio vão para o log
 /**
  * @module tarefas
  * @description Listas de tarefas (janela Tarefas, Lembretes e comandos da barra).
@@ -74,7 +75,7 @@ let _sincroniza = () => {
         if (/notes\.html/.test(u)) w.webContents.executeJavaScript('window.tarPull && window.tarPull()', true).catch(() => {});
         else if (/tarefas\.html/.test(u)) w.webContents.executeJavaScript('window.tarRecarrega && window.tarRecarrega()', true).catch(() => {});
       }
-    } catch (_) {}
+    } catch (_e) { _avisaErro('tarefas:78', _e); }
   }, 60);
 };
 
@@ -211,23 +212,23 @@ let _avisa = (msg, humor) => {
       windows.showCommand();
       const c = windows.getCommand && windows.getCommand();
       if (c && !c.isDestroyed()) {
-        const manda = () => { try { if (!c.isDestroyed()) c.webContents.send('cmd:greet', msg, humor || 'feliz'); } catch (_) {} };
+        const manda = () => { try { if (!c.isDestroyed()) c.webContents.send('cmd:greet', msg, humor || 'feliz'); } catch (_e) { _avisaErro('tarefas:215', _e); } };
         if (c.webContents.isLoading()) c.webContents.once('did-finish-load', () => setTimeout(manda, 800)); else manda();
       }
-    } catch (_) {}
+    } catch (_e) { _avisaErro('tarefas:218', _e); }
   }
-  try { require('./companion').say(msg, humor || 'feliz', false, 12000); } catch (_) {}
+  try { require('./companion').say(msg, humor || 'feliz', false, 12000); } catch (_e) { _avisaErro('tarefas:220', _e); }
   try {
     const { Notification } = require('electron');
     if (Notification && Notification.isSupported()) {
       const n = new Notification({ title: 'Du-Du · Tarefas', body: msg, silent: false });
-      n.on('click', () => { try { require('../windows').openTarefas(); } catch (_) {} });
+      n.on('click', () => { try { require('../windows').openTarefas(); } catch (_e) { _avisaErro('tarefas:225', _e); } });
       n.show();
     }
-  } catch (_) {}
+  } catch (_e) { _avisaErro('tarefas:228', _e); }
 };
 let _rodaModo = (nome) => require('./modos').rodar(nome);
-let _pergunta = (o) => { try { require('../ipc-registry').perguntar(o); } catch (_) {} };
+let _pergunta = (o) => { try { require('../ipc-registry').perguntar(o); } catch (_e) { _avisaErro('tarefas:231', _e); } };
 async function tique() {
   const { L, T } = _carrega();
   const agora = _agora(), dia = hoje(), d = agora.getDay();

@@ -93,13 +93,20 @@ async function _lembranca(s) {
   try {
     const ml = require('../ai/ml-brain');
     if (ml.isEnabled() && ml.isReady()) {
-      const m = await ml.recallMemories(s.name, 'última sessão de ' + s.name, 1);
-      if (m && m[0] && m[0].resumo) return String(m[0].resumo).slice(0, 220);
+      const m = await ml.recallMemories(s.name, 'última sessão de ' + s.name, 1);   // já filtra (intervalo, derrotas, esquecidas)
+      return m && m[0] && m[0].resumo ? String(m[0].texto || m[0].resumo).slice(0, 320) : '';
     }
   } catch (_) {}
-  const u = state.get('games.ultimaSessao', {}) || {};
-  const r = u[s.id];
-  return r && r.resumo ? String(r.resumo).slice(0, 220) : '';
+  // sem ML: a última sessão guardada, com as mesmas regras (não repetir tão cedo, derrota raramente, esquecida nunca)
+  try {
+    const ml = require('../ai/ml-brain');
+    const u = Object.assign({}, state.get('games.ultimaSessao', {}) || {});
+    const r = u[s.id];
+    if (!r || !ml.lembrancaCitavel(r)) return '';
+    u[s.id] = Object.assign({}, r, { ofT: Date.now() });
+    state.set('games.ultimaSessao', u);
+    return String(ml.lembrancaTexto(r)).slice(0, 320);
+  } catch (_) { return ''; }
 }
 
 function _guardaResumo(s) {
@@ -159,7 +166,10 @@ async function analisar(perfilId, opts = {}) {
       : P.prompt(ctx);
     if (_teste() && P.periodico) sys += ' MODO TESTE: comente o que estiver acontecendo na tela agora, mesmo que seja comum; só responda NADA em menu, carregamento ou tela parada.';
     if (_s && _s.falas.length) sys += ' Não repita o que você já disse: ' + _s.falas.slice(-3).join(' | ') + '.';
-    if (_s && _s.lembranca) sys += ' Lembrança da sessão anterior (use só se combinar, como callback): ' + _s.lembranca;
+    if (_s && _s.lembranca) {   // oferecida uma vez só por sessão (antes ia em todo print e o Du-Du repetia a mesma lembrança)
+      sys += ' Lembrança da sessão anterior (use só se combinar, como callback): ' + _s.lembranca;
+      _s.lembranca = '';
+    }
     const r = String(await aiRouter.callVisionLight(sys, 'Print do jogo agora.', b64,
       { maxTokens: P.maxTokens || 120, origem: P.origem || 'jogo' }) || '').replace(/\s+/g, ' ').trim();
     if (_s) { _s.ultEnvio = Date.now(); _s.ultSig = sig; }

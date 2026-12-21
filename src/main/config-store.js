@@ -13,7 +13,7 @@ const paths = require('./utils/paths');
 
 /** Dot-paths that hold API secrets */
 const SECRET_PATHS = [
-  'ai.gemini.key', 'ai.claude.key', 'ai.openrouter.key', 'ai.openrouter.managementKey',
+  'ai.gemini.key', 'ai.claude.key', 'ai.openrouter.key', 'ai.openrouter.managementKey', 'ai.nvidia.key',
   'tts.eleven.key', 'tts.fish.key',
   'feedback.discordWebhook'   // quem tem a URL consegue postar no canal: tratado como segredo
 ];

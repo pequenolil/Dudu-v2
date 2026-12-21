@@ -988,10 +988,20 @@
 
   /* ---------------- rodapé ---------------- */
   const _mb = (b) => Math.round((b || 0) / 1048576) + ' MB';
+  /* barrinha: quantas imagens já têm marcação × quantas ainda não */
+  const _n = (v) => (+v || 0).toLocaleString('pt-BR');
+  function barraMarcadas(e, grande) {
+    const tot = +e.total || 0, feitas = Math.min(tot, +e.marcadas || 0), faltam = tot - feitas;
+    const pct = tot ? Math.floor(feitas / tot * 1000) / 10 : 0;
+    return el('span', { class: 'progM' + (grande ? ' grande' : ''), title: _n(feitas) + ' marcadas · ' + _n(faltam) + ' sem marcação' },
+      el('span', { class: 'tr' }, el('i', { style: 'width:' + pct + '%' })),
+      el('span', { text: grande ? _n(feitas) + ' de ' + _n(tot) + ' marcadas (' + String(pct).replace('.', ',') + '%) · ' + _n(faltam) + ' sem marcação' : String(pct).replace('.', ',') + '% marcadas' }));
+  }
   function rodape() {
     const e = S.est || {};
     const fi = $('#fIdx');
     fi.textContent = e.indexando ? 'Indexando ' + nomePasta(e.indexando.raiz) + '… ' + (e.indexando.feitos || 0) : (e.total || 0) + (e.total === 1 ? ' imagem' : ' imagens');
+    if (!e.indexando && e.total) fi.append(barraMarcadas(e));
     const m = e.marcador || {}, fm = $('#fMarc');
     const btn = (t, fn) => el('button', { text: t, onclick: fn });
     let txt = '', b = null;
@@ -1005,6 +1015,7 @@
       case 'sem-ia': txt = 'Nenhuma IA para marcar as imagens ainda '; b = btn('Configurar', modalIa); break;
       case 'teto': txt = 'Teto de hoje atingido (' + lim + '); continuo amanhã'; break;
       case 'pausa': txt = 'Cota grátis do dia acabou' + (m.pausaAte ? ', volto às ' + new Date(m.pausaAte).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) : '') + ' · faltam ' + m.fila; break;
+      case 'nuvem': txt = 'IA local desligada: marcando pela nuvem' + (m.fila ? ' · faltam ' + m.fila : ''); break;
       case 'desligado': txt = 'Marcação automática pausada' + (m.fila ? ' · faltam ' + m.fila : ''); b = btn('Continuar', () => G.marcador(true).then(atualizaEstado)); break;
       case 'em-dia': txt = e.total ? 'Todas as imagens marcadas ✓' + (m.refazer ? ' · ' + m.refazer + ' para padronizar quando a IA local abrir' : '') + (m.leve && m.leve.pendentes ? ' · ' + m.leve.pendentes + ' descrições/fotos pro Ollama quando o PC ficar parado' : '') : ''; break;
       default: txt = m.fila ? 'Na fila da IA: ' + m.fila + ' · ' + lim : '';
@@ -1014,6 +1025,8 @@
     else if (ol.ligado && ol.online && ol.emJogo) txt += ' · Ollama em pausa (jogo)';
     const pg = m.pago || {};
     if (pg.rodando) txt = 'OpenRouter pago: ' + pg.feitos + ' marcadas · US$ ' + pg.gasto.toFixed(2).replace('.', ',') + ' de ' + pg.limite.toFixed(2).replace('.', ',') + ' · ' + pg.paralelos + ' por vez' + (txt ? ' · ' + txt : '');
+    const aj = m.ajudantes;
+    if (aj) { const pa = []; if (aj.gemini.ligado && aj.gemini.hoje) pa.push('Gemini hoje: ' + aj.gemini.hoje); if (aj.nvidia.ligado && aj.nvidia.hoje) pa.push('NVIDIA hoje: ' + aj.nvidia.hoje); if (pa.length) txt += (txt ? ' · ' : '') + pa.join(' · '); }
     const wd = m.wd || {};
     if (wd.baixando) txt += ' · baixando WD Tagger ' + _mb(wd.baixando.feito) + (wd.baixando.total ? '/' + _mb(wd.baixando.total) : '');
     if (m.erro && m.motivo !== 'em-dia') fm.title = 'Último erro: ' + m.erro; else fm.removeAttribute('title');
@@ -1038,7 +1051,7 @@
   /* janelinha para colar a chave grátis do Gemini */
   function pedeChave() {
     const fundo = el('div', { class: 'modalF' });
-    const inp = el('input', { type: 'password', placeholder: 'Cole a chave aqui (AIza…)', autocomplete: 'off', spellcheck: 'false' });
+    const inp = el('input', { type: 'password', placeholder: 'Cole a chave aqui (AQ.… ou AIza…)', autocomplete: 'off', spellcheck: 'false' });
     const msg = el('div', { class: 'dica' });
     const salvar = async () => {
       salvarB.disabled = true; msg.textContent = 'Testando a chave…';
@@ -1435,6 +1448,7 @@
       const ol = ((S.est || {}).marcador || {}).ollama || {};
       const m = (S.est || {}).marcador || {};
       const linhas = [];
+      if ((S.est || {}).total) linhas.push(barraMarcadas(S.est, true));
       const wd = m.wd;
       if (wd) {
         if (wd.baixando) {
@@ -1481,6 +1495,35 @@
             } }))));
         inLim.addEventListener('input', () => { const b = caixa.querySelector('.iaBox .botoes .pri'); if (b && /^Começar/.test(b.textContent)) b.textContent = 'Começar (até ' + fmt(+inLim.value) + ')'; });
         if (pg.rodando) vigiaPago();
+      }
+      const aj = m.ajudantes;
+      if (aj) {
+        const hora = (t) => new Date(t).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+        const MOT = { cota: 'cota de hoje acabou', minuto: 'limite por minuto, já volta', 'em-dia': 'nada para marcar agora', chave: 'chave recusada', 'sem-chave': 'falta a chave', jogo: 'em pausa durante o jogo', erro: 'erro, tentando de novo', 'sem-modelo': 'nenhum modelo de visão disponível' };
+        const situ = (a) => {
+          if (!a.ligado) return 'Desligado.';
+          const partes = [a.hoje + ' imagens hoje'];
+          if (a.motivo && MOT[a.motivo]) partes.push(MOT[a.motivo] + (a.pausaAte ? ' (volto às ' + hora(a.pausaAte) + ')' : ''));
+          else if (a.rodando) partes.push('trabalhando');
+          return partes.join(' · ');
+        };
+        const g = aj.gemini, nv = aj.nvidia;
+        const inChave = el('input', { type: 'password', placeholder: nv.temChave ? 'chave guardada (cole outra para trocar)' : 'nvapi-…', style: 'width:300px', spellcheck: 'false', autocomplete: 'off' });
+        linhas.push(el('div', { class: 'iaBox' },
+          el('b', { text: 'Ajudantes grátis da nuvem' }),
+          el('div', { class: 'dica', text: 'Com um deles ligado, a IA local (WD Tagger e Ollama) fica desligada e sai da placa de vídeo: o PC não pesa. Marcam primeiro as imagens sem marcação, depois as fotos que o WD marcou mal e as descrições que ficaram para o Ollama. As imagens (512 px) vão para o Google / a NVIDIA.' }),
+          chk('Usar a cota grátis do Gemini todo dia (só os modelos Flash-Lite, ' + g.porPedido + ' imagens por pedido; deixo um pouco da cota para a conversa)', g.ligado, async (v) => { resp(await G.ajudantes({ acao: 'ligar', qual: 'gemini', on: v })); await atualizaEstado(); monta(); }),
+          !g.temChave ? (() => {
+            const inG = el('input', { type: 'password', placeholder: 'AQ.… ou AIza…', style: 'width:300px', spellcheck: 'false', autocomplete: 'off' });
+            return el('div', { class: 'lin', style: 'display:flex;gap:8px;align-items:center;flex-wrap:wrap' }, 'Chave do Gemini:', inG,
+              el('button', { class: 'sm', text: 'Guardar', onclick: async () => { const r = await G.ajudantes({ acao: 'chaveGemini', chave: inG.value }); if (resp(r)) { inG.value = ''; await atualizaEstado(); monta(); } } }));
+          })() : '',
+          el('div', { class: 'dica', text: !g.temChave ? 'Falta a chave do Gemini: crie grátis em aistudio.google.com ("Get API key") e cole aqui.' : situ(g) + (g.ligado && g.restamImagens != null ? ' · ainda cabem ~' + g.restamImagens + ' hoje' : '') + (g.erro && g.ligado ? ' · último erro: ' + g.erro : '') }),
+          chk('Usar a NVIDIA (build.nvidia.com): sem cota por dia, até ~30 imagens por minuto' + (nv.modelo ? ' · ' + nv.modelo : ''), nv.ligado, async (v) => { resp(await G.ajudantes({ acao: 'ligar', qual: 'nvidia', on: v })); await atualizaEstado(); monta(); }),
+          el('div', { class: 'lin', style: 'display:flex;gap:8px;align-items:center;flex-wrap:wrap' }, 'Chave da NVIDIA:', inChave,
+            el('button', { class: 'sm', text: 'Guardar', onclick: async () => { const r = await G.ajudantes({ acao: 'chaveNvidia', chave: inChave.value }); if (resp(r)) { inChave.value = ''; await atualizaEstado(); monta(); } } })),
+          el('div', { class: 'dica', text: (nv.temChave ? situ(nv) + (nv.erro && nv.ligado ? ' · último erro: ' + nv.erro : '') : 'Crie a chave grátis em build.nvidia.com (entre com a conta NVIDIA → "Get API Key").') + ' Os termos da NVIDIA dizem que o acesso grátis é para desenvolvimento e testes.' })));
+        if (g.rodando || nv.rodando) vigiaAj();
       }
       const inst = ol.instalacao;
       const instalando = inst && !['pronto', 'erro'].includes(inst.etapa);
@@ -1544,6 +1587,17 @@
         const p = ((S.est || {}).marcador || {}).pago;
         if (!p || !p.rodando) { clearInterval(vPg); vPg = null; if (p && p.msg) toast(p.msg); }
       }, 1500);
+    }
+    let vAj = null;
+    function vigiaAj() {
+      if (vAj) return;
+      vAj = setInterval(async () => {
+        if (!fundo.isConnected) { clearInterval(vAj); vAj = null; return; }
+        if (document.activeElement && caixa.contains(document.activeElement) && document.activeElement.tagName === 'INPUT') return;   // não atrapalha quem digita
+        await atualizaEstado(); monta();
+        const a = ((S.est || {}).marcador || {}).ajudantes;
+        if (!a || (!a.gemini.rodando && !a.nvidia.rodando)) { clearInterval(vAj); vAj = null; }
+      }, 3000);
     }
     let vWd = null;
     function vigiaWd() {

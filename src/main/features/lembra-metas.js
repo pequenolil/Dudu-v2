@@ -1,4 +1,5 @@
 'use strict';
+const { avisa: _avisaErro } = require('../utils/aviso-erro');   // erros que antes sumiam em silêncio vão para o log
 /**
  * @module features/lembra-metas
  * @description De vez em quando o Du-Du cita uma meta do diário ("Como anda “terminar a HQ”? Faltam 70 dias.").
@@ -21,7 +22,7 @@ let _agora = () => new Date();
 let _diz = (t) => require('../tts/falar').falar(t, 'feliz', { ms: 9000, origem: 'metas' });
 let _metas = () => { try { return require('./diary').metas(); } catch (_) { return null; } };
 let _emJogo = () => {
-  try { if (require('../game/game-overlay').isGameMode()) return true; } catch (_) {}
+  try { if (require('../game/game-overlay').isGameMode()) return true; } catch (_e) { _avisaErro('metas:25', _e); }
   try { return !!require('../game/game-detector').isActive(); } catch (_) { return false; }
 };
 
@@ -89,7 +90,7 @@ async function tique() {
   state.set('metasLembra.dia', { d: hoje, n: n + 1 });
   state.set('metasLembra.ult', agora.getTime());
   console.log('[metas] lembrete: ' + m.titulo);
-  try { await _diz(t); } catch (_) {}
+  try { await _diz(t); } catch (_e) { _avisaErro('metas:93', _e); }
   return t;
 }
 

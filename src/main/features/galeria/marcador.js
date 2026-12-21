@@ -215,7 +215,8 @@ async function _gravaNoEagle(i, ia, antiga) {
  * Quando uma acaba a cota do dia, a outra continua. */
 const msgs = (ctx) => [{ role: 'user', content: 'Catalogue esta imagem.' + (ctx ? '\n' + ctx : '') }];
 function _meiaNoiteUTC() { const d = new Date(); d.setUTCHours(24, 5, 0, 0); return d.getTime(); }
-const _ollamaLigado = () => config().get('galeria.ollama', true) !== false;
+/* WD e Ollama vêm DESLIGADOS (2.3.3, pedido do Lucas: pesam no PC); quem quiser liga na janela IA… da Galeria */
+const _ollamaLigado = () => config().get('galeria.ollama', false) === true;
 /* Ollama: no PC da pessoa, sem limite e sem freio. Fica de fora durante jogos (a placa é do jogo). */
 /* Modo leve (ligado por padrão): enquanto a pessoa usa o PC (mexeu no mouse/teclado no último minuto), a IA marca
  * sem o Ollama, que é o que pesa (80–90% da placa por imagem); o WD continua (leve, ~1 GB da placa, em rajadas).
@@ -226,14 +227,16 @@ const _usando = () => { try { return _modoLeve() && _idle() < 60; } catch (_) { 
 /* alguém mexeu no PC no último minuto (vale com ou sem o modo leve): o WD marca uma imagem por vez, com folga entre elas,
  * para a placa nunca ficar presa e o Windows conseguir desenhar o mouse; parado, volta para o lote de 8 */
 const _pessoaAtiva = () => { try { return _idle() < 60; } catch (_) { return false; } };
-const _ollamaUsavel = () => _ollamaLigado() && ollama().ultimoStatus().online && !!ollama().modelo() && !_emJogo();
+/* Só nuvem: com um ajudante grátis ligado (Gemini do dia / NVIDIA), a IA local não roda (pesa no PC) e o laço daqui para */
+const _soNuvem = () => { try { return require('./ajudantes').algumLigado(); } catch (_) { return false; } };
+const _ollamaUsavel = () => _ollamaLigado() && !_soNuvem() && ollama().ultimoStatus().online && !!ollama().modelo() && !_emJogo();
 const _refazer = () => config().get('galeria.ollamaRefazer', true) !== false;
 /* WD Tagger: modelo só de tags (ilustração/anime), no PC da pessoa e bem rápido. Quando instalado e ligado, ele dá as tags
  * e o Ollama (se estiver aberto) só escreve a frase de descrição. Foto, 3D realista e imagem que ele não reconhece
  * ("fraco") vão para o caminho normal (Ollama / nuvem). Fica de fora durante jogos. */
-const _wdLigado = () => config().get('galeria.wd', true) !== false;
+const _wdLigado = () => config().get('galeria.wd', false) === true;
 let _wdPausa = 0;
-const _wdUsavel = () => { try { return _wdLigado() && Date.now() >= _wdPausa && wd().instalado() && !_emJogo(); } catch (_) { return false; } };
+const _wdUsavel = () => { try { return _wdLigado() && !_soNuvem() && Date.now() >= _wdPausa && wd().instalado() && !_emJogo(); } catch (_) { return false; } };
 const PROMPT_DESC = `Você descreve imagens de referência de um artista. Responda SÓ com JSON: {"descricao":"..."}
 - descricao: uma frase de até 25 palavras em português dizendo o que a imagem mostra.
 Descreva só o que dá para ver. Não identifique pessoas reais pelo nome. Não escreva nada fora do JSON.`;
@@ -406,6 +409,7 @@ async function _passo() {
   if (_comparando) return;   // "Comparar modelos" usa a placa; volta quando terminar
   if (_emJogo()) _soltaPlaca();   // libera a VRAM pro jogo
   if (!_auto() && !_prioridade.length) { _motivo = 'desligado'; return; }
+  if (_soNuvem() && !_prioridade.length) { _motivo = 'nuvem'; _soltaPlaca(); return; }   // os ajudantes da nuvem marcam; "Marcar agora" ainda passa por aqui (só nuvem)
   const wdOk = _wdUsavel();
   const disp = _disponiveis();
   if (!disp.length && !wdOk) { _motivo = 'sem-ia'; return; }
@@ -484,6 +488,7 @@ function estado() {
       modelos: st.modelos.filter((m) => m.visao).map((m) => ({ nome: m.nome, gb: Math.round((m.tamanho / 1e9) * 10) / 10 })) },
     wd: (() => { try { const e = wd().estado(); return { ligado: _wdLigado(), instalado: e.instalado, baixando: e.baixando, erro: e.erro, placa: e.placa, emJogo: _emJogo() }; } catch (_) { return null; } })(),
     comparando: _comparando,
+    ajudantes: (() => { try { return require('./ajudantes').estado(); } catch (_) { return null; } })(),
     leve: { ligado: _modoLeve(), usando: _usando(), pendentes },
     pago: (() => { try { const lp = require('./lotePago'); return Object.assign(lp.estado(), { modeloPadrao: config().get('galeria.lotePago.modelo', lp.MODELO_PADRAO), limitePadrao: +config().get('galeria.lotePago.limite', 3) || 3, gastoTotal: +config().get('galeria.lotePago.gastoTotal', 0) || 0, ultimo: config().get('galeria.lotePago.ultimo', null), temChave: (() => { try { return !!require('../../ai/openrouter-client').chave(); } catch (_) { return false; } })() }); } catch (_) { return null; } })(),
     motivo: _rodando ? 'marcando' : _motivo, provedor: _ultProv, erro: _ultErro,
@@ -566,7 +571,7 @@ function opcoesWd(o) {
   _wdPausa = 0; _agenda(500);
   return { ok: true };
 }
-function instalarWd() { return wd().instalar(); }
+function instalarWd() { config().set('galeria.wd', true); return wd().instalar(); }   // pediu para instalar: quer usar (o padrão é desligado)
 
 /* WD Tagger baixa sozinho (sem perguntar) na primeira vez que o Du-Du abre com imagens na Galeria: o instalador
  * fica leve e ninguém precisa achar o botão. Não baixa se a pessoa desligou o WD; se falhar, tenta de novo
@@ -575,7 +580,7 @@ let _wdAutoT = 0;
 const _wdAutoIni = Date.now();
 function _wdAuto() {
   try {
-    if (!_wdLigado() || config().get('galeria.wdAuto', true) === false) return;
+    if (!_wdLigado() || config().get('galeria.wdAuto', false) !== true) return;   // baixar ~470 MB sozinho: só se a pessoa pedir
     if (Date.now() - _wdAutoIni < (_wdEspera.ms)) return;          // deixa o Du-Du terminar de abrir
     if (Date.now() - _wdAutoT < 30 * 60000) return;
     const e = wd().estado();
@@ -589,6 +594,7 @@ const _wdEspera = { ms: 60000 };
 
 let _usavelAntes = false;
 async function _vigiar() {
+  if (_soNuvem()) { if (!_rodando) _soltaPlaca(); return; }   // só nuvem: nada local roda nem fica na placa
   _wdAuto();
   /* o WD Tagger voltou (fim do jogo, pausa por erro acabou): retoma se tinha parado por falta de IA */
   if (_motivo === 'sem-ia' && _wdUsavel() && !_rodando && !_timer && !_comparando) _agenda(500);
@@ -618,7 +624,9 @@ function init() {
   _agenda(3000);
   _vigiar();
   _vigia = setInterval(_vigiar, 20000); if (_vigia.unref) _vigia.unref();
+  /* ajudantes grátis da nuvem (Gemini do dia, NVIDIA): só se a pessoa ligou */
+  setTimeout(() => { try { require('./ajudantes').iniciar(); } catch (e) { console.warn('[ajudantes] iniciar:', e && e.message); } }, 8000);
 }
-function shutdown() { clearTimeout(_timer); _timer = null; clearInterval(_vigia); _vigia = null; try { wd().descarregar(); } catch (_) {} }
+function shutdown() { clearTimeout(_timer); _timer = null; clearInterval(_vigia); _vigia = null; try { wd().descarregar(); } catch (_) {} try { require('./ajudantes').parar(); } catch (_) {} }
 
 module.exports = { init, shutdown, acorda, marcarAgora, ligar, estado, marcarUma, comparar, escolherModelo, opcoesOllama, opcoesWd, opcoesLeve, instalarWd, _setIdle: (f) => { _idle = f; }, _vigiar, _parse, _limpa, PROMPT, PROMPT_DESC, _wdAuto, _wdEspera, ocupados, _jpeg, _salvaIa, _zeraPausas: () => { for (const k of Object.keys(_pausas)) _pausas[k] = 0; }, _recontar: () => { _contFila.t = 0; _contFila.vb = -1; }, _setSharp: (m) => { _sharp = m; } };

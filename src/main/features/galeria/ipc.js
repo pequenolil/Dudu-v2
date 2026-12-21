@@ -139,8 +139,8 @@ function register(windows) {
     if (!w || !ok(cor) || !ok(simbolo) || typeof w.setTitleBarOverlay !== 'function' || process.platform !== 'win32') return { ok: false };
     try { w.setTitleBarOverlay({ color: cor, symbolColor: simbolo, height: 39 }); return { ok: true }; } catch (_) { return { ok: false }; }   // 39: a linha de baixo da barra (no px 40) continua aparecendo
   });
-  h('galeria:ollamaInstalar', () => { const r = require('./instalaOllama').instalar(); return { ok: r.ok, msg: r.msg }; });
-  h('galeria:ollamaAbrir', () => { const r = require('./instalaOllama').abrir(); setTimeout(() => { marcador._vigiar().catch(() => {}); }, 6000); return r; });
+  h('galeria:ollamaInstalar', () => { const r = require('./instalaOllama').instalar(); if (r.ok) require('../../config-store').set('galeria.ollama', true); return { ok: r.ok, msg: r.msg }; });   // pediu para instalar: quer usar (o padrão é desligado)
+  h('galeria:ollamaAbrir', () => { require('../../config-store').set('galeria.ollama', true); const r = require('./instalaOllama').abrir(); setTimeout(() => { marcador._vigiar().catch(() => {}); }, 6000); return r; });
   h('galeria:ollamaPlaca', () => require('./instalaOllama').placa());
   h('galeria:ollamaSite', () => { shell.openExternal('https://ollama.com/download'); return { ok: true }; });
   /* board: juntar imagens e mandar todas pro PureRef */
@@ -205,6 +205,14 @@ function register(windows) {
     if (o.acao === 'iniciar') return lp.iniciar({ limite: +o.limite, modelo: typeof o.modelo === 'string' ? o.modelo : undefined });
     return { ok: true, estado: lp.estado() };
   });
+  h('galeria:ajudantes', (o) => {
+    const aj = require('./ajudantes');
+    o = o && typeof o === 'object' ? o : {};
+    if (o.acao === 'ligar' && (o.qual === 'gemini' || o.qual === 'nvidia')) return aj.ligar(o.qual, o.on === true);
+    if (o.acao === 'chaveNvidia') return aj.salvarChaveNvidia(typeof o.chave === 'string' ? o.chave : '');
+    if (o.acao === 'chaveGemini') return aj.salvarChaveGemini(typeof o.chave === 'string' ? o.chave : '');
+    return { ok: true, estado: aj.estado() };
+  });
   h('galeria:leveOpcoes', (o) => marcador.opcoesLeve(o && typeof o === 'object' && typeof o.ligado === 'boolean' ? { ligado: o.ligado } : {}));
   h('galeria:wdOpcoes', (o) => marcador.opcoesWd(o && typeof o === 'object' && typeof o.ligado === 'boolean' ? { ligado: o.ligado } : {}));
   h('galeria:esconderAdulto', (on) => require('./index').esconderAdulto(on === true));
@@ -221,7 +229,7 @@ function register(windows) {
    * recusar, volta a chave anterior. */
   h('galeria:chaveGemini', async (chave) => {
     const k = String(chave || '').trim();
-    if (!/^[\w-]{20,80}$/.test(k)) return { ok: false, msg: 'Essa chave não parece uma chave do Gemini (começa com "AIza…").' };
+    if (!/^(?:[\w-]{20,80}|AQ\.[\w.-]{20,200})$/.test(k)) return { ok: false, msg: 'Essa chave não parece uma chave do Gemini (começa com "AQ." ou "AIza").' };   // AQ.…: formato novo do AI Studio
     const cfg = require('../../config-store');
     const antiga = cfg.get('ai.gemini.key', '');
     cfg.set('ai.gemini.key', k);

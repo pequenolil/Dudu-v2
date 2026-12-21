@@ -137,13 +137,17 @@ async function call(system, msgs, opts = {}) {
     parts: [{ text: typeof m.content === 'string' ? m.content : (m.content || []).map(b => b.text || '').join('') }]
   }));
   if (opts.image && contents.length) contents[contents.length - 1].parts.unshift({ inlineData: { mimeType: 'image/jpeg', data: opts.image } });
+  /* várias imagens no mesmo pedido (ajudante da Galeria): vão na ordem, antes do texto */
+  if (Array.isArray(opts.images) && opts.images.length && contents.length) contents[contents.length - 1].parts.unshift(...opts.images.map((d) => ({ inlineData: { mimeType: 'image/jpeg', data: d } })));
   const modelo = _modeloTarefa(opts.tarefa);
   const base = { maxOutputTokens: opts.maxTokens || 1000, temperature: opts.json ? 0.2 : 0.9 };
   if (opts.json) base.responseMimeType = 'application/json';
-  if (opts.image && /^MEDIA_RESOLUTION_(LOW|MEDIUM|HIGH)$/.test(String(opts.mediaResolution || ''))) base.mediaResolution = opts.mediaResolution;
+  if ((opts.image || (Array.isArray(opts.images) && opts.images.length)) && /^MEDIA_RESOLUTION_(LOW|MEDIUM|HIGH)$/.test(String(opts.mediaResolution || ''))) base.mediaResolution = opts.mediaResolution;
   const reserves = _reserves().filter(r => r !== modelo);
-  const todos = opts.light ? reserves.concat([modelo]) : [modelo].concat(reserves);
+  /* opts.modelos: lista fechada (o ajudante da Galeria usa só os Flash-Lite, para não gastar a cota dos outros) */
+  const todos = Array.isArray(opts.modelos) && opts.modelos.length ? opts.modelos.map(String) : (opts.light ? reserves.concat([modelo]) : [modelo].concat(reserves));
   let ordem = todos.filter(m => !_isBlocked(m) && !_semCota(m));
+  if (!ordem.length && Array.isArray(opts.modelos) && opts.modelos.length) throw uerr(LIMITE_MSG);
   if (!ordem.length) {
     if (todos.every(m => _semCota(m) || (_blocked[m] || 0) - Date.now() > 10 * 60000)) throw uerr(LIMITE_MSG);
     ordem = [modelo];
@@ -321,4 +325,7 @@ async function buscar(system, pergunta, opts = {}) {
   throw uerr('Não consegui pesquisar agora' + (/quota|limit|exceeded|429/i.test(ultimo) ? ' (limite da busca do Gemini).' : '.'));
 }
 
-module.exports = { call, callJson, callText, callTools, hasKey, usageCmd, buscar };
+/** Uso de hoje e limite diário conhecido de um modelo (dia do Pacífico, quando o Google zera a cota). */
+function cotaHoje(m) { return { uso: _usoHoje(m), limite: _limitFor(m), bloqueadoAte: _isBlocked(m) ? _blocked[m] : 0 }; }
+
+module.exports = { call, callJson, callText, callTools, hasKey, usageCmd, buscar, cotaHoje };

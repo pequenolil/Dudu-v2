@@ -1,4 +1,5 @@
 'use strict';
+const { avisa: _avisaErro } = require('./aviso-erro');   // erros que antes sumiam em silêncio vão para o log
 
 const { spawn, execFile } = require('child_process');
 const { shell, clipboard, screen } = require('electron');   // screen: resolução do monitor no "wallpaper" (faltava: o comando quebrava)
@@ -43,7 +44,7 @@ function statusIa() {
       if (usage && usage.real && usage.formatted) {
         msg += ' — Saldo: ' + usage.formatted;
       }
-    } catch (_) {}
+    } catch (_e) { _avisaErro('executor:47', _e); }
   }
   
   msg += (cloud ? '.' : ' — sem chave de nuvem, só o modelo local.');
@@ -167,21 +168,21 @@ async function navegadorPadrao() {
       const exe = (cmd.match(/REG_(?:EXPAND_)?SZ\s+"([^"]+\.exe)"/i) || cmd.match(/REG_(?:EXPAND_)?SZ\s+(\S+\.exe)/i) || [])[1];
       if (exe && require('fs').existsSync(exe)) _navPadrao = exe;
     }
-  } catch (_) {}
+  } catch (_e) { _avisaErro('executor:171', _e); }
   return _navPadrao;
 }
 async function abreNoNavegador(url) {
   if (config.get('navegador')) return openUrl(url);
   const exe = await navegadorPadrao();
-  if (exe) { try { const ch = spawn(exe, [url], { detached: true, stdio: 'ignore' }); ch.on('error', () => shell.openExternal(url)); ch.unref(); return; } catch (_) {} }
+  if (exe) { try { const ch = spawn(exe, [url], { detached: true, stdio: 'ignore' }); ch.on('error', () => shell.openExternal(url)); ch.unref(); return; } catch (_e) { _avisaErro('executor:177', _e); } }
   return shell.openExternal(url);
 }
 async function _runPinterest(c, p) {
   let app = null;
-  try { app = launcher.find('pinterest', { estrito: true }); } catch (_) {}
+  try { app = launcher.find('pinterest', { estrito: true }); } catch (_e) { _avisaErro('executor:182', _e); }
   const url = c.tipo === 'busca' ? String(p.busca).replace('{q}', encodeURIComponent(c.q)) : p.abrir;
   if (c.tipo !== 'busca') {
-    if (app) { await launcher.run(app); try { require('../features/diary').autoLog('app', 'Abriu Pinterest'); } catch (_) {} return { msg: 'Abrindo o app do Pinterest…', humor: 'feliz' }; }
+    if (app) { await launcher.run(app); try { require('../features/diary').autoLog('app', 'Abriu Pinterest'); } catch (_e) { _avisaErro('executor:185', _e); } return { msg: 'Abrindo o app do Pinterest…', humor: 'feliz' }; }
     await abreNoNavegador(url); return { msg: 'Abrindo o Pinterest no navegador…', humor: 'feliz' };
   }
   const aberto = await pinterestAberto();
@@ -209,7 +210,7 @@ async function runProgram(c) {
       return { msg: 'Procurando “' + c.q + '” no ' + nome + '…' };
     }
     if (!(await abrir())) throw new Error('Não sei onde está o ' + nome + '. Ponha o caminho do .exe em "programas" nas configurações.');
-    try { require('../features/diary').autoLog('app', 'Abriu ' + nome); } catch (_) {}
+    try { require('../features/diary').autoLog('app', 'Abriu ' + nome); } catch (_e) { _avisaErro('executor:213', _e); }
     return { msg: 'Abrindo ' + nome + '…' };
   } catch (e) {
     throw e;
@@ -325,7 +326,7 @@ async function runSom(so, demo) {
     /* "desliga o pc", "para o timer": não é um som do mixer -> deixa os outros comandos tratarem (antes virava "Sons parados.") */
     if (so.q && !X.matchSom(String(so.q), mixer.getState().sons)) return null;
     mixer.stopAll();
-    try { const w = await windows.getPlayerWin(); if (w && !w.isDestroyed()) await w.webContents.executeJavaScript('window.parar()'); } catch (_) {}
+    try { const w = await windows.getPlayerWin(); if (w && !w.isDestroyed()) await w.webContents.executeJavaScript('window.parar()'); } catch (_e) { _avisaErro('executor:329', _e); }
     return { msg: 'Sons parados.' };
   }
   if (so.tipo === 'vol') {
@@ -476,7 +477,7 @@ async function navegadoresInstalados() {
     const so = await q(['query', raiz, '/s', '/ve']);
     for (const ln of so.split(/\r?\n/)) {
       const exe = (ln.match(/REG_(?:EXPAND_)?SZ\s+"([^"]+\.exe)"/i) || ln.match(/REG_(?:EXPAND_)?SZ\s+(\S+\.exe)/i) || [])[1];
-      if (exe && !out.includes(exe)) { try { if (fs.existsSync(exe)) out.push(exe); } catch (_) {} }
+      if (exe && !out.includes(exe)) { try { if (fs.existsSync(exe)) out.push(exe); } catch (_e) { _avisaErro('executor:480', _e); } }
     }
   }
   _navsInst = out;
@@ -487,7 +488,7 @@ async function runSite(c) {
   if (c.nav) {
     const n = NAVS[c.nav]; nomeNav = n.nome;
     const exe = (await navegadoresInstalados()).find((e) => n.re.test(e) && !(c.nav === 'opera' && /gx/i.test(e)) );
-    if (exe) { try { const ch = spawn(exe, [c.url], { detached: true, stdio: 'ignore' }); ch.on('error', () => shell.openExternal(c.url)); ch.unref(); usado = true; } catch (_) {} }
+    if (exe) { try { const ch = spawn(exe, [c.url], { detached: true, stdio: 'ignore' }); ch.on('error', () => shell.openExternal(c.url)); ch.unref(); usado = true; } catch (_e) { _avisaErro('executor:491', _e); } }
   }
   if (!usado) await abreNoNavegador(c.url);
   const onde = c.nav ? (usado ? ' no ' + nomeNav : ' (não achei o ' + nomeNav + ' instalado, usei o navegador padrão)') : '';
@@ -544,21 +545,22 @@ function atalhoRapido(text) {
   /* "uso de memória": antes ia para a IA da nuvem, que respondia sobre VRAM em vez de medir o Du-Du */
   if (_eMemoria(tNorm)) return true;
   /* "quando eu abrir X, faça Y", "gatilhos", "apagar gatilho 2" */
-  try { if (require('../features/gatilhos').parse(text)) return true; } catch (_) {}
-  try { if (require('../features/lembra-metas').parse(text)) return true; } catch (_) {}
+  try { if (require('../features/gatilhos').parse(text)) return true; } catch (_e) { _avisaErro('executor:548', _e); }
+  try { if (require('../features/lembra-metas').parse(text)) return true; } catch (_e) { _avisaErro('executor:549', _e); }
+  try { if (require('../features/lembra-partidas').parse(text)) return true; } catch (_e) { _avisaErro('executor:550', _e); }
   /* "texto da tela", "traduzir", "corrigir inglês: …", "modo inglês" */
-  try { if (require('../features/texto').parse(text)) return true; } catch (_) {}
+  try { if (require('../features/texto').parse(text)) return true; } catch (_e) { _avisaErro('executor:552', _e); }
   /* tarefas, listas, folga, trabalho e pausas ("tarefa @casa lavar louça", "listas", "feito 2"): comandos exatos, rodam direto */
-  try { const g = X.parseGuarda(text); if (g && g.tipo) return true; } catch (_) {}
+  try { const g = X.parseGuarda(text); if (g && g.tipo) return true; } catch (_e) { _avisaErro('executor:554', _e); }
   /* "upar atualização" (publicar, só no código-fonte): comando exato; a IA não pode responder no lugar dele */
-  try { if (require('../features/release-publisher').parseComando(text)) return true; } catch (_) {}
-  try { if (X.calc(text)) return true; } catch (_) {}
-  try { if (X.parseFoco(text)) return true; } catch (_) {}
+  try { if (require('../features/release-publisher').parseComando(text)) return true; } catch (_e) { _avisaErro('executor:556', _e); }
+  try { if (X.calc(text)) return true; } catch (_e) { _avisaErro('executor:557', _e); }
+  try { if (X.parseFoco(text)) return true; } catch (_e) { _avisaErro('executor:558', _e); }
   try {
     const so = X.parseSom(text);
     if (so && (so.tipo === 'mixer' || so.tipo === 'lista')) return true;
     if (so && (so.tipo === 'tocar' || so.tipo === 'parar') && so.q && X.matchSom(String(so.q), mixer.getState().sons)) return true;   // som da pasta do mixer, pelo nome
-  } catch (_) {}
+  } catch (_e) { _avisaErro('executor:563', _e); }
   return false;
 }
 /* Decide e executa; o que deu certo fica guardado para a mesma frase ser na hora da próxima vez. */
@@ -634,7 +636,7 @@ function abreLeitorCmd(text) {
    * continua indo direto. Antes qualquer "abra <coisa>" virava leitor (até "... foco de 25" virava volume 25). */
   const lerVerbo = /^(?:(?:oi|ola|opa|ei|por favor|pf|pfv) )*(?:(?:eu )?(?:quero|vou|pode|consegue) )*(?:me |nos )?(?:ler|le|leia|continuar|continua|continue|retomar|retoma|retome)\b/.test(X.norm(text));
   if (!lerVerbo) {
-    let tem = false; try { tem = require('../features/leitor-pdf').temSerie(l.serie); } catch (_) {}
+    let tem = false; try { tem = require('../features/leitor-pdf').temSerie(l.serie); } catch (_e) { _avisaErro('executor:639', _e); }
     if (!tem) return null;
   }
   windows.openLeitor(l.serie, l.vol);
@@ -803,13 +805,15 @@ async function execLocal(text, deIA) {
   }
   // gatilhos: "quando eu abrir o clip studio, liga o modo desenho" (vale só digitado/falado na barra, não dentro de outro gatilho ou modo)
   if (deIA === undefined) {
-    let gp = null; try { gp = require('../features/gatilhos').parse(text); } catch (_) {}
+    let gp = null; try { gp = require('../features/gatilhos').parse(text); } catch (_e) { _avisaErro('executor:808', _e); }
     if (gp) { try { return await require('../features/gatilhos').executar(gp); } catch (e) { return { error: 'Não consegui mexer nos gatilhos: ' + ((e && e.message) || e) }; } }
   }
   // "não fala das metas" / "pode falar das metas" (lembretes das metas do diário)
-  { let mp = null; try { mp = require('../features/lembra-metas').parse(text); } catch (_) {} if (mp) return require('../features/lembra-metas').executar(mp); }
+  { let mp = null; try { mp = require('../features/lembra-metas').parse(text); } catch (_e) { _avisaErro('executor:812', _e); } if (mp) return require('../features/lembra-metas').executar(mp); }
+  // "esquece essa partida" / "esquece as derrotas" / "pode lembrar das derrotas" (lembranças citadas nos jogos)
+  { let lp = null; try { lp = require('../features/lembra-partidas').parse(text); } catch (_e) { _avisaErro('executor:814', _e); } if (lp) return require('../features/lembra-partidas').executar(lp); }
   // texto: "texto da tela", "traduzir", "corrigir inglês: …", "modo inglês" (vale também dentro de gatilhos e modos)
-  { let tp = null; try { tp = require('../features/texto').parse(text); } catch (_) {}
+  { let tp = null; try { tp = require('../features/texto').parse(text); } catch (_e) { _avisaErro('executor:816', _e); }
     if (tp) { try { return await require('../features/texto').executar(tp); } catch (e) { return { error: 'Não consegui: ' + ((e && e.message) || e) }; } } }
   const _daBarra = deIA === undefined;   // digitado/falado na barra (modos passam false; decisões da IA, 'intencao')
   if (_daBarra) {
@@ -921,7 +925,7 @@ async function execLocal(text, deIA) {
     if (mb) {
       const foco = /^runa/.test(mb[2]) ? 'runas' : /^ite/.test(mb[2]) ? 'itens' : 'build';
       const atual = !!mb[1] || !mb[3] || /^(?:meu campeao|meu boneco|minha|meu|ele|ela|dele|dela|esse|este|esse campeao|agora|nessa partida|desta partida|dessa partida)$/.test(mb[3]);
-      let p = null; try { p = await require('../game/lol-module').partidaAgora(); } catch (_) {}
+      let p = null; try { p = await require('../game/lol-module').partidaAgora(); } catch (_e) { _avisaErro('executor:928', _e); }
       if (atual && !(p && p.campeao)) return { msg: 'De qual campeão? Diga, por exemplo, “build do Jayce” (e “no ARAM” ou “no Mayhem”, se quiser).', humor: 'confuso' };
       const nome = atual ? p.campeao : mb[3], modo = mb[4] || (p && p.modo) || '';   // em partida, vale o modo dela
       const rb = await require('../game/game-knowledge').getBuild(nome, { modo, foco });

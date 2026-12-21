@@ -118,7 +118,7 @@ async function _doCapture(force, opts) {
       try {
         const lembr = await ml.recallMemories(jogo, fgTitle || 'partida', 2);
         if (lembr.length) sistema += '\nLembranças de partidas anteriores deste jogo (use só se combinar com a tela, em tom de callback): ' +
-          lembr.map((m) => m.resumo).join(' | ') + '.';
+          lembr.map((m) => m.texto || m.resumo).join(' | ') + '.';   // recallMemories já aplica as regras (sem repetir, derrota raramente)
       } catch (_) {}
     }
     const comment = await aiRouter.callVisionLight(

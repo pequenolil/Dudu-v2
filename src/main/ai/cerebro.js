@@ -1,4 +1,5 @@
 'use strict';
+const { avisa: _avisaErro } = require('../utils/aviso-erro');   // erros que antes sumiam em silêncio vão para o log
 /**
  * @module ai/cerebro
  * @description O "cérebro" da barra: a IA entende o pedido pelo contexto e escolhe o que fazer chamando FERRAMENTAS
@@ -134,7 +135,7 @@ const FERRAMENTAS = [
       }
       const qtd = Math.max(1, Math.min(60, Math.round(+a.quantidade) || 12));
       let r = { itens: [], total: 0 };
-      try { r = await gal.buscar({ texto: q, limite: acao === 'abrir' ? 1 : (acao === 'mostrar' ? 1 : qtd) }); } catch (_) {}
+      try { r = await gal.buscar({ texto: q, limite: acao === 'abrir' ? 1 : (acao === 'mostrar' ? 1 : qtd) }); } catch (_e) { _avisaErro('cerebro:138', _e); }
       const ids = (r.itens || []).map((i) => i.id);
       if (!ids.length) {
         win.openGaleria(q);
@@ -181,7 +182,7 @@ function _catalogo() {
     const b = X.buildRouterPrompt({});
     const i = b.indexOf('   - som '), j = b.indexOf('CONTEXTO:');
     if (i >= 0 && j > i) return b.slice(i, j).replace(/^ {3}- Spotify:.*\n/m, '').trim();
-  } catch (_) {}
+  } catch (_e) { _avisaErro('cerebro:185', _e); }
   return '- som <nome> | parar som | modo <nome> | iniciar <jogo ou programa> | volume <0-100> | modo foco <min> com <som> | abrir diário | estilo <nome> | fechar <programa>';
 }
 function _ctxPC() {
@@ -190,10 +191,10 @@ function _ctxPC() {
     const idx = require('../features/game-launcher').appsIndex().slice().sort((a, b) => (b.rank || 0) - (a.rank || 0));
     c.jogos = idx.filter((a) => a.steam || a.epic).map((a) => a.nome).slice(0, 40);
     c.programas = idx.filter((a) => !(a.steam || a.epic)).map((a) => a.nome).slice(0, 30);
-  } catch (_) {}
-  try { c.modos = Object.keys(require('../features/modos').ler()).slice(0, 20); } catch (_) {}
-  try { const s = require('../features/sound-mixer').getState(); c.sons = (s.sons || []).map((x) => (typeof x === 'string' ? x : x && (x.nome || x.name))).filter(Boolean).slice(0, 30); } catch (_) {}
-  try { c.biblioteca = Array.from(require('../features/leitor-pdf').nomesBiblioteca()).filter((n) => n.length >= 3 && n.length <= 40 && !/\b(?:vol|volume|cap|capitulo|ch)\s*\d/.test(n) && !/\.\w{2,4}$/.test(n)).slice(0, 40); } catch (_) {}
+  } catch (_e) { _avisaErro('cerebro:194', _e); }
+  try { c.modos = Object.keys(require('../features/modos').ler()).slice(0, 20); } catch (_e) { _avisaErro('cerebro:195', _e); }
+  try { const s = require('../features/sound-mixer').getState(); c.sons = (s.sons || []).map((x) => (typeof x === 'string' ? x : x && (x.nome || x.name))).filter(Boolean).slice(0, 30); } catch (_e) { _avisaErro('cerebro:196', _e); }
+  try { c.biblioteca = Array.from(require('../features/leitor-pdf').nomesBiblioteca()).filter((n) => n.length >= 3 && n.length <= 40 && !/\b(?:vol|volume|cap|capitulo|ch)\s*\d/.test(n) && !/\.\w{2,4}$/.test(n)).slice(0, 40); } catch (_e) { _avisaErro('cerebro:197', _e); }
   return c;
 }
 
@@ -227,9 +228,9 @@ ${_lista('SONS', c.sons, 30)}${_lista('MODOS', c.modos, 20)}${_lista('JOGOS', c.
 }
 async function _parteDinamica() {
   let s = '';
-  try { s += 'Agora: ' + new Date().toLocaleString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }) + '\n'; } catch (_) {}
-  try { const sp = spotify(); s += 'Spotify: ' + (sp.conectado() ? ((await sp.tocandoAgora()) || 'nada tocando') : 'não conectado no Du-Du') + '\n'; } catch (_) {}
-  try { const h = require('../state-store').get('cmdHist', []); if (Array.isArray(h) && h.length) s += _lista('Últimos pedidos (o último é o mais novo)', h.slice(-5), 5); } catch (_) {}
+  try { s += 'Agora: ' + new Date().toLocaleString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }) + '\n'; } catch (_e) { _avisaErro('cerebro:231', _e); }
+  try { const sp = spotify(); s += 'Spotify: ' + (sp.conectado() ? ((await sp.tocandoAgora()) || 'nada tocando') : 'não conectado no Du-Du') + '\n'; } catch (_e) { _avisaErro('cerebro:232', _e); }
+  try { const h = require('../state-store').get('cmdHist', []); if (Array.isArray(h) && h.length) s += _lista('Últimos pedidos (o último é o mais novo)', h.slice(-5), 5); } catch (_e) { _avisaErro('cerebro:233', _e); }
   return s || '.';
 }
 
@@ -241,7 +242,7 @@ function _arq() { try { return path.join(require('electron').app.getPath('userDa
 function _carrega() {
   if (_frases) return _frases;
   _frases = {};
-  try { const a = _arq(); if (a && fs.existsSync(a)) { const j = JSON.parse(fs.readFileSync(a, 'utf8')); if (j && typeof j === 'object') _frases = j; } } catch (_) {}
+  try { const a = _arq(); if (a && fs.existsSync(a)) { const j = JSON.parse(fs.readFileSync(a, 'utf8')); if (j && typeof j === 'object') _frases = j; } } catch (_e) { _avisaErro('cerebro:245', _e); }
   return _frases;
 }
 function _grava() {
@@ -250,7 +251,7 @@ function _grava() {
     const ks = Object.keys(_frases);
     if (ks.length > MAX_FRASES) ks.sort((x, y) => (_frases[x].t || 0) - (_frases[y].t || 0)).slice(0, ks.length - MAX_FRASES).forEach((k) => delete _frases[k]);
     fs.writeFileSync(a, JSON.stringify(_frases));
-  } catch (_) {}
+  } catch (_e) { _avisaErro('cerebro:254', _e); }
 }
 const _chave = (t) => X.norm(t).replace(/^(?:du ?du[, ]+)/, '').replace(/[.!?]+$/, '').trim().slice(0, 160);
 function _podeGuardar(texto, chamadas) {

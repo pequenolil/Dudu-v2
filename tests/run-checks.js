@@ -6,6 +6,18 @@
  *   3. electron-builder.yml (onnxruntime-web fora; binários nativos fora do asar)
  *   4. regras puras: tipo de relatório do feedback, comando "atualize-se", detecção de jogo por pasta
  *   5. chat aberto da barra: tests/chat-simulado.js (CMD_RUN real, IA simulada)
+ *      + ordem dos comandos: tests/ordem-comandos.js (quem responde cada tipo de frase)
+ *      + lembranças de partidas: tests/lembrancas-jogos.js ("3 a 7": sem repetir, derrota raramente, esquecer)
+ *      + abrir programas e janelas abertas: tests/launcher-janelas.js (Clip Studio Paint, reserva sem C#)
+ *      + ajudantes grátis da Galeria: tests/ajudantes-galeria.js (Gemini do dia em lote, NVIDIA)
+ *   6. todos os .json de src/ e das extensões abrem (JSON válido)
+ *   7. scripts dentro dos .html das janelas compilam (erro de sintaxe ali quebrava a janela sem ninguém ver)
+ *   8. todo require('./…') de src/ aponta para um arquivo que existe
+ *   9. todo canal que o preload chama existe no processo principal (botão "morto" = falha)
+ *  10. tests/test-release-publisher.js (comandos de publicação)
+ *  11. .gitignore deixa de fora os backups de código (o publicador faz "git add .")
+ *  12. utils/aviso-erro: erro antes engolido vai para o log, sem encher (3 primeiras, depois a cada 100)
+ * É o que o "upar atualização" roda antes de publicar: se algo falhar, nada é publicado.
  * Não roda ml-calibrar.js / harness-electron.js (precisam de modelo/Electron): rode-os à mão.
  */
 const fs = require('fs');
@@ -89,6 +101,136 @@ console.log('5) Chat aberto da barra (simulado)');
   const saida = (r.stdout || '') + (r.stderr || '');
   if (r.status === 0) passa('"Quem é você?" e "O que acha da Lily?" chegam no ai-router e voltam com resposta');
   else falha('chat-simulado.js', saida.split('\n').filter((l) => /FALHA|ERRO/.test(l)).slice(0, 3).join(' | '));
+}
+{
+  const r = spawnSync(process.execPath, [path.join(__dirname, 'ordem-comandos.js')], { encoding: 'utf8', cwd: RAIZ });
+  const saida = (r.stdout || '') + (r.stderr || '');
+  if (r.status === 0) passa('ordem dos comandos da barra (gatilhos, atalhos, cérebro, ML, skills, IA) — tests/ordem-comandos.js');
+  else falha('ordem-comandos.js', saida.split('\n').filter((l) => /FALHA|ERRO/.test(l)).slice(0, 3).join(' | '));
+}
+{
+  const r = spawnSync(process.execPath, [path.join(__dirname, 'lembrancas-jogos.js')], { encoding: 'utf8', cwd: RAIZ });
+  const saida = (r.stdout || '') + (r.stderr || '');
+  if (r.status === 0) passa('lembranças de partidas: sem repetir, derrota raramente, "esquece essa partida" — tests/lembrancas-jogos.js');
+  else falha('lembrancas-jogos.js', saida.split('\n').filter((l) => /FALHA|ERRO/.test(l)).slice(0, 3).join(' | '));
+}
+{
+  const r = spawnSync(process.execPath, [path.join(__dirname, 'launcher-janelas.js')], { encoding: 'utf8', cwd: RAIZ });
+  const saida = (r.stdout || '') + (r.stderr || '');
+  if (r.status === 0) passa('"abrir clip studio" abre o Paint; lista de janelas com reserva sem C# — tests/launcher-janelas.js');
+  else falha('launcher-janelas.js', saida.split('\n').filter((l) => /FALHA|ERRO/.test(l)).slice(0, 3).join(' | '));
+}
+{
+  const r = spawnSync(process.execPath, [path.join(__dirname, 'ajudantes-galeria.js')], { encoding: 'utf8', cwd: RAIZ });
+  const saida = (r.stdout || '') + (r.stderr || '');
+  if (r.status === 0) passa('ajudantes grátis da Galeria (Gemini do dia em lote, NVIDIA) — tests/ajudantes-galeria.js');
+  else falha('ajudantes-galeria.js', saida.split('\n').filter((l) => /FALHA|ERRO/.test(l)).slice(0, 3).join(' | '));
+}
+
+function lista(dir, re, acc) {
+  if (!fs.existsSync(dir)) return acc;
+  for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+    if (e.name === 'node_modules' || e.name === '_tmp' || e.name.startsWith('.')) continue;
+    const p = path.join(dir, e.name);
+    if (e.isDirectory()) lista(p, re, acc); else if (re.test(e.name)) acc.push(p);
+  }
+  return acc;
+}
+const rel = (f) => path.relative(RAIZ, f).replace(/\\/g, '/');
+
+console.log('6) Arquivos .json');
+{
+  const jsons = [path.join(RAIZ, 'package.json')];
+  ['src', 'extensao-pinterest', 'extensao-arrastar'].forEach((d) => lista(path.join(RAIZ, d), /\.json$/, jsons));
+  let ruinsJ = 0;
+  for (const f of jsons) {
+    try { JSON.parse(fs.readFileSync(f, 'utf8').replace(/^\uFEFF/, '')); } catch (e) { ruinsJ++; falha(rel(f), e.message); }
+  }
+  if (!ruinsJ) passa(jsons.length + ' arquivos .json válidos');
+}
+
+console.log('7) Scripts dentro das janelas (.html)');
+{
+  const vm = require('vm');
+  let n = 0, ruinsH = 0;
+  for (const f of lista(path.join(RAIZ, 'src', 'renderer'), /\.html$/, [])) {
+    const html = fs.readFileSync(f, 'utf8');
+    const re = /<script\b([^>]*)>([\s\S]*?)<\/script>/gi;
+    let m;
+    while ((m = re.exec(html))) {
+      const attrs = m[1];
+      if (/\bsrc\s*=/i.test(attrs) || !m[2].trim()) continue;
+      const tipo = (attrs.match(/type\s*=\s*["']?([^"'\s>]+)/i) || [])[1];
+      if (tipo && !/^(text|application)\/javascript$/i.test(tipo)) continue;   // módulos e dados ficam de fora
+      n++;
+      try { new vm.Script(m[2], { filename: rel(f) }); } catch (e) { ruinsH++; falha(rel(f), e.message); }
+    }
+  }
+  if (!ruinsH) passa(n + ' scripts de janelas compilam');
+}
+
+console.log('8) require() entre arquivos');
+{
+  let n = 0, ruinsR = 0;
+  for (const f of lista(path.join(RAIZ, 'src'), /\.js$/, [])) {
+    const src = fs.readFileSync(f, 'utf8');
+    const re = /require\(\s*['"](\.{1,2}\/[^'"]+)['"]\s*\)/g;
+    let m;
+    while ((m = re.exec(src))) {
+      n++;
+      const alvo = path.resolve(path.dirname(f), m[1]);
+      const existe = [alvo, alvo + '.js', alvo + '.json', path.join(alvo, 'index.js')].some((x) => { try { return fs.statSync(x).isFile(); } catch (_) { return false; } });
+      if (!existe) { ruinsR++; falha(rel(f), 'require("' + m[1] + '") não existe'); }
+    }
+  }
+  if (!ruinsR) passa(n + ' require() apontam para arquivos que existem');
+}
+
+console.log('9) Canais entre janelas e o processo principal');
+{
+  const principal = lista(path.join(RAIZ, 'src', 'main'), /\.js$/, []).map((f) => fs.readFileSync(f, 'utf8')).join('\n');
+  const canais = fs.readFileSync(path.join(RAIZ, 'src', 'preload', 'channels.js'), 'utf8');
+  const preload = fs.readFileSync(path.join(RAIZ, 'src', 'preload', 'preload.js'), 'utf8');
+  const usados = new Set();
+  const re = /ipcRenderer\.(?:invoke|send|sendSync)\(\s*['"]([^'"]+)['"]/g;
+  let m;
+  while ((m = re.exec(preload))) usados.add(m[1]);
+  const aparece = (c) => ["'", '"', '`'].some((q) => principal.includes(q + c + q)) || canais.includes("'" + c + "'") || canais.includes('"' + c + '"');
+  const mortos = [...usados].filter((c) => !aparece(c));
+  checa(usados.size + ' canais do preload existem no processo principal', !mortos.length, 'sem quem responda: ' + mortos.join(', '));
+}
+
+console.log('10) Publicação (comandos)');
+{
+  const r = spawnSync(process.execPath, [path.join(__dirname, 'test-release-publisher.js')], { encoding: 'utf8', cwd: RAIZ });
+  const saida = (r.stdout || '') + (r.stderr || '');
+  if (r.status === 0 && !/✗|FALHOU|falhou:/i.test(saida)) passa('test-release-publisher.js');
+  else falha('test-release-publisher.js', saida.split('\n').filter((l) => /✗|FALH|Erro/i.test(l)).slice(0, 3).join(' | '));
+}
+
+console.log('11) .gitignore');
+{
+  let gi = '';
+  try { gi = fs.readFileSync(path.join(RAIZ, '.gitignore'), 'utf8'); } catch (_) {}
+  checa('backups de código fora do git (backups-codigo/)', /^backups-codigo\/?\s*$/m.test(gi), 'adicione "backups-codigo/" ao .gitignore');
+}
+
+console.log('12) erros que antes sumiam vão para o log (utils/aviso-erro)');
+{
+  const A = require(path.join(RAIZ, 'src', 'main', 'utils', 'aviso-erro'));
+  const avisos = []; const orig = console.warn; console.warn = (m) => avisos.push(String(m));
+  try { A._teste.limpa(); for (let i = 0; i < 250; i++) A.avisa('teste:1', new Error('boom')); A.avisa('teste:2', 'outro'); A.avisa(null, undefined); }
+  finally { console.warn = orig; A._teste.limpa(); }
+  checa('anota as 3 primeiras, depois a cada 100 (não enche o log)', avisos.length === 3 + 2 + 2 && /\(200x\)/.test(avisos[4] || ''), avisos.length + ' avisos');
+  checa('nunca joga erro, nem com entrada estranha', true);
+  const errados = [];
+  for (const f of lista(path.join(RAIZ, 'src'), /\.js$/, [])) {
+    if (/aviso-erro\.js$/.test(f)) continue;   // o próprio módulo só tem o exemplo no comentário
+    fs.readFileSync(f, 'utf8').split(/\r?\n/).forEach((l, i) => {
+      for (const m of l.matchAll(/_avisaErro\('[^':]+:([^']+)'/g)) if (m[1] !== String(i + 1)) errados.push(rel(f) + ':' + (i + 1) + ' diz ' + m[1]);
+    });
+  }
+  checa('o "arquivo:linha" de cada aviso aponta a linha certa', !errados.length, errados.slice(0, 3).join(', ') + ' (rode: node tests/renumera-avisos.js)');
 }
 
 console.log('\n' + ok + ' ok, ' + falhas + ' falha(s)');

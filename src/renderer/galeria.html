@@ -226,6 +226,11 @@ footer{grid-column:2/3;display:flex;align-items:center;gap:14px;padding:6px 14px
 footer .fi{display:flex;align-items:center;gap:6px}
 footer button{padding:2px 8px;font-size:11.5px}
 footer .sp{flex:1}
+/* marcadas × sem marcação (rodapé e janela da IA) */
+.progM{display:inline-flex;align-items:center;gap:7px}
+.progM .tr{width:110px;height:6px;border-radius:99px;background:var(--bd2);overflow:hidden}
+.progM .tr i{display:block;height:100%;background:var(--ok);border-radius:99px;transition:width .4s ease}
+.progM.grande{display:flex;margin:2px 0 10px}.progM.grande .tr{flex:1;width:auto;height:8px}
 #toast{position:fixed;left:50%;bottom:44px;transform:translateX(-50%) translateY(10px);background:var(--pn);border:1px solid var(--bd2);border-radius:9px;padding:8px 14px;box-shadow:0 8px 26px rgba(0,0,0,.35);opacity:0;pointer-events:none;transition:.18s;z-index:50}
 #toast.on{opacity:1;transform:translateX(-50%)}
 #toast.er{border-color:var(--er)}

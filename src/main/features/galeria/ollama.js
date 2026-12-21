@@ -3,7 +3,7 @@
  * @module galeria/ollama
  * @description Fala com o Ollama local (http://127.0.0.1:11434) para marcar imagens na placa de vídeo da pessoa:
  * grátis, sem limite por dia e sem a imagem sair do PC.
- *   galeria.ollama        (true)  — usar o Ollama quando ele estiver aberto
+ *   galeria.ollama        (false) — usar o Ollama quando ele estiver aberto (desligado por padrão desde a 2.3.3)
  *   galeria.ollamaModelo  ('')    — modelo escolhido; vazio = escolhe sozinho (gemma3:4b se tiver, senão o primeiro com visão)
  *   galeria.ollamaUrl     (http://127.0.0.1:11434)
  */

@@ -1,15 +1,16 @@
 'use strict';
+const { avisa: _avisaErro } = require('./utils/aviso-erro');   // erros que antes sumiam em silêncio vão para o log
 /**
  * @module ipc-registry
  * @description Central IPC handler registry for Du-Du v2.
  * Registers ALL ipcMain.handle (invoke) and ipcMain.on (send) handlers.
  * Call register(windows) once after app.whenReady().
  */
-const { ipcMain, globalShortcut, app, Menu, BrowserWindow } = require('electron');
+const { ipcMain, globalShortcut, app } = require('electron');
 const path = require('path');
 const fs   = require('fs');
 const { pathToFileURL } = require('url');
-const { INVOKE, SEND } = require('../preload/channels');
+const { INVOKE } = require('../preload/channels');
 
 const config      = require('./config-store');
 const state       = require('./state-store');
@@ -30,6 +31,13 @@ const skillGenerator = require('./skills/skill-generator');
 const tourHealth     = require('./features/tour-health');
 const v1CommandExecutor = require('./utils/v1-command-executor');
 
+/* Partes separadas em src/main/ipc/ (21/12/2026): mesmo código, só mudou de arquivo. */
+const { h } = require('./ipc/wrap');
+const { _registerSend } = require('./ipc/janelas-send');
+const { _registerWindowsCompat } = require('./ipc/compat-v1');
+const { _statusGamer, _statusVoz, _avisaVoz, setWakeWord } = require('./ipc/diagnostico-voz');
+const { _cfgGetSeguro, _cfgToggleSeguro, _testaChave } = require('./ipc/config-seguro');
+
 
 /* ---- Universo Du-Du (personality file, re-read on change) ---- */
 
@@ -41,7 +49,7 @@ const v1CommandExecutor = require('./utils/v1-command-executor');
 /* Atalho da barra. Com o "modo inglês" ligado e uma frase selecionada em outro programa, ele corrige a frase no
  * lugar (features/texto.js); sem seleção, ou com a barra já aberta, só abre/fecha a barra como sempre. */
 function atalhoDaBarra(windows) {
-  let T = null; try { T = require('./features/texto'); } catch (_) {}
+  let T = null; try { T = require('./features/texto'); } catch (_e) { _avisaErro('ipc:52', _e); }
   const c = windows.getCommand && windows.getCommand();
   if (!T || !T.modoLigado() || (c && !c.isDestroyed() && c.isVisible())) { windows.toggleCommand(); return; }
   T.aoAtalhoDaBarra().then((usou) => { if (!usou) windows.toggleCommand(); }).catch(() => windows.toggleCommand());
@@ -55,7 +63,7 @@ function _trocaAtalho(novo, windows) {
   let ok = false;
   try { ok = globalShortcut.register(a, () => atalhoDaBarra(windows)); } catch (_) { ok = false; }
   if (!ok) {
-    try { globalShortcut.register(anterior, () => atalhoDaBarra(windows)); } catch (_) {}
+    try { globalShortcut.register(anterior, () => atalhoDaBarra(windows)); } catch (_e) { _avisaErro('ipc:66', _e); }
     return { error: 'Esse atalho já está em uso por outro programa (ou não é válido). Escolha outro.' };
   }
   state.set('atalho', a);
@@ -109,7 +117,6 @@ const UNIVERSO_RESERVA = 'Você é um dos Dudus, pequenos guerreiros amarelos fe
 
 /* D3: comando vindo de voz (o index.js marca o texto antes de mandar para a barra) */
 let _ultimaVoz = null;
-let _ultTranscricao = null;   // última frase do Whisper (comando "status voz")
 function marcaVoz(texto) { _ultimaVoz = { texto: String(texto || '').trim().toLowerCase(), t: Date.now() }; }
 const _ehVoz = (t) => !!(_ultimaVoz && Date.now() - _ultimaVoz.t < 20_000 && _ultimaVoz.texto === String(t || '').trim().toLowerCase());
 
@@ -153,84 +160,7 @@ function universoDudu() {
   try { return require('./ai/prompt-builder').universoDudu(); } catch (_) { return ''; }
 }
 
-/* ---- Safe handler wrappers ---- */
 
-function h(channel, fn) {
-  try { ipcMain.removeHandler(channel); } catch (_) {}
-  ipcMain.handle(channel, async (_event, ...args) => {
-    try { return { ok: true, data: await fn(...args) }; }
-    catch (e) { return { ok: false, error: e.message, user: !!e.user }; }
-  });
-}
-
-function on(channel, fn) {
-  ipcMain.removeAllListeners(channel);
-  ipcMain.on(channel, (_event, ...args) => {
-    try { fn(...args); } catch (e) { console.error(`[ipc] ${channel}:`, e.message); }
-  });
-}
-
-/* Ação pendente da janela de reinício (fica nula quando não há pergunta aberta). */
-let _restAcao = null;
-
-/**
- * Reinicia o Du-Du: fecha tudo e abre de novo sozinho.
- * Mesmo procedimento do main.js antigo (reiniciarDuDu).
- */
-function reiniciarDuDu() {
-  try { app.releaseSingleInstanceLock(); } catch (_) {}
-  app.relaunch();
-  app.exit(0);
-}
-
-let _cmdMini = false;
-let _cmdFx = 0;   // sobra (px) em cada lado da janela da barra, para os enfeites de fora
-let _compChat = false;   // chat do companheiro aberto (comp:foco true)
-/* Vigia do Ctrl global (só com o mouse sobre o mascote durante um jogo; ~6 leituras por segundo). */
-let _ctrlT = null, _ctrlLendo = false, _ctrlSolto = true;
-/* mesma vigia do Ctrl para outras janelas (mini players), uma por janela */
-const _ctrlJan = new Map();
-function _emJogo() { try { return require('./game/game-overlay').isGameMode(); } catch (_) { return false; } }
-function _paraCtrlDe(w) { const x = _ctrlJan.get(w); if (x) { clearInterval(x.t); _ctrlJan.delete(w); } }
-function _vigiaCtrlDe(w) {
-  if (_ctrlJan.has(w)) return;
-  const wd = require('./capture/window-detect');
-  const x = { t: null, lendo: false, solto: true };
-  x.t = setInterval(async () => {
-    if (x.lendo) return;
-    if (!w || w.isDestroyed()) { _paraCtrlDe(w); return; }
-    x.lendo = true;
-    try {
-      const ctrl = await wd.ctrlPressionado({ timeoutMs: 1500 });
-      if (!_ctrlJan.has(w) || w.isDestroyed()) return;
-      /* o jogo fechou: para de vigiar e devolve o clique normal (antes a vigia continuava e voltava a deixar
-       * a janela "atravessável" ao soltar o Ctrl, mesmo fora do jogo) */
-      if (!_emJogo()) { _paraCtrlDe(w); w.setIgnoreMouseEvents(false); return; }
-      if (ctrl == null) return;
-      if (ctrl && x.solto) { x.solto = false; w.setIgnoreMouseEvents(false); }
-      else if (!ctrl && !x.solto) { x.solto = true; w.setIgnoreMouseEvents(true, { forward: true }); }
-    } finally { x.lendo = false; }
-  }, 160);
-  if (x.t.unref) x.t.unref();
-  _ctrlJan.set(w, x);
-}
-function _paraCtrl() { if (_ctrlT) { clearInterval(_ctrlT); _ctrlT = null; } _ctrlSolto = true; }
-function _vigiaCtrl(c) {
-  if (_ctrlT) return;
-  const wd = require('./capture/window-detect');
-  _ctrlT = setInterval(async () => {
-    if (_ctrlLendo) return;
-    if (!c || c.isDestroyed() || _compChat) { _paraCtrl(); return; }
-    _ctrlLendo = true;
-    try {
-      const ctrl = await wd.ctrlPressionado({ timeoutMs: 1500 });
-      if (!_ctrlT || ctrl == null) return;
-      if (ctrl && _ctrlSolto) { _ctrlSolto = false; c.setIgnoreMouseEvents(false); }
-      else if (!ctrl && !_ctrlSolto) { _ctrlSolto = true; c.setIgnoreMouseEvents(true, { forward: true }); }
-    } finally { _ctrlLendo = false; }
-  }, 160);
-  if (_ctrlT.unref) _ctrlT.unref();
-}   // barra encolhida em bolinha (espelha cmdMini do main.js antigo)
 
 /* ✓ Fala a resposta (TTS) com fallback PowerShell. A resposta aparece SOMENTE na barra (#bubble) via retorno do CMD_RUN.
  * Não há chamada ao companheiro aqui: com compOn desligado ele nunca é criado/mostrado por este caminho. */
@@ -242,7 +172,7 @@ async function _falaResp(res, windows, ev) {
    * esperar a geração antes de aparecer e, com o canal tts:play funcionando, tocaria em dobro. */
   if (ev && ev.sender) {
     for (const w of [windows.getCommand(), windows.getCompanion && windows.getCompanion()]) {
-      try { if (w && !w.isDestroyed() && w.webContents === ev.sender) return; } catch (_) {}
+      try { if (w && !w.isDestroyed() && w.webContents === ev.sender) return; } catch (_e) { _avisaErro('ipc:175', _e); }
     }
   }
   // fila única de falas (sem esperar: a resposta aparece na hora e a voz vem em seguida, sem atropelar)
@@ -252,646 +182,11 @@ async function _falaResp(res, windows, ev) {
 /* Fallback: voz do Windows (SAPI pt-BR via PowerShell), sem cache — veja tts/voz-gratis.js */
 function _falaPowershell(msg) { require('./tts/voz-gratis').falar(msg); }
 
-function _registerSend(windows) {
-  on(SEND.WIN_HIDE,       () => { const c = windows.getCommand(); if (c && !c.isDestroyed()) c.hide(); });
-  /* Botões "Abrir" de Configurações (config.html manda o nome). Antes TODOS abriam a janela de chaves. */
-  on(SEND.CFG_OPEN,       (nome) => {
-    const abre = {
-      chaves: () => windows.openSettings(), apar: () => windows.openAparencia(), mixer: () => windows.openMixer(),
-      spot: () => windows.openSpotify(), leitor: () => windows.openLeitor(''), atalho: () => windows.openShortcut(),
-      modos: () => windows.openModos(), gatilhos: () => windows.openGatilhos(), tarefas: () => windows.openTarefas(), folga: () => windows.openFolga(),
-      diario: () => windows.openDiario(), reiniciar: () => windows.openReiniciar('RESTART???'),
-      tutorial: () => windows.openTutorial(), diagnostico: () => _copiaDiagnostico(), ligadesliga: () => windows.openLigaDesliga(),
-      galeria: () => windows.openGaleria(),
-      backupExportar: () => require('./features/backup').exportar(windows.getConfig && windows.getConfig()).catch((e) => console.error('[backup]', e && e.message)),
-      backupRestaurar: () => require('./features/backup').restaurar(windows.getConfig && windows.getConfig()).catch((e) => console.error('[backup]', e && e.message))
-    }[String(nome || '')];
-    (abre || (() => windows.openSettings()))();
-  });
-  on(SEND.CMD_HIDE,       () => { const c = windows.getCommand(); if (c && !c.isDestroyed()) c.hide(); });
-  on(SEND.CMD_MINI,       (v) => {   // bolinha (86 px, mantém o centro) ou barra inteira (580 px), como o main.js antigo
-    const c = windows.getCommand(); if (!c || c.isDestroyed()) return;
-    _cmdMini = !!v;
-    if (_cmdMini && _cmdFx) { const b0 = c.getBounds(); c.setBounds({ x: b0.x, y: b0.y + _cmdFx, width: b0.width, height: b0.height }); _cmdFx = 0; }   // bolinha não tem enfeite de fora
-    const b = c.getBounds(), cx = b.x + b.width / 2, w = _cmdMini ? 86 : 580;
-    c.setBounds({ x: Math.round(cx - w / 2), y: b.y, width: w, height: _cmdMini ? 86 : b.height });
-  });
-  on(SEND.CMD_TALK,       (v) => windows.setCmdTalk(!!v));   // só marca que o Du-Du está falando (não mexe nos comentários de tela)
-  on(SEND.CMD_PIN,        (v) => { windows.setCmdPinned(!!v); state.set('pinned', !!v); windows.broadcast('pin:changed', !!v); });
-  on(SEND.CMD_RESIZE,     (sz) => {
-    const c = windows.getCommand(); if (!c || c.isDestroyed() || !sz) return;
-    // renderer sends a plain number (height) OR an object {width, height}
-    // altura: 60..460 (igual ao cmd:resize antigo); largura fixa 580 ou 86 (bolinha)
-    const h0 = Math.max(60, Math.min(560, Math.round(+(typeof sz === 'number' ? sz : sz.height) || 86)));
-    /* estilos com enfeites de fora (shared/fora.js): a janela ganha fx px de cada lado. A barra fica parada na tela:
-     * o centro se mantém e, quando a sobra muda, a janela sobe/desce o mesmo tanto. */
-    const fx = _cmdMini || typeof sz !== 'object' ? 0 : Math.max(0, Math.min(40, Math.round(+sz.fx || 0)));
-    const w = _cmdMini ? 86 : 580 + 2 * fx;
-    const b = c.getBounds();
-    const dy = fx - _cmdFx; _cmdFx = fx;
-    if (b.width !== w || dy) c.setBounds({ x: Math.round(b.x + (b.width - w) / 2), y: b.y - dy, width: w, height: h0 });
-    else c.setContentSize(w, h0);
-    if (typeof sz === 'object' && sz.pill) windows.setBarPill(sz.pill);   // a coluna de programas se alinha pelo painel
-  });
-  /* A barra avisa quando o mouse está numa parte transparente (sobra em volta, espaço acima): aí o clique vai para a janela de trás. */
-  on(SEND.CMD_PASSA,      (v) => {
-    const c = windows.getCommand(); if (!c || c.isDestroyed()) return;
-    try { c.setIgnoreMouseEvents(!!v, { forward: true }); } catch (_) {}
-  });
-  /* look:set do Lembretes manda só {color} (cor da nota): não deve mexer no estilo da barra nem reenviar cmd:theme. */
-  on(SEND.LOOK_SET,       (look) => {
-    if (!look || !look.estilo) return;
-    state.set('barEstilo', look.estilo);
-    windows.broadcast('cmd:theme', require('./utils/bar-look').buildLook(look.estilo));
-  });
-  on(SEND.TIMER_STATE,    (p) => windows.broadcast('timer:state', p));
-  /* Botões do timer flutuante (timer.html). O timer de foco ("foco") é do pomodoro.js; os outros são dos lembretes
-   * (notes.html). Antes tudo ia só para os lembretes: os botões do timer de foco não faziam nada, e o ✕ de
-   * nenhum timer fechava a janela. */
-  on(SEND.TIMER_CMD,      (p) => {
-    if (!p || p.id == null) return;
-    const id = String(p.id);
-    if (id === 'foco') {
-      try {
-        const pomo = require('./features/pomodoro');
-        if (p.cmd === 'toggle') pomo.toggle();
-        else if (p.cmd === 'reset') pomo.stop();
-        else if (p.cmd === 'close') { pomo.stop(); windows.closeTimer('foco'); }
-        else if (p.cmd === 'sync') pomo.sync();
-      } catch (e) { console.error('[timer] foco:', e && e.message); }
-      return;
-    }
-    if (p.cmd === 'close') { windows.closeTimer(id); return; }   // o 'closed' da janela avisa o quadro (timer:closed)
-    windows.broadcast('timer:cmd', p);
-  });
-  on(SEND.TIMER_OPEN,     (info) => { if (info && info.id != null) windows.openTimer(info); });
-  on(SEND.COMP_HIT,       (v, ctrl) => {
-    // renderer sends a boolean: true = mouse over companion, false = mouse left
-    const c = windows.getCompanion();
-    if (!c || c.isDestroyed()) return;
-    // sessão do Modo Gamer ativa: os cliques passam para o jogo; só com Ctrl pressionado o companheiro aceita clique.
-    // Exceção: com o chat aberto, o balão/mascote aceita clique sem Ctrl — senão não dá para clicar na caixa
-    // de texto e, como o jogo segura o teclado, não dava para digitar nada.
-    let jogo = false; try { jogo = require('./game/game-overlay').cliquePassaDireto(); } catch (_) {}
-    c.setIgnoreMouseEvents(jogo && !ctrl && !_compChat ? true : !v, { forward: true });
-    /* Em jogo o Ctrl do evento de mouse chega sempre "solto" (o teclado está com o jogo): enquanto o mouse
-     * estiver sobre o mascote, lê o Ctrl direto do teclado e libera o clique enquanto ele estiver pressionado. */
-    _ctrlSolto = true;   // a linha acima acabou de bloquear o clique: a vigia reaplica se o Ctrl seguir pressionado
-    if (jogo && v && !_compChat) _vigiaCtrl(c); else _paraCtrl();
-  });
-  /* Mini players (Spotify / YouTube Music) durante o jogo: o clique atravessa para o jogo e a janela não toma o foco;
-   * com o mouse em cima, segurar Ctrl libera o clique (o cursor some no jogo e era fácil clicar sem querer). */
-  ipcMain.removeAllListeners('janela:hit');
-  ipcMain.on('janela:hit', (e, v) => {
-    let w = null; try { w = BrowserWindow.fromWebContents(e.sender); } catch (_) {}
-    if (!w || w.isDestroyed()) return;
-    if (!_emJogo()) { _paraCtrlDe(w); w.setIgnoreMouseEvents(false); return; }   // fora do jogo: clique normal sempre
-    if (v === 'ctrl') {   // passou com Ctrl apertado: libera já; a vigia trava de novo quando soltar
-      _vigiaCtrlDe(w);
-      const x = _ctrlJan.get(w);
-      if (x && x.solto) { x.solto = false; w.setIgnoreMouseEvents(false); }
-      return;
-    }
-    if (!v) { _paraCtrlDe(w); w.setIgnoreMouseEvents(true, { forward: true }); return; }   // mouse saiu: trava
-    const x = _ctrlJan.get(w);
-    if (!(x && !x.solto)) w.setIgnoreMouseEvents(true, { forward: true });   // (com Ctrl já liberado, não trava no meio)
-    _vigiaCtrlDe(w);
-  });
-  on(SEND.COMP_FOCO,      (v) => {   // chat do companheiro: só ganha/solta o foco (não liga/desliga o companheiro)
-    const c = windows.getCompanion(); if (!c || c.isDestroyed()) return;
-    _compChat = !!v;
-    if (v) {
-      c.setIgnoreMouseEvents(false);   // a caixa de texto recebe o clique já (o próximo movimento do mouse reajusta)
-      c.setFocusable(true);
-      try { c.moveTop(); } catch (_) {}
-      c.focus();
-    } else {
-      c.blur(); c.setFocusable(false);
-      let jogo = false; try { jogo = require('./game/game-overlay').cliquePassaDireto(); } catch (_) {}
-      if (jogo) c.setIgnoreMouseEvents(true, { forward: true });   // chat fechado no jogo: clique volta a atravessar
-    }
-  });
-  on(SEND.COMP_MOVE,      (dx, dy) => {
-    // renderer sends (dx, dy) screen deltas
-    const c = windows.getCompanion(); if (!c || c.isDestroyed()) return;
-    const [x, y] = c.getPosition();
-    c.setPosition(x + Math.round(dx || 0), y + Math.round(dy || 0));
-  });
-  on(SEND.COMP_DROP,      () => {
-    // renderer signals drag ended — persist current position
-    const c = windows.getCompanion(); if (!c || c.isDestroyed()) return;
-    /* guarda onde soltou, libera o modo livre e vira o balão para o lado com mais espaço */
-    try { companion.aoSoltar(); } catch (_) { const [x, y] = c.getPosition(); state.set('compPos', { x, y }); }
-  });
-  on(SEND.COMP_MENU,      () => {   // clique direito no companheiro: menu original
-    const c = windows.getCompanion();
-    Menu.buildFromTemplate([
-      { label: 'Conversar', click: () => companion.openChat() },
-      { label: 'Abrir a barra completa', click: () => windows.showCommand() },
-      { label: 'Liga/Desliga modos…', click: () => windows.openLigaDesliga() },
-      { type: 'separator' },
-      { label: 'Desligar modo companheiro', click: () => { companion.close(); windows.emitChange(); } }
-    ]).popup({ window: c && !c.isDestroyed() ? c : undefined });
-  });
-  on(SEND.COMP_SOLTA,     () => {});
-  on(SEND.SP_OPEN,        () => windows.openSpotify());
-  on(SEND.SP_CLOSE,       () => { const c = windows.getCommand(); if (c) c.webContents.send('sp:close'); });
-  on(SEND.SP_CAPA,        (url) => windows.broadcast('sp:capa', url));
-  on(SEND.SHORTCUT_CLOSE, () => windows.openSettings());
-  on(SEND.FAB_CLICK,      () => {});
-  on(SEND.FAB_MOVE,       () => {});
-  on(SEND.FAB_DROP,       () => {});
-  on(SEND.FAB_MENU,       () => {});
-  /* Janela "reiniciar.html": SIM reinicia o Du-Du (pode ter sido trocado por openReiniciar com ação própria). */
-  on(SEND.RS_SIM,         () => { const f = _restAcao; _restAcao = null; if (f) { windows.closeReiniciar(); f(); } else reiniciarDuDu(); });
-  on(SEND.RS_NAO,         () => { _restAcao = null; windows.closeReiniciar(); });   // NO / Esc: só fecha a confirmação
-  on(SEND.ALERT,          (msg) => companion.say(msg, null, false, 5000));
-  on(SEND.TOUR_STATE,     (p) => { windows.setCmdTour(!!p); windows.broadcast('tour:state', p); });
-}
 
 
 
-/**
- * Handlers diretos (sem wrapper {ok,data}) que os HTMLs flutuantes esperam:
- * Lembretes (notes.html), Spotify (spotify.html), YouTube Music (ytmusic.html) e botões da barra (tokens, reiniciar, voz).
- * Registrados DEPOIS de _registerSend/h() para prevalecer sobre versões antigas dos mesmos canais.
- */
-function _registerWindowsCompat(windows) {
-  const direct = (ch, fn) => {
-    try { ipcMain.removeHandler(ch); } catch (_) {}
-    ipcMain.handle(ch, async (_e, ...a) => { try { return await fn(...a); } catch (e) { return { ok: false, msg: String((e && e.message) || e) }; } });
-  };
-  const onEv = (ch, fn) => {
-    ipcMain.removeAllListeners(ch);
-    ipcMain.on(ch, (e, ...a) => { try { fn(e, ...a); } catch (err) { console.error(`[ipc] ${ch}:`, err.message); } });
-  };
-  const winOf = (e) => { try { return BrowserWindow.fromWebContents(e.sender); } catch (_) { return null; } };
-  const alive = (w) => w && !w.isDestroyed();
 
-  /* ---- Lembretes (notes.html): abrir / minimizar / fechar ---- */
-  onEv('notes:open',  () => windows.openNotes());
-  onEv('notes:min',   (e) => { const w = alive(windows.getNotes()) ? windows.getNotes() : winOf(e); if (alive(w)) w.minimize(); });
-  onEv('notes:close', (e) => { const w = alive(windows.getNotes()) ? windows.getNotes() : winOf(e); if (alive(w)) w.close(); });
-  onEv('comandos:open', (_e, q) => windows.openComandos(q || ''));
-  onEv('leitor:open',   (_e, serie) => windows.openLeitor(serie));
-  /* Canais da biblioteca do leitor (lib:pick, lib:scan, lib:read...): sem isto o "Escolher pasta" não tinha
-   * quem respondesse e sempre dava "Não consegui abrir essa pasta". */
-  try { require('./features/leitor-pdf').init(); } catch (e) { console.error('[ipc] leitor-pdf:', e.message); }
-  onEv('cmd:typing',    (_e, v) => windows.setCmdTyping(!!v));
 
-  /* ---- Spotify flutuante (spotify.html): retorno direto ---- */
-  direct('sp:state', () => spotify.safeState());
-  direct('sp:cmd',   (a, v) => spotify.safeCommand(a, v));
-  direct('sp:setid', (id) => spotify.setClientId(id));
-  direct('sp:login', () => spotify.safeLogin());
-  direct('sp:reset', () => spotify.reset());
-  direct('sp:art',   (u) => spotify.getArtBase64(u));
-  direct('sp:bloom', (on) => {
-    /* ✦ vidro borrado (acrylic): transparent/backgroundMaterial só valem na criação → recria a janela */
-    const antes = spotify.setBloom(undefined), v = spotify.setBloom(on);
-    if (on !== undefined && v !== antes && alive(windows.getSpotify())) windows.reopenSpotify();
-    return v;
-  });
-  direct('sp:pin',   (on) => {
-    const v = spotify.setPin(on), w = windows.getSpotify();
-    if (on !== undefined && alive(w)) w.setAlwaysOnTop(true, v ? 'screen-saver' : 'floating');
-    return v;
-  });
-  /* ---- Tamanhos do player (iguais à v1): expandido 280x340 (mín. 200x200, máx. 900), minimizado 30 px de altura ---- */
-  const SPOT_MINI_H = 56;   // nome da música + ⏮ ⏯ ⏭ embaixo (antes 30: só o nome)
-  const spotSz = () => { const s = state.get('spotSize', null); return (s && isFinite(s.w) && isFinite(s.h)) ? s : { w: 280, h: 340 }; };
-  direct('sp:mini',  (on) => {
-    const v = spotify.setMini(on), w = windows.getSpotify();
-    if (on !== undefined && alive(w)) {
-      const sz = spotSz();
-      try {
-        w.setResizable(true);   // o Windows ignora tamanho/mínimo de janela travada: libera, muda e só então trava
-        const b = w.getBounds();
-        if (v) {
-          const mini = { x: b.x, y: b.y, width: Math.max(160, sz.w), height: SPOT_MINI_H };
-          w.setMinimumSize(100, 20); w.setBounds(mini);
-          setTimeout(() => { try { if (alive(w) && state.get('spotMini', false)) { w.setBounds(mini); w.setResizable(false); } } catch (_) {} }, 120);
-        } else {
-          w.setMinimumSize(200, 200); w.setBounds({ x: b.x, y: b.y, width: sz.w, height: sz.h });
-        }
-      } catch (_) {}
-      windows.broadcast('sp:mini', v);
-    }
-    return v;
-  });
-  /* ↗ do mini player: abre o APLICATIVO do Spotify (antes reabria o próprio mini player, que já estava aberto,
-   * e parecia não fazer nada). Sem o app instalado, abre o Spotify Web. */
-  onEv('sp:open',    () => {
-    const { shell } = require('electron');
-    shell.openExternal('spotify:').catch(() => shell.openExternal('https://open.spotify.com').catch(() => {}));
-  });
-  onEv('sp:close',   () => windows.closeSpotify());
-  onEv('sp:min',     () => { const w = windows.getSpotify(); if (alive(w)) w.minimize(); });
-  onEv('sp:resize',  (e, h) => {   // h>0: telas de configuração precisam de altura; h=0: volta ao tamanho do usuário
-    const w = winOf(e); if (!alive(w) || state.get('spotMini', false)) return;
-    const [W] = w.getSize(), sz = spotSz();
-    w.setSize(W, +h > 0 ? Math.max(sz.h, Math.min(460, Math.round(+h) + 12)) : sz.h);
-  });
-  onEv('sp:setsize', (e, w0, h0, save) => {   // arrastar o canto: 200..900; minimizado ignora (a faixa tem tamanho fixo)
-    const w = winOf(e); if (!alive(w) || state.get('spotMini', false)) return;
-    const nw = Math.max(200, Math.min(900, Math.round(+w0) || 280)), nh = Math.max(200, Math.min(900, Math.round(+h0) || 340));
-    w.setSize(nw, nh);
-    if (save) state.set('spotSize', { w: nw, h: nh });
-  });
-
-  /* ---- YouTube Music mini-player (ytmusic.html) ---- */
-  const ytm = require('./features/ytmusic-bridge');
-  direct('ytm:state', () => ytm.getState());
-  direct('ytm:cmd',   (a, o) => Promise.race([ytm.command(a, o), new Promise((r) => setTimeout(() => r({ ok: true, msg: '' }), 120))]));   // responde na hora; só mostra erro se falhar rápido
-  direct('ytm:login', () => ytm.login());
-  /* Mini player no modo "no navegador": mostra o que as teclas de mídia vão controlar (o Windows escolhe o player,
-   * e no navegador pode ser outra aba com vídeo) */
-  direct('ytm:agora', async () => {
-    const s = await require('./features/windows-media').ler();
-    return { ok: s.st === 'conectado', titulo: String(s.title || ''), artista: String(s.artist || ''), tocando: !!s.playing, fonte: String(s.source || ''), erro: s.st === 'erro' ? String(s.erro || 'sem detalhes') : '' };
-  });
-  /* volume do navegador no mixer do Windows (gadget do YouTube Music): sem arg lê, com número muda */
-  direct('dock:abrir', (n) => windows.dockAbrir(n));   // coluna de programas ao lado da barra
-  direct('dock:fixar', (v) => windows.dockFixar(v));
-  direct('dock:altura', (h) => windows.dockAltura(h));
-  direct('dock:ver', (v) => windows.dockVer(v));
-  // janela Texto: texto da tela (OCR do Windows), traduzir e corrigir inglês
-  direct('texto:pendente', () => require('./features/texto').pegarPendente());
-  direct('texto:traduzir', (t, para) => require('./features/texto').traduzir(String(t || ''), String(para || '')));
-  direct('texto:corrigir', (t) => require('./features/texto').corrigir(String(t || '')));
-  direct('texto:copiar', (t) => require('./features/texto').copiar(String(t || '')));
-  direct('texto:tela', () => require('./features/texto').textoDaTela());
-  direct('ingles:hist', () => require('./features/texto').historico());
-  direct('ingles:limpar', () => require('./features/texto').limparHistorico());
-  direct('ytm:volume', (v) => (v == null ? require('./features/app-volume').get() : require('./features/app-volume').set(null, v)));
-  direct('novidades:get', () => windows.getNovidades());   // janela "O que mudou no Du-Du"
-  direct('ytm:navegador',   (on) => windows.ytmModoNavegador(!!on));   // 🌐: troca o gadget completo pelo mini player (e volta)
-  direct('ytm:mini-fechar', () => { windows.closeYtmMini(); return true; });
-  direct('ytm:busca', (q) => ytm.busca(q));
-  onEv('ytm:open',  () => windows.openYtMusic());
-  onEv('ytm:close', () => windows.closeYtMusic());
-  onEv('ytm:min',   (e) => { const w = winOf(e); if (alive(w)) w.minimize(); });
-  onEv('ytm:pin',      (_e, on) => windows.ytmPin(on));
-  onEv('ytm:compacto', (_e, on) => windows.ytmCompacto(on));
-
-  /* ---- Barra: reiniciar, tokens/créditos, voz ---- */
-  onEv('cmd:restart', () => windows.openReiniciar('RESTART???'));
-  direct('cmd:tk', async () => {
-    const out = { tk: { used: 0, total: 0 }, cred: { used: 0, total: 0 } };
-    // ✓ Prints enviados à IA de visão (C7): hoje, última hora no jogo, sessão de jogo atual
-    try { out.visao = require('./utils/visao-contador').resumo(); } catch (_) {}
-    // ✓ F8: uso por provedor + estado do disjuntor de cada um
-    try {
-      const est = aiRouter.estadoProvedores();
-      const prov = {};
-      const cu = require('./ai/claude-client').usageInfo();
-      prov.claude = { configurado: est.claude.configurado,
-        linha: cu.n ? (cu.total.toLocaleString('pt-BR') + ' tokens no mês' + (cu.cost != null ? ' · US$ ' + cu.cost.toFixed(2) + ' de ' + (+cu.budget).toFixed(2) : '') + (cu.cacheLidos ? ' · cache economizou ' + cu.cacheLidos.toLocaleString('pt-BR') + ' tokens' : '')) : 'sem uso este mês' };
-      const gm = require('./ai/gemini-client').usageCmd();
-      prov.gemini = { configurado: est.gemini.configurado, linha: String((gm && gm.msg) || '').replace(/^Gemini grátis hoje:\n/, '').replace(/\n/g, ' · ') };
-      const ou = require('./ai/openrouter-client').usageInfo();
-      prov.openrouter = { configurado: est.openrouter.configurado, linha: est.openrouter.configurado && ou ? (ou.real ? 'saldo ' : '') + ou.displayText : '' };
-      prov.ollama = { configurado: est.ollama.configurado, linha: est.ollama.configurado ? 'local (sem custo)' : 'desligado' };
-      for (const p of Object.keys(prov)) if (est[p] && est[p].abertoAte) prov[p].pausado = 'pausado por erro: ' + est[p].ultimoErro;
-      out.provedores = prov;
-    } catch (_) {}
-    // ✓ Tokens REAIS acumulados das chamadas de IA (input + output tokens salvos no state)
-    try {
-      const tokensUsados = state.get('ai.tokensUsados', 0) || 0;
-      const tokensTotais = config.get('ai.tokensMax', 1000000) || 1000000;
-      out.tk = { used: tokensUsados, total: tokensTotais };
-    } catch (_) {}
-    // ✓ Saldo REAL do OpenRouter: total_credits - total_usage (GET /api/v1/credits)
-    let orOk = false;
-    try {
-      let k = String(config.get('ai.openrouter.key', '') || '').trim();
-      if (!k) { const ak = String(config.get('ai.key', '') || '').trim(); if (ak.startsWith('sk-or-')) k = ak; }
-      if (k) {
-        const now = Date.now();
-        if (!_orKeyCache || _orKeyCache.k !== k || now - _orKeyCache.at > 30000) {
-          const r = await fetch('https://openrouter.ai/api/v1/credits', { headers: { Authorization: 'Bearer ' + k }, signal: AbortSignal.timeout(8000) });
-          if (r.ok) {
-            const j = await r.json();
-            if (j && j.data) {
-              const totalCredits = Number(j.data.total_credits) || 0;
-              const totalUsage = Number(j.data.total_usage) || 0;
-              const saldoRestante = Math.max(0, totalCredits - totalUsage);
-              _orKeyCache = { k, at: now, used: totalUsage, total: totalCredits, saldo: saldoRestante };
-            }
-          }
-        }
-        if (_orKeyCache && _orKeyCache.k === k) {
-          out.cred = { used: +(_orKeyCache.total - _orKeyCache.saldo).toFixed(2), total: +_orKeyCache.total.toFixed(2) };
-          orOk = true;
-        }
-      }
-    } catch (_) {}
-    if (!orOk) {
-      try {   // Créditos de voz (ElevenLabs): caracteres usados / limite
-        const c = await cloud.elevenCredits();
-        out.cred = { used: +c.usado || 0, total: +c.limite || 0 };
-      } catch (_) {}
-    }
-    return out;
-  });
-  direct('cmd:stt',        () => ({ text: '' }));   // sem reconhecimento nativo: o renderer cai no MediaRecorder
-  /* Voz (Whisper local): o renderer grava, converte para PCM 16 kHz Float32 e manda os bytes.
-   * opts.modo: 'ptt' (F1 / clique no mic: o texto vira comando mesmo sem a wake word)
-   *            'wake' (escuta contínua: só vale se a frase começar com "dudu"; senão é descartada). */
-  direct('cmd:transcribe', async (bytes, opts) => {
-    opts = opts || {};
-    const modo = opts.modo === 'wake' ? 'wake' : 'ptt';
-    let bruto = '';
-    try {
-      bruto = await require('./features/whisper-stt').transcrever(bytes, {
-        onProgress: (pct) => _avisaVoz('Baixando o modelo de voz… ' + pct + '% (só na primeira vez)')
-      });
-    } catch (e) {
-      console.error('[voz] whisper:', e && e.message);
-      const offline = /fetch|network|ENOTFOUND|ECONN|ETIMEDOUT|getaddrinfo/i.test(String(e && e.message));
-      return { ok: false, text: '', erro: offline ? 'Sem internet para baixar o modelo de voz (~510 MB, só na primeira vez).' : 'Não consegui transcrever o áudio.' };
-    }
-    const w = require('./features/voz-entrada').semWake(bruto);
-    if (modo === 'wake' && !w.wake) return { ok: true, text: '', wake: false };   // conversa qualquer: descarta
-    if (w.wake) { try { require('./features/whisper-stt').liberarLogo(); } catch (_) {} }   // ouviu "Dudu": fecha o processo de voz 10 s depois
-    if (modo === 'wake') {   // ouviu "Dudu": mostra a barra (em jogo, o balão do companheiro: a barra tomaria o foco do jogo)
-      let emJogo = false; try { emJogo = require('./game/game-overlay').isGameMode(); } catch (_) {}
-      if (emJogo) { if (!w.resto) { try { companion.say('Pois não? Pode falar…', 'ok', false, 6000); } catch (_) {} } }
-      else { try { require('./windows').showCommand({ manter: true }); } catch (_) {} }
-    }
-    const cmd = String(w.resto || '').slice(0, 200);
-    if (cmd) marcaVoz(cmd);   // D3: a barra vai rodar este texto como comando de voz
-    _ultTranscricao = { bruto: String(bruto || ''), texto: cmd, modo, wake: !!w.wake, t: Date.now() };   // "status voz"
-    return { ok: true, text: cmd, wake: w.wake, bruto };
-  });
-  direct('voz:wake', () => config.get('voz.wakeWord', false) === true);   // desligada na instalação nova: ouvir "Dudu" carrega o Whisper (~1 GB de RAM)
-  direct('voz:status',     () => { try { return vozEntradaStatus(); } catch (_) { return { ouvindo: false }; } });
-}
-
-/* ---- Diagnóstico por comando ("status gamer" / "status voz") ---- */
-const _hhmmss = (ms) => (ms ? new Date(ms).toLocaleTimeString('pt-BR') : 'nunca');
-const _seg = (ms) => (ms ? Math.round((Date.now() - ms) / 1000) + 's atrás' : 'nunca');
-
-/** Últimas linhas do powershell-stderr.log (erros dos scripts do detector de janela). */
-function _stderrPs(n) {
-  try {
-    const f = path.join(app.getPath('userData'), 'logs', 'powershell-stderr.log');
-    const linhas = fs.readFileSync(f, 'utf8').split(/\r?\n/).filter(Boolean);
-    return linhas.slice(-n).map((l) => l.slice(0, 200));
-  } catch (_) { return null; }
-}
-
-async function _statusGamer() {
-  const L = ['MODO GAMER'];
-  let coach, det, olh, wd;
-  try { coach = require('./game/game-coach'); det = require('./game/game-detector'); olh = require('./game/olheiro'); wd = require('./capture/window-detect'); }
-  catch (e) { return 'Não consegui carregar os módulos de jogo: ' + e.message; }
-  const th = (() => { try { return det.pollStatus(); } catch (_) { return null; } })();
-  let ativo = false; try { ativo = require('./scheduler/game-throttle').isGameActive(); } catch (_) {}
-  L.push('gameCoachEnabled: ' + coach.isEnabled());
-  L.push('gameThrottle.isGameActive(): ' + ativo);
-  if (th) L.push('polling: ' + (th.rodando ? 'rodando' : 'PARADO (start() não foi chamado ou já parou)') + ' · ' + th.ticks + ' leituras · última ' + _seg(th.ultTick) + ' · ' + th.procsConhecidos + ' processos conhecidos' + (th.ultErro ? ' · ERRO: ' + th.ultErro : ''));
-  const cur = det.current();
-  L.push('gameDetector.current(): ' + (cur ? cur.name + ' (' + cur.processName + ', pid ' + cur.pid + ', desde ' + _hhmmss(cur.since) + ')' : 'nenhum jogo'));
-  const ses = coach.session();
-  L.push('gameCoach.session(): ' + (ses ? ses.name + ' (sessão ativa)' : 'nenhuma') + ' · iniciado: ' + coach.iniciado());
-  const o = olh.status();
-  L.push('olheiro.status(): ' + (o.iniciado ? 'iniciado' : 'NÃO iniciado') + ', ' + (o.ativa ? 'acompanhando ' + o.jogo + ' (perfil ' + o.perfil + ', ' + o.falas + ' falas' + (o.mudo ? ', mudo' : '') + ')' : 'sem sessão'));
-  try {
-    const fg = await wd.getForegroundWindow({ timeoutMs: 6000 });
-    L.push('janela em foco agora: processo "' + fg.processName + '" · título "' + String(fg.title).slice(0, 60) + '" · pid ' + fg.pid + ' · tela cheia: ' + fg.fullscreen + ' · exclusiva: ' + fg.exclusive);
-    let origem = null; try { origem = require('./scheduler/game-throttle')._detecta(fg); } catch (_) {}
-    L.push('isto seria jogo? ' + (origem ? 'SIM (' + origem + ')' : 'não') + ' — dica: o foco está na barra do Du-Du ao digitar o comando; para testar um jogo, dê alt-tab nele e use "status gamer" por voz/atalho depois.');
-  } catch (e) { L.push('janela em foco: FALHOU — ' + e.message); }
-  const er = _stderrPs(4);
-  L.push('powershell-stderr.log: ' + (er === null ? 'sem arquivo (nenhum erro registrado)' : er.length ? '\n  ' + er.join('\n  ') : 'vazio'));
-  return L.join('\n');
-}
-
-function _statusVoz() {
-  const L = ['VOZ'];
-  let w = null; try { w = require('./features/whisper-stt').status(); } catch (e) { L.push('whisper: indisponível — ' + e.message); }
-  if (w) {
-    L.push('modelo Whisper: ' + w.modelo + ' · ' + (w.carregado ? 'carregado na RAM' : w.carregando ? 'carregando/baixando…' : 'ainda não carregado (carrega no 1º uso)'));
-    L.push('initial_prompt: ' + (w.initialPrompt ? 'ligado' : 'esta versão do transformers.js não aceitou — transcrevendo sem ele') + (w.ultMs ? ' · última transcrição levou ' + w.ultMs + ' ms' : ''));
-    if (w.processo) L.push('processo de voz: ' + w.processo);
-    if (w.ultErro) L.push('último erro: ' + w.ultErro.slice(0, 160));
-  }
-  L.push('wake word "Dudu": ' + (config.get('voz.wakeWord', false) === true ? 'LIGADA' : 'desligada') + ' · F1: aperte uma vez e fale (para sozinho quando você termina; funciona até dentro do jogo)');
-  try { const v = vozEntradaStatus(); L.push('voz-entrada.txt: ' + (v && v.ouvindo ? 'ouvindo' : 'parado')); } catch (_) {}
-  if (_ultTranscricao) {
-    const u = _ultTranscricao;
-    L.push('última frase (' + u.modo + ', ' + _seg(u.t) + '): "' + u.bruto + '"' + (u.texto !== u.bruto ? ' → comando "' + u.texto + '"' : '') + (u.modo === 'wake' && !u.wake ? ' (descartada: sem "dudu")' : ''));
-  } else L.push('última frase: nenhuma ainda nesta sessão');
-  
-  // Status TTS e último fallback
-  try {
-    const st = tts.status();
-    L.push('provedor TTS: ' + st.provider + (st.cloudAvailable ? ' (cloud disponível)' : ' (sem cloud)') + ' · cache: ' + (st.cacheCount || 0) + ' áudios');
-    if (st.fish && config.get('tts.provider', 'fish') === 'fish') {
-      const f = st.fish;
-      L.push('Fish Audio: chave ' + (f.temChave ? 'salva' : 'FALTANDO') + ' · Voice ID ' + (f.vozValida ? 'ok (' + f.voz.slice(0, 8) + '…)' : 'INVÁLIDO' + (f.voz ? ' ("' + f.voz.slice(0, 24) + '")' : ' (vazio)')) + ' · modelo ' + f.modelo);
-    }
-    if (st.ultimoFallback) {
-      const f = st.ultimoFallback;
-      L.push('⚠ último fallback (' + _seg(f.t) + '): ' + f.motivo + ' · provedor: ' + f.provider);
-      if (f.explicacao) L.push('   → ' + f.explicacao);
-    }
-  } catch (_) {}
-  
-  return L.join('\n');
-}
-let _orKeyCache = null;   // cache do saldo OpenRouter (cmd:tk)
-/** Mensagem de estado da voz (ex.: download do modelo) para o balão da barra. */
-function _avisaVoz(msg) {
-  try { const c = require('./windows').getCommand(); if (c && !c.isDestroyed()) c.webContents.send('cmd:voz-status', String(msg)); } catch (_) {}
-}
-/** Liga/desliga a escuta contínua pela wake word "Dudu" (guardado em voz.wakeWord e avisado à barra). */
-function setWakeWord(on) {
-  config.set('voz.wakeWord', !!on);
-  try { const c = require('./windows').getCommand(); if (c && !c.isDestroyed()) c.webContents.send('cmd:wake', !!on); } catch (_) {}
-}
-const vozEntradaStatus = () => require('./features/voz-entrada').status();
-
-/* ---- Config vista pelo renderer: segredos nunca voltam em texto ---- */
-
-/* Chaves que os renderers podem GRAVAR por cfg:toggle (antes qualquer caminho passava).
- * Levantamento (config.html, settings, onboarding): nenhum renderer LÊ segredo; só gravam.
- * As planas do fim (screenFreq … aiModel, pin … dev) são o que as telas gravam hoje; mantidas
- * para não mudar comportamento, mesmo que nenhum módulo leia algumas delas. */
-const CFG_TOGGLE_PERMITIDAS = new Set([
-  // config.html (switches)
-  'appearance.cursor', 'appearance.cursorEstilo', 'appearance.capa', 'appearance.nota', 'appearance.menus',
-  'games.gameCoachEnabled', 'games.companionInGame', 'games.lol.autoCards', 'games.rocketLeague.on', 'mlEnabled', 'mlCacheRespostas',
-  'pin', 'spin', 'login', 'comp', 'guarda', 'diarioAuto', 'fechar', 'dev',
-  // settings / onboarding
-  'ai.provider', 'ai.gemini.key', 'ai.claude.key', 'ai.openrouter.key',
-  'ai.gemini.model', 'ai.claude.model', 'ai.openrouter.model', 'ai.ollama.modelLarge',
-  'tts.fish.voiceId', 'tts.eleven.voiceId', 'feedback.discordWebhook',
-  'screenFreq', 'screenPct', 'talkCooldown', 'ttsVolume', 'ttsProvider', 'aiProvider', 'aiModel'
-]);
-
-const _ehSegredo = (k) => config.SECRET_PATHS.includes(k);
-const _prefixoDeSegredo = (k) => config.SECRET_PATHS.some((sp) => sp.startsWith(k + '.'));
-
-/** cfg:get — segredo: só true/false (tem ou não tem). Prefixo de segredo: subárvore do getSafe (segredos já viram booleanos). */
-/* Switches da tela Configurações que NÃO moram no config: cada um lê e grava onde o recurso realmente olha
- * (antes "Modo companheiro", "Guarda de foco", "Diário automático", "Sempre por cima", "Iniciar com o Windows"…
- * gravavam uma chave solta no config que ninguém lia, e ligar/desligar não fazia nada). */
-const _loginOpts = () => (app.isPackaged ? {} : { path: process.execPath, args: ['"' + app.getAppPath() + '"'] });
-const SWITCHES = {
-  comp:        { get: () => { try { return companion.ativo(); } catch (_) { return !!state.get('compOn', false); } },
-                 set: (v) => { if (v) companion.open(); else companion.close(); try { require('./windows').emitChange(); } catch (_) {} } },
-  compJogos:   { get: () => config.get('games.companionAutoOnGame', true) !== false,
-                 set: (v) => { try { companion.setAutoNosJogos(!!v); } catch (_) { config.set('games.companionAutoOnGame', !!v); } } },
-  diarioAuto:  { get: () => state.get('diary.autoOn', true) !== false, set: (v) => require('./features/diary').autoSet(!!v) },
-  pin:         { get: () => !!state.get('pinned', false),
-                 set: (v) => { const w = require('./windows'); w.setCmdPinned(!!v); state.set('pinned', !!v); w.broadcast('pin:changed', !!v); } },
-  spin:        { get: () => !!state.get('spotPin', false),
-                 set: (v) => { const on = require('./features/spotify-bridge').setPin(!!v); const sw = require('./windows').getSpotify(); if (sw && !sw.isDestroyed()) sw.setAlwaysOnTop(true, on ? 'screen-saver' : 'floating'); } },
-  login:       { get: () => { try { return !!app.getLoginItemSettings(_loginOpts()).openAtLogin; } catch (_) { return false; } },
-                 set: (v) => { try { app.setLoginItemSettings(Object.assign({ openAtLogin: !!v }, _loginOpts())); } catch (_) {} } },
-  wake:        { get: () => config.get('voz.wakeWord', false) === true, set: (v) => setWakeWord(!!v) },
-  voz:         { get: () => config.get('tts.enabled', true) !== false, set: (v) => { config.set('tts.enabled', !!v); if (!v) { try { require('./tts/fila-fala').parar(); } catch (_) {} } } },
-  espiar:      { get: () => state.get('espiar.on', true) !== false, set: (v) => require('./features/screen-comments').setOn(!!v) },
-  desenho:     { get: () => state.get('desenho.on', true) !== false, set: (v) => state.set('desenho.on', !!v) },
-  desenhoAviso:{ get: () => state.get('desenho.aviso', true) !== false, set: (v) => state.set('desenho.aviso', !!v) },
-  modo100:     { get: () => { try { return !!require('./game/game-coach').modoTeste(); } catch (_) { return false; } },
-                 set: (v) => { try { require('./game/game-coach').handleCommand(v ? 'ativar modo teste' : 'desativar modo teste'); } catch (_) {} } }
-};
-
-function _cfgGetSeguro(key, fb) {
-  if (!key) {   // tela Configurações: config inteiro (sem segredos) + o estado real dos switches acima + valores flat
-    const o = Object.assign({}, config.getSafe());
-    for (const k of Object.keys(SWITCHES)) { try { o[k] = !!SWITCHES[k].get(); } catch (_) {} }
-    // Expõe chaves flat legacy (ttsVolume etc.) para que a UI antiga continue funcionando
-    o.ttsVolume = Math.round((+config.get('tts.volume', 1.0) || 1) * 100);
-    o.ttsProvider = config.get('tts.provider', 'fish');
-    o.screenFreq = config.get('screenCapture.intervalMinutes.min', 30);
-    o.screenPct = config.get('screenCapture.musicChancePercent', 30);
-    o.talkCooldown = config.get('games.watchTogether.talkCooldownSeconds', 100);
-    o.aiProvider = config.get('ai.provider', 'auto');
-    o.aiModel = config.get('ai.gemini.model', 'gemini-4-hydrogen');
-    try { o.cursorEstilos = Array.from(require('./features/cursores')._estilosDoZip()).sort(); } catch (_) { o.cursorEstilos = []; }   // lista "Estilo do cursor"
-    return o;
-  }
-  if (SWITCHES[String(key)]) { try { return !!SWITCHES[String(key)].get(); } catch (_) { return fb; } }
-  const k = String(key);
-  if (_ehSegredo(k)) return !!config.get(k, '');
-  if (_prefixoDeSegredo(k)) {
-    const sub = k.split('.').reduce((o, p) => (o && typeof o === 'object') ? o[p] : undefined, config.getSafe());
-    return sub === undefined ? fb : sub;
-  }
-  return config.get(k, fb);
-}
-
-/* Efeito imediato de alguns switches (antes só gravavam no config e nada acontecia). */
-function _efeitoCfg(k, v) {
-  if (k === 'appearance.cursor') { try { require('./features/cursores').ligar(!!v).catch(() => {}); } catch (_) {} }
-  if (k === 'appearance.cursorEstilo') { try { require('./features/cursores').escolher(v).catch(() => {}); } catch (_) {} }
-}
-
-/** Mapa de chaves flat legadas (renderer) para dot-paths corretos (config-store). */
-const CFG_FLAT_MAP = {
-  ttsVolume: 'tts.volume',
-  ttsProvider: 'tts.provider',
-  screenFreq: 'screenCapture.intervalMinutes.min',
-  screenPct: 'screenCapture.musicChancePercent',
-  talkCooldown: 'games.watchTogether.talkCooldownSeconds',
-  aiProvider: 'ai.provider',
-  aiModel: 'ai.gemini.model'   // simplificado: grava no Gemini por padrão (antes não gravava em lugar nenhum)
-};
-
-/** Transforma valores flat antes de salvar (ex.: ttsVolume 0-100 → tts.volume 0.0-1.0). */
-function _cfgTransform(flatKey, val) {
-  if (flatKey === 'ttsVolume') return Math.max(0, Math.min(1, (+val || 0) / 100));
-  /* as telas usam 'elevenlabs'; o TTS (tts-manager / cloud-provider) entende 'eleven' */
-  if (flatKey === 'ttsProvider') return String(val || '') === 'elevenlabs' ? 'eleven' : val;
-  if (flatKey === 'screenFreq') return Math.max(5, Math.min(240, Math.round(+val) || 30));
-  if (flatKey === 'talkCooldown') return Math.max(30, Math.min(600, Math.round(+val) || 100));
-  if (flatKey === 'appearance.cursorEstilo') return /^[a-z0-9]{1,24}$/.test(String(val || '')) ? String(val) : '';   // '' = igual à barra
-  return val;
-}
-
-/* Depois de gravar: o intervalo de comentários de tela é um sorteio entre min e max (max = 2x o mínimo). */
-function _depoisDeGravar(mapped, v) {
-  if (mapped === 'screenCapture.intervalMinutes.min') config.set('screenCapture.intervalMinutes.max', Math.min(480, v * 2));
-}
-
-/** Voice ID do Fish: vazio = volta para a voz padrão; URL da voz vira o ID; o resto é recusado com explicação. */
-function _confereFishVoz(v) {
-  const bruto = String(v == null ? '' : v).trim();
-  if (!bruto) return config.DEFAULTS.tts.fish.voiceId;
-  const id = config.normalizaFishVoz(bruto);
-  if (!/^[0-9a-f]{32}$/.test(id)) {
-    throw Object.assign(new Error('Isso não parece um Voice ID do Fish. Cole o endereço da voz (fish.audio/m/…) ou o ID de 32 letras e números.'), { user: true });
-  }
-  return id;
-}
-function _voiceIdMudou(k) { if (k === 'tts.fish.voiceId' || k === 'tts.eleven.voiceId') { try { tts.resetAvisos(); } catch (_) {} } }
-
-/** cfg:toggle — só chaves da lista; aceita (chave, valor) ou ({ chave: valor, ... }). Nunca devolve segredo. */
-function _cfgToggleSeguro(key, val) {
-  if (key && typeof key === 'object' && !Array.isArray(key)) {
-    const chaves = Object.keys(key);
-    const proibida = chaves.find((k) => !CFG_TOGGLE_PERMITIDAS.has(k));
-    if (proibida) throw new Error('Configuração não permitida: ' + proibida);
-    for (const k of chaves) {
-      const mapped = CFG_FLAT_MAP[k] || k;
-      let transformed = _cfgTransform(k, key[k]);
-      if (mapped === 'tts.fish.voiceId') transformed = _confereFishVoz(transformed);
-      config.set(mapped, transformed);
-      _depoisDeGravar(mapped, transformed);
-      _efeitoCfg(mapped, transformed);
-      _voiceIdMudou(mapped);
-    }
-    return true;
-  }
-  const k = String(key || '');
-  if (SWITCHES[k]) { SWITCHES[k].set(!!val); try { return !!SWITCHES[k].get(); } catch (_) { return !!val; } }
-  if (!CFG_TOGGLE_PERMITIDAS.has(k)) throw new Error('Configuração não permitida: ' + k);
-  const mapped = CFG_FLAT_MAP[k] || k;
-  let transformed = _cfgTransform(k, val);
-  if (mapped === 'tts.fish.voiceId') transformed = _confereFishVoz(transformed);
-  config.set(mapped, transformed);
-  _depoisDeGravar(mapped, transformed);
-  _efeitoCfg(mapped, transformed);
-  _voiceIdMudou(mapped);
-  return _ehSegredo(mapped) ? !!val : config.get(mapped);
-}
-
-/* F1: botão "Copiar diagnóstico" — copia versão, IA, ML e o fim dos logs (sem chaves) */
-function _copiaDiagnostico() {
-  try {
-    const { clipboard, dialog } = require('electron');
-    const txt = require('./utils/logger').diagnostico();
-    clipboard.writeText(txt);
-    dialog.showMessageBox({ type: 'info', title: 'Diagnóstico copiado', noLink: true, buttons: ['OK', 'Abrir pasta dos logs'],
-      message: 'Copiei o diagnóstico do Du-Du (' + txt.split('\n').length + ' linhas).',
-      detail: 'É só colar (Ctrl+V) junto com a descrição do problema. Nenhuma chave de API vai junto.' })
-      .then((r) => { if (r.response === 1) require('electron').shell.openPath(require('./utils/logger').caminho()); })
-      .catch(() => {});
-  } catch (e) { console.error('[ipc] diagnóstico:', e.message); }
-}
-
-/* F4: botão "Testar" das chaves. prov: 'gemini' | 'claude' | 'openrouter' | 'ollama' | 'auto' | 'fish' | 'eleven' */
-async function _testaChave(prov) {
-  const p = String(prov || 'auto');
-  try {
-    if (p === 'fish' || p === 'eleven') return { ok: true, msg: await cloud.testar(p) };
-    const alvo = p === 'auto' ? aiRouter.currentProvider() : p;
-    const cli = { gemini: './ai/gemini-client', claude: './ai/claude-client', openrouter: './ai/openrouter-client', ollama: './ai/ollama-client' }[alvo];
-    if (!cli) return { ok: false, msg: 'Provedor desconhecido: ' + alvo };
-    const c = require(cli);
-    if (alvo === 'gemini' && !c.hasKey()) return { ok: false, msg: 'Sem chave do Gemini salva.' };
-    if (alvo === 'openrouter' && !c.hasKey()) return { ok: false, msg: 'Sem chave do OpenRouter salva.' };
-    if (alvo === 'claude' && !config.get('ai.claude.key')) return { ok: false, msg: 'Sem chave da Claude salva.' };
-    const r = await c.callText('Responda apenas: OK', [{ role: 'user', content: 'teste' }], { maxTokens: 16, light: true, timeout: 20000 });
-    return { ok: true, msg: alvo + ' respondeu: ' + String(r || '').trim().slice(0, 40) };
-  } catch (e) {
-    return { ok: false, msg: String((e && e.message) || e).slice(0, 200) };
-  }
-}
 
 function register(windows) {
   /* Config */
@@ -941,14 +236,14 @@ function register(windows) {
     try {
       const c = windows.getCommand();
       if (!balao && c && !c.isDestroyed() && _event.sender === c.webContents && !c.isVisible() && require('./game/game-overlay').isGameMode()) balao = true;
-    } catch (_) {}
+    } catch (_e) { _avisaErro('ipc:239', _e); }
     return require('./tts/fila-fala').falar(String(t || ''), { prioridade: o.prioridade || 'resposta', balao, humor: o.humor, origem: o.origem || 'janela' });
   });
   ipcMain.removeAllListeners('tts:fim');
-  ipcMain.on('tts:fim', (_event, id, erro) => { try { require('./tts/fila-fala').terminou(id, !!erro); } catch (_) {} });
+  ipcMain.on('tts:fim', (_event, id, erro) => { try { require('./tts/fila-fala').terminou(id, !!erro); } catch (_e) { _avisaErro('ipc:243', _e); } });
   h(INVOKE.ELEVEN_VOZES,    async ()     => cloud.elevenVoices());
-  h(INVOKE.ELEVEN_CHAVE,    async (k)    => { config.set('tts.eleven.key', k); try { tts.resetAvisos(); } catch (_) {} return true; });
-  h(INVOKE.FISH_CHAVE,      async (k)    => { config.set('tts.fish.key',   k); try { tts.resetAvisos(); } catch (_) {} return true; });
+  h(INVOKE.ELEVEN_CHAVE,    async (k)    => { config.set('tts.eleven.key', k); try { tts.resetAvisos(); } catch (_e) { _avisaErro('ipc:245', _e); } return true; });
+  h(INVOKE.FISH_CHAVE,      async (k)    => { config.set('tts.fish.key',   k); try { tts.resetAvisos(); } catch (_e) { _avisaErro('ipc:246', _e); } return true; });
   h(INVOKE.ELEVEN_CREDITOS, async ()     => cloud.elevenCredits());
    h(INVOKE.CMD_SFX,         ()           => config.get('sounds', { enabled: true }));
 
@@ -976,7 +271,7 @@ function register(windows) {
           _hl.push(_cmdTxt);
           state.set('cmdHist', _hl.slice(-50));
         }
-      } catch (_) {}
+      } catch (_e) { _avisaErro('ipc:274', _e); }
       // ---- Gatilhos ("quando eu abrir X, faça Y"): resolvidos aqui, antes de qualquer outra coisa (IA, ML, skills),
       //      para nada no caminho fingir que criou um gatilho sem criar ----
       {
@@ -1074,7 +369,7 @@ function register(windows) {
         const cer = (() => { try { return require('./ai/cerebro'); } catch (e) { console.error('[cerebro] carregar:', e && e.message); return null; } })();
         const nei = cer && cer.naoEraIsso(t);
         if (nei) { await _falaResp(nei, windows, _event); return nei; }
-        let _ehSkill = false; try { _ehSkill = !!skillEngine.findByTrigger(t); } catch (_) {}
+        let _ehSkill = false; try { _ehSkill = !!skillEngine.findByTrigger(t); } catch (_e) { _avisaErro('ipc:372', _e); }
         if (cer && cer.disponivel() && !_ehSkill && !v1CommandExecutor.atalhoRapido(t)) {
           let rc = null;
           try { rc = await cer.pensar(t, { persona: _personaDudu(), hist: _historico() }); }
@@ -1103,7 +398,7 @@ function register(windows) {
           const app = L.findVoz(t);
           if (app) {
             const r = (await L.run(app)) || { msg: 'Abrindo ' + app.nome + '…' };
-            try { require('./features/diary').autoLog('app', 'Abriu ' + app.nome); } catch (_) {}
+            try { require('./features/diary').autoLog('app', 'Abriu ' + app.nome); } catch (_e) { _avisaErro('ipc:401', _e); }
             if (r.msg || r.error) await _falaResp(r, windows, _event);
             return r;
           }
@@ -1118,7 +413,7 @@ function register(windows) {
       const _aberta = ehPerguntaAberta(t);   // conversa aberta: nem consulta o roteador local, vai direto para a IA
       if (!_aberta && _ml && _ml.isEnabled() && _ml.isReady()) {
         let av = null;
-        try { av = await _ml.avaliaIntent(t); } catch (_) {}
+        try { av = await _ml.avaliaIntent(t); } catch (_e) { _avisaErro('ipc:416', _e); }
         if (av && av.tipo === 'executar' && av.score >= ML_EXECUTA_MIN) {   // limiar alto: na dúvida, conversa com a IA
           const r = await _execInterno(av.cmd);
           if (r) {
@@ -1174,7 +469,7 @@ function register(windows) {
 
       // D6: cache semântico (opcional; só sem conversa em andamento, nunca para hora/data/tela)
       let msg = '';
-      if (!hist.length && _ml) { try { msg = (await _ml.cacheBusca(pergunta)) || ''; } catch (_) {} }
+      if (!hist.length && _ml) { try { msg = (await _ml.cacheBusca(pergunta)) || ''; } catch (_e) { _avisaErro('ipc:472', _e); } }
       if (!msg) {
         let reply;
         try {
@@ -1182,7 +477,7 @@ function register(windows) {
         } catch (e) {
           // F5: nenhuma IA configurada -> aviso claro + atalho para as Configurações
           if (!aiRouter.hasCloudProvider()) {
-            try { windows.openSettings(); } catch (_) {}
+            try { windows.openSettings(); } catch (_e) { _avisaErro('ipc:480', _e); }
             const out = { error: 'Ainda não tenho nenhuma IA configurada para conversar. Abri as Configurações: cole uma chave (o Gemini tem plano grátis) ou ligue o Ollama.', humor: 'confuso' };
             await _falaResp(out, windows, _event);
             return out;
@@ -1246,7 +541,7 @@ function register(windows) {
   h(INVOKE.PIN_TOGGLE, (val) => {
     const next = val !== undefined ? !!val : !state.get('pinned', false);
     state.set('pinned', next); windows.broadcast('pin:changed', next);
-    try { const nw = windows.getNotes(); if (nw && !nw.isDestroyed()) nw.setAlwaysOnTop(next, 'screen-saver'); } catch (_) {}
+    try { const nw = windows.getNotes(); if (nw && !nw.isDestroyed()) nw.setAlwaysOnTop(next, 'screen-saver'); } catch (_e) { _avisaErro('ipc:544', _e); }
     return next;
   });
   /* Spotify */
@@ -1379,7 +674,7 @@ function register(windows) {
     const look = { estilo: state.get('barEstilo') || 'cmin', cor: config.get('appearance.cor'), cor2: config.get('appearance.cor2'), dark: config.get('appearance.dark'), alpha: config.get('appearance.alpha'), voz: config.get('tts'), ja: config.get('appearance.ja'), gv: config.get('appearance.gv') };
     windows.broadcast('cmd:theme', look);
     companion.syncTheme(look);
-    try { windows.pushNoteTheme(); } catch (_) {}   // Lembretes herda o tema se "nota" estiver marcado
+    try { windows.pushNoteTheme(); } catch (_e) { _avisaErro('ipc:677', _e); }   // Lembretes herda o tema se "nota" estiver marcado
     return { estilo: state.get('barEstilo'), cor: config.get('appearance.cor'), cor2: config.get('appearance.cor2'), ja: config.get('appearance.ja'), nota: state.get('noteSty', false), menus: state.get('menuSty', true), aleat: state.get('barAleat', false), tela: state.get('barMode', 'tela') === 'tela', opac: config.get('appearance.alpha', 0) };
   });
 
@@ -1447,7 +742,7 @@ function register(windows) {
     if (!GLITCH_ESTILOS[k]) return false;
     state.set('mixer.glitchVol.' + k, Math.max(0, Math.min(200, Math.round(+v || 0))));
     /* avisa a barra na hora (ela só lia o volume dos glitches ao trocar de tema) */
-    try { windows.broadcast('cmd:theme', require('./utils/bar-look').buildLook(state.get('barEstilo', undefined))); } catch (_) {}
+    try { windows.broadcast('cmd:theme', require('./utils/bar-look').buildLook(state.get('barEstilo', undefined))); } catch (_e) { _avisaErro('ipc:745', _e); }
     return true;
   });
 
@@ -1565,10 +860,10 @@ function register(windows) {
   ipcMain.handle('eleven:vozes', () => cloud.elevenVoices());
 
   try { ipcMain.removeHandler('eleven:chave'); } catch (_) {}
-  ipcMain.handle('eleven:chave', (_e, k) => { config.set('tts.eleven.key', k); try { tts.resetAvisos(); } catch (_) {} return true; });
+  ipcMain.handle('eleven:chave', (_e, k) => { config.set('tts.eleven.key', k); try { tts.resetAvisos(); } catch (_e) { _avisaErro('ipc:863', _e); } return true; });
 
   try { ipcMain.removeHandler('fish:chave'); } catch (_) {}
-  ipcMain.handle('fish:chave', (_e, k) => { config.set('tts.fish.key', k); try { tts.resetAvisos(); } catch (_) {} return true; });   // config.set já tira espaços
+  ipcMain.handle('fish:chave', (_e, k) => { config.set('tts.fish.key', k); try { tts.resetAvisos(); } catch (_e) { _avisaErro('ipc:866', _e); } return true; });   // config.set já tira espaços
 
    /* ---- Programas Mapeados (programas:list, programas:save, programas:pickExe, programas:delete) ---- */
    h(INVOKE.PROGRAMAS_LIST, () => {
@@ -1652,7 +947,7 @@ function register(windows) {
 
   /* -- SEND placeholder -- */
   _registerSend(windows);
-  _registerWindowsCompat(windows);
+  _registerWindowsCompat(windows, { marcaVoz });
   console.log('[ipc-registry] All handlers registered.');
 }
 

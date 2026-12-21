@@ -295,6 +295,7 @@ contextBridge.exposeInMainWorld('api', {
     wdOpcoes: (o) => ipcRenderer.invoke('galeria:wdOpcoes', o),
     leveOpcoes: (o) => ipcRenderer.invoke('galeria:leveOpcoes', o),
     lotePago: (o) => ipcRenderer.invoke('galeria:lotePago', o),
+    ajudantes: (o) => ipcRenderer.invoke('galeria:ajudantes', o),
     lentidao: (o) => ipcRenderer.invoke('galeria:lentidao', o).catch(() => {}),
     porImagemDados: (d) => ipcRenderer.invoke('galeria:porImagemDados', d),
     porImagemArquivo: (a) => ipcRenderer.invoke('galeria:porImagemArquivo', a),

@@ -33,6 +33,13 @@ const uerr = (msg) => Object.assign(new Error(msg), { user: true });
 
 const ROCKET_STEAM_ID = '252950';
 const ALIASES = { rl: 'rocket league', rocket: 'rocket league', 'rocket l': 'rocket league' };
+/* nome falado → nomes preferidos, nessa ordem, quando existem no PC. "clip studio" bate exatamente com o
+ * atalho "CLIP STUDIO" (o hub/launcher da Celsys), mas quem pede quer o programa de desenho. */
+const PREFERE = {
+  'clip studio': ['clip studio paint', 'clip studio paint ex', 'clip studio paint pro'],
+  clip: ['clip studio paint', 'clip studio paint ex', 'clip studio paint pro'],
+  csp: ['clip studio paint', 'clip studio paint ex', 'clip studio paint pro']
+};
 const IGNORAR_NOME = /desinstal|uninstall|leia-?me|readme|manual|ajuda|\bhelp\b|licen[cç]a|license/i;
 const IGNORAR_REG = /redistributable|runtime|visual c\+\+|\.net |directx|driver|update|hotfix|security|sdk\b|vulkan|physx|openal|microsoft edge|webview2|nvidia|realtek|intel\(r\)|windows (?:software|driver)/i;
 
@@ -243,7 +250,9 @@ function rocketFallback() {
 /*  Índice e busca                                                     */
 /* ------------------------------------------------------------------ */
 
+let _idxTeste = null;   // só os testes trocam o índice (tests/launcher-janelas.js)
 function appsIndex() {
+  if (_idxTeste) return _idxTeste;
   if (_appsCache && Date.now() - _appsAt < 120000) return _appsCache;
   const idx = [];
   try { for (const g of scanSteam()) idx.push({ nome: g.nome, key: keyOf(g.nome), steam: g.id, rank: 4 }); } catch (_) {}
@@ -282,7 +291,13 @@ function find(q, opts = {}) {
   } catch (_) {}
   
   const idx = appsIndex();
-  let hit = idx.filter((a) => a.key === q);
+  let hit = [];
+  for (const pref of PREFERE[q] || []) {   // exato, ou com versão no fim ("clip studio paint ver 4 0")
+    hit = idx.filter((a) => a.key === pref);
+    if (!hit.length) hit = idx.filter((a) => a.key.startsWith(pref + ' ')).sort((a, b) => a.key.length - b.key.length).slice(0, 1);
+    if (hit.length) break;
+  }
+  if (!hit.length) hit = idx.filter((a) => a.key === q);
   if (!hit.length && !opts.estrito && q.length >= (opts.semVerbo ? 4 : 6)) {
     const s = idx.filter((a) => a.key.startsWith(q + ' '));
     if (s.length && new Set(s.map((a) => a.key)).size === 1) hit = s;
@@ -438,5 +453,6 @@ function findVoz(texto) {
 module.exports = {
   pastasDeJogos, ehExeDeJogo, findVoz,
   appsIndex, warm, find, run, keyOf,
-  scanSteam, scanEpic, scanAtalhos, scanRegistry, rocketFallback, pastasApps
+  scanSteam, scanEpic, scanAtalhos, scanRegistry, rocketFallback, pastasApps,
+  _teste: { setIndex: (l) => { _idxTeste = l || null; } }
 };

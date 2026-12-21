@@ -210,5 +210,19 @@
       "Backup: em Configurações → Backup, “Salvar backup…” guarda tudo do Du-Du num arquivo .zip (configurações e chaves, diário, lembretes, tarefas, modos, gatilhos, tags da Galeria…) e “Restaurar…” volta tudo depois de formatar o PC ou num computador novo. Miniaturas e buscas por imagem não vão (o Du-Du refaz sozinho), então o arquivo fica pequeno",
       "Galeria: pasta que mudou de lugar (formatou, trocou de disco, renomeou) leva junto as tags, notas, estrelas e o que a IA marcou — botão ↪ na pasta, ou o Du-Du percebe sozinho quando você adiciona a pasta no lugar novo"
     ]
+  },
+  "2.3.3": {
+    "titulo": "Du-Du 2.3.3",
+    "resumo": "A Galeria marca as imagens com a cota grátis do Gemini (e da NVIDIA) sem pesar no PC, “abrir clip studio” abre o programa certo, os gatilhos voltaram a ver os programas abertos e eu paro de lembrar das suas derrotas toda hora.",
+    "novidades": [
+      "Galeria → IA… → “Ajudantes grátis da nuvem”: marca as imagens com a cota grátis do Gemini de cada dia (cole a chave do Google AI Studio — as novas começam com “AQ.”) e, se quiser, com a NVIDIA (chave grátis do build.nvidia.com). Com um deles ligado, a IA local (WD Tagger e Ollama) fica desligada e sai da placa de vídeo: o PC não pesa",
+      "O Gemini manda 4 imagens por pedido e usa só os modelos Flash-Lite: em teoria uns 3.700 por dia. Quando a cota acaba, ele para e volta sozinho no dia seguinte, e deixa um pouco da cota para a conversa",
+      "Barrinha no rodapé da Galeria (e na janela da IA) mostrando quantas imagens já estão marcadas e quantas faltam",
+      "A IA local da Galeria (WD Tagger e Ollama) agora vem desligada: pesava no PC. Quem quiser liga em Galeria → IA… (instalar ou abrir pelo botão de lá já liga)",
+      "“abrir clip studio” (ou “clip”, “csp”) abre o Clip Studio Paint, não mais o CLIP STUDIO de entrada",
+      "Gatilhos, modo desenho automático e modo jogo: em alguns PCs a lista de programas abertos travava e eles nunca viam o programa abrir. Agora tem um caminho que não trava",
+      "Lembranças das suas partidas: a mesma não volta antes de alguns dias, derrota só de vez em quando e para animar. “esquece essa partida” e “esquece as derrotas” (ou “não fala das derrotas”); “pode lembrar das derrotas” volta",
+      "Por dentro: mais conferências automáticas antes de cada publicação, erros que antes sumiam agora ficam no log (ajuda a achar problemas) e parte do código foi reorganizada"
+    ]
   }
 }

@@ -154,17 +154,41 @@ async function ctrlPressionado(opts = {}) {
 /* Todas as janelas visíveis de verdade (EnumWindows), não só a "principal" de cada processo como o Get-Process:
  * o Edge/Chrome têm várias janelas no mesmo processo (ex.: o app do Pinterest da Microsoft Store roda dentro do
  * msedge.exe ao lado das abas normais). Saída: título ␟ processo ␟ pid, uma por linha. */
-const CS_JANELAS = 'using System; using System.Text; using System.Diagnostics; using System.Collections.Generic; using System.Runtime.InteropServices; public class DuduWins { delegate bool EW(IntPtr h, IntPtr p); [DllImport("user32.dll")] static extern bool EnumWindows(EW f, IntPtr p); [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr h); [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetWindowText(IntPtr h, StringBuilder s, int n); [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h, out uint p); [DllImport("user32.dll")] static extern IntPtr GetWindow(IntPtr h, uint c); public static string Listar() { var sb = new StringBuilder(); var nomes = new Dictionary<uint, string>(); EnumWindows((h, p) => { if (!IsWindowVisible(h) || GetWindow(h, 4) != IntPtr.Zero) return true; var t = new StringBuilder(512); GetWindowText(h, t, 512); if (t.Length == 0) return true; uint pid; GetWindowThreadProcessId(h, out pid); string n; if (!nomes.TryGetValue(pid, out n)) { try { n = Process.GetProcessById((int)pid).ProcessName; } catch { n = ""; } nomes[pid] = n; } sb.Append(t.ToString().Replace("\n", " ")).Append((char)31).Append(n).Append((char)31).Append(pid).Append("\n"); return true; }, IntPtr.Zero); return sb.ToString(); } }';
-const PS_JANELAS = `if (-not ('DuduWins' -as [type])) { Add-Type -TypeDefinition '${CS_JANELAS}' }; [DuduWins]::Listar()`;
+/* InternalGetWindowText lê o título guardado pelo Windows SEM mandar mensagem para a janela: o GetWindowText (e o
+ * MainWindowTitle do Get-Process) trava quando algum programa está "Não respondendo" — no PC do Lucas a lista
+ * nunca voltava (21/12/2026). Classe renomeada para DuduWins2 para não reaproveitar a versão antiga. */
+const CS_JANELAS = 'using System; using System.Text; using System.Diagnostics; using System.Collections.Generic; using System.Runtime.InteropServices; public class DuduWins2 { delegate bool EW(IntPtr h, IntPtr p); [DllImport("user32.dll")] static extern bool EnumWindows(EW f, IntPtr p); [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr h); [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int InternalGetWindowText(IntPtr h, StringBuilder s, int n); [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h, out uint p); [DllImport("user32.dll")] static extern IntPtr GetWindow(IntPtr h, uint c); public static string Listar() { var sb = new StringBuilder(); var nomes = new Dictionary<uint, string>(); EnumWindows((h, p) => { if (!IsWindowVisible(h) || GetWindow(h, 4) != IntPtr.Zero) return true; var t = new StringBuilder(512); InternalGetWindowText(h, t, 512); if (t.Length == 0) return true; uint pid; GetWindowThreadProcessId(h, out pid); string n; if (!nomes.TryGetValue(pid, out n)) { try { n = Process.GetProcessById((int)pid).ProcessName; } catch { n = ""; } nomes[pid] = n; } sb.Append(t.ToString().Replace("\n", " ")).Append((char)31).Append(n).Append((char)31).Append(pid).Append("\n"); return true; }, IntPtr.Zero); return sb.ToString(); } }';
+const PS_JANELAS = `if (-not ('DuduWins2' -as [type])) { Add-Type -TypeDefinition '${CS_JANELAS}' }; [DuduWins2]::Listar()`;
+/* reserva sem C#: só processos com janela principal; sem o título (ler o título é o que trava com janela congelada) */
+const PS_PROCS_JANELA = "Get-Process | Where-Object { $_.MainWindowHandle -ne 0 } | ForEach-Object { '' + [char]31 + $_.ProcessName + [char]31 + $_.Id }";
 
 /**
  * @returns {Promise<Array<{ title: string, processName: string, pid: number }>|null>} null = não deu para saber
  */
+/* Em alguns PCs a compilação do C# (Add-Type) passa do tempo toda vez: o worker é recriado, compila de novo e
+ * nunca termina (no PC do Lucas, a cada 30 s, e os gatilhos nunca viam o Clip Studio abrir). Depois de 2 falhas
+ * seguidas o C# fica de lado por 30 min e a lista vem do Get-Process (só as janelas principais, sem compilar). */
+const CS_PAUSA_MS = 30 * 60_000;
+let _csFalhas = 0, _csPausaAte = 0, _csAvisou = false;
 async function janelasVisiveis(opts = {}) {
-  try {
-    const raw = await pool.exec(PS_JANELAS, { timeoutMs: opts.timeoutMs || 8_000, aquece: 'DuduWins' });   // 1ª vez em cada worker compila o C#: o pool dá folga
+  const timeoutMs = opts.timeoutMs || 8_000;
+  if (Date.now() >= _csPausaAte) {
+    try {
+      const raw = await pool.exec(PS_JANELAS, { timeoutMs, aquece: 'DuduWins2' });   // 1ª vez em cada worker compila o C#: o pool dá folga
+      _csFalhas = 0;
+      return String(raw || '').split('\n').map((l) => l.replace(/\r$/, '').split('\x1f'))
+        .filter((x) => x.length >= 3 && x[0]).map((x) => ({ title: x[0], processName: x[1] || '', pid: parseInt(x[2], 10) || 0 }));
+    } catch (e) {
+      if (++_csFalhas >= 2) {
+        _csPausaAte = Date.now() + CS_PAUSA_MS; _csFalhas = 0;
+        if (!_csAvisou) { _csAvisou = true; console.warn('[janelas] lista completa (C#) falhou 2x (' + ((e && e.message) || e) + '); usando Get-Process por 30 min'); }
+      }
+    }
+  }
+  try {   // reserva: só processos com janela principal, sem título (nem compila nem lê títulos)
+    const raw = await pool.exec(PS_PROCS_JANELA, { timeoutMs });
     return String(raw || '').split('\n').map((l) => l.replace(/\r$/, '').split('\x1f'))
-      .filter((x) => x.length >= 3 && x[0]).map((x) => ({ title: x[0], processName: x[1] || '', pid: parseInt(x[2], 10) || 0 }));
+      .filter((x) => x.length >= 3 && x[1]).map((x) => ({ title: x[0] || '', processName: x[1], pid: parseInt(x[2], 10) || 0 }));
   } catch (_) { return null; }
 }
 

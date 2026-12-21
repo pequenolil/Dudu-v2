@@ -470,25 +470,77 @@ async function rememberEvent(jogo, contexto, resumo) {
   return true;
 }
 
+/* ---- Regras de quando uma lembrança pode ser citada (conserto do "3 a 7" do Rocket League) ----
+ *  - a mesma lembrança volta no máximo 1x a cada 3 dias (derrota: 1x a cada 7 dias) e nunca 2x na sessão;
+ *  - derrota só raramente (15% das vezes em que poderia), e o prompt pede para usar só como incentivo;
+ *  - "esquece essa partida" marca a última como esquecida; "esquece as derrotas" desliga as derrotas
+ *    (config lembrancas.semDerrotas; "pode lembrar das derrotas" volta). Nada é apagado do arquivo. */
+const LEMBRA_INTERVALO = 3 * 24 * 3600 * 1000;
+const RUIM_INTERVALO = 7 * 24 * 3600 * 1000;
+const RUIM_CHANCE = 0.15;
+const RE_RUIM = /\b(?:derrota|perd(?:eu|emos|i|endo|eram)|morreu|morri|morremos|tomamos|tomou|levamos|levou de|apanh|n[aã]o deu)/i;
+let _sorte = Math.random;
+const ehRuim = (m) => RE_RUIM.test(String((m && m.resumo) || ''));
+const semDerrotas = () => config.get('lembrancas.semDerrotas', false) === true;
+
+/** A lembrança `m` ({ resumo, ofT?, esquecida? }) pode ser oferecida agora? Também serve para games.ultimaSessao. */
+function lembrancaCitavel(m, agora = Date.now()) {
+  if (!m || !m.resumo || m.esquecida) return false;
+  const ruim = ehRuim(m);
+  if (ruim && semDerrotas()) return false;
+  if (m.ofT && agora - m.ofT < (ruim ? RUIM_INTERVALO : LEMBRA_INTERVALO)) return false;
+  if (ruim && _sorte() >= RUIM_CHANCE) return false;
+  return true;
+}
+
+/** Texto para o prompt: derrota vem com o aviso de só usar para incentivar. */
+function lembrancaTexto(m) {
+  const r = String((m && m.resumo) || '').trim();
+  return ehRuim(m) ? r + ' (foi uma derrota: se citar, só para animar, sem repetir o placar e nunca para zoar)' : r;
+}
+
 /**
- * Lembranças mais parecidas com a consulta (para callbacks de partidas/runs anteriores).
+ * Lembranças mais parecidas com a consulta (para callbacks de partidas/runs anteriores), já filtradas pelas regras
+ * acima. As devolvidas ficam marcadas como oferecidas (ofT) para não voltarem tão cedo.
  * @param {string} jogo
  * @param {string} query
  * @param {number} [topK=2]
- * @returns {Promise<Array<{ contexto: string, resumo: string, t: number, score: number }>>}
+ * @returns {Promise<Array<{ contexto: string, resumo: string, t: number, score: number, ruim: boolean, texto: string }>>}
  */
 async function recallMemories(jogo, query, topK = 2) {
   if (!isEnabled()) return [];
   const nome = String(jogo || '').toLowerCase().slice(0, 60);
-  const lista = memories().itens.filter((m) => m.jogo === nome);
+  const agora = Date.now();
+  const lista = memories().itens.filter((m) => m.jogo === nome && !m.esquecida);
   if (!lista.length) return [];
   const qv = _extractor ? await embed(String(jogo) + '. ' + String(query || '')) : null;
   const pont = lista.map((m) => ({
-    contexto: m.contexto, resumo: m.resumo, t: m.t,
+    m, contexto: m.contexto, resumo: m.resumo, t: m.t,
     score: qv && m.vec ? cosine(qv, m.vec) : (m.t / 1e13)   // sem vetor: as mais recentes
   }));
   pont.sort((a, b) => b.score - a.score);
-  return pont.filter((m) => !qv || m.score >= 0.3).slice(0, Math.max(1, topK | 0));
+  const out = pont.filter((x) => (!qv || x.score >= 0.3) && lembrancaCitavel(x.m, agora)).slice(0, Math.max(1, topK | 0));
+  if (out.length) { for (const x of out) x.m.ofT = agora; _save('game-memories.json', memories); }
+  return out.map((x) => ({ contexto: x.contexto, resumo: x.resumo, t: x.t, score: x.score, ruim: ehRuim(x.m), texto: lembrancaTexto(x.m) }));
+}
+
+/* "esquece essa partida": a lembrança que o Du-Du acabou de oferecer (até 3 h) ou, se nenhuma, a mais recente. */
+const RECEM_OFERECIDA = 3 * 3600 * 1000;
+function escolheLembranca(lista, agora = Date.now()) {
+  const vivas = (lista || []).filter((m) => m && m.resumo && !m.esquecida);
+  if (!vivas.length) return null;
+  const recentes = vivas.filter((m) => m.ofT && agora - m.ofT < RECEM_OFERECIDA);
+  if (recentes.length) return recentes.reduce((a, b) => ((b.ofT || 0) > (a.ofT || 0) ? b : a));
+  return vivas.reduce((a, b) => ((b.t || 0) > (a.t || 0) ? b : a));
+}
+/** A lembrança de partida que "esquece essa partida" apagaria (o próprio objeto; não muda nada). */
+const ultimaLembranca = () => escolheLembranca(memories().itens);
+/** Marca como esquecida (nunca mais citada). Nada é apagado do arquivo. */
+function marcaEsquecida(m) {
+  if (!m) return false;
+  m.esquecida = Date.now();
+  _save('game-memories.json', memories);
+  return true;
 }
 
 /* ------------------------------------------------------------------ */
@@ -558,6 +610,7 @@ module.exports = {
   routeIntent, avaliaIntent, learnUserPhrase, learnVoicePhrase, learnNegative,
   cacheBusca, cacheGuarda,
   visualSignature, shouldAnalyzeScreen, rememberVisualHint,
-  rememberEvent, recallMemories,
+  rememberEvent, recallMemories, lembrancaCitavel, lembrancaTexto, escolheLembranca, ultimaLembranca, marcaEsquecida, ehRuim,
+  _testeLembrancas: { sorte: (f) => { _sorte = f || Math.random; }, memorias: () => memories() },
   unloadOllama
 };
