@@ -25,7 +25,8 @@ function register(windows) {
   h('galeria:buscar', (q) => gal.buscar(q || {}));
   h('galeria:item', (id) => gal.item(String(id || '')));
   h('galeria:salvar', (id, patch) => gal.salvar(String(id || ''), patch || {}));
-  h('galeria:parecidas', (id) => gal.parecidas(String(id || '')));
+  h('galeria:explorar', (id, vistos) => gal.explorar(String(id || ''), Array.isArray(vistos) ? vistos.slice(-200) : []));
+  h('galeria:parecidas', (id, lim) => gal.parecidas(String(id || ''), Math.max(1, Math.min(300, Math.round(+lim) || 300))));
   h('galeria:duplicadas', () => gal.duplicadas());
   h('galeria:consultaInicial', () => windows.galeriaConsultaInicial());
   h('galeria:extraInicial', () => (windows.galeriaExtraInicial ? windows.galeriaExtraInicial() : null));

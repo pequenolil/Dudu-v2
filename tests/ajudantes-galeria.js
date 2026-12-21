@@ -25,6 +25,7 @@ const geminiFalso = {
   call: async (sys, msgs, o) => {
     gem.chamadas.push({ sys, o });
     if (gem.modo === 'dia') throw Object.assign(new Error('Gemini: limite do plano grátis por hoje.'), { user: true });
+    if (gem.modo === 'filtro' && o.images.some((x) => x === 'RUIM')) throw Object.assign(new Error('Gemini recusou (filtro de segurança).'), { user: true });
     if (gem.modo === 'minuto') throw Object.assign(new Error('Gemini: limite do plano grátis. Tente em instantes.'), { user: true });
     const n = o.images.length;
     const um = (k) => ({ tipo: 'ilustração', tags: ['menina', 'espada', 'cenário ' + k], en: ['girl'], sinonimos: [], descricao: 'Uma menina com espada ' + k });
@@ -152,6 +153,45 @@ const checa = (nome, cond, det) => { if (cond) { ok++; console.log('  ok   ' + n
   T.reset(); await T._rodadaNvidia(n);
   checa('chave recusada → para e avisa', n.motivo === 'chave' && /não foi aceita/.test(n.erro));
   checa('chave inválida não é guardada', AJ.salvarChaveNvidia('abc').ok === false);
+
+  console.log('5b) NVIDIA aposentou o modelo (410)');
+  novoBanco(); T.reset(); pedidos.length = 0;
+  const listaContas = [];
+  T.setFetch(async (url, o) => {
+    if (url.endsWith('/models')) { listaContas.push(url); return { status: 200, ok: true, json: async () => ({ data: [{ id: 'nvidia/nemotron-nano-12b-v2-vl' }, { id: 'meta/llama-4-maverick-17b-128e-instruct' }, { id: 'nvidia/llama-3.2-nv-embedqa-1b-v2' }] }) }; }
+    const b = JSON.parse(o.body); pedidos.push({ modelo: b.model });
+    if (b.model === 'nvidia/nemotron-nano-12b-v2-vl') return { status: 410, ok: false, json: async () => ({ detail: "The model 'nvidia/nemotron-nano-12b-v2-vl' has reached its end of life" }) };
+    return { status: 200, ok: true, json: async () => ({ choices: [{ message: { content: '{"tipo":"foto","tags":["gato"],"en":["cat"],"descricao":"Um gato"}' } }] }) };
+  });
+  AJ.salvarChaveNvidia('nvapi-' + 'y'.repeat(30));
+  await T._rodadaNvidia(n);
+  checa('410 "end of life" → descarta o modelo sem culpar a imagem', pedidos[0].modelo === 'nvidia/nemotron-nano-12b-v2-vl' && !(banco.pega('a').ajFalhou && banco.pega('a').ajFalhou.nvidia), JSON.stringify(pedidos) + JSON.stringify(banco.pega('a').ajFalhou));
+  await T._rodadaNvidia(n);
+  checa('próximo modelo vem da lista da conta (com visão, sem os de embedding)', pedidos[1].modelo === 'meta/llama-4-maverick-17b-128e-instruct' && banco.pega('a').ia && banco.pega('a').ia.por === 'nvidia' && listaContas.length === 1, JSON.stringify(pedidos));
+
+  pedidos.length = 0;
+  T.setFetch(async (url, o) => {
+    if (url.endsWith('/models')) return { status: 200, ok: true, json: async () => ({ data: [{ id: 'nvidia/nemotron-3.5-super-vl-120b-a12b' }, { id: 'google/gemma-3-12b-it' }] }) };
+    const b = JSON.parse(o.body); pedidos.push({ modelo: b.model });
+    if (b.model.includes('super-vl')) return { status: 503, ok: false, json: async () => ({ detail: 'content safety screening is temporarily unavailable' }) };
+    return { status: 200, ok: true, json: async () => ({ choices: [{ message: { content: '{"tipo":"foto","tags":["gato"],"en":["cat"],"descricao":"Um gato"}' } }] }) };
+  });
+  novoBanco(); T.reset();
+  await T._rodadaNvidia(n); await T._rodadaNvidia(n);
+  checa('503 num modelo → tenta o próximo da conta, sem culpar a imagem', pedidos[0].modelo.includes('super-vl') && pedidos[1].modelo === 'google/gemma-3-12b-it' && banco.pega('a').ia && banco.pega('a').ia.por === 'nvidia', JSON.stringify(pedidos));
+
+  console.log('5c) Gemini: filtro de segurança não trava a fila');
+  novoBanco(); T.reset(); gem.chamadas.length = 0; gem.modo = 'filtro';
+  marc._jpeg = async (i) => (i.id === 'b' ? 'RUIM' : 'QUJD');
+  await T._rodadaGemini(a);
+  checa('lote recusado → nada marcado, sem pausa longa', !banco.pega('a').ia && !(a.pausaAte - Date.now() > 10000), a.motivo + ' ' + (a.pausaAte - Date.now()));
+  await T._rodadaGemini(a);
+  checa('depois vão uma por pedido', gem.chamadas[1].o.images.length === 1 && banco.pega('a').ia && banco.pega('a').ia.por === 'gemini', JSON.stringify(gem.chamadas.map((c) => c.o.images.length)));
+  await T._rodadaGemini(a);
+  checa('a culpada sozinha é recusada e sai da fila do Gemini (fica para a NVIDIA)', banco.pega('b').ajFalhou && banco.pega('b').ajFalhou.gemini >= 2 && !T._escolhe(8, 'gemini').some((i) => i.id === 'b') && T._escolhe(8, 'nvidia').some((i) => i.id === 'b'));
+  for (let k = 0; k < 4; k++) await T._rodadaGemini(a);
+  checa('as outras do lote foram marcadas e o resto volta em lote', ['c', 'd'].every((id) => banco.pega(id).ia) && gem.chamadas[gem.chamadas.length - 1].o.images.length > 1, JSON.stringify(gem.chamadas.map((c) => c.o.images.length)));
+  gem.modo = 'ok'; marc._jpeg = async (i) => (i.semArquivo ? null : 'QUJD');
 
   console.log('6) Só nuvem: com um ajudante ligado a IA local para');
   config.set('galeria.ajuda.gemini', false); config.set('galeria.ajuda.nvidia', false);

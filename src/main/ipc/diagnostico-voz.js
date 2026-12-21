@@ -61,10 +61,11 @@ function _statusVoz() {
     L.push('modelo Whisper: ' + w.modelo + ' · ' + (w.carregado ? 'carregado na RAM' : w.carregando ? 'carregando/baixando…' : 'ainda não carregado (carrega no 1º uso)'));
     L.push('initial_prompt: ' + (w.initialPrompt ? 'ligado' : 'esta versão do transformers.js não aceitou — transcrevendo sem ele') + (w.ultMs ? ' · última transcrição levou ' + w.ultMs + ' ms' : ''));
     if (w.processo) L.push('processo de voz: ' + w.processo);
+    if (w.nuvem) L.push('voz pela nuvem: ' + w.nuvem);
     if (w.ultErro) L.push('último erro: ' + w.ultErro.slice(0, 160));
   }
   L.push('wake word "Dudu": ' + (config.get('voz.wakeWord', false) === true ? 'LIGADA' : 'desligada') + ' · F1: aperte uma vez e fale (para sozinho quando você termina; funciona até dentro do jogo)');
-  try { const v = vozEntradaStatus(); L.push('voz-entrada.txt: ' + (v && v.ouvindo ? 'ouvindo' : 'parado')); } catch (_e) { _avisaErro('ipc-diag:67', _e); }
+  try { const v = vozEntradaStatus(); L.push('voz-entrada.txt: ' + (v && v.ouvindo ? 'ouvindo' : 'parado')); } catch (_e) { _avisaErro('ipc-diag:68', _e); }
   if (_ultTranscricao) {
     const u = _ultTranscricao;
     L.push('última frase (' + u.modo + ', ' + _seg(u.t) + '): "' + u.bruto + '"' + (u.texto !== u.bruto ? ' → comando "' + u.texto + '"' : '') + (u.modo === 'wake' && !u.wake ? ' (descartada: sem "dudu")' : ''));
@@ -83,18 +84,18 @@ function _statusVoz() {
       L.push('⚠ último fallback (' + _seg(f.t) + '): ' + f.motivo + ' · provedor: ' + f.provider);
       if (f.explicacao) L.push('   → ' + f.explicacao);
     }
-  } catch (_e) { _avisaErro('ipc-diag:86', _e); }
+  } catch (_e) { _avisaErro('ipc-diag:87', _e); }
   
   return L.join('\n');
 }
 /** Mensagem de estado da voz (ex.: download do modelo) para o balão da barra. */
 function _avisaVoz(msg) {
-  try { const c = require('../windows').getCommand(); if (c && !c.isDestroyed()) c.webContents.send('cmd:voz-status', String(msg)); } catch (_e) { _avisaErro('ipc-diag:92', _e); }
+  try { const c = require('../windows').getCommand(); if (c && !c.isDestroyed()) c.webContents.send('cmd:voz-status', String(msg)); } catch (_e) { _avisaErro('ipc-diag:93', _e); }
 }
 /** Liga/desliga a escuta contínua pela wake word "Dudu" (guardado em voz.wakeWord e avisado à barra). */
 function setWakeWord(on) {
   config.set('voz.wakeWord', !!on);
-  try { const c = require('../windows').getCommand(); if (c && !c.isDestroyed()) c.webContents.send('cmd:wake', !!on); } catch (_e) { _avisaErro('ipc-diag:97', _e); }
+  try { const c = require('../windows').getCommand(); if (c && !c.isDestroyed()) c.webContents.send('cmd:wake', !!on); } catch (_e) { _avisaErro('ipc-diag:98', _e); }
 }
 const vozEntradaStatus = () => require('../features/voz-entrada').status();
 

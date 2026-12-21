@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src dudu-asset: data:">
+<title>Du-Du: salvar na Galeria</title>
+<link rel="stylesheet" href="alvo.css">
+</head>
+<body>
+<div id="caixa">
+  <div id="topo"><span class="logo" aria-hidden="true"></span><b>Salvar na Galeria</b></div>
+  <div id="rapido" class="zona" hidden>
+    <div class="zIcone" aria-hidden="true">↓</div>
+    <div class="zTexto"><b>Solte aqui</b><small id="rapNome"></small></div>
+  </div>
+  <div id="recentesBox" hidden><div class="sec">Usadas por último</div><div id="recentes"></div></div>
+  <div id="rolagem">
+    <div class="sec">Pastas</div>
+    <div id="lista"></div>
+    <div id="eagleBox" hidden><div class="sec">Eagle</div><div id="listaEagle"></div></div>
+  </div>
+  <div id="pe">Segure em cima de uma pasta para abrir as de dentro</div>
+</div>
+<div id="msg" role="status" aria-live="polite"><div id="msgI" aria-hidden="true"></div><div id="msgT"></div></div>
+<script src="alvo.js"></script>
+</body>
+</html>

@@ -253,12 +253,23 @@ contextBridge.exposeInMainWorld('api', {
   onCmdVozStatus: (fn) => { const h = (_e,...a)=>fn(...a); ipcRenderer.on('cmd:voz-status',h); return ()=>ipcRenderer.removeListener('cmd:voz-status',h); },
 
   /* ---- Galeria do Du-Du (galeria.html) ---- */
+  /* arrastar de qualquer programa para a Galeria (borda da tela, mascote e o painel de pastas) */
+  arrastar: {
+    entrou: (de) => ipcRenderer.send('arrastar:entrou', String(de || '')),
+    vivo: () => ipcRenderer.send('arrastar:vivo'),
+    fecha: (ms) => ipcRenderer.send('arrastar:fecha', +ms || 0),
+    destinos: () => ipcRenderer.invoke('arrastar:destinos'),
+    salvar: (o) => ipcRenderer.invoke('arrastar:salvar', o),
+    caminhoDe: (f) => { try { return webUtils.getPathForFile(f) || ''; } catch (_) { return ''; } },
+    onMostra: (cb) => { ipcRenderer.removeAllListeners('arrastar:mostra'); ipcRenderer.on('arrastar:mostra', (_e, d) => cb(d)); }
+  },
   galeria: {
     estado: () => ipcRenderer.invoke('galeria:estado'),
     buscar: (q) => ipcRenderer.invoke('galeria:buscar', q),
     item: (id) => ipcRenderer.invoke('galeria:item', id),
     salvar: (id, patch) => ipcRenderer.invoke('galeria:salvar', id, patch),
-    parecidas: (id) => ipcRenderer.invoke('galeria:parecidas', id),
+    parecidas: (id, lim) => ipcRenderer.invoke('galeria:parecidas', id, lim),
+    explorar: (id, vistos) => ipcRenderer.invoke('galeria:explorar', id, vistos),
     duplicadas: () => ipcRenderer.invoke('galeria:duplicadas'),
     consultaInicial: () => ipcRenderer.invoke('galeria:consultaInicial'),
     extraInicial: () => ipcRenderer.invoke('galeria:extraInicial'),

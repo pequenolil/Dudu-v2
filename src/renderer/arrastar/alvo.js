@@ -1,0 +1,148 @@
+/* Painel de pastas do arrastar universal: soltar uma imagem (arquivo, imagem de site ou endereço) numa pasta salva lá.
+ * Zona grande = última pasta usada; blocos = usadas por último; lista em árvore (segurar em cima abre as de dentro). */
+(function () {
+  var api = window.api && window.api.arrastar;
+  if (!api) return;
+  var $ = function (id) { return document.getElementById(id); };
+  var lista = $('lista'), rolagem = $('rolagem'), msg = $('msg');
+  var dentro = 0, rolar = 0, rolarT = null, ultVivo = 0, salvando = false, abrirT = null, abrirEl = null;
+  var arvore = [];   // [{ d, filhos: [...] }]
+  var MINI = function (id) { return 'dudu-asset://gal/t/' + encodeURIComponent(id); };
+
+  function el(tag, cls, txt) { var e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
+  function fmt(n) { return n >= 1000 ? (n / 1000).toFixed(n >= 10000 ? 0 : 1).replace('.', ',') + ' mil' : String(n); }
+
+  function montaArvore(pastas) {
+    var raiz = [], pilha = [];
+    pastas.forEach(function (d) {
+      var no = { d: d, filhos: [] }, nv = d.nivel || 0;
+      while (pilha.length && pilha[pilha.length - 1].nv >= nv) pilha.pop();
+      (pilha.length ? pilha[pilha.length - 1].no.filhos : raiz).push(no);
+      pilha.push({ nv: nv, no: no });
+    });
+    return raiz;
+  }
+  function linha(no, nivel) {
+    var d = no.d, b = el('div', 'p');
+    b.dataset.id = d.id; b.title = d.nome + (d.n ? ' · ' + d.n + ' imagens' : '');
+    b.style.paddingLeft = (8 + 16 * nivel) + 'px';
+    var seta = el('span', 'seta', no.filhos.length ? '▶' : '');
+    var capa = el('span', 'capa', d.capa ? '' : '▦');
+    if (d.capa) capa.style.backgroundImage = 'url("' + MINI(d.capa) + '")';
+    b.append(seta, capa, el('span', 'nome', d.nome), el('span', 'qtd', d.n ? fmt(d.n) : ''));
+    b._no = no; b._nivel = nivel;
+    return b;
+  }
+  function abre(b, forca) {
+    var no = b._no; if (!no || !no.filhos.length) return;
+    var prox = b.nextElementSibling;
+    var aberta = prox && prox.classList.contains('filhos') && prox._de === b;
+    if (aberta && !forca) { prox.remove(); b.classList.remove('aberta'); return; }
+    if (aberta) return;
+    var box = el('div', 'filhos'); box._de = b;
+    no.filhos.forEach(function (f) { box.append(linha(f, b._nivel + 1)); });
+    b.after(box); b.classList.add('aberta');
+  }
+  function tile(d) {
+    var t = el('div', 'tile'); t.dataset.id = d.id; t.title = d.nome;
+    if (d.capa) { var im = el('img'); im.src = MINI(d.capa); im.alt = ''; im.draggable = false; t.append(im); }
+    t.append(el('span', null, d.nome));
+    return t;
+  }
+  function carrega() {
+    return api.destinos().then(function (r) {
+      r = r || { pastas: [], recentes: [] };
+      lista.replaceChildren();
+      arvore = montaArvore(r.pastas);
+      if (!r.pastas.length) { lista.append(el('div', 'vazio', 'Adicione uma pasta na Galeria primeiro (Galeria → Minhas pastas → ＋).')); }
+      arvore.forEach(function (no) { lista.append(linha(no, 0)); });
+      /* com uma pasta só no topo (ex.: "Galeria Dudu"), já mostra as de dentro */
+      if (arvore.length <= 2) Array.prototype.forEach.call(lista.querySelectorAll('.p'), function (b) { abre(b, true); });
+      var rec = r.recentes || [];
+      $('rapido').hidden = !rec.length;
+      if (rec.length) { $('rapido').dataset.id = rec[0].id; $('rapNome').textContent = 'vai para ' + rec[0].nome; }
+      $('recentesBox').hidden = rec.length < 2;
+      $('recentes').replaceChildren.apply($('recentes'), rec.slice(0, 4).map(tile));
+      /* Eagle aberto: as pastas dele também */
+      var eg = r.eagle || {};
+      $('eagleBox').hidden = !(eg.online && eg.pastas && eg.pastas.length);
+      var le = $('listaEagle'); le.replaceChildren();
+      if (eg.online) montaArvore(eg.pastas || []).forEach(function (no) { le.append(linha(no, 0)); });
+    }).catch(function () {});
+  }
+  api.onMostra(function (o) {
+    o = o || {};
+    msg.className = ''; salvando = false;
+    document.documentElement.style.setProperty('--de', o.lado === 'esquerda' ? '-24px' : '24px');
+    if (o.novo) { document.body.classList.remove('on'); rolagem.scrollTop = 0; }
+    carrega().then(function () { requestAnimationFrame(function () { document.body.classList.add('on'); }); });
+  });
+  carrega();
+
+  /* rolar sozinho perto do topo/pé da lista (a rodinha não funciona durante o arraste) */
+  function paraRolar() { rolar = 0; if (rolarT) { clearInterval(rolarT); rolarT = null; } }
+  function paraAbrir() { if (abrirT) { clearTimeout(abrirT); abrirT = null; } if (abrirEl) abrirEl.classList.remove('abrindo'); abrirEl = null; }
+  function vivo() { if (Date.now() - ultVivo > 300) { ultVivo = Date.now(); api.vivo(); } }
+  function marca(alvo) { var a = document.querySelectorAll('.alvo'); for (var i = 0; i < a.length; i++) if (a[i] !== alvo) a[i].classList.remove('alvo'); if (alvo) alvo.classList.add('alvo'); }
+  function alvoDe(t) { return t && t.closest ? t.closest('.p, .tile, .zona') : null; }
+
+  document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('.p'); if (b) abre(b); });
+  document.addEventListener('dragenter', function (e) { e.preventDefault(); dentro++; vivo(); });
+  document.addEventListener('dragleave', function () { dentro = Math.max(0, dentro - 1); if (!dentro) { marca(null); paraRolar(); paraAbrir(); api.fecha(900); } });
+  document.addEventListener('dragover', function (e) {
+    e.preventDefault(); vivo();
+    var a = alvoDe(e.target);
+    e.dataTransfer.dropEffect = a && a.dataset.id ? 'copy' : 'none';
+    marca(a && a.dataset.id ? a : null);
+    /* segurou em cima de uma pasta com subpastas: abre (como no Explorer) */
+    if (a && a.classList.contains('p') && a._no && a._no.filhos.length && !a.classList.contains('aberta')) {
+      if (abrirEl !== a) { paraAbrir(); abrirEl = a; a.classList.add('abrindo'); abrirT = setTimeout(function () { abre(a, true); paraAbrir(); }, 550); }
+    } else if (abrirEl && abrirEl !== a) paraAbrir();
+    var r = rolagem.getBoundingClientRect(), y = e.clientY, dentroLista = e.clientX >= r.left && e.clientX <= r.right && y >= r.top - 10 && y <= r.bottom + 10;
+    var v = dentroLista ? (y < r.top + 30 ? -1 : y > r.bottom - 30 ? 1 : 0) : 0;
+    if (v !== rolar) { paraRolar(); rolar = v; if (v) rolarT = setInterval(function () { rolagem.scrollTop += rolar * 12; }, 25); }
+  });
+
+  function urlDoArraste(dt) {
+    try {
+      var html = dt.getData('text/html') || '';
+      var m = /<img\b[^>]*?\bsrc\s*=\s*["']([^"']+)["']/i.exec(html);
+      if (m) { var u = m[1].replace(/&amp;/g, '&'); if (/^(https?:|data:image\/)/i.test(u)) return u; }
+      var ul = (dt.getData('text/uri-list') || '').split(/\r?\n/).map(function (x) { return x.trim(); }).filter(function (x) { return x && x.charAt(0) !== '#'; })[0];
+      if (ul && /^(https?:|data:image\/)/i.test(ul)) return ul;
+      var tx = (dt.getData('text/plain') || '').trim();
+      if (/^https?:\/\/\S+$/i.test(tx)) return tx;
+    } catch (_) {}
+    return '';
+  }
+  function mostra(t, tipo, ms) {
+    $('msgT').textContent = t; $('msgI').textContent = tipo === 'ok' ? '✓' : tipo === 'er' ? '!' : '';
+    msg.className = 'on ' + tipo; api.fecha(ms);
+  }
+
+  document.addEventListener('drop', function (e) {
+    e.preventDefault(); paraRolar(); paraAbrir(); dentro = 0;
+    var a = alvoDe(e.target);
+    marca(null);
+    if (!a || !a.dataset.id || salvando) { api.fecha(300); return; }
+    var dt = e.dataTransfer;
+    /* tudo que vem do arraste precisa ser lido agora (depois do primeiro await o navegador apaga) */
+    var arquivos = Array.prototype.slice.call(dt.files || []);
+    var url = urlDoArraste(dt);
+    var meta = {}; try { meta = { html: dt.getData('text/html') || '', uriList: dt.getData('text/uri-list') || '', texto: dt.getData('text/plain') || '' }; } catch (_) {}
+    var nomeDestino = (a.querySelector('.nome, span') || a).textContent || '';
+    salvando = true;
+    mostra('Salvando…', 'sv', 30000);
+    Promise.all(arquivos.map(function (f) {
+      var c = api.caminhoDe(f);
+      if (c) return { caminho: c };
+      return f.arrayBuffer().then(function (ab) { return { bytes: new Uint8Array(ab), nome: f.name || '' }; });
+    })).then(function (itens) {
+      if (!itens.length && url) itens = [{ url: url }];
+      return api.salvar({ destino: a.dataset.id, itens: itens, meta: meta, nomeDestino: nomeDestino });
+    }).then(function (r) {
+      salvando = false;
+      if (r && r.ok) mostra(r.msg, 'ok', 1200); else mostra((r && r.msg) || 'Não consegui salvar.', 'er', 2600);
+    }).catch(function () { salvando = false; mostra('Não consegui salvar.', 'er', 2600); });
+  });
+})();

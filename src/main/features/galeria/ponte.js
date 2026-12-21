@@ -17,6 +17,8 @@
  *   POST /dudu/salvar     { destino, dados (base64), url, pagina, titulo, artista, artistaNome, perfil } -> { ok, msg }
  *                         artista ("@fulano") vira tag; nome e perfil vão para a nota
  *   POST /dudu/novaPasta  { pai (id da pasta ou vazio), nome } -> { ok, id, nome }
+ *   POST /dudu/contexto   { url, pagina, titulo, artista, artistaNome, perfil } | { fim } -> { ok }  (imagem que está sendo
+ *                         arrastada: o painel do arrastar universal usa ao salvar; ola.painel diz se é ele que mostra as pastas)
  */
 const http = require('http');
 const fs = require('fs');
@@ -211,7 +213,7 @@ async function _trata(req, res) {
   const u = new URL(req.url, 'http://127.0.0.1');
   const tok = String(req.headers['x-dudu-token'] || '');
   try {
-    if (req.method === 'GET' && u.pathname === '/dudu/ola') return _json(res, 200, { app: 'dudu', pareado: _tokenOk(ext, tok) });
+    if (req.method === 'GET' && u.pathname === '/dudu/ola') { let painel = false; try { painel = require('../arrastar-universal').painelNoNavegador(); } catch (_) {} return _json(res, 200, { app: 'dudu', pareado: _tokenOk(ext, tok), painel }); }
     if (req.method === 'POST' && u.pathname === '/dudu/parear') {
       const b = await _corpo(req);
       if (_tokenOk(ext, tok)) return _json(res, 200, { ok: true, token: tok });
@@ -223,6 +225,7 @@ async function _trata(req, res) {
     if (!_tokenOk(ext, tok)) return _json(res, 401, { ok: false, msg: 'Extensão não autorizada. Clique em "Conectar ao Du-Du" no ícone dela.' });
     if (req.method === 'GET' && u.pathname === '/dudu/destinos') return _json(res, 200, Object.assign({ ok: true }, await destinos()));
     if (req.method === 'POST' && u.pathname === '/dudu/salvar') return _json(res, 200, await salvar(await _corpo(req)));
+    if (req.method === 'POST' && u.pathname === '/dudu/contexto') { const b = await _corpo(req); return _json(res, 200, require('../arrastar-universal').contexto(b)); }
     if (req.method === 'POST' && u.pathname === '/dudu/novaPasta') { const b = await _corpo(req); return _json(res, 200, novaPasta(b.pai, b.nome)); }
     return _json(res, 404, { ok: false, msg: 'Rota desconhecida.' });
   } catch (e) {

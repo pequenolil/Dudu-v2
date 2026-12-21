@@ -28,13 +28,17 @@ const claude  = require('./claude-client');
 const gemini  = require('./gemini-client');
 const openrouter = require('./openrouter-client');
 const ollama  = require('./ollama-client');
+/* IAs grátis no formato da OpenAI (Groq, Cerebras, NVIDIA): com chave, vão NA FRENTE da cadeia (ai.livres, padrão ligado) */
+const livre   = require('./livre-client');
 
 const uerr = (msg) => Object.assign(new Error(msg), { user: true });
 
 const ORDEM_PADRAO = ['gemini', 'claude', 'openrouter', 'ollama'];
 const DISJUNTOR_MS = 5 * 60_000;
-const _aberto = { claude: 0, gemini: 0, openrouter: 0, ollama: 0 };   // aberto até (timestamp)
-const _ultimoErro = { claude: '', gemini: '', openrouter: '', ollama: '' };
+const _aberto = { claude: 0, gemini: 0, openrouter: 0, ollama: 0, groq: 0, cerebras: 0, nvidia: 0 };   // aberto até (timestamp)
+const _ultimoErro = { claude: '', gemini: '', openrouter: '', ollama: '', groq: '', cerebras: '', nvidia: '' };
+/** As grátis com chave, na ordem de uso (vazio se ai.livres = false). */
+const _livres = () => (livre.ligadas() ? livre.PROVEDORES.filter((p) => livre.tem(p)) : []);
 
 /* ---- Provider detection ---- */
 
@@ -53,7 +57,7 @@ function _provider() {
 
 /** Is a cloud API configured (not ollama-only)? */
 function hasCloudProvider() {
-  return !!config.get('ai.claude.key') || gemini.hasKey() || openrouter.hasKey();
+  return !!config.get('ai.claude.key') || gemini.hasKey() || openrouter.hasKey() || _livres().length > 0;
 }
 
 /** O provedor tem chave/está ligado? (independe do disjuntor) */
@@ -62,6 +66,7 @@ function _configurado(p) {
   if (p === 'gemini') return gemini.hasKey();
   if (p === 'openrouter') return openrouter.hasKey();
   if (p === 'ollama') return !ollama.isOff();
+  if (livre.PROVEDORES.includes(p)) return livre.ligadas() && livre.tem(p);
   return false;
 }
 
@@ -102,8 +107,17 @@ function _primeiro(escolhido, opts) {
 }
 function _cadeia(primeiro, opts = {}) {
   primeiro = _primeiro(primeiro, opts);
-  const lista = [primeiro, ...ORDEM_PADRAO].filter((p, i, a) => p && a.indexOf(p) === i);
+  /* as grátis primeiro (opts.preferir fixa um provedor: aí ele vai na frente de tudo); visão só nas que enxergam */
+  const gratis = _livres().filter((p) => !opts.visao || livre.temVisao(p));
+  const frente = opts.preferir && _configurado(opts.preferir) ? [opts.preferir] : [];
+  const lista = [...frente, ...gratis, primeiro, ...ORDEM_PADRAO].filter((p, i, a) => p && a.indexOf(p) === i);
   return lista.filter((p) => !(opts.visao && p === 'ollama') && _configurado(p));
+}
+/* chamadas das grátis para um tipo de pedido: { groq: () => ..., cerebras: ..., nvidia: ... } */
+function _chamadasLivres(fn) {
+  const o = {};
+  for (const p of livre.PROVEDORES) o[p] = () => fn(p);
+  return o;
 }
 
 /**
@@ -176,6 +190,7 @@ async function _executa(cadeia, chamadas) {
 async function callJson(system, text, opts = {}) {
   opts = { tarefa: 'json', ...opts };   // modelo por tarefa (ai.<provedor>.tarefas); sem configuração = o modelo normal
   return _executa(_cadeia(_provider(), opts), {
+    ..._chamadasLivres((p) => livre.callJson(p, system, text, opts)),
     gemini:     () => gemini.callJson(system, text, opts),
     claude:     () => claude.callJson(system, text, opts),
     openrouter: () => openrouter.callJson(system, text, opts),
@@ -195,6 +210,7 @@ async function callJson(system, text, opts = {}) {
 async function callText(system, msgs, opts = {}) {
   opts = { tarefa: 'conversa', ...opts };
   return _executa(_cadeia(_provider(), opts), {
+    ..._chamadasLivres((p) => livre.callText(p, system, msgs, opts)),
     gemini:     () => gemini.callText(system, msgs, opts),
     claude:     () => claude.callText(system, msgs, opts),
     openrouter: () => openrouter.callText(system, msgs, opts),
@@ -207,6 +223,7 @@ async function callText(system, msgs, opts = {}) {
 async function callTextLight(system, msgs, opts = {}) {
   opts = { tarefa: 'leve', ...opts };
   return _executa(_cadeia('gemini'), {
+    ..._chamadasLivres((p) => livre.callText(p, system, msgs, opts)),
     gemini:     () => gemini.callText(system, msgs, { ...opts, light: true }),
     claude:     () => claude.callText(system, msgs, opts),
     openrouter: () => openrouter.callText(system, msgs, opts),
@@ -227,6 +244,7 @@ function _contaVisao(opts) {
 function _chamadasVisao(system, text, base64Jpeg, o, leve) {
   const msgs = [{ role: 'user', content: String(text).slice(0, 6000) }];
   return {
+    ..._chamadasLivres((p) => livre.call(p, system, msgs, { ...o, image: base64Jpeg })),
     gemini:     () => gemini.call(system, msgs, { ...o, image: base64Jpeg, light: !!leve }),
     claude:     () => claude.callVision(system, text, base64Jpeg, o),
     openrouter: () => openrouter.call(system, msgs, { ...o, image: base64Jpeg })
@@ -260,6 +278,7 @@ async function callTools(system, msgs, tools, opts = {}) {
   const cadeia = _cadeia(_provider(), opts).filter((p) => p !== 'ollama');
   if (!cadeia.length) throw uerr('Nenhuma IA na nuvem configurada para entender pedidos.');
   return _executa(cadeia, {
+    ..._chamadasLivres((p) => livre.callTools(p, system, msgs, tools, opts)),
     gemini:     () => gemini.callTools(system, msgs, tools, opts),
     claude:     () => claude.callTools(system, msgs, tools, opts),
     openrouter: () => openrouter.callTools(system, msgs, tools, opts)
@@ -282,7 +301,7 @@ function currentProvider() { return _provider(); }
 function estadoProvedores() {
   const agora = Date.now();
   const out = {};
-  for (const p of ORDEM_PADRAO) {
+  for (const p of [...livre.PROVEDORES, ...ORDEM_PADRAO]) {
     out[p] = { configurado: _configurado(p), abertoAte: _aberto[p] > agora ? _aberto[p] : 0, ultimoErro: _ultimoErro[p] };
   }
   return out;

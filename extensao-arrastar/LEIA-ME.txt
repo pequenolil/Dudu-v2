@@ -3,11 +3,16 @@ Du-Du: arrastar para a Galeria
 
 Arraste uma imagem de qualquer site e solte numa pasta da Galeria do Du-Du ou do Eagle.
 Quando você começa a arrastar, aparece um painel na direita da página com as suas pastas.
-Sites que não deixam arrastar: botão direito na imagem -> "Salvar no Du-Du" -> pasta.
+Com o painel de arrastar do Du-Du ligado (Configurações do Du-Du -> Arrastar imagens para a Galeria), quem mostra
+as pastas é ele, na borda da tela; a extensão só passa para o Du-Du o post e quem postou. Dá para escolher lá.
+Sites que não deixam arrastar (Instagram, ArtStation...): segure Alt e arraste a imagem. Ou: botão direito na
+imagem -> "Salvar no Du-Du" -> pasta.
+Sites que só entregam a imagem para quem vem deles (pixiv e alguns blogs): a extensão baixa como se viesse da página.
 
 A imagem é salva com o link da página de onde veio. Na Galeria ela entra na hora, já com a tag da pasta,
 e vai para a fila da marcação com IA. No Eagle, entra na pasta escolhida.
-No Pinterest e no Twitter/X, ela pega a versão em tamanho original quando dá.
+No Pinterest, Twitter/X, ArtStation, Tumblr, Reddit e pixiv, ela pega a versão maior quando dá.
+Depois de atualizar a extensão: chrome://extensions -> botão de recarregar dela, e F5 nas abas abertas.
 
 INSTALAR (Chrome, Vivaldi, Edge, Brave, Opera)
 1. Abra chrome://extensions (no Vivaldi: vivaldi://extensions).

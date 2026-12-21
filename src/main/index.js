@@ -399,6 +399,7 @@ app.whenReady().then(async () => {
   });
   _passo('mlBrain.init', () => mlBrain.init());
   _passo('galeria.init', () => require('./features/galeria').init());
+  _passo('arrastar.init', () => { if (config.get('arrastar.ligado', true) !== false) require('./features/arrastar-universal').iniciar(); });
   _passo('gameLauncher.warm', () => gameLauncher.warm());
 
   /* 5c. Jogos: o detector identifica o jogo, o coach pergunta e guarda a sessão,
@@ -534,6 +535,9 @@ app.whenReady().then(async () => {
   /* 9c. Prewarm do TTS: pré-gera as falas fixas (fora do caminho do boot) */
   setTimeout(() => { try { tts.prewarm().catch(() => {}); } catch (_) {} }, 10_000);
 
+  /* 9d. Sonda da NVIDIA: com chave nova, descobre o que ela libera (embeddings, 3D) e grava no log */
+  try { require('./ai/nvidia-sonda').agendar(); } catch (e) { console.error('[index] sonda nvidia:', e && e.message); }
+
   console.log('[index] Du-Du v2 ready.');
 });
 
@@ -553,6 +557,7 @@ app.on('before-quit', () => {
   _para(() => require('./features/watch-together').shutdown());   // salva o resumo do "veja comigo" aberto
   _para(() => mlBrain.shutdown());
   _para(() => require('./features/galeria').shutdown());
+  _para(() => require('./features/arrastar-universal').parar());
   _para(() => require('./features/tarefas').parar());
   for (const m of [lolModule, genericGame, rocketModule, balatroModule, olheiro, gameCoach, gameDetector]) _para(() => m.stop());
   _para(() => spotify.shutdown());

@@ -224,5 +224,22 @@
       "Lembranças das suas partidas: a mesma não volta antes de alguns dias, derrota só de vez em quando e para animar. “esquece essa partida” e “esquece as derrotas” (ou “não fala das derrotas”); “pode lembrar das derrotas” volta",
       "Por dentro: mais conferências automáticas antes de cada publicação, erros que antes sumiam agora ficam no log (ajuda a achar problemas) e parte do código foi reorganizada"
     ]
+  },
+  "2.3.4": {
+    "titulo": "Du-Du 2.3.4",
+    "resumo": "Agora dá para arrastar imagens de qualquer programa para a Galeria, navegar pelas parecidas com o Explorar, e as IAs grátis vão primeiro na conversa (Groq, Cerebras e NVIDIA), com a sua voz ouvida pela Groq sem pesar o PC.",
+    "novidades": [
+      "IAs grátis na frente: em Configurações → IAs grátis, cole a chave da Groq, Cerebras ou NVIDIA e eu converso por elas antes de gastar a paga; se uma bater no limite, passo para a próxima sozinho",
+      "Voz pela Groq: com a chave da Groq, entendo o que você fala pela nuvem e o Whisper nem carrega no PC (cerca de 1 GB de RAM a menos). Sem internet ou sem cota, volto para o Whisper do PC",
+      "Extensão de arrastar 1.2: sem travadinhas, pega imagens de mais sites (Google Imagens em tamanho original, ArtStation, Tumblr, Reddit, pixiv, imagens que carregam depois) e Alt+arrastar para sites que bloqueiam o arrasto",
+      "Arrastar de qualquer programa: leve uma imagem do Discord, do Explorer, do WhatsApp ou do navegador até a borda direita da tela (ou até o mascote) e solte numa pasta da Galeria ou do Eagle. As pastas aparecem com capa, as usadas por último ficam no topo, e a imagem é salva na versão maior, com o link do post e o @ de quem postou",
+      "Configurações → Arrastar imagens para a Galeria: escolha a borda (direita ou esquerda), se o mascote também abre as pastas e quem mostra as pastas no navegador (o painel do Du-Du ou o da extensão)",
+      "Extensão de arrastar 1.3: com o painel do Du-Du ligado, ela não abre o painel dela; só passa para o Du-Du quem postou e o link do post. Recarregue a extensão em chrome://extensions",
+      "Galeria: Tags e Artistas da barra lateral ficam fechados; clique no título para abrir",
+      "Explorar na Galeria: clique em Explorar (ou com o botão do meio numa imagem) e navegue pelas parecidas como no Pinterest, uma levando à outra, sem repetir e sem cópias iguais",
+      "Botão direito numa imagem da Galeria: copiar a imagem, mostrar na pasta ou copiar o nome",
+      "Ajudantes grátis da Galeria mais espertos: uma imagem recusada pelo filtro do Google não trava mais a fila, e a NVIDIA troca sozinha de modelo quando um sai do ar",
+      "Botão Testar das chaves de IA voltou a funcionar"
+    ]
   }
 }

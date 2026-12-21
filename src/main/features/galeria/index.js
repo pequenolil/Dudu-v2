@@ -897,6 +897,27 @@ async function parecidas(id, lim = 300) {
   if (pc) return pc;
   return _parecidasHash(id, 60);
 }
+/**
+ * Para o Explorar: as parecidas com `id`, sem as imagens iguais (mesmo critério da vista Duplicadas: hash a até 4 bits,
+ * mesma proporção e cor). Some a cópia da própria imagem, as cópias entre si (fica a primeira) e as cópias das que já
+ * apareceram no caminho (`vistos`). Nada é apagado: só não aparece.
+ */
+async function explorar(id, vistos, lim = 80) {
+  id = String(id || '');
+  const r = await parecidas(id, Math.min(300, lim * 2 + 40));
+  const ref = [id, ...(Array.isArray(vistos) ? vistos.slice(-200).map(String) : [])].map((x) => banco.pega(x)).filter((i) => i && i.hash);
+  const fica = [], escondidas = [];
+  const igual = (a, b) => a.hash && b.hash && img.hamming(a.hash, b.hash) <= 4 && _mesmaCara(a, b);
+  for (const c of (r && r.itens) || []) {
+    const i = banco.pega(c.id);
+    if (!i || i.id === id) continue;
+    if (ref.some((x) => x.id === i.id)) continue;
+    if (ref.some((x) => igual(x, i)) || fica.some((x) => igual(x, i))) { escondidas.push(i.id); continue; }
+    fica.push(i);
+    if (fica.length >= lim) break;
+  }
+  return Object.assign({}, r, { total: fica.length, itens: fica.map(_compacto), iguaisEscondidas: escondidas.length });
+}
 function _parecidasHash(id, lim = 60) {
   const base = banco.pega(id);
   if (!base) return { total: 0, itens: [] };
@@ -1598,7 +1619,7 @@ module.exports = {
   parecidasDeArquivo, preparaBusca,
   artistas, _artistaDe,
   _nomePin, _renomeiaPins, _recuperaPins, _tagsDaPasta, _memoLimpa,
-  init, shutdown, estado, buscar, item, salvar, parecidas, duplicadas, colecoes, tagsMaisUsadas,
+  init, shutdown, estado, buscar, item, salvar, parecidas, explorar, duplicadas, colecoes, tagsMaisUsadas,
   adicionarPasta, removerPasta, mudarPasta, pastaOrfaParecida, reindexar, indexarPasta, sincronizarEagle, vetorizar, mandarProEagle,
   arquivo, miniaturaArquivo, miniaturaDoItem, onMudou, textoDe, textoSentido,
   aposMarcar: () => { _agendaVetores(); _avisa('ia'); },

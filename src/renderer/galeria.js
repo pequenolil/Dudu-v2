@@ -381,7 +381,7 @@
 
   function detalhe(it) {
     const online = !!(S.est && S.est.eagleStatus && S.est.eagleStatus.online);
-    const prev = el('div', { class: 'prev', title: 'Ver grande (espaço)', onclick: () => abreLb(S.itens.findIndex((i) => i.id === it.id)) }, el('img', { src: ORIG(it.id), alt: '' }));
+    const prev = el('div', { class: 'prev', 'data-id': it.id, title: 'Ver grande (espaço) · botão direito: copiar', onclick: () => abreLb(S.itens.findIndex((i) => i.id === it.id)) }, el('img', { src: ORIG(it.id), alt: '' }));
     const secNome = el('div', { class: 'sec' },
       el('div', { class: 'nomeG', text: it.nome + (it.ext ? '.' + it.ext : '') }),
       el('div', { class: 'meta', text: [it.w && it.h ? it.w + ' × ' + it.h : '', fmtTam(it.tam), it.fonte === 'eagle' ? 'biblioteca do Eagle' : (it.raiz ? 'pasta ' + nomePasta(it.raiz) : '')].filter(Boolean).join(' · ') }),
@@ -436,6 +436,7 @@
       el('button', { class: 'sm', text: 'Abrir', onclick: () => G.abrir(it.id).then(resp) }),
       it.fonte === 'pasta' ? el('button', { class: 'sm', text: 'Mostrar na pasta', onclick: () => G.mostrar(it.id).then(resp) }) : null,
       el('button', { class: 'sm', text: 'Copiar', onclick: () => G.copiar(it.id).then(resp) }),
+      el('button', { class: 'sm', text: 'Explorar', title: 'Navegar pelas parecidas, uma levando à outra (como no Pinterest)', onclick: () => explorar(it.id) }),
       el('button', { class: 'sm', text: 'Parecidas', onclick: () => { S.base = it.id; vista('parecidas'); } }),
       el('button', { class: 'sm', text: noBoard(it.id) ? 'Tirar do board' : 'Pôr no board', title: 'Tecla B', onclick: () => alternaBoard([it.id]) }),
       it.eid ? el('button', { class: 'sm', text: 'Abrir no Eagle', onclick: () => G.abrirEagle(it.id).then(resp) }) : null,
@@ -604,6 +605,98 @@
     if (V.pausado) { V.pausado = false; V.fim = Date.now() + V.resto; } else { V.resto = Math.max(0, V.fim - Date.now()); V.pausado = true; }
     relogio(); aplicaV();
   }
+  /* ---------- Explorar: navegar pela Galeria como no Pinterest ----------
+   * Uma imagem grande à esquerda e, ao lado, as parecidas (pelo CLIP, a mesma busca do botão Parecidas). Clicar numa
+   * delas leva para ela, com as parecidas dela, e assim por diante. Voltar/avançar: botões, Alt+←/→, Backspace ou os
+   * botões laterais do mouse. As que já apareceram no caminho não voltam (para a navegação não ficar andando em círculo), e
+   * imagens iguais (cópias) também não: aparece uma só. */
+  const EX = { hist: [], pos: -1, seq: 0, aberto: false };
+  function exploraMonta() {
+    if ($('#exp')) return;
+    const vazia = el('div', { class: 'expVazio', text: 'Procurando parecidas…' });
+    document.body.append(el('div', { id: 'exp', role: 'dialog', 'aria-label': 'Explorar' },
+      el('div', { class: 'expTopo' },
+        el('button', { id: 'expVolta', type: 'button', class: 'sm', title: 'Voltar (Alt+← ou Backspace)', text: '← Voltar', onclick: () => exploraAnda(-1) }),
+        el('button', { id: 'expAvanca', type: 'button', class: 'sm', title: 'Avançar (Alt+→)', text: 'Avançar →', onclick: () => exploraAnda(1) }),
+        el('span', { id: 'expCaminho', class: 'dica' }),
+        el('span', { style: 'flex:1' }),
+        el('button', { type: 'button', class: 'sm', title: 'Fechar (Esc)', text: 'Fechar', onclick: exploraFecha })),
+      el('div', { class: 'expCorpo' },
+        el('div', { id: 'expEsq' }),
+        el('div', { id: 'expDir' }, el('div', { class: 'pnlSec', text: 'Mais como esta' }), el('div', { id: 'expGrade' }, vazia)))));
+    const ex = $('#exp');
+    ex.addEventListener('click', (e) => { const c = e.target.closest('.expC'); if (c) exploraVai(c.dataset.id); });
+    ex.addEventListener('mouseup', (e) => { if (e.button === 3) { e.preventDefault(); exploraAnda(-1); } else if (e.button === 4) { e.preventDefault(); exploraAnda(1); } });
+    document.addEventListener('keydown', (e) => {
+      if (!EX.aberto || $('.ctxMenu')) return;
+      if (/^(INPUT|TEXTAREA)$/.test(e.target.tagName)) return;
+      const k = e.key;
+      if (k === 'Escape') exploraFecha();
+      else if ((e.altKey && k === 'ArrowLeft') || k === 'Backspace') exploraAnda(-1);
+      else if (e.altKey && k === 'ArrowRight') exploraAnda(1);
+      else return;
+      e.preventDefault(); e.stopPropagation();
+    }, true);
+    /* com o Explorar aberto, os atalhos da grade (Delete, B, espaço…) não agem na seleção escondida atrás dele */
+    document.addEventListener('keydown', (e) => { if (EX.aberto && !/^(INPUT|TEXTAREA)$/.test(e.target.tagName) && !e.ctrlKey) e.stopPropagation(); }, true);
+  }
+  function explorar(id) {
+    if (!id) return;
+    exploraMonta();
+    EX.hist = []; EX.pos = -1;
+    if (!EX.aberto) { EX.aberto = true; $('#exp').classList.add('on'); }
+    exploraVai(id);
+  }
+  function exploraFecha() {
+    if (!EX.aberto) return;
+    EX.aberto = false; EX.seq++;
+    $('#exp').classList.remove('on');
+    const atual = EX.hist[EX.pos];
+    if (atual && S.itens.some((i) => i.id === atual)) { S.sel.clear(); S.sel.add(atual); marcaSel(); painel(); }   // a última vista fica selecionada na grade
+  }
+  function exploraVai(id) {
+    EX.hist = EX.hist.slice(0, EX.pos + 1);
+    EX.hist.push(id); EX.pos = EX.hist.length - 1;
+    if (EX.hist.length > 200) { EX.hist.shift(); EX.pos--; }
+    exploraMostra();
+  }
+  function exploraAnda(d) {
+    const p = EX.pos + d;
+    if (p < 0 || p >= EX.hist.length) return;
+    EX.pos = p; exploraMostra();
+  }
+  async function exploraMostra() {
+    const id = EX.hist[EX.pos], seq = ++EX.seq;
+    $('#expVolta').disabled = EX.pos <= 0;
+    $('#expAvanca').disabled = EX.pos >= EX.hist.length - 1;
+    $('#expCaminho').textContent = EX.hist.length > 1 ? (EX.pos + 1) + ' de ' + EX.hist.length + ' no caminho' : '';
+    $('#expGrade').replaceChildren(el('div', { class: 'expVazio', text: 'Procurando parecidas…' }));
+    $('#expDir').scrollTop = 0;
+    const vistas = EX.hist.slice(0, EX.pos + 1);
+    const [it, r] = await Promise.all([G.item(id).catch(() => null), G.explorar(id, vistas).catch(() => null)]);
+    if (seq !== EX.seq) return;   // já foi para outra
+    const esq = $('#expEsq');
+    if (!it) { esq.replaceChildren(el('div', { class: 'expVazio', text: 'Essa imagem não está mais na Galeria.' })); }
+    else {
+      const tags = [...new Set([...(it.tagsPessoa || []), ...((it.ia && it.ia.pt) || [])])].slice(0, 18);
+      esq.replaceChildren(
+        el('div', { class: 'expImg prev', 'data-id': id, title: 'Botão direito: copiar' }, el('img', { src: ORIG(id), alt: '', draggable: 'false' })),
+        el('div', { class: 'expNome', text: it.nome + (it.ext ? '.' + it.ext : '') + (it.w ? '  ·  ' + it.w + ' × ' + it.h : '') }),
+        it.ia && it.ia.desc ? el('div', { class: 'desc', text: it.ia.desc }) : null,
+        tags.length ? el('div', { class: 'tags' }, tags.map((t) => el('span', { class: 'tag ia', title: 'Fechar e filtrar por essa tag', text: t, onclick: () => { exploraFecha(); filtraTag(t); } }))) : null,
+        el('div', { class: 'botoes' },
+          el('button', { class: 'sm', text: 'Copiar', onclick: () => G.copiar(id).then(resp) }),
+          el('button', { class: 'sm', text: 'Abrir', onclick: () => G.abrir(id).then(resp) }),
+          el('button', { class: 'sm', text: noBoard(id) ? 'Tirar do board' : 'Pôr no board', onclick: (e) => { alternaBoard([id]); e.target.textContent = noBoard(id) ? 'Pôr no board' : 'Tirar do board'; } })));
+    }
+    const l = ((r && r.itens) || []).filter((x) => x && x.id).slice(0, 80);
+    $('#expCaminho').textContent = [EX.hist.length > 1 ? (EX.pos + 1) + ' de ' + EX.hist.length + ' no caminho' : '', r && r.iguaisEscondidas ? r.iguaisEscondidas + (r.iguaisEscondidas === 1 ? ' igual escondida' : ' iguais escondidas') : ''].filter(Boolean).join(' · ');
+    if (!l.length) { $('#expGrade').replaceChildren(el('div', { class: 'expVazio', text: r && r.total === 0 ? 'Nenhuma parecida com essa.' : 'Não achei parecidas (a busca por imagem ainda está preparando os dados?).' })); return; }
+    $('#expGrade').replaceChildren(...l.map((x) => {
+      const ar = x.w && x.h ? Math.max(0.35, Math.min(3, x.h / x.w)) : 1;
+      return el('div', { class: 'expC', 'data-id': x.id, title: x.nome || '', style: 'aspect-ratio:1/' + ar.toFixed(3) }, el('img', { src: MINI(x.id), loading: 'lazy', alt: '', draggable: 'false' }));
+    }));
+  }
   const fechaLb = () => { alternaShow(false); $('#lb').classList.remove('on'); $('#lbI').removeAttribute('src'); S.lbIdx = -1; corJanela(); };
 
   function ligaVisualizador() {
@@ -757,7 +850,27 @@
   }
   /* campo "Filtrar" no pé da barra lateral: esconde pastas, coleções, artistas e tags que não batem */
   const _semAcento = (t) => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  /* Tags e Artistas (@) da lateral ficam fechados até clicar no título (lembra a escolha); com algo no "Filtrar" eles abrem
+   * para mostrar o que bate. */
+  const DOBRAS = { tags: '#tagsSb', art: '#artistasSb' };
+  function aplicaDobras() {
+    const filtrando = !!((($('#sbq') || {}).value || '').trim());
+    for (const [sec, sel] of Object.entries(DOBRAS)) {
+      const aberto = filtrando || lidoLs('galeria.sbAberto.' + sec);
+      const box = $(sel), bt = document.querySelector('.dobra[data-sec="' + sec + '"]');
+      if (box) box.hidden = !aberto;
+      if (bt) bt.setAttribute('aria-expanded', aberto ? 'true' : 'false');
+    }
+  }
+  document.addEventListener('click', (e) => {
+    const bt = e.target.closest && e.target.closest('.dobra');
+    if (!bt) return;
+    const k = 'galeria.sbAberto.' + bt.dataset.sec;
+    gravaLs(k, !lidoLs(k));
+    aplicaDobras();
+  });
   function filtraSb() {
+    aplicaDobras();
     const q = _semAcento(($('#sbq') || {}).value || '').trim();
     for (const sel of ['#pastas', '#eagleBox', '#colecoes', '#artistasSb', '#tagsSb']) {
       const box = $(sel); if (!box) continue;
@@ -1676,6 +1789,7 @@
     const tr = $('#trilho');
     tr.addEventListener('click', (e) => { const c = e.target.closest('.card'); if (c) clica(e, c.dataset.id); });
     tr.addEventListener('dblclick', (e) => { const c = e.target.closest('.card'); if (c) abreLb(S.itens.findIndex((i) => i.id === c.dataset.id)); });
+    tr.addEventListener('auxclick', (e) => { const c = e.target.closest('.card'); if (c && e.button === 1) { e.preventDefault(); explorar(c.dataset.id); } });   // botão do meio: Explorar
     tr.addEventListener('dragstart', (e) => {
       const c = e.target.closest('.card'); if (!c) return;
       e.preventDefault();
@@ -1691,6 +1805,36 @@
       preparaMinis(S.sel.has(id) ? [...S.sel] : [id]);
     });
     g.addEventListener('click', (e) => { if (e.target === g || e.target === tr) { S.sel.clear(); marcaSel(); } });
+
+    /* botão direito numa imagem (grade, painel ou imagem aberta): menu com Copiar imagem / Mostrar na pasta */
+    let ctx = null;
+    const fechaCtx = () => { if (ctx) { ctx.remove(); ctx = null; } };
+    document.addEventListener('contextmenu', (e) => {
+      if (e.defaultPrevented) return;
+      let id = null;
+      const c = e.target.closest && e.target.closest('.card, .prev, .expC');
+      if (c && c.dataset.id) id = c.dataset.id;
+      else if (e.target.id === 'lbI' && S.itens[S.lbIdx]) id = S.itens[S.lbIdx].id;
+      fechaCtx();
+      if (!id) return;
+      e.preventDefault();
+      const it = (S.itens || []).find((x) => x.id === id);
+      const op = (txt, f) => el('button', { type: 'button', text: txt, onclick: () => { fechaCtx(); f(); } });
+      ctx = el('div', { class: 'ctxMenu', role: 'menu' },
+        op('Copiar imagem', () => G.copiar(id).then((r) => resp(r, 'Imagem copiada.')).catch(() => toast('Não consegui copiar essa imagem.', true))),
+        op('Explorar a partir desta', () => explorar(id)),
+        op('Mostrar na pasta', () => G.mostrar(id).then(resp).catch(() => {})),
+        ...(it && it.nome ? [op('Copiar nome', () => { navigator.clipboard.writeText(it.nome + (it.ext ? '.' + it.ext : '')).then(() => toast('Nome copiado.')).catch(() => toast('Não consegui copiar.', true)); })] : []));
+      document.body.append(ctx);
+      const r = ctx.getBoundingClientRect();
+      ctx.style.left = Math.min(e.clientX, innerWidth - r.width - 6) + 'px';
+      ctx.style.top = Math.min(e.clientY, innerHeight - r.height - 6) + 'px';
+      ctx.querySelector('button').focus();
+    });
+    document.addEventListener('mousedown', (e) => { if (ctx && !ctx.contains(e.target)) fechaCtx(); }, true);
+    document.addEventListener('keydown', (e) => { if (ctx && e.key === 'Escape') { e.stopPropagation(); fechaCtx(); } }, true);
+    window.addEventListener('blur', fechaCtx);
+    $('#grade').addEventListener('scroll', fechaCtx);
 
     let tq = null;
     let tSug = null;

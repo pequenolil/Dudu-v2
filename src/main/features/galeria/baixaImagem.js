@@ -25,8 +25,8 @@ function nomeDe(url, ext) {
   return base + '.' + ext;
 }
 
-/** → { ok, buf, ext, nome } | { ok:false, msg } */
-async function baixar(url) {
+/** → { ok, buf, ext, nome } | { ok:false, msg }. opts.referer: página de onde veio (sites como o pixiv exigem). */
+async function baixar(url, opts) {
   url = String(url || '').trim();
   const dm = /^data:image\/[a-z0-9.+-]+;base64,([A-Za-z0-9+/=\s]+)$/i.exec(url);
   if (dm) {
@@ -42,7 +42,7 @@ async function baixar(url) {
     r = await _fetch(u.href, {
       redirect: 'follow', signal: AbortSignal.timeout(TEMPO),
       headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36',
-        Accept: 'image/avif,image/webp,image/png,image/*;q=0.8,*/*;q=0.5', Referer: u.origin + '/' }
+        Accept: 'image/avif,image/webp,image/png,image/*;q=0.8,*/*;q=0.5', Referer: (opts && /^https?:\/\//.test(String(opts.referer || '')) ? String(opts.referer) : u.origin + '/') }
     });
   } catch (e) { return { ok: false, msg: /timeout|abort/i.test(String(e && (e.name + e.message))) ? 'O site demorou demais para mandar a imagem.' : 'Não consegui baixar a imagem desse site.' }; }
   if (!r.ok) return { ok: false, msg: 'O site não deixou baixar a imagem (erro ' + r.status + ').' };

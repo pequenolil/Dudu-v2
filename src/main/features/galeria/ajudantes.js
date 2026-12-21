@@ -27,6 +27,9 @@ const _emJogo = () => { try { return require('../../game/game-overlay').isGameMo
 
 const GEMINI_MODELOS = ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite'];
 const NVIDIA_MODELOS = ['mistralai/mistral-small-4-119b-2603', 'nvidia/nemotron-nano-12b-v2-vl', 'meta/llama-3.2-11b-vision-instruct'];
+/* a NVIDIA aposenta modelos (410 "end of life"): o resto da fila vem da lista de modelos da conta, nesta preferência */
+const NVIDIA_VISAO_PREF = [/mistral-small/i, /nemotron.*-vl/i, /gemma-3-12b/i, /cosmos-reason/i, /nemotron.*omni/i, /llama-4-maverick/i, /llama-4-scout/i, /qwen.*vl/i, /gemma-3/i, /pixtral/i, /llama-3\.2-\d+b-vision/i, /phi-4-multimodal/i, /(-vl\b|vision|-vlm)/i];
+const NVIDIA_MODELS_URL = 'https://integrate.api.nvidia.com/v1/models';
 const NVIDIA_URL = 'https://integrate.api.nvidia.com/v1/chat/completions';
 const PAUSA_GEMINI_MS = 5000, PAUSA_NVIDIA_MS = 2000;
 const ERROS_PARA_PAUSAR = 8;
@@ -112,6 +115,7 @@ async function _grava(i, ia, id, modelo) {
   await m._salvaIa(i, ia);
   return true;
 }
+const _sozinhas = new Set();   // ids que o Gemini vai ver uma por pedido (estavam num lote recusado pelo filtro)
 function _falhou(i, id) { i.ajFalhou = Object.assign({}, i.ajFalhou, { [id]: ((i.ajFalhou && i.ajFalhou[id]) || 0) + 1 }); banco.poe(i); }
 
 /* ---------- Gemini: várias por pedido ---------- */
@@ -130,7 +134,9 @@ function _lerLote(txt, n) {
 
 async function _rodadaGemini(a) {
   if (!_geminiLivres().length) { a.pausaAte = _meiaNoitePT(); a.motivo = 'cota'; return; }
-  const lote = _escolhe(_loteGemini(), 'gemini');
+  let lote = _escolhe(_loteGemini(), 'gemini');
+  const sozinha = lote.find((i) => _sozinhas.has(i.id));   // estava num lote que o filtro recusou: vai sozinha para achar a culpada
+  if (sozinha) lote = [sozinha];
   if (!lote.length) { a.motivo = 'em-dia'; a.pausaAte = _agora() + 60000; return; }
   const m = marcador();
   for (const i of lote) m.ocupados.add(i.id);
@@ -146,6 +152,11 @@ async function _rodadaGemini(a) {
     } catch (e) {
       const msg = String((e && e.message) || e);
       a.erro = msg.slice(0, 200);
+      if (/filtro de segurança/i.test(msg)) {   // uma imagem do lote o Google não aceita: separa, sem travar a fila
+        if (itens.length > 1) for (const i of itens) _sozinhas.add(i.id);
+        else { _sozinhas.delete(itens[0].id); _falhou(itens[0], 'gemini'); _falhou(itens[0], 'gemini'); console.warn('[ajudantes] gemini: o filtro do Google recusou ' + (itens[0].nome || itens[0].id) + ' (fica para a NVIDIA)'); }
+        a.motivo = ''; return;
+      }
       if (/por hoje/i.test(msg)) { a.pausaAte = _meiaNoitePT(); a.motivo = 'cota'; return; }
       if (/limite|429/i.test(msg)) { a.pausaAte = _agora() + 65000; a.motivo = 'minuto'; return; }
       if (/geminiKey|não foi aceita/i.test(msg)) { a.pausaAte = _agora() + 30 * 60000; a.motivo = 'chave'; return; }
@@ -158,6 +169,7 @@ async function _rodadaGemini(a) {
     let ok = 0;
     for (let k = 0; k < itens.length; k++) {
       const ia = lidas && lidas[k];
+      _sozinhas.delete(itens[k].id);
       if (ia && await _grava(itens[k], ia, 'gemini', 'Gemini Flash-Lite')) ok++;
       else _falhou(itens[k], 'gemini');
     }
@@ -169,10 +181,33 @@ async function _rodadaGemini(a) {
 
 /* ---------- NVIDIA: uma por pedido ---------- */
 let _nvModelos = null;   // fila de modelos ainda não descartados (404)
-const _nvLista = () => { const c = String(config().get('galeria.ajuda.nvidiaModelo', '') || '').trim(); return c ? [c] : NVIDIA_MODELOS.slice(); };
+let _nvDescartados = new Set();   // modelos que deram 404/410 nesta sessão
+/** Fila de modelos com visão: o escolhido em galeria.ajuda.nvidiaModelo, ou os da conta (lista /models) na ordem de preferência. */
+async function _nvLista() {
+  const c = String(config().get('galeria.ajuda.nvidiaModelo', '') || '').trim();
+  if (c && !_nvDescartados.has(c)) return [c];
+  let ids = null;
+  try {
+    const r = await _fetch(NVIDIA_MODELS_URL, { headers: { authorization: 'Bearer ' + _chaveNvidia(), accept: 'application/json' }, signal: AbortSignal.timeout(20000) });
+    const j = r.ok ? await r.json().catch(() => null) : null;
+    if (j && Array.isArray(j.data)) ids = j.data.map((m) => String(m.id || '')).filter(Boolean);
+  } catch (_) { /* sem lista: usa a fixa */ }
+  const fila = [];
+  const poe = (id) => { if (id && !_nvDescartados.has(id) && !fila.includes(id)) fila.push(id); };
+  if (ids) {
+    for (const m of NVIDIA_MODELOS) if (ids.includes(m)) poe(m);
+    for (const re of NVIDIA_VISAO_PREF) for (const id of ids) if (re.test(id) && !/embed|rerank|guard|safety|parse|ocr|clip|reward/i.test(id) && !/reasoning/i.test(id)) poe(id);
+    for (const re of NVIDIA_VISAO_PREF) for (const id of ids) if (re.test(id) && /reasoning/i.test(id)) poe(id);   // os que "pensam" gastam a resposta pensando: só no fim
+    console.log('[ajudantes] nvidia: modelos com visão na conta: ' + (fila.slice(0, 6).join(', ') || 'nenhum'));
+  } else for (const m of NVIDIA_MODELOS) poe(m);
+  return fila;
+}
 
 async function _rodadaNvidia(a) {
-  if (!_nvModelos || !_nvModelos.length) _nvModelos = _nvLista();
+  if (!_nvModelos || !_nvModelos.length) {
+    _nvModelos = await _nvLista();
+    if (!_nvModelos.length) { a.erro = 'nenhum modelo com visão disponível na conta'; a.pausaAte = _agora() + 6 * 3600000; a.motivo = 'sem-modelo'; _nvModelos = null; return; }
+  }
   const [i] = _escolhe(1, 'nvidia');
   if (!i) { a.motivo = 'em-dia'; a.pausaAte = _agora() + 60000; return; }
   const m = marcador();
@@ -194,8 +229,9 @@ async function _rodadaNvidia(a) {
     } catch (_) { a.erro = 'sem conexão com a NVIDIA'; a.pausaAte = _agora() + 30000; a.motivo = 'erro'; return; }
     const em = String((data && (data.detail || (data.error && (data.error.message || data.error)) || data.title)) || '').slice(0, 200);
     if (res.status === 401 || res.status === 403) { a.erro = 'a chave da NVIDIA não foi aceita' + (em ? ' (' + em + ')' : ''); a.pausaAte = _agora() + 30 * 60000; a.motivo = 'chave'; return; }
-    if (res.status === 404 || (res.status === 400 && /model|not found|does not exist/i.test(em))) {
-      _nvModelos.shift(); a.erro = 'modelo ' + modelo + ' não disponível';
+    if (res.status === 404 || res.status === 410 || /end of life|no longer available|deprecated/i.test(em) || (res.status === 400 && /model|not found|does not exist/i.test(em))) {
+      _nvModelos.shift(); _nvDescartados.add(modelo); a.erro = 'modelo ' + modelo + ' não disponível (' + res.status + ')';
+      console.warn('[ajudantes] nvidia: ' + modelo + ' saiu do ar (' + res.status + '); próximo: ' + (_nvModelos[0] || 'nenhum'));
       if (!_nvModelos.length) { a.pausaAte = _agora() + 6 * 3600000; a.motivo = 'sem-modelo'; _nvModelos = null; }
       return;
     }
@@ -204,6 +240,10 @@ async function _rodadaNvidia(a) {
       a.erro = 'NVIDIA ' + res.status + (em ? ': ' + em : ''); a.erroN++; a.motivo = 'erro';
       a.pausaAte = _agora() + (res.status >= 500 ? 20000 : 5000);
       if (res.status < 500) _falhou(i, 'nvidia');
+      else if (_nvModelos.length > 1 && _nvModelos[0] === modelo) {   // fora do ar nesse modelo: tenta o próximo, este vai para o fim da fila
+        _nvModelos.push(_nvModelos.shift());
+        console.warn('[ajudantes] nvidia: ' + modelo + ' deu ' + res.status + '; tentando ' + _nvModelos[0]);
+      }
       if (++a.seguidos >= ERROS_PARA_PAUSAR) { a.pausaAte = _agora() + 10 * 60000; a.seguidos = 0; }
       return;
     }
@@ -217,6 +257,15 @@ async function _rodadaNvidia(a) {
 }
 
 /* ---------- laço ---------- */
+/** Escreve no log quando o ajudante para por algum motivo (uma vez por motivo+erro, para não encher o log). */
+function _registraPausa(a) {
+  const chave = a.pausaAte > _agora() && a.motivo && a.motivo !== 'em-dia' ? a.motivo + '|' + a.erro : '';
+  if (chave === (a._ultLog || '')) return;
+  a._ultLog = chave;
+  if (!chave) { console.log('[ajudantes] ' + a.id + ' voltou a marcar'); return; }
+  const ate = new Date(a.pausaAte).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+  console.warn('[ajudantes] ' + a.id + ' pausado (' + a.motivo + ') até ' + ate + (a.erro ? ': ' + a.erro : '') + (a.id === 'gemini' ? ' · usados hoje: ' + GEMINI_MODELOS.map((m) => m + ' ' + ((gemini().cotaHoje && gemini().cotaHoje(m).uso) || 0)).join(', ') : ''));
+}
 async function _laco(id) {
   const a = AJ[id];
   if (a.rodando) return;
@@ -229,6 +278,7 @@ async function _laco(id) {
       const t0 = _agora();
       try { await (id === 'gemini' ? _rodadaGemini(a) : _rodadaNvidia(a)); }
       catch (e) { a.erro = 'erro interno: ' + String((e && e.message) || e).slice(0, 160); a.pausaAte = _agora() + 30000; }
+      _registraPausa(a);
       const pausa = id === 'gemini' ? PAUSA_GEMINI_MS : PAUSA_NVIDIA_MS;
       const resta = pausa - (_agora() - t0);
       if (resta > 0) await _dorme(resta);
@@ -260,7 +310,8 @@ function salvarChaveNvidia(k) {
   const v = String(k || '').trim();
   if (v && !/^nvapi-[\w-]{20,}$/.test(v)) return { ok: false, msg: 'Essa não parece uma chave da NVIDIA (começa com "nvapi-").' };
   config().set('ai.nvidia.key', v);
-  AJ.nvidia.pausaAte = 0; AJ.nvidia.motivo = ''; _nvModelos = null;
+  AJ.nvidia.pausaAte = 0; AJ.nvidia.motivo = ''; _nvModelos = null; _nvDescartados = new Set();
+  if (v) { try { require('../../ai/nvidia-sonda').agendar(5000); } catch (_) { /* sonda é extra */ } }
   if (v && ligado('nvidia')) _laco('nvidia');
   return { ok: true, msg: v ? 'Chave da NVIDIA guardada.' : 'Chave da NVIDIA apagada.' };
 }

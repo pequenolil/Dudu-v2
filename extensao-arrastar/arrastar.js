@@ -5,6 +5,7 @@
  *   - No topo: a última pasta usada (área grande) e as recentes.
  *   - No fim: "+ Nova pasta" (solte ali, digite o nome, Enter).
  *   - Alt + botão direito numa imagem: abre o painel; é só clicar na pasta (como no Eagle).
+ *   - Alt + arrastar: funciona em qualquer site, até nos que não deixam arrastar a imagem (Instagram, ArtStation…).
  *   - Sons gerados na hora (Web Audio, sem arquivos): "tic" ao passar nas pastas, "plim" ao salvar.
  * O painel vive num shadow DOM fechado: o CSS do site não mexe nele, e ele não mexe no site.
  * As pastas são buscadas antes (ao passar o mouse numa imagem), então o painel abre já pronto.
@@ -69,9 +70,9 @@
   :host{all:initial}
   *{box-sizing:border-box}
   .p{position:fixed;top:12px;right:12px;bottom:12px;width:280px;z-index:2147483647;display:none;flex-direction:column;
-     background:rgba(24,24,28,.96);color:#ececef;border:1px solid rgba(255,255,255,.11);border-radius:16px;
+     background:rgba(24,24,28,.985);color:#ececef;border:1px solid rgba(255,255,255,.11);border-radius:16px;
      box-shadow:0 24px 70px rgba(0,0,0,.55),0 0 0 1px rgba(0,0,0,.35);font:13px "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;
-     overflow:hidden;backdrop-filter:blur(18px) saturate(1.3);
+     overflow:hidden;will-change:transform;contain:layout paint;   /* sem backdrop-filter: o desfoque era refeito a cada quadro do arrasto (lag) */
      transform:translateX(calc(100% + 24px));opacity:0;transition:transform .26s cubic-bezier(.2,.9,.25,1.08),opacity .18s ease}
   .p.on{transform:none;opacity:1}
   .h{display:flex;align-items:center;gap:9px;padding:13px 14px 11px;font-weight:650;letter-spacing:.01em}
@@ -112,6 +113,8 @@
   .t.sem img{display:none}.t.sem{padding-left:14px}
   .t.er{border-color:#ee7b72}
   .t .ck{color:#6fbf73;font-weight:700}
+  .fant{position:fixed;left:0;top:0;z-index:2147483647;width:84px;height:84px;border-radius:12px;object-fit:cover;pointer-events:none;
+     box-shadow:0 10px 30px rgba(0,0,0,.5);opacity:.88;display:none;will-change:transform}
   `;
   const IC = {
     pasta: '<svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>',
@@ -125,7 +128,7 @@
     if (host && host.isConnected) return;
     host = document.createElement('dudu-arrastar');
     raiz = host.attachShadow({ mode: 'closed' });
-    raiz.innerHTML = '<style>' + CSS + '</style><div class="p" id="p"><div class="h"><i></i><b>Soltar no Du-Du</b><button class="x" id="x" title="Fechar">✕</button></div><div class="l" id="l"></div></div><div class="t sem" id="t"><img id="ti" alt=""><div id="tt"></div></div>';
+    raiz.innerHTML = '<style>' + CSS + '</style><div class="p" id="p"><div class="h"><i></i><b>Soltar no Du-Du</b><button class="x" id="x" title="Fechar">✕</button></div><div class="l" id="l"></div></div><div class="t sem" id="t"><img id="ti" alt=""><div id="tt"></div></div><img class="fant" id="fant" alt="">';
     (document.documentElement || document.body).appendChild(host);
     $('x').addEventListener('click', () => { atual = null; fecha(0); });
     $('l').addEventListener('click', (e) => { if (!modoClique) return; const d = e.target.closest('.d'); if (d) escolhe(d); });
@@ -156,15 +159,23 @@
     if (!forcar && cache && Date.now() - cacheT < 15000) return Promise.resolve(cache);
     return chrome.runtime.sendMessage({ dudu: 'destinos', forcar: !!forcar }).then((d) => { cache = d; cacheT = Date.now(); return d; }).catch(() => (orfao() ? (cache = ORFAO) : cache));
   }
+  /* o Du-Du com o painel de arrastar ligado: ele mostra as pastas (na borda da tela) e a extensão só conta o que sabe da imagem */
+  let _painelDudu = false, _ctxEnviado = false;
+  function leModo() { if (orfao()) return; chrome.runtime.sendMessage({ dudu: 'modo' }).then((r) => { _painelDudu = !!(r && r.painel); }).catch(() => {}); }
+  leModo();
   let _pre = 0;
   document.addEventListener('mouseover', (e) => {
     if (!ligado || e.target.tagName !== 'IMG' || Date.now() - _pre < 20000) return;
-    const im = e.target; if ((im.naturalWidth || im.width) < MIN_LADO && (im.naturalHeight || im.height) < MIN_LADO) return;
-    _pre = Date.now(); buscaPastas(true);
+    if (pequena(e.target)) return;
+    _pre = Date.now(); leModo(); buscaPastas(false);   // sem forçar: o background guarda a lista por 2 min (antes refazia tudo, até o menu)
   }, { passive: true, capture: true });
 
+  let _desenhado = '';
   function desenha(d) {
     const l = $('l');
+    const chave = JSON.stringify([d, recentes]);
+    if (chave === _desenhado && l.firstChild) return;   // mesma lista: não refaz o painel no meio do arrasto
+    _desenhado = chave;
     if (!d) { l.innerHTML = '<div class="v">Carregando pastas…</div>'; return; }
     if (!d.ok) { l.innerHTML = '<div class="v">' + esc(d.msg || 'O Du-Du não respondeu.') + '</div>'; return; }
     const todos = new Map();
@@ -197,7 +208,8 @@
     desenha(cache);
     requestAnimationFrame(() => requestAnimationFrame(() => p.classList.add('on')));
     if (!jaAberto) SOM.abre();
-    buscaPastas(true).then((d) => { if (p.style.display !== 'none' && !raiz.querySelector('.campo')) desenha(d); });   // (o "on" só entra no próximo quadro)
+    const velho = !cache || Date.now() - cacheT > 15000;
+    if (velho) buscaPastas(true).then((d) => { if (p.style.display !== 'none' && !raiz.querySelector('.campo')) desenha(d); });   // (o "on" só entra no próximo quadro)
   }
   function fecha(atraso) {
     clearTimeout(fecharT);
@@ -220,11 +232,35 @@
     }
     try { return melhor ? new URL(melhor, location.href).href : null; } catch (_) { return null; }
   }
-  function pequena(img) { const w = img.naturalWidth || img.width || 0, h = img.naturalHeight || img.height || 0; return w && h && w < MIN_LADO && h < MIN_LADO; }
+  /* carregamento preguiçoso: o src ainda é um quadradinho (gif 1x1, svg) e a imagem de verdade está num data-* */
+  const PLACEHOLDER = /^data:image\/(gif|svg)|^data:,|\/(blank|spacer|pixel|placeholder|lazy)[\w-]*\.(gif|png|svg)/i;
+  function srcDe(img) {
+    const cur = img.currentSrc || img.src || '';
+    if (cur && !PLACEHOLDER.test(cur)) return cur;
+    for (const a of ['data-src', 'data-original', 'data-lazy-src', 'data-full', 'data-url', 'data-srcset']) {
+      let v = img.getAttribute && img.getAttribute(a);
+      if (!v) continue;
+      if (a === 'data-srcset') v = v.split(',').pop().trim().split(/\s+/)[0];
+      try { return new URL(v, location.href).href; } catch (_) {}
+    }
+    return cur;
+  }
+  /* Google Imagens / Bing: a miniatura é pequena; o link em volta tem o endereço da imagem original */
+  function originalDoLink(img) {
+    try {
+      const a = img.closest && img.closest('a[href]');
+      if (!a) return null;
+      const u = new URL(a.getAttribute('href'), location.href);
+      const v = u.searchParams.get('imgurl') || u.searchParams.get('mediaurl');
+      return v && /^https?:/.test(v) ? v : null;
+    } catch (_) { return null; }
+  }
+  /* o maior entre o tamanho real e o mostrado: com carregamento preguiçoso o real ainda é 1x1 */
+  function pequena(img) { const w = Math.max(img.naturalWidth || 0, img.width || 0), h = Math.max(img.naturalHeight || 0, img.height || 0); return w && h && w < MIN_LADO && h < MIN_LADO; }
   function imagemDe(alvo, dt) {
     let img = alvo && alvo.nodeType === 1 ? (alvo.tagName === 'IMG' ? alvo : (alvo.closest && alvo.closest('a') ? alvo.closest('a').querySelector('img') : null)) : null;
     if (!img && alvo && alvo.querySelector) img = alvo.querySelector('img');
-    if (img) { if (pequena(img)) return null; return { url: maiorDoSrcset(img) || img.currentSrc || img.src, mini: img.currentSrc || img.src, titulo: img.alt || img.title || document.title }; }
+    if (img) { if (pequena(img)) return null; const src = srcDe(img); return { url: originalDoLink(img) || maiorDoSrcset(img) || src, mini: src, titulo: img.alt || img.title || document.title }; }
     const lista = dt && dt.getData && dt.getData('text/uri-list');
     if (lista && /\.(png|jpe?g|gif|webp|avif|bmp)(\?|#|$)/i.test(lista.split('\n')[0])) { const u = lista.split('\n')[0].trim(); return { url: u, mini: u, titulo: document.title }; }
     return null;
@@ -359,15 +395,22 @@
   }
 
   /* ---------- arrastar ---------- */
-  document.addEventListener('dragstart', (e) => {
+  /* na window (captura): roda antes dos sites que param os eventos de arrastar no document */
+  window.addEventListener('dragstart', (e) => {
     if (!ligado || (host && e.composedPath().includes(host))) return;
     const im = imagemDe(e.target, e.dataTransfer) || imagemNoPonto(e.clientX, e.clientY);
     if (!im || !im.url) return;
     im.origem = origemDe(e.target);
+    const o = im.origem || {};
+    _ctxEnviado = true;
+    if (!orfao()) chrome.runtime.sendMessage({ dudu: 'contexto', url: im.url, pagina: o.link || location.href, titulo: o.titulo || im.titulo, artista: o.artista, artistaNome: o.nome, perfil: o.perfil }).catch(() => {});
+    if (_painelDudu) return;   // quem mostra as pastas é o painel do Du-Du
     atual = im;
     abre(false);
   }, true);
-  document.addEventListener('dragend', () => {
+  window.addEventListener('dragend', () => {
+    if (_ctxEnviado && !orfao()) chrome.runtime.sendMessage({ dudu: 'contexto', fim: true }).catch(() => {});
+    _ctxEnviado = false;
     setTimeout(() => { if (!modoClique && !(raiz && raiz.querySelector('.campo'))) { atual = null; fecha(300); } }, 60);
   }, true);
 
@@ -392,10 +435,9 @@
     $('l').scrollTop += rolagem;
     rolaRaf = requestAnimationFrame(rola);
   }
-  document.addEventListener('dragover', (e) => {
-    if (!atual || !sobrePainel(e)) { if (marcado) { marcado.classList.remove('alvo'); marcado = null; } rolagem = 0; return; }
-    e.preventDefault();
-    e.dataTransfer.dropEffect = 'copy';
+  /* marca a pasta embaixo do mouse e rola o painel perto das bordas; false = fora do painel */
+  function marcaAlvo(e) {
+    if (!atual || !sobrePainel(e)) { if (marcado) { marcado.classList.remove('alvo'); marcado = null; } rolagem = 0; return false; }
     const d = alvoDe(e);
     if (d !== marcado) { if (marcado) marcado.classList.remove('alvo'); marcado = d; if (d) { d.classList.add('alvo'); SOM.tic(); } }
     // rolagem suave perto das bordas, mais rápida quanto mais perto
@@ -404,8 +446,17 @@
     else if (e.clientY > r.bottom - zona) rolagem = Math.ceil(((e.clientY - (r.bottom - zona)) / zona) * 14);
     else rolagem = 0;
     if (rolagem && !rolaRaf) rolaRaf = requestAnimationFrame(rola);
+    return true;
+  }
+  /* o dragover chega ~60x por segundo: no máximo um cálculo por quadro (antes cada evento media o painel todo) */
+  let _ultOver = null, _overRaf = 0;
+  window.addEventListener('dragover', (e) => {
+    if (!atual) return;
+    if (sobrePainel(e)) { e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; }
+    _ultOver = { clientX: e.clientX, clientY: e.clientY };
+    if (!_overRaf) _overRaf = requestAnimationFrame(() => { _overRaf = 0; if (_ultOver) marcaAlvo(_ultOver); });
   }, true);
-  document.addEventListener('drop', (e) => {
+  window.addEventListener('drop', (e) => {
     if (!atual || !sobrePainel(e)) return;
     e.preventDefault(); e.stopPropagation();
     rolagem = 0;
@@ -414,6 +465,41 @@
     if (!d) { atual = null; fecha(150); return; }
     escolhe(d);
   }, true);
+
+  /* ---------- Alt + arrastar: o arrasto é nosso (funciona onde o site não deixa arrastar a imagem) ---------- */
+  let _pd = null, _suprimeClique = 0;
+  window.addEventListener('mousedown', (e) => {
+    if (!ligado || !e.altKey || e.button !== 0 || (host && e.composedPath().includes(host))) return;
+    const im = imagemDe(e.target, null) || imagemNoPonto(e.clientX, e.clientY);
+    if (!im || !im.url) return;
+    im.origem = origemDe(e.target);
+    e.preventDefault(); e.stopPropagation();
+    _pd = { im, x0: e.clientX, y0: e.clientY, ativo: false };
+  }, true);
+  window.addEventListener('mousemove', (e) => {
+    if (!_pd) return;
+    if (!_pd.ativo) {
+      if (Math.hypot(e.clientX - _pd.x0, e.clientY - _pd.y0) < 6) return;
+      _pd.ativo = true; atual = _pd.im; abre(false);
+      const f = $('fant'); f.src = _pd.im.mini; f.style.display = 'block';
+    }
+    e.preventDefault();
+    $('fant').style.transform = 'translate(' + (e.clientX + 14) + 'px,' + (e.clientY + 14) + 'px)';
+    marcaAlvo(e);
+  }, true);
+  window.addEventListener('mouseup', (e) => {
+    if (!_pd) return;
+    const pd = _pd; _pd = null;
+    if (raiz) $('fant').style.display = 'none';
+    if (!pd.ativo) return;
+    e.preventDefault(); e.stopPropagation(); _suprimeClique = Date.now();
+    rolagem = 0;
+    const d = sobrePainel(e) ? alvoDe(e) : null;
+    if (marcado) { marcado.classList.remove('alvo'); marcado = null; }
+    if (!d) { atual = null; fecha(150); return; }
+    escolhe(d);
+  }, true);
+  window.addEventListener('click', (e) => { if (Date.now() - _suprimeClique < 400) { e.preventDefault(); e.stopPropagation(); } }, true);   // o clique que vem depois do soltar não abre o link da imagem
 
   /* ---------- Alt + botão direito: abre o painel para clicar na pasta ---------- */
   document.addEventListener('contextmenu', (e) => {
@@ -431,5 +517,5 @@
     if (m && m.dudu === 'origem') { responder(_ultCtx && Date.now() - _ultCtx.t < 60000 ? _ultCtx.o : null); return; }
     if (m && m.dudu === 'aviso' && m.msg) { if (m.ok && !/Salvando/.test(m.msg)) SOM.ok(); else if (!m.ok) SOM.erro(); toast(esc(m.msg), !m.ok); } });
 
-  if (typeof module !== 'undefined' && module.exports) module.exports = { imagemDe, maiorDoSrcset, origemDe };
+  if (typeof module !== 'undefined' && module.exports) module.exports = { imagemDe, maiorDoSrcset, origemDe, srcDe, originalDoLink, pequena };
 })();

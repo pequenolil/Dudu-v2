@@ -160,6 +160,43 @@
     salva({ 'tts.eleven.voiceId': vid }, 'ElevenLabs Voice ID salvo ✓');
   });
 
+
+  /* ---- IAs grátis (Groq, Cerebras, NVIDIA): vão na frente da cadeia ---- */
+  ['groq', 'cerebras', 'nvidia'].forEach(function (p) {
+    function mostra() {
+      api.invoke('cfg:get', 'ai.' + p + '.key').then(function (v) { v = unwrap(v); $('livre-' + p + '-st').textContent = v ? '✓ chave salva' : 'sem chave'; }).catch(function () {});
+    }
+    $('livre-' + p + '-save').addEventListener('click', function () {
+      var k = $('livre-' + p + '-key').value.trim();
+      if (!k) { status('Cole a chave antes de salvar.', 'err'); return; }
+      var payload = {}; payload['ai.' + p + '.key'] = k;
+      salva(payload, 'Chave salva ✓ Testando…', function () { $('livre-' + p + '-key').value = ''; mostra(); testar(p, $('livre-' + p + '-test')); });
+    });
+    $('livre-' + p + '-test').addEventListener('click', function () { testar(p, this); });
+    if (api && api.invoke) mostra();
+  });
+  if (api && api.invoke) api.invoke('cfg:get', 'ai.livres').then(function (v) { v = unwrap(v); $('livres-on').checked = v !== false; }).catch(function () {});
+  if (api && api.invoke) api.invoke('cfg:get', 'voz.nuvem').then(function (v) { v = unwrap(v); $('voz-nuvem').checked = v !== false; }).catch(function () {});
+  if (api && api.invoke) api.invoke('cfg:get', 'arrastar.borda').then(function (v) { v = unwrap(v); $('arr-borda').value = ['direita', 'esquerda', 'desligado'].indexOf(v) >= 0 ? v : 'direita'; }).catch(function () {});
+  if (api && api.invoke) api.invoke('cfg:get', 'arrastar.mascote').then(function (v) { v = unwrap(v); $('arr-mascote').checked = v !== false; }).catch(function () {});
+  $('arr-borda').addEventListener('change', function () {
+    var v = this.value;
+    salva({ 'arrastar.borda': v }, v === 'desligado' ? 'Borda de arrastar desligada ✓' : 'Borda de arrastar: ' + (v === 'direita' ? 'direita' : 'esquerda') + ' ✓');
+  });
+  if (api && api.invoke) api.invoke('cfg:get', 'arrastar.noNavegador').then(function (v) { v = unwrap(v); $('arr-nav').value = v === 'extensao' ? 'extensao' : 'dudu'; }).catch(function () {});
+  $('arr-nav').addEventListener('change', function () {
+    salva({ 'arrastar.noNavegador': this.value }, this.value === 'extensao' ? 'No navegador: painel da extensão ✓' : 'No navegador: painel do Du-Du ✓');
+  });
+  $('arr-mascote').addEventListener('change', function () {
+    salva({ 'arrastar.mascote': this.checked }, this.checked ? 'Arrastar para o mascote ✓' : 'Mascote não abre mais as pastas ✓');
+  });
+  $('voz-nuvem').addEventListener('change', function () {
+    salva({ 'voz.nuvem': this.checked }, this.checked ? 'Voz pela Groq ✓ (precisa da chave da Groq)' : 'Voz só no PC ✓');
+  });
+  $('livres-on').addEventListener('change', function () {
+    salva({ 'ai.livres': this.checked }, this.checked ? 'IAs grátis primeiro ✓' : 'IAs grátis desligadas ✓');
+  });
+
   /* ---- salvar chave IA ---- */
   $('ai-save').addEventListener('click', function () {
     var key   = $('ai-key').value.trim();

@@ -27,6 +27,7 @@ const CFG_TOGGLE_PERMITIDAS = new Set([
   'pin', 'spin', 'login', 'comp', 'guarda', 'diarioAuto', 'fechar', 'dev',
   // settings / onboarding
   'ai.provider', 'ai.gemini.key', 'ai.claude.key', 'ai.openrouter.key',
+  'ai.groq.key', 'ai.cerebras.key', 'ai.nvidia.key', 'ai.livres', 'voz.nuvem', 'arrastar.borda', 'arrastar.mascote', 'arrastar.noNavegador',   // IAs grátis (vão na frente da cadeia); voz pela Groq
   'ai.gemini.model', 'ai.claude.model', 'ai.openrouter.model', 'ai.ollama.modelLarge',
   'tts.fish.voiceId', 'tts.eleven.voiceId', 'feedback.discordWebhook',
   'screenFreq', 'screenPct', 'talkCooldown', 'ttsVolume', 'ttsProvider', 'aiProvider', 'aiModel'
@@ -51,20 +52,20 @@ const SWITCHES = {
   spin:        { get: () => !!state.get('spotPin', false),
                  set: (v) => { const on = require('../features/spotify-bridge').setPin(!!v); const sw = require('../windows').getSpotify(); if (sw && !sw.isDestroyed()) sw.setAlwaysOnTop(true, on ? 'screen-saver' : 'floating'); } },
   login:       { get: () => { try { return !!app.getLoginItemSettings(_loginOpts()).openAtLogin; } catch (_) { return false; } },
-                 set: (v) => { try { app.setLoginItemSettings(Object.assign({ openAtLogin: !!v }, _loginOpts())); } catch (_e) { _avisaErro('ipc-config:54', _e); } } },
+                 set: (v) => { try { app.setLoginItemSettings(Object.assign({ openAtLogin: !!v }, _loginOpts())); } catch (_e) { _avisaErro('ipc-config:55', _e); } } },
   wake:        { get: () => config.get('voz.wakeWord', false) === true, set: (v) => setWakeWord(!!v) },
-  voz:         { get: () => config.get('tts.enabled', true) !== false, set: (v) => { config.set('tts.enabled', !!v); if (!v) { try { require('../tts/fila-fala').parar(); } catch (_e) { _avisaErro('ipc-config:56', _e); } } } },
+  voz:         { get: () => config.get('tts.enabled', true) !== false, set: (v) => { config.set('tts.enabled', !!v); if (!v) { try { require('../tts/fila-fala').parar(); } catch (_e) { _avisaErro('ipc-config:57', _e); } } } },
   espiar:      { get: () => state.get('espiar.on', true) !== false, set: (v) => require('../features/screen-comments').setOn(!!v) },
   desenho:     { get: () => state.get('desenho.on', true) !== false, set: (v) => state.set('desenho.on', !!v) },
   desenhoAviso:{ get: () => state.get('desenho.aviso', true) !== false, set: (v) => state.set('desenho.aviso', !!v) },
   modo100:     { get: () => { try { return !!require('../game/game-coach').modoTeste(); } catch (_) { return false; } },
-                 set: (v) => { try { require('../game/game-coach').handleCommand(v ? 'ativar modo teste' : 'desativar modo teste'); } catch (_e) { _avisaErro('ipc-config:61', _e); } } }
+                 set: (v) => { try { require('../game/game-coach').handleCommand(v ? 'ativar modo teste' : 'desativar modo teste'); } catch (_e) { _avisaErro('ipc-config:62', _e); } } }
 };
 
 function _cfgGetSeguro(key, fb) {
   if (!key) {   // tela Configurações: config inteiro (sem segredos) + o estado real dos switches acima + valores flat
     const o = Object.assign({}, config.getSafe());
-    for (const k of Object.keys(SWITCHES)) { try { o[k] = !!SWITCHES[k].get(); } catch (_e) { _avisaErro('ipc-config:67', _e); } }
+    for (const k of Object.keys(SWITCHES)) { try { o[k] = !!SWITCHES[k].get(); } catch (_e) { _avisaErro('ipc-config:68', _e); } }
     // Expõe chaves flat legacy (ttsVolume etc.) para que a UI antiga continue funcionando
     o.ttsVolume = Math.round((+config.get('tts.volume', 1.0) || 1) * 100);
     o.ttsProvider = config.get('tts.provider', 'fish');
@@ -88,8 +89,9 @@ function _cfgGetSeguro(key, fb) {
 
 /* Efeito imediato de alguns switches (antes só gravavam no config e nada acontecia). */
 function _efeitoCfg(k, v) {
-  if (k === 'appearance.cursor') { try { require('../features/cursores').ligar(!!v).catch(() => {}); } catch (_e) { _avisaErro('ipc-config:91', _e); } }
-  if (k === 'appearance.cursorEstilo') { try { require('../features/cursores').escolher(v).catch(() => {}); } catch (_e) { _avisaErro('ipc-config:92', _e); } }
+  if (k === 'appearance.cursor') { try { require('../features/cursores').ligar(!!v).catch(() => {}); } catch (_e) { _avisaErro('ipc-config:92', _e); } }
+  if (k === 'arrastar.borda') { try { require('../features/arrastar-universal').refazBorda(); } catch (_e) { _avisaErro('ipc-config:93', _e); } }
+  if (k === 'appearance.cursorEstilo') { try { require('../features/cursores').escolher(v).catch(() => {}); } catch (_e) { _avisaErro('ipc-config:94', _e); } }
 }
 
 /** Mapa de chaves flat legadas (renderer) para dot-paths corretos (config-store). */
@@ -110,6 +112,9 @@ function _cfgTransform(flatKey, val) {
   if (flatKey === 'ttsProvider') return String(val || '') === 'elevenlabs' ? 'eleven' : val;
   if (flatKey === 'screenFreq') return Math.max(5, Math.min(240, Math.round(+val) || 30));
   if (flatKey === 'talkCooldown') return Math.max(30, Math.min(600, Math.round(+val) || 100));
+  if (flatKey === 'arrastar.borda') return ['direita', 'esquerda', 'desligado'].includes(String(val)) ? String(val) : 'direita';
+  if (flatKey === 'arrastar.mascote') return !!val;
+  if (flatKey === 'arrastar.noNavegador') return String(val) === 'extensao' ? 'extensao' : 'dudu';
   if (flatKey === 'appearance.cursorEstilo') return /^[a-z0-9]{1,24}$/.test(String(val || '')) ? String(val) : '';   // '' = igual à barra
   return val;
 }
@@ -117,6 +122,7 @@ function _cfgTransform(flatKey, val) {
 /* Depois de gravar: o intervalo de comentários de tela é um sorteio entre min e max (max = 2x o mínimo). */
 function _depoisDeGravar(mapped, v) {
   if (mapped === 'screenCapture.intervalMinutes.min') config.set('screenCapture.intervalMinutes.max', Math.min(480, v * 2));
+  if (mapped === 'ai.nvidia.key' && v) { try { require('../ai/nvidia-sonda').agendar(5000); } catch (_e) { _avisaErro('ipc-config:125', _e); } }
 }
 
 /** Voice ID do Fish: vazio = volta para a voz padrão; URL da voz vira o ID; o resto é recusado com explicação. */
@@ -129,7 +135,7 @@ function _confereFishVoz(v) {
   }
   return id;
 }
-function _voiceIdMudou(k) { if (k === 'tts.fish.voiceId' || k === 'tts.eleven.voiceId') { try { tts.resetAvisos(); } catch (_e) { _avisaErro('ipc-config:132', _e); } } }
+function _voiceIdMudou(k) { if (k === 'tts.fish.voiceId' || k === 'tts.eleven.voiceId') { try { tts.resetAvisos(); } catch (_e) { _avisaErro('ipc-config:138', _e); } } }
 
 /** cfg:toggle — só chaves da lista; aceita (chave, valor) ou ({ chave: valor, ... }). Nunca devolve segredo. */
 function _cfgToggleSeguro(key, val) {
@@ -180,8 +186,14 @@ async function _testaChave(prov) {
   const p = String(prov || 'auto');
   try {
     if (p === 'fish' || p === 'eleven') return { ok: true, msg: await cloud.testar(p) };
+    if (p === 'groq' || p === 'cerebras' || p === 'nvidia') {   // IAs grátis no formato da OpenAI
+      const livre = require('../ai/livre-client');
+      if (!livre.tem(p)) return { ok: false, msg: 'Sem chave do ' + livre.nome(p) + ' salva.' };
+      const r = await livre.callText(p, 'Responda apenas: OK', [{ role: 'user', content: 'teste' }], { maxTokens: 16, timeout: 20000 });
+      return { ok: true, msg: livre.nome(p) + ' respondeu: ' + String(r || '').trim().slice(0, 40) };
+    }
     const alvo = p === 'auto' ? aiRouter.currentProvider() : p;
-    const cli = { gemini: './ai/gemini-client', claude: './ai/claude-client', openrouter: './ai/openrouter-client', ollama: './ai/ollama-client' }[alvo];
+    const cli = { gemini: '../ai/gemini-client', claude: '../ai/claude-client', openrouter: '../ai/openrouter-client', ollama: '../ai/ollama-client' }[alvo];   // caminho a partir de src/main/ipc/
     if (!cli) return { ok: false, msg: 'Provedor desconhecido: ' + alvo };
     const c = require(cli);
     if (alvo === 'gemini' && !c.hasKey()) return { ok: false, msg: 'Sem chave do Gemini salva.' };

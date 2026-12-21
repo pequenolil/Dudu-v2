@@ -73,6 +73,16 @@
   ch.addEventListener("mousedown",function(e){if(e.button!==0)return;drag={x:e.screenX,y:e.screenY};moved=false;e.preventDefault()});
   window.addEventListener("mouseup",function(){if(!drag)return;var m=moved;drag=null;moved=false;root.classList.remove("drag");if(m)api.compDrop();else{chat?fechaChat():abreChat()}});
   ch.addEventListener("contextmenu",function(e){e.preventDefault();api.compMenu()});
+  /* arrastou uma imagem de qualquer programa por cima do mascote: abre o painel de pastas da Galeria ao lado dele */
+  var arrUlt=0;
+  function arrTemImg(e){var t=e.dataTransfer?Array.prototype.slice.call(e.dataTransfer.types):[];return t.indexOf("Files")>=0||t.indexOf("text/uri-list")>=0||t.indexOf("text/html")>=0}
+  function arrNoMascote(e){var r=ch.getBoundingClientRect();return e.clientX>=r.left-20&&e.clientX<=r.right+20&&e.clientY>=r.top-20&&e.clientY<=r.bottom+20}
+  document.addEventListener("dragover",function(e){
+    if(!api.arrastar||!arrTemImg(e))return;
+    e.preventDefault();e.dataTransfer.dropEffect="none";
+    if(arrNoMascote(e)&&Date.now()-arrUlt>400){arrUlt=Date.now();api.arrastar.entrou("mascote")}
+  });
+  document.addEventListener("drop",function(e){if(arrTemImg(e))e.preventDefault()});
   if(api.onCompChar)api.onCompChar(setChars);
   if(api.onCompCfg)api.onCompCfg(setCfg);
   if(api.onCompSay)api.onCompSay(function(p){p=p||{};fala(p.text,!!p.err,p.humor,p.ms,!!p.sticky)});

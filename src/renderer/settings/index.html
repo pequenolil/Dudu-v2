@@ -117,6 +117,63 @@
         <input type="text" id="ai-model" placeholder="vazio = modelo padrão do provedor">
       </div>
     </section>
+    <!-- Seção: IAs grátis -->
+    <section>
+      <h2>IAs grátis (vão primeiro)</h2>
+      <div class="field">
+        <label><input type="checkbox" id="livres-on"> Usar as IAs grátis primeiro: a conversa e os comandos tentam de graça; se a cota acabar, uso o provedor de cima</label>
+      </div>
+      <div class="field">
+        <label for="livre-groq-key">Groq <span class="field-hint" id="livre-groq-st"></span></label>
+        <div class="row-input">
+          <input type="password" id="livre-groq-key" placeholder="chave grátis (console.groq.com → API Keys)" autocomplete="off">
+          <button type="button" class="btn-secondary" id="livre-groq-save">Salvar</button>
+          <button type="button" class="btn-secondary" id="livre-groq-test" title="Testa a chave salva">Testar</button>
+        </div>
+      </div>
+      <div class="field">
+        <label for="livre-cerebras-key">Cerebras <span class="field-hint" id="livre-cerebras-st"></span></label>
+        <div class="row-input">
+          <input type="password" id="livre-cerebras-key" placeholder="chave grátis (cloud.cerebras.ai → API Keys)" autocomplete="off">
+          <button type="button" class="btn-secondary" id="livre-cerebras-save">Salvar</button>
+          <button type="button" class="btn-secondary" id="livre-cerebras-test" title="Testa a chave salva">Testar</button>
+        </div>
+      </div>
+      <div class="field">
+        <label for="livre-nvidia-key">NVIDIA <span class="field-hint" id="livre-nvidia-st"></span></label>
+        <div class="row-input">
+          <input type="password" id="livre-nvidia-key" placeholder="chave grátis (build.nvidia.com → Get API Key)" autocomplete="off">
+          <button type="button" class="btn-secondary" id="livre-nvidia-save">Salvar</button>
+          <button type="button" class="btn-secondary" id="livre-nvidia-test" title="Testa a chave salva">Testar</button>
+        </div>
+      </div>
+      <div class="field">
+        <label><input type="checkbox" id="voz-nuvem"> Com a chave da Groq, ouvir minha voz pela Groq (o Whisper não carrega no PC: ~1 GB de RAM a menos; o áudio da frase vai para a Groq)</label>
+      </div>
+      <p class="field-hint">Cada uma tem a sua cota grátis por dia ou por minuto; com mais de uma, quando uma acaba eu passo para a próxima. O que você escreve vai para o provedor da vez.</p>
+    </section>
+    <section>
+      <h2>Arrastar imagens para a Galeria</h2>
+      <div class="field">
+        <label for="arr-borda">Borda da tela que abre as pastas (arraste uma imagem de qualquer programa até ela)</label>
+        <select id="arr-borda">
+          <option value="direita">Direita</option>
+          <option value="esquerda">Esquerda</option>
+          <option value="desligado">Desligada</option>
+        </select>
+      </div>
+      <div class="field">
+        <label><input type="checkbox" id="arr-mascote"> Abrir as pastas também quando eu arrastar uma imagem por cima do mascote</label>
+      </div>
+      <div class="field">
+        <label for="arr-nav">No navegador, quem mostra as pastas (com a extensão "Du-Du: arrastar" instalada)</label>
+        <select id="arr-nav">
+          <option value="dudu">O painel do Du-Du (a extensão só passa o artista e o post)</option>
+          <option value="extensao">O painel da extensão, dentro da página</option>
+        </select>
+      </div>
+      <p class="field-hint">Funciona com o Explorer, Discord, WhatsApp, Telegram, o navegador… Durante jogos fica desligado.</p>
+    </section>
      <!-- Seção: Feedback e Bugs -->
      <section>
        <h2>Reporte de Bugs e Feedback</h2>

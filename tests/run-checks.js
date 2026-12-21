@@ -10,6 +10,9 @@
  *      + lembranças de partidas: tests/lembrancas-jogos.js ("3 a 7": sem repetir, derrota raramente, esquecer)
  *      + abrir programas e janelas abertas: tests/launcher-janelas.js (Clip Studio Paint, reserva sem C#)
  *      + ajudantes grátis da Galeria: tests/ajudantes-galeria.js (Gemini do dia em lote, NVIDIA)
+ *      + IAs grátis no chat/cérebro: tests/ia-livre.js (Groq, Cerebras, NVIDIA na frente; "Testar" das chaves)
+ *      + extensão de arrastar: tests/extensao-arrastar.js
+ *      + arrastar de qualquer programa: tests/arrastar-universal.js
  *   6. todos os .json de src/ e das extensões abrem (JSON válido)
  *   7. scripts dentro dos .html das janelas compilam (erro de sintaxe ali quebrava a janela sem ninguém ver)
  *   8. todo require('./…') de src/ aponta para um arquivo que existe
@@ -125,6 +128,24 @@ console.log('5) Chat aberto da barra (simulado)');
   const saida = (r.stdout || '') + (r.stderr || '');
   if (r.status === 0) passa('ajudantes grátis da Galeria (Gemini do dia em lote, NVIDIA) — tests/ajudantes-galeria.js');
   else falha('ajudantes-galeria.js', saida.split('\n').filter((l) => /FALHA|ERRO/.test(l)).slice(0, 3).join(' | '));
+}
+{
+  const r = spawnSync(process.execPath, [path.join(__dirname, 'ia-livre.js')], { encoding: 'utf8', cwd: RAIZ });
+  const saida = (r.stdout || '') + (r.stderr || '');
+  if (r.status === 0) passa('IAs grátis na frente da cadeia (Groq, Cerebras, NVIDIA) e "Testar" das chaves — tests/ia-livre.js');
+  else falha('ia-livre.js', saida.split('\n').filter((l) => /FALHA|ERRO/.test(l)).slice(0, 3).join(' | '));
+}
+{
+  const r = spawnSync(process.execPath, [path.join(__dirname, 'extensao-arrastar.js')], { encoding: 'utf8', cwd: RAIZ });
+  const saida = (r.stdout || '') + (r.stderr || '');
+  if (r.status === 0) passa('extensão de arrastar (versões maiores, Referer, imagem preguiçosa, sem lag) — tests/extensao-arrastar.js');
+  else falha('extensao-arrastar.js', saida.split('\n').filter((l) => /FALHA|ERRO/.test(l)).slice(0, 3).join(' | '));
+}
+{
+  const r = spawnSync(process.execPath, [path.join(__dirname, 'arrastar-universal.js')], { encoding: 'utf8', cwd: RAIZ });
+  const saida = (r.stdout || '') + (r.stderr || '');
+  if (r.status === 0) passa('arrastar de qualquer programa (borda, mascote, salvar arquivo/bytes/endereço) — tests/arrastar-universal.js');
+  else falha('arrastar-universal.js', saida.split('\n').filter((l) => /FALHA|ERRO/.test(l)).slice(0, 3).join(' | '));
 }
 
 function lista(dir, re, acc) {

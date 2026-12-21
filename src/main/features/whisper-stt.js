@@ -8,7 +8,10 @@
  *   Antes rodava aqui no processo principal: cada frase travava o mouse do PC inteiro (ver whisper-worker.js).
  *   É carregado sob demanda (1º uso baixa ~510 MB para <userData>/ml-cache; depois é offline), roda uma
  *   transcrição por vez e, depois de 30 s parado, o processo é fechado (a RAM volta toda).
- * - Nada de áudio é gravado em disco nem enviado para a internet (só o download do modelo, 1 vez).
+ * - Nada de áudio é gravado em disco nem enviado para a internet (só o download do modelo, 1 vez) — EXCETO com a
+ *   voz pela nuvem: com chave da Groq (ai.groq.key) e voz.nuvem ligado (padrão), a frase vai para o Whisper da Groq
+ *   (grátis: ~2.000 frases/8 h de áudio por dia) e o modelo local nem carrega (~1 GB de RAM a menos). Se a Groq
+ *   falhar (sem internet, cota), cai para o Whisper local como antes.
  *
  * Public surface:
  *   transcrever(bytes, { onProgress }) -> Promise<string>   texto em pt-BR ('' se não entendeu)
@@ -47,6 +50,53 @@ function _prompt() {
 }
 
 let _idleT = null;
+
+/* ---- Voz pela nuvem (Whisper da Groq) ---- */
+const GROQ_URL = 'https://api.groq.com/openai/v1/audio/transcriptions';
+const GROQ_MODELOS = ['whisper-large-v3', 'whisper-large-v3-turbo'];
+let _nuvemPausa = 0, _nuvemUlt = '', _nuvemErro = '';
+let _fetchNuvem = (...a) => fetch(...a);
+function _nuvemLigada() {
+  try {
+    const config = require('../config-store');
+    return config.get('voz.nuvem', true) !== false && !!String(config.get('ai.groq.key', '') || '').trim() && Date.now() >= _nuvemPausa;
+  } catch (_) { return false; }
+}
+/** PCM Float32 16 kHz mono -> WAV 16 bits (o que a API aceita). */
+function _wav(f32) {
+  const n = f32.length, buf = Buffer.alloc(44 + n * 2);
+  buf.write('RIFF', 0); buf.writeUInt32LE(36 + n * 2, 4); buf.write('WAVE', 8); buf.write('fmt ', 12);
+  buf.writeUInt32LE(16, 16); buf.writeUInt16LE(1, 20); buf.writeUInt16LE(1, 22); buf.writeUInt32LE(SR, 24);
+  buf.writeUInt32LE(SR * 2, 28); buf.writeUInt16LE(2, 32); buf.writeUInt16LE(16, 34); buf.write('data', 36); buf.writeUInt32LE(n * 2, 40);
+  for (let i = 0; i < n; i++) { const v = Math.max(-1, Math.min(1, f32[i])); buf.writeInt16LE(v < 0 ? Math.round(v * 32768) : Math.round(v * 32767), 44 + i * 2); }
+  return buf;
+}
+/** Transcreve pela Groq. null = não deu (aí usa o local). */
+async function _transcreveNuvem(amostras, prompt) {
+  const config = require('../config-store');
+  const chave = String(config.get('ai.groq.key', '') || '').trim();
+  const wav = _wav(amostras);
+  for (const modelo of GROQ_MODELOS) {
+    const t0 = Date.now();
+    try {
+      const fd = new FormData();
+      fd.append('file', new Blob([wav], { type: 'audio/wav' }), 'fala.wav');
+      fd.append('model', modelo); fd.append('language', 'pt'); fd.append('temperature', '0'); fd.append('response_format', 'json');
+      if (prompt) fd.append('prompt', prompt.slice(0, 600));
+      const r = await _fetchNuvem(GROQ_URL, { method: 'POST', headers: { authorization: 'Bearer ' + chave }, body: fd, signal: AbortSignal.timeout(20000) });
+      const j = await r.json().catch(() => null);
+      if (r.status === 401 || r.status === 403) { _nuvemErro = 'chave da Groq recusada'; _nuvemPausa = Date.now() + 30 * 60000; return null; }
+      if (r.status === 429) { _nuvemErro = 'limite da Groq (429)'; _nuvemPausa = Date.now() + 2 * 60000; return null; }
+      if (r.status === 404) { _nuvemErro = 'modelo ' + modelo + ' não existe mais'; continue; }
+      if (!r.ok) { _nuvemErro = 'Groq ' + r.status + (j && j.error && j.error.message ? ': ' + String(j.error.message).slice(0, 120) : ''); return null; }
+      _ultMs = Date.now() - t0; _nuvemUlt = modelo; _nuvemErro = ''; _ultErro = '';
+      return String((j && j.text) || '').trim();
+    } catch (e) {
+      _nuvemErro = 'sem conexão com a Groq'; _nuvemPausa = Date.now() + 60000; return null;
+    }
+  }
+  return null;
+}
 
 /** Buffer / Uint8Array / ArrayBuffer (vindo do IPC) -> Float32Array copiado e alinhado. null se inválido. */
 function _paraFloat32(bytes) {
@@ -171,6 +221,11 @@ async function transcrever(bytes, opts) {
   const amostras = f32.length > MAX_SEG ? f32.slice(0, MAX_SEG) : f32;
   if (!_normaliza(amostras)) return '';   // silêncio real: sem custo de modelo e sem alucinação
   const prompt = _prompt();
+  if (_nuvemLigada()) {   // voz pela nuvem: o Whisper local nem carrega
+    const t = await _transcreveNuvem(amostras, prompt);
+    if (t != null) return t;
+    console.warn('[whisper] voz pela nuvem falhou (' + _nuvemErro + '): usando o Whisper do PC');
+  }
   clearTimeout(_idleT);
   try {
     if (_quedas >= 3) throw new Error('o processo de voz caiu várias vezes; reinicie o Du-Du');
@@ -217,8 +272,10 @@ function status() {
   return {
     modelo: MODEL_ID + ' (codificador fp32, decodificador q8)', carregado: pronto(), carregando: _pend.size > 0 && !_carregado,
     initialPrompt: !_promptIgnorado, ultMs: _ultMs, ultErro: _ultErro,
-    processo: _semFilho ? 'principal (modo antigo)' : (_filho ? 'separado, prioridade baixa, ' + _threads() + ' núcleo(s)' : 'fechado')
+    processo: _semFilho ? 'principal (modo antigo)' : (_filho ? 'separado, prioridade baixa, ' + _threads() + ' núcleo(s)' : 'fechado'),
+    nuvem: _nuvemLigada() ? 'Groq (' + (_nuvemUlt || GROQ_MODELOS[0]) + ')' : (_nuvemErro ? 'pausada: ' + _nuvemErro : 'desligada'), nuvemErro: _nuvemErro
   };
 }
 
-module.exports = { transcrever, pronto, liberar, liberarLogo, status, MODEL_ID, INITIAL_PROMPT };
+module.exports = { transcrever, pronto, liberar, liberarLogo, status, MODEL_ID, INITIAL_PROMPT,
+  _teste: { setFetch: (f) => { _fetchNuvem = f; }, wav: _wav, reset: () => { _nuvemPausa = 0; _nuvemErro = ''; _nuvemUlt = ''; } } };
