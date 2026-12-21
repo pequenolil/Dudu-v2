@@ -8,7 +8,7 @@
  *
  * Guardado no state (as chaves "guarda.*" ficaram do formato antigo, que os comandos já liam):
  *   guarda.listas  — [{ id, nome, cor, ico }]
- *   guarda.tarefas — [{ id, texto, feita, lista, rep, feitaDia, lemb, ag, agIni, agFim }]
+ *   guarda.tarefas — [{ id, texto, feita, lista, rep, feitaDia, lemb, ag, agIni, agFim, agAviso }]
  *     feitaDia = dia em que foi concluída (diárias).
  *     ag = horário { dias:[0-6], ini:'HH:MM', fim:'HH:MM', modo } — no início liga o modo e avisa; no fim, se não
  *     estiver feita, pergunta "Marco como feita?" (sim na barra). agIni/agFim = dia em que cada aviso já saiu.
@@ -57,7 +57,26 @@ function _carrega() {
   if (mudou) _grava(L, T);
   return { L, T };
 }
-function _grava(L, T) { state.set('guarda.listas', L); state.set('guarda.tarefas', T); }
+function _grava(L, T) { state.set('guarda.listas', L); state.set('guarda.tarefas', T); _sincroniza(); }
+
+/* Lembretes e a janela Tarefas mostram as mesmas tarefas: depois de gravar, as duas recarregam (antes o Lembretes
+ * esperava até 20 s e a janela Tarefas até 30 s para ver o que mudou na outra). */
+let _sinc = null;
+let _sincroniza = () => {
+  if (_sinc) return;
+  _sinc = setTimeout(() => {
+    _sinc = null;
+    try {
+      const { BrowserWindow } = require('electron');
+      for (const w of BrowserWindow.getAllWindows()) {
+        if (w.isDestroyed()) continue;
+        const u = String(w.webContents.getURL() || '');
+        if (/notes\.html/.test(u)) w.webContents.executeJavaScript('window.tarPull && window.tarPull()', true).catch(() => {});
+        else if (/tarefas\.html/.test(u)) w.webContents.executeJavaScript('window.tarRecarrega && window.tarRecarrega()', true).catch(() => {});
+      }
+    } catch (_) {}
+  }, 60);
+};
 
 function _nomesModos() { try { return Object.keys(require('./modos').ler() || {}); } catch (_) { return []; } }
 
@@ -117,10 +136,10 @@ function op(o) {
       if (!dias.length || !hm(o.ini) || !hm(o.fim) || o.fim <= o.ini) break;
       const modo = limpa(o.modo, 40);
       t.ag = { dias, ini: o.ini, fim: o.fim, modo };
-      t.agIni = t.agFim = null;
+      t.agIni = t.agFim = t.agAviso = null;
       break;
     }
-    case 'semAgenda': { const t = tar(o.id); if (t) { delete t.ag; t.agIni = t.agFim = null; } break; }
+    case 'semAgenda': { const t = tar(o.id); if (t) { delete t.ag; t.agIni = t.agFim = t.agAviso = null; } break; }
     case 'limpa': { for (let k = T.length - 1; k >= 0; k--) if (T[k].feita && !T[k].rep) T.splice(k, 1); break; }   // diárias ficam (voltam amanhã)
     default: return dados();
   }
@@ -180,7 +199,23 @@ function descreveDias(d) {
   if (l.length >= 3 && l.every((x, i) => i === 0 || x === l[i - 1] + 1)) return DIAS[l[0]] + ' a ' + DIAS[l[l.length - 1]];   // seguidos: "seg a sáb"
   return l.map((x) => DIAS[x]).join(', ');
 }
+/* O aviso aparece na barra do Du-Du (e é falado por lá, se a voz estiver ligada), como a saudação do dia: antes
+ * ia só para o companheiro (que fica calado se o modo companheiro está desligado) e para a notificação do Windows
+ * (que o Windows pode esconder), e o aviso das tarefas com horário passava sem ninguém ver. Em jogo não abre a
+ * barra (tomaria o foco do jogo): fica no companheiro e na notificação. */
+const _emJogo = () => { try { return require('../game/game-overlay').isGameMode(); } catch (_) { return false; } };
 let _avisa = (msg, humor) => {
+  if (!_emJogo()) {
+    try {
+      const windows = require('../windows');
+      windows.showCommand();
+      const c = windows.getCommand && windows.getCommand();
+      if (c && !c.isDestroyed()) {
+        const manda = () => { try { if (!c.isDestroyed()) c.webContents.send('cmd:greet', msg, humor || 'feliz'); } catch (_) {} };
+        if (c.webContents.isLoading()) c.webContents.once('did-finish-load', () => setTimeout(manda, 800)); else manda();
+      }
+    } catch (_) {}
+  }
   try { require('./companion').say(msg, humor || 'feliz', false, 12000); } catch (_) {}
   try {
     const { Notification } = require('electron');
@@ -203,7 +238,11 @@ async function tique() {
   for (const t of T) {
     if (!t.ag || !t.ag.dias.includes(d)) continue;
     const ini = mm(t.ag.ini), fim = mm(t.ag.fim);
-    if (min >= ini && min < fim && t.agIni !== dia) {
+    /* com modo: avisa 5 min antes, para dar tempo de salvar o que está fazendo (o modo pode abrir e fechar programas) */
+    if (t.ag.modo && !t.feita && min >= ini - AVISO_ANTES && min < ini && t.agAviso !== dia && t.agIni !== dia) {
+      t.agAviso = dia; mudou = true;
+      acoes.push({ tipo: 'antes', t, falta: ini - min });
+    } else if (min >= ini && min < fim && t.agIni !== dia) {
       t.agIni = dia; mudou = true;
       if (!t.feita) acoes.push({ tipo: 'ini', t });
     } else if (min >= fim && t.agFim !== dia && t.agIni === dia) {
@@ -214,13 +253,15 @@ async function tique() {
   if (mudou) _grava(L, T);
   for (const a of acoes) {
     const t = a.t;
-    if (a.tipo === 'ini') {
+    if (a.tipo === 'antes') {
+      _avisa('Daqui a ' + (a.falta <= 1 ? '1 minuto' : a.falta + ' minutos') + ' (' + t.ag.ini + ') é hora de “' + t.texto + '”: vou ligar o modo ' + t.ag.modo + '.', 'animado');
+    } else if (a.tipo === 'ini') {
       let extra = '';
       if (t.ag.modo) {
         try { const r = await _rodaModo(t.ag.modo); extra = r && !r.error ? ' Liguei o modo ' + t.ag.modo + '.' : ' (Não consegui ligar o modo ' + t.ag.modo + ': ' + ((r && r.error) || 'não achei') + '.)'; }
         catch (e) { extra = ' (Não consegui ligar o modo ' + t.ag.modo + '.)'; }
       }
-      _avisa('Hora de “' + t.texto + '” (até ' + t.ag.fim + ').' + extra, 'feliz');
+      _avisa('Hora de “' + t.texto + '” (até ' + t.ag.fim + ').' + extra, 'feliz');   // extra diz qual modo ligou (ou por que não)
     } else {
       _pergunta({ cmd: 'feito ' + t.texto, nao: 'Beleza, “' + t.texto + '” continua pendente.' });
       _avisa('Acabou o horário de “' + t.texto + '”. Marco como feita? Responda “sim” na barra.', 'ok');
@@ -228,6 +269,7 @@ async function tique() {
   }
   return acoes.length;
 }
+const AVISO_ANTES = 5;   // minutos
 let _timer = null;
 function iniciar() {
   if (_timer) return;
@@ -266,4 +308,4 @@ function acharTarefa(ref, soPendentes) {
 }
 
 module.exports = { dados, op, lemb, adicionar, acharTarefa, listaPeloNome, tique, iniciar, parar, descreveDias, PALETA, ICONES,
-  _teste: { setAgora: (f) => { _agora = f; }, setQuadro: (f) => { _criaNoQuadro = f; }, setAvisa: (f) => { _avisa = f; }, setModo: (f) => { _rodaModo = f; }, setPergunta: (f) => { _pergunta = f; } } };
+  _teste: { setAgora: (f) => { _agora = f; }, setQuadro: (f) => { _criaNoQuadro = f; }, setAvisa: (f) => { _avisa = f; }, setModo: (f) => { _rodaModo = f; }, setPergunta: (f) => { _pergunta = f; }, setSincroniza: (f) => { _sincroniza = f; } } };

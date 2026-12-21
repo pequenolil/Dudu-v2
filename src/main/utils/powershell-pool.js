@@ -71,7 +71,7 @@ function _spawnWorker() {
   });
 
   /** @type {Worker} */
-  const w = { proc, busy: false, dead: false, buf: '', marker: null, resolve: null, reject: null, timer: null, idleTimer: null };
+  const w = { proc, busy: false, dead: false, buf: '', marker: null, resolve: null, reject: null, timer: null, idleTimer: null, ok: false, tipos: new Set() };
 
   proc.stdout.setEncoding('utf8');
   proc.stdout.on('data', (chunk) => {
@@ -161,7 +161,7 @@ function _drain() {
     const w = _getIdleWorker();
     if (!w) break;
     const job = _queue.shift();
-    _execOn(w, job.cmd, job.timeoutMs).then(job.resolve, job.reject);
+    _execOn(w, job.cmd, job.timeoutMs, job.aquece).then(job.resolve, job.reject);
   }
 }
 
@@ -172,8 +172,16 @@ function _drain() {
  * @param {number} timeoutMs
  * @returns {Promise<string>}
  */
-function _execOn(w, cmd, timeoutMs) {
-  return new Promise((resolve, reject) => {
+/* Folga para worker frio: o powershell.exe recém-aberto leva 0,5–3 s para começar a ler, e compilar uma classe C#
+ * (Add-Type) leva mais 1–3 s (bem mais com o PC ocupado ou o antivírus olhando). Antes o relógio do timeout já
+ * corria nesse tempo: com 6 s, o worker morria no meio da compilação, o novo começava do zero e morria igual — o
+ * log tinha quase 2 mil timeouts seguidos da lista de janelas, cada um abrindo um PowerShell e compilando de novo. */
+const FOLGA_ABRIR_MS = 15_000, FOLGA_COMPILAR_MS = 15_000;
+function _execOn(w, cmd, timeoutMs, aquece) {
+  if (!w.ok) timeoutMs += FOLGA_ABRIR_MS;
+  if (aquece && !w.tipos.has(aquece)) timeoutMs += FOLGA_COMPILAR_MS;
+  return new Promise((resolve0, reject) => {
+    const resolve = (v) => { w.ok = true; if (aquece) w.tipos.add(aquece); resolve0(v); };
     if (!_alive(w)) {
       _replaceWorker(w);
       reject(new Error('Worker dead'));
@@ -226,7 +234,8 @@ function init(opts = {}) {
  * Execute a PowerShell command and return stdout.
  * If all workers are busy the request is queued.
  * @param {string} cmd - PowerShell command(s) to execute
- * @param {{ timeoutMs?: number }} [opts]
+ * @param {{ timeoutMs?: number, aquece?: string }} [opts] aquece: nome da classe C# que o comando compila na 1ª vez
+ *   em cada worker (ganha folga no timeout até ela existir naquele worker)
  * @returns {Promise<string>} stdout trimmed
  */
 function exec(cmd, opts = {}) {
@@ -234,10 +243,10 @@ function exec(cmd, opts = {}) {
   if (!_workers.length) init();
 
   const w = _getIdleWorker();
-  if (w) return _execOn(w, cmd, timeout);
+  if (w) return _execOn(w, cmd, timeout, opts.aquece);
 
   return new Promise((resolve, reject) => {
-    _queue.push({ cmd, resolve, reject, timeoutMs: timeout });
+    _queue.push({ cmd, resolve, reject, timeoutMs: timeout, aquece: opts.aquece });
   });
 }
 

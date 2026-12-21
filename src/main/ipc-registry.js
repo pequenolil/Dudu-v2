@@ -504,6 +504,7 @@ function _registerWindowsCompat(windows) {
   direct('dock:abrir', (n) => windows.dockAbrir(n));   // coluna de programas ao lado da barra
   direct('dock:fixar', (v) => windows.dockFixar(v));
   direct('dock:altura', (h) => windows.dockAltura(h));
+  direct('dock:ver', (v) => windows.dockVer(v));
   direct('ytm:volume', (v) => (v == null ? require('./features/app-volume').get() : require('./features/app-volume').set(null, v)));
   direct('novidades:get', () => windows.getNovidades());   // janela "O que mudou no Du-Du"
   direct('ytm:navegador',   (on) => windows.ytmModoNavegador(!!on));   // 🌐: troca o gadget completo pelo mini player (e volta)

@@ -152,6 +152,7 @@ footer{padding:0 20px 12px;font-size:12px;color:var(--mu);line-height:1.5}
   $("nn").onkeydown=function(e){if(e.key==="Enter")$("nb").click()};
   $("lf").onclick=function(){op({op:"limpa"})};
   function carrega(){window.api.tarefasGet().then(function(d){D=d;if(!document.activeElement||document.activeElement===document.body)desenha();else{D=d;status()}})}
+  window.tarRecarrega=carrega;   // o processo principal chama quando o Lembretes (ou a barra) muda uma tarefa
   window.api.tarefasGet().then(function(d){D=d;desenha()});setInterval(carrega,30000);
 })();
 </script>

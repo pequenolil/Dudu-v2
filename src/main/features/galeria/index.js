@@ -105,10 +105,15 @@ function _tok(i) {
   const c = _tokCache.get(i.id);
   if (c && c.o === i && c.nome === i.nome && c.tags === i.tags && c.auto === i.tagsAuto && c.nota === i.nota && c.pin === i.descPin && c.ia === ia && c.iat === (ia && ia.t) && c.al === alias) return c;
   const str = _norm(textoDe(i));
-  const novo = { o: i, nome: i.nome, tags: i.tags, auto: i.tagsAuto, nota: i.nota, pin: i.descPin, ia, iat: ia && ia.t, al: alias, toks: [...new Set(_toks(str))], str };
+  const novo = { o: i, nome: i.nome, tags: i.tags, auto: i.tagsAuto, nota: i.nota, pin: i.descPin, ia, iat: ia && ia.t, al: alias, toks: [...new Set(_toks(str))].map(_palavra), str };
   _tokCache.set(i.id, novo);
   return novo;
 }
+/* Palavras repetidas entre as imagens viram uma só na memória (umas 45 mil palavras diferentes contra milhões de
+ * cópias): o cache da busca caiu de ~130 MB para ~90 MB com 50 mil imagens. A cópia (' ' + w).slice(1) solta a
+ * palavra do texto inteiro de onde ela foi recortada, para o dicionário não prender esse texto. */
+const _vocab = new Map();
+function _palavra(w) { let x = _vocab.get(w); if (x === undefined) { x = (' ' + w).slice(1); _vocab.set(x, x); } return x; }
 const _aliasAtual = () => { try { return tg().versao(); } catch (_) { return 0; } };   // renomear/juntar tags muda o texto
 
 function _compacto(i) {

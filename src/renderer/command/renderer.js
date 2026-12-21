@@ -1199,6 +1199,14 @@
     somGlitch(false);
   };
 
+  /* a coluna de programas some e volta junto com a barra (ela some antes da janela fechar) */
+  if (wrap && window.api && window.api.dockVer && window.MutationObserver) {
+    var _dockVis = !wrap.classList.contains('hidden');
+    new MutationObserver(function() {
+      var v = !wrap.classList.contains('hidden');
+      if (v !== _dockVis) { _dockVis = v; window.api.dockVer(v).catch(function() {}); }
+    }).observe(wrap, { attributes: true, attributeFilter: ['class'] });
+  }
   window.cmdShow = window.abrirCmd;
   window.cmdHide = function() { if (wrap) wrap.classList.add('hidden'); };
   window.cmdToggle = function() {

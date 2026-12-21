@@ -72,6 +72,7 @@ contextBridge.exposeInMainWorld('api', {
   dockAbrir:      (n)          => ipcRenderer.invoke('dock:abrir', String(n || '')),   // coluna de programas ao lado da barra
   dockFixar:      (v)          => ipcRenderer.invoke('dock:fixar', !!v),
   dockAltura:     (h)          => ipcRenderer.invoke('dock:altura', Number(h) || 0),
+  dockVer:        (v)          => ipcRenderer.invoke('dock:ver', !!v),   // a barra sumiu/voltou na tela (sem fechar a janela)
   ytmVolume:      (v)          => ipcRenderer.invoke('ytm:volume', v == null ? null : +v),   // volume do navegador (mixer do Windows)   // janela "O que mudou no Du-Du"   // o que o Windows está tocando (teclas de mídia vão para ele)
   ytmNavegador:   (on)         => ipcRenderer.invoke('ytm:navegador', !!on),   // modo "tocando no navegador" (mini player)
   ytmMiniFechar:  ()           => ipcRenderer.invoke('ytm:mini-fechar'),

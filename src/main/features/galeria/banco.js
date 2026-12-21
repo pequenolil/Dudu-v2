@@ -57,10 +57,14 @@ const INTERVALO = { 'itens.json': 20000, 'vetores.json': 60000 };
 /* O mesmo texto do JSON.stringify(obj), montado em pedaços de 1500 imagens com uma pausa entre eles: com 50 mil
  * imagens marcadas o itens.json passa de 60 MB, e montar tudo de uma vez segurava o Du-Du ~300 ms a cada gravação. */
 const _PASSO = 1500;
-async function _jsonEmPedacos(obj, rotulo) {
+async function _jsonEmPedacos(obj, rotulo, saida) {
   const med = () => { try { return require('./lentidao').medir(rotulo); } catch (_) { return () => {}; } };
   const pausa = () => new Promise((r) => setImmediate(r));
+  /* com `saida` (função async que recebe cada pedaço), os pedaços vão direto para o arquivo e nada é juntado */
   const partes = [];
+  let n = 0;
+  if (saida) partes.push = (x) => { n++; partes._p = (partes._p || Promise.resolve()).then(() => saida(x)); return n; };
+  const fim = async (x) => { if (!saida) return x; await partes._p; return null; };
   let f = med();
   try {
     if (obj && Array.isArray(obj.itens) && Object.keys(obj).pop() === 'itens') {
@@ -69,10 +73,10 @@ async function _jsonEmPedacos(obj, rotulo) {
       partes.push((cab === '{}' ? '{' : cab.slice(0, -1) + ',') + '"itens":[');
       for (let k = 0; k < obj.itens.length; k += _PASSO) {
         partes.push((k ? ',' : '') + obj.itens.slice(k, k + _PASSO).map((x) => (x === undefined ? 'null' : JSON.stringify(x))).join(','));
-        f(); await pausa(); f = med();
+        f(); if (saida) await partes._p; await pausa(); f = med();
       }
       partes.push(']}');
-      return partes.join('');
+      return fim(saida ? null : partes.join(''));
     }
     const chaves = obj && typeof obj === 'object' && !Array.isArray(obj) ? Object.keys(obj) : null;
     if (chaves && chaves.length > _PASSO) {   // vetores.json: { id: "base64", ... }
@@ -80,12 +84,13 @@ async function _jsonEmPedacos(obj, rotulo) {
       for (let k = 0; k < chaves.length; k += _PASSO) {
         const fatia = [];
         for (const c of chaves.slice(k, k + _PASSO)) if (obj[c] !== undefined) fatia.push(JSON.stringify(c) + ':' + JSON.stringify(obj[c]));
-        if (fatia.length) partes.push((partes.length > 1 ? ',' : '') + fatia.join(','));
-        f(); await pausa(); f = med();
+        if (fatia.length) partes.push(((saida ? n : partes.length) > 1 ? ',' : '') + fatia.join(','));
+        f(); if (saida) await partes._p; await pausa(); f = med();
       }
       partes.push('}');
-      return partes.join('');
+      return fim(saida ? null : partes.join(''));
     }
+    if (saida) { await saida(JSON.stringify(obj)); return null; }
     return JSON.stringify(obj);
   } finally { f(); }
 }
@@ -95,8 +100,11 @@ async function _gravaFundo(nome, obj) {
   _gravando[nome] = (async () => {
     const ger = _geracao;
     try {
-      const txt = await _jsonEmPedacos(obj, 'gravar ' + nome);
-      await fs.promises.writeFile(tmp, txt);
+      /* escreve pedaço por pedaço (~1 MB cada): antes juntava o texto inteiro (60 MB) e mais uma cópia dele para
+       * gravar, e o coletor de lixo do Node segurava o Du-Du 150–300 ms a cada gravação (lentidao.log) */
+      const fh = await fs.promises.open(tmp, 'w');
+      try { await _jsonEmPedacos(obj, 'gravar ' + nome, (pedaco) => fh.write(pedaco)); }
+      finally { await fh.close(); }
       if (ger !== _geracao) { fs.promises.unlink(tmp).catch(() => {}); return; }   // flush() gravou algo mais novo no meio
       await fs.promises.rename(tmp, alvo);
     }
@@ -119,8 +127,24 @@ function _carrega() {
   if (_itens) return;
   const j = _le('itens.json', { versao: 1, itens: [] });
   _itens = new Map((Array.isArray(j.itens) ? j.itens : []).filter((i) => i && i.id).map((i) => [i.id, i]));
+  _compartilhaTextos(_itens);
   const v = _le('vetores.json', {});
   _vets = new Map(Object.entries(v && typeof v === 'object' ? v : {}));
+}
+/* Com 50 mil imagens, as mesmas tags ("boca aberta", "cabelo longo"…) se repetem um milhão de vezes, e o JSON.parse
+ * cria uma cópia de cada. Trocando as repetidas por uma só (os textos não mudam, só quem aponta para eles),
+ * a Galeria usa uns 30 MB a menos. As listas continuam as mesmas (só os itens dentro delas são trocados). */
+function _compartilhaTextos(itens) {
+  const V = new Map();
+  const um = (s) => { if (typeof s !== 'string') return s; const x = V.get(s); if (x !== undefined) return x; V.set(s, s); return s; };
+  const lista = (a) => { if (Array.isArray(a)) for (let k = 0; k < a.length; k++) a[k] = um(a[k]); };
+  for (const i of itens.values()) {
+    lista(i.tags); lista(i.tagsAuto);
+    if (i.ext) i.ext = um(i.ext);
+    if (i.fonte) i.fonte = um(i.fonte);
+    const ia = i.ia;
+    if (ia && typeof ia === 'object') { lista(ia.pt); lista(ia.en); lista(ia.sin); lista(ia.cats); if (ia.modelo) ia.modelo = um(ia.modelo); if (ia.tipo) ia.tipo = um(ia.tipo); if (ia.por) ia.por = um(ia.por); }
+  }
 }
 const _objItens = () => ({ versao: 1, itens: [..._itens.values()] });
 const _objVets = () => Object.fromEntries(_vets);

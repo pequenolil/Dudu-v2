@@ -175,5 +175,21 @@
       "A Galeria agora aparece no menu do meu ícone, perto do relógio",
       "Saiu a Guarda de foco (o bloqueio de jogos e do Discord no horário das tarefas)"
     ]
+  },
+  "2.3.1": {
+    "titulo": "Du-Du 2.3.1",
+    "resumo": "Mais leve e mais liso: menos memória, sem travadinhas ao gravar a Galeria, e as tarefas aparecem sozinhas no Lembretes com aviso antes de ligar o modo.",
+    "novidades": [
+      "As tarefas da janela Tarefas aparecem sozinhas no Lembretes, sem precisar virar lembrete: marcar num lugar marca no outro na hora (o título \"Tarefas\" recolhe a lista)",
+      "Tarefa com horário e modo: 5 minutos antes eu aviso que vou ligar o modo, e na hora digo qual modo liguei, na barra (e falando, com a voz ligada), não só no companheiro",
+      "Mais leve: a Galeria usa uns 80 MB a menos de memória com 50 mil imagens (as tags e palavras repetidas ficam guardadas uma vez só)",
+      "Sem travadinhas: gravar a Galeria em segundo plano segurava o Du-Du por 0,2 s a cada vez (com a IA marcando, várias vezes por minuto); agora é quase nada",
+      "Menos CPU: a lista de janelas abertas (usada no modo jogo e no modo desenho) entrava num ciclo de abrir o PowerShell de novo e de novo; corrigido",
+      "Menos memória: a busca por imagem (usada no \"quero desenhar\" e no Sugerir tag) sai da memória depois de 3 minutos sem uso e volta sozinha quando precisa",
+      "\"Quero desenhar\" diz por que não usou o Ollama: fechado, carregando o modelo, sem modelo baixado, em jogo ou sem resposta a tempo",
+      "\"Quero desenhar\" usa qualquer modelo do Ollama para separar o pedido, não só os que leem imagens",
+      "A coluna de programas ao lado da barra some junto com ela, em vez de ficar uns segundos sozinha na tela",
+      "\"uso de memória\" na barra volta a mostrar quanto cada parte do Du-Du gasta (estava indo para a IA, que respondia outra coisa)"
+    ]
   }
 }

@@ -63,7 +63,7 @@ function _lista(nomes) {
 
 async function _roda(cmd) {
   pool.init({ size: 2 });
-  const out = String(await pool.exec('try{' + PRE + ';Write-Output (' + cmd + ')}catch{Write-Output ("erro:" + $_.Exception.Message)}', { timeoutMs: 15000 }) || '').trim();
+  const out = String(await pool.exec('try{' + PRE + ';Write-Output (' + cmd + ')}catch{Write-Output ("erro:" + $_.Exception.Message)}', { timeoutMs: 15000, aquece: 'DuduAudio2' }) || '').trim();
   return out.split(/\r?\n/).filter(Boolean).pop() || '';
 }
 

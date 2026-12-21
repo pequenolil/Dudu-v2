@@ -104,7 +104,7 @@ const _rect = (txt) => {
  *   exclusive  = o Windows diz que há um jogo Direct3D em tela cheia exclusiva (nada aparece por cima).
  */
 async function getForegroundWindow(opts = {}) {
-  const raw = await pool.exec(PS_FOREGROUND, { timeoutMs: _quente ? (opts.timeoutMs || 8_000) : Math.max(opts.timeoutMs || 0, TIMEOUT_FRIO_MS) });
+  const raw = await pool.exec(PS_FOREGROUND, { timeoutMs: _quente ? (opts.timeoutMs || 8_000) : Math.max(opts.timeoutMs || 0, TIMEOUT_FRIO_MS), aquece: 'DuduFG' });
   _quente = true;
   const parts = raw.replace(/\r?\n$/, '').split(String.fromCharCode(31));
   const rect = _rect(parts[2]), monitor = _rect(parts[3]);
@@ -162,7 +162,7 @@ const PS_JANELAS = `if (-not ('DuduWins' -as [type])) { Add-Type -TypeDefinition
  */
 async function janelasVisiveis(opts = {}) {
   try {
-    const raw = await pool.exec(PS_JANELAS, { timeoutMs: opts.timeoutMs || 8_000 });
+    const raw = await pool.exec(PS_JANELAS, { timeoutMs: opts.timeoutMs || 8_000, aquece: 'DuduWins' });   // 1ª vez em cada worker compila o C#: o pool dá folga
     return String(raw || '').split('\n').map((l) => l.replace(/\r$/, '').split('\x1f'))
       .filter((x) => x.length >= 3 && x[0]).map((x) => ({ title: x[0], processName: x[1] || '', pid: parseInt(x[2], 10) || 0 }));
   } catch (_) { return null; }
@@ -227,7 +227,7 @@ async function podeCapturar(opts = {}) {
 
 /** Compila a classe nos workers do pool antes da 1ª leitura (chamado no boot). */
 async function aquecer() {
-  try { await Promise.all([pool.exec(PS_COMPILA, { timeoutMs: TIMEOUT_FRIO_MS }), pool.exec(PS_COMPILA, { timeoutMs: TIMEOUT_FRIO_MS })]); } catch (_) {}
+  try { await Promise.all([pool.exec(PS_COMPILA, { timeoutMs: TIMEOUT_FRIO_MS, aquece: 'DuduFG' }), pool.exec(PS_COMPILA, { timeoutMs: TIMEOUT_FRIO_MS, aquece: 'DuduFG' })]); } catch (_) {}
 }
 
 module.exports = { aquecer, getForegroundWindow, isProcessAlive, getOpenWindows, janelasVisiveis, isSensitiveWindow, podeCapturar, ctrlPressionado };

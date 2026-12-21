@@ -22,7 +22,14 @@ const _nota = (t) => { try { require('../features/galeria/lentidao').nota(t); } 
 const _morto = (nome, motivo) => Object.assign(new Error('a linha de IA "' + nome + '" parou' + (motivo ? ': ' + motivo : '')), { morto: true });
 
 class Linha {
-  constructor(nome) { this.nome = nome; this.w = null; this.ger = 0; this.seq = 0; this.pend = new Map(); }
+  constructor(nome, ociosoMs) { this.nome = nome; this.w = null; this.ger = 0; this.seq = 0; this.pend = new Map(); this.ociosoMs = ociosoMs || 0; this._tOcioso = null; }
+  /* parada sem pedidos por ociosoMs: fecha a linha inteira e devolve a RAM dos modelos (o próximo pedido abre outra) */
+  _armaOcioso() {
+    if (!this.ociosoMs || this.pend.size || !this.w) return;
+    clearTimeout(this._tOcioso);
+    this._tOcioso = setTimeout(() => { if (!this.pend.size && this.w) { _nota('linha de IA "' + this.nome + '" fechada depois de ' + Math.round(this.ociosoMs / 60000) + ' min parada (libera a memória)'); this.encerrar(); } }, this.ociosoMs);
+    if (this._tOcioso.unref) this._tOcioso.unref();
+  }
   _abre() {
     if (this.w) return this.w;
     const w = new Worker(ARQ, { workerData: _workerData });
@@ -51,7 +58,10 @@ class Linha {
   }
   vivo() { return !!this.w; }
   pedir(msg, transferir, prog) {
-    return new Promise((res, rej) => {
+    clearTimeout(this._tOcioso);
+    const fim = (f) => (v) => { f(v); this._armaOcioso(); };
+    return new Promise((res0, rej0) => {
+      const res = fim(res0), rej = fim(rej0);
       let w;
       try { w = this._abre(); } catch (e) { rej(Object.assign(_morto(this.nome, e && e.message), { naoAbre: true })); return; }
       const id = ++this.seq;
@@ -61,6 +71,7 @@ class Linha {
     });
   }
   encerrar() {
+    clearTimeout(this._tOcioso);
     const w = this.w;
     if (!w) return;
     this.w = null;
@@ -71,8 +82,11 @@ class Linha {
   }
 }
 
+/* a busca por imagem (CLIP de visão e de texto, uns 300–400 MB) só fica na memória enquanto é usada: 3 min parada
+ * e a linha fecha. Preparando a Galeria em segundo plano ela não para, porque cada imagem é um pedido. */
+const OCIOSO = { img: 3 * 60 * 1000 };
 const _linhas = new Map();
-function linha(nome) { if (!_linhas.has(nome)) _linhas.set(nome, new Linha(nome)); return _linhas.get(nome); }
+function linha(nome) { if (!_linhas.has(nome)) _linhas.set(nome, new Linha(nome, OCIOSO[nome])); return _linhas.get(nome); }
 
 /* dados que dá para passar sem copiar (só se o vetor ocupa a memória inteira dele) */
 function _paraEnviar(data, tr) {
@@ -125,4 +139,4 @@ const img = {
 
 function encerrarTodas() { for (const l of _linhas.values()) l.encerrar(); }
 
-module.exports = { ort, ml, img, linha, encerrarTodas, _teste: { setWorkerData: (d) => { _workerData = d || {}; encerrarTodas(); } } };
+module.exports = { ort, ml, img, linha, encerrarTodas, _teste: { setWorkerData: (d) => { _workerData = d || {}; encerrarTodas(); }, setOcioso: (nome, ms) => { OCIOSO[nome] = ms; const l = _linhas.get(nome); if (l) l.ociosoMs = ms; } } };

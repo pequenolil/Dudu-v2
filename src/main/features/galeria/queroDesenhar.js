@@ -42,16 +42,31 @@ let _aquecendo = null;
 /* O Ollama só entra se responder rápido: com o modelo já na placa, ~1–3 s. Se ele não estiver carregado (carregar do
  * zero leva de 5 s a mais de 30 s, e era isso o atraso), este pedido sai na hora com as partes simples e o modelo
  * carrega em segundo plano para o próximo (nunca em jogo, para não ocupar a placa). Teto de 12 s mesmo carregado. */
+/* por que o Ollama não entrou no último pedido (para a mensagem dizer a verdade): '' = entrou, ou não foi tentado */
+let _motivo = '';
+const AVISO = {
+  fora: ' (Com o Ollama aberto eu separo melhor as partes do pedido.)',
+  semModelo: ' (O Ollama está aberto, mas sem modelo baixado: dá pra baixar pelo botão IA… da Galeria.)',
+  carregando: ' (O Ollama está carregando o modelo na placa; no próximo pedido eu separo melhor as partes.)',
+  jogo: ' (Durante o jogo eu não carrego o Ollama, pra não ocupar a placa.)',
+  falhou: ' (O Ollama não respondeu a tempo, então separei pelas palavras.)'
+};
 async function partesComOllama(pedido) {
+  _motivo = 'fora';
   try {
     const st = await ollama().status();
-    const m = ollama().modelo();
-    if (!st || !st.online || !m) return null;
+    if (!st || !st.online) return null;
+    /* para texto serve qualquer modelo: o de visão escolhido para marcar imagens, senão o primeiro que houver */
+    const m = ollama().modelo() || ((st.modelos || [])[0] || {}).nome || '';
+    if (!m) { _motivo = 'semModelo'; return null; }
     const pronto = await ollama().carregado(m);
     if (pronto === false) {
-      if (!_aquecendo && !_emJogo()) _aquecendo = ollama().aquecer(m).finally(() => { _aquecendo = null; });
+      if (_emJogo()) { _motivo = 'jogo'; return null; }
+      if (!_aquecendo) _aquecendo = ollama().aquecer(m).finally(() => { _aquecendo = null; });
+      _motivo = 'carregando';
       return null;
     }
+    _motivo = 'falhou';
     const txt = await ollama().textoJson(PROMPT, pedido, m, 12000, 250);
     const j = JSON.parse(String(txt).replace(/^[^{]*/, '').replace(/[^}]*$/, ''));
     const l = (Array.isArray(j.partes) ? j.partes : []).map((p) => ({
@@ -59,8 +74,10 @@ async function partesComOllama(pedido) {
       busca: String((p && p.busca) || '').trim().slice(0, 80),
       en: String((p && p.en) || '').trim().slice(0, 80)
     })).filter((p) => p.nome && p.busca);
-    return l.length ? l.slice(0, 4) : null;
-  } catch (_) { return null; }
+    if (!l.length) { console.warn('[desenhar] Ollama (' + m + ') respondeu sem partes: ' + String(txt).slice(0, 120)); return null; }
+    _motivo = '';
+    return l.slice(0, 4);
+  } catch (e) { if (_motivo === 'falhou') console.warn('[desenhar] Ollama falhou: ' + ((e && e.message) || e)); return null; }
 }
 
 /**
@@ -105,7 +122,7 @@ async function queroDesenhar(texto, o = {}) {
   const comRefs = saida.filter((p) => p.ids.length);
   const msg = (b.novos === 1 ? '1 ref' : b.novos + ' refs') + ' para "' + pedido + '" no Board: ' +
     comRefs.map((p) => p.nome.toLowerCase() + ' (' + p.ids.length + ')').join(', ') + '.' +
-    (viaIa ? '' : ' (Com o Ollama ligado eu separo melhor as partes do pedido.)');
+    (viaIa ? '' : (AVISO[_motivo] || AVISO.fora));
   return { ok: true, msg, pedido, partes: saida, board: b, viaIa, semImagem };
 }
 

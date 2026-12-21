@@ -62,7 +62,7 @@ function _psAvulso(vk) {
 /* Envia a tecla de mídia global (VK_MEDIA_*) ao Windows: controla o player ativo (YouTube Music no navegador). */
 async function _enviaTecla(vk) {
   try {
-    const r = String(await pool.exec(_psTecla(vk), { timeoutMs: 6000 })).trim();
+    const r = String(await pool.exec(_psTecla(vk), { timeoutMs: 6000, aquece: 'W.K' })).trim();
     if (r.endsWith('ok')) return true;
   } catch (_) {}
   return _psAvulso(vk);

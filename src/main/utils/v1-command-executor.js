@@ -534,11 +534,15 @@ async function abrirSite(d) {
 const ATALHO_RE = /^(?:du ?du )?(?:spotify|mixer|leitor|diario|abrir diario|comandos|todos os comandos|ajuda|tour|status ia|vram|youtube music|mutar|desmutar|captura de tela|print|volume \d{1,3}|calar|cala a boca|pode falar|pomodoro|sair do modo foco)$/;
 /* "quero desenhar um samurai na chuva" / "refs pra desenhar…" / "me ajuda a desenhar…": refs de cada parte direto no Board */
 const RE_DESENHAR = /^(?:du ?du[,:]? )?(?:eu )?(?:(?:quero|queria|preciso) desenhar|me ajuda(?:r)? a desenhar|(?:refs?|referencias?) (?:pra|para) desenhar) \S.{2,}/;
+/* "uso de memória" / "quanto de ram você está usando" (só "memória" ou "ram" sozinho não conta) */
+const _eMemoria = (tNorm) => /^(?:du[ -]?du,? )?(?:(?:ver |mostrar |mostra |me mostra |status (?:da |de )?)?(?:o |a )?(?:uso|consumo|gasto)? ?(?:de |da )?(?:memoria|ram)(?: do du[ -]?du)?|quanto (?:de )?(?:memoria|ram) (?:voce|vc|o du[ -]?du) (?:esta |ta )?(?:usando|gastando|usa|gasta|consome|consumindo))$/.test(tNorm) && !/^(?:du[ -]?du,? )?(?:a |o )?(?:memoria|ram)$/.test(tNorm);
 function atalhoRapido(text) {
   const tNorm = X.norm(text).replace(/[.!?]+$/, '').trim();
   if (!tNorm) return false;
   if (ATALHO_RE.test(tNorm) || NOTAS_RE.test(tNorm) || _telaDuDu(tNorm)) return true;
   if (RE_DESENHAR.test(tNorm)) return true;
+  /* "uso de memória": antes ia para a IA da nuvem, que respondia sobre VRAM em vez de medir o Du-Du */
+  if (_eMemoria(tNorm)) return true;
   /* tarefas, listas, folga, trabalho e pausas ("tarefa @casa lavar louça", "listas", "feito 2"): comandos exatos, rodam direto */
   try { const g = X.parseGuarda(text); if (g && g.tipo) return true; } catch (_) {}
   /* "upar atualização" (publicar, só no código-fonte): comando exato; a IA não pode responder no lugar dele */
@@ -788,7 +792,7 @@ async function execLocal(text, deIA) {
   // "quem é você" é conversa: não é comando local. Vai para a IA (aiRouter), como pedido.
   if (/^(?:du ?du )?quem (?:e|eh) (?:voce|vc|tu)\??$/.test(tNorm)) return null;
   // "uso de memória" / "quanto de ram você está usando": RAM de cada parte do Du-Du (só mostra, não fala os números)
-  if (/^(?:du ?du )?(?:(?:ver |mostrar |mostra |status (?:da |de )?)?(?:uso|consumo|gasto)? ?(?:de |da )?(?:memoria|ram)(?: do du ?du)?|quanto (?:de )?(?:memoria|ram) (?:voce|vc|o du ?du) (?:esta |ta )?(?:usando|gastando|usa|gasta|consome|consumindo))$/.test(tNorm) && !/^(?:du ?du )?(?:memoria|ram)$/.test(tNorm)) {
+  if (_eMemoria(tNorm)) {
     try { return { msg: await require('../features/uso-memoria').texto(), humor: 'ok', semFala: true }; }
     catch (e) { return { error: 'Não consegui medir a memória agora: ' + ((e && e.message) || e) }; }
   }

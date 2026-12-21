@@ -172,6 +172,13 @@ function _mostraDock() {
   _dock.moveTop();
 }
 function _escondeDock() { if (_dock && !_dock.isDestroyed()) _dock.hide(); }
+/* A barra também some sem fechar a janela (fica só invisível por um tempo, ex.: depois de falar ou parada uns segundos):
+ * a coluna some junto na hora, em vez de esperar a janela da barra fechar. */
+function dockVer(v) {
+  if (!v) { _escondeDock(); return { ok: true }; }
+  if (_command && !_command.isDestroyed() && _command.isVisible()) _mostraDock();
+  return { ok: true };
+}
 function dockFixar(v) {
   const fixo = !!v;
   try { config.set('barra.dockFixo', fixo); } catch (_) {}
@@ -1067,6 +1074,7 @@ module.exports = {
   dockFixar,
   setBarPill,
   dockAltura,
+  dockVer,
   raiseOverlay, showCommand, toggleCommand, greetOnBoot, saudacaoTexto, setCmdPinned, setCmdRunning, setCmdTour, setCmdTalk, setCmdTyping, onChange, emitChange, ensureCompanion
 };
 
