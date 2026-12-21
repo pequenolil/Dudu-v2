@@ -191,5 +191,24 @@
       "A coluna de programas ao lado da barra some junto com ela, em vez de ficar uns segundos sozinha na tela",
       "\"uso de memória\" na barra volta a mostrar quanto cada parte do Du-Du gasta (estava indo para a IA, que respondia outra coisa)"
     ]
+  },
+  "2.3.2": {
+    "titulo": "Du-Du 2.3.2",
+    "resumo": "Diário em duas páginas com stickers e Metas, gatilhos (\"quando eu abrir X, faça Y\"), a janela Texto para pegar texto da tela, traduzir e corrigir inglês, e menos memória.",
+    "novidades": [
+      "Diário virou um livro aberto: o texto enche a página da esquerda e continua na da direita, e os cantinhos de baixo viram a página para o dia anterior ou o seguinte (ou Alt+← / Alt+→)",
+      "Stickers no diário (⭐ Stickers): emojis, desenhos prontos (fitas washi, estrelas, carimbos…) e imagens suas — escolha, cole com Ctrl+V ou arraste para a página. Arraste para mover; a bolinha gira e muda o tamanho",
+      "Sticker “O meu dia”: um cartãozinho com o resumo do que o Du-Du anotou no dia; clique nele para ver tudo com os horários",
+      "Metas no diário (🎯 Metas): objetivos de longo prazo, como terminar um projeto — com prazo, etapas, barra de progresso e anotações do que você avançou",
+      "De vez em quando (no máximo 2 vezes por dia) eu lembro de uma das suas metas: a próxima etapa, quanto falta para o prazo… “não fala das metas” desliga",
+      "Gatilhos: “quando eu abrir o clip studio, liga o modo desenho” — sempre que o programa abrir, eu rodo o comando. Tem uma janela própria, como a dos Modos (“gatilhos” na barra ou no menu da bandeja), para criar, ligar/desligar e testar",
+      "Texto da tela: escreva “texto da tela”, recorte um pedaço e eu copio o texto dele (leitor de texto do próprio Windows, sem IA)",
+      "Janela Texto: traduz (inglês ↔ português) e corrige inglês. Pela barra: “traduzir” (o que está copiado), “traduzir para inglês: …”, “corrigir inglês: …”",
+      "Modo inglês voltou, como na versão antiga: com ele ligado (“modo inglês”), selecione uma frase em inglês em qualquer programa e aperte o atalho da barra — eu troco pela versão corrigida ali mesmo, e a aba Correções mostra a sua frase × a corrigida e o porquê de cada mudança (“ver correções”)",
+      "Até 110 MB a menos de memória: o Du-Du abria dois PowerShell de apoio e nunca fechava nenhum; agora fica um só, o segundo abre só quando precisa e fecha depois de 1 minuto parado",
+      "Visual Technozen: as caixas e cartões das janelas (Tarefas, Diário, Galeria…) viravam círculos; agora ficam com o arredondado normal",
+      "Backup: em Configurações → Backup, “Salvar backup…” guarda tudo do Du-Du num arquivo .zip (configurações e chaves, diário, lembretes, tarefas, modos, gatilhos, tags da Galeria…) e “Restaurar…” volta tudo depois de formatar o PC ou num computador novo. Miniaturas e buscas por imagem não vão (o Du-Du refaz sozinho), então o arquivo fica pequeno",
+      "Galeria: pasta que mudou de lugar (formatou, trocou de disco, renomeou) leva junto as tags, notas, estrelas e o que a IA marcou — botão ↪ na pasta, ou o Du-Du percebe sozinho quando você adiciona a pasta no lugar novo"
+    ]
   }
 }

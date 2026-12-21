@@ -22,6 +22,10 @@
  *   setPin(novo, antigo) → { ok, temPin } | { ok:false, erro }
  *   resumo(data)                → Promise<{ ok, texto, ia }>
  *   exportar(md)                → Promise<{ ok, caminho? }>
+ *   metas() / metaSalvar(m) / metaApagar(id) — metas de longo prazo (diario-metas.json), com etapas e notas
+ *
+ * Entradas podem ter stickers: [{ id, k:'e'|'d'|'i'|'a', v, x, y, w, r }] (emoji, desenho pronto, imagem sua,
+ * "o meu dia"); x, y e w são frações da LARGURA do livro (assim não andam quando o texto cresce), r em graus.
  */
 
 const fs      = require('fs');
@@ -33,6 +37,7 @@ const config   = require('../config-store');
 
 const FILE  = () => path.join(app.getPath('userData'), 'diario.json');
 const AUTOF = () => path.join(app.getPath('userData'), 'diario-auto.json');
+const METASF = () => path.join(app.getPath('userData'), 'diario-metas.json');
 const DATA_RE = /^\d{4}-\d{2}-\d{2}$/;
 
 let _entries = [];          // entradas escritas
@@ -59,6 +64,24 @@ function _listaDe(j) {
   const L = Array.isArray(j) ? j : (j && Array.isArray(j.entries) ? j.entries : []);
   return L.filter((e) => e && e.id && DATA_RE.test(String(e.data || '')));
 }
+/* stickers de uma entrada: só o que o diário sabe desenhar, com limites (imagem até ~300 KB, 40 por entrada) */
+const _num = (v, a, b, d) => { v = +v; return Number.isFinite(v) ? Math.max(a, Math.min(b, v)) : d; };
+function _stickers(L) {
+  if (!Array.isArray(L)) return [];
+  let img = 0;
+  const out = [];
+  for (const s of L.slice(0, 40)) {
+    if (!s || !['e', 'd', 'i', 'a'].includes(s.k)) continue;
+    let v = String(s.v || '');
+    if (s.k === 'e') v = v.slice(0, 16);
+    else if (s.k === 'd' || s.k === 'a') v = v.replace(/[^a-z0-9_-]/gi, '').slice(0, 30);
+    else { if (!/^data:image\/(?:png|webp|jpeg|gif);base64,[a-z0-9+/=]+$/i.test(v) || v.length > 300000 || (img += v.length) > 3000000) continue; }
+    if (!v) continue;
+    out.push({ id: String(s.id || crypto.randomBytes(4).toString('hex')).slice(0, 20), k: s.k, v,
+      x: _num(s.x, 0, 1, 0.5), y: _num(s.y, 0, 6, 0.3), w: _num(s.w, 0.03, 0.6, 0.1), r: _num(s.r, -180, 180, 0) });
+  }
+  return out;
+}
 function _normaliza(e) {
   return {
     id: String(e.id), data: e.data,
@@ -66,7 +89,8 @@ function _normaliza(e) {
     humor: Math.max(0, Math.min(5, Math.round(+e.humor || 0))),
     tags: Array.isArray(e.tags) ? e.tags.map(String) : [],
     fav: !!e.fav, criada: e.criada || new Date().toISOString(), t: e.t || Date.now(),
-    ...(e.rapida ? { rapida: true } : {})
+    ...(e.rapida ? { rapida: true } : {}),
+    ...(Array.isArray(e.stickers) && e.stickers.length ? { stickers: _stickers(e.stickers) } : {})
   };
 }
 
@@ -201,7 +225,8 @@ function salvar(e) {
     texto: String(e.texto || '').slice(0, 100000),
     humor: Math.max(0, Math.min(5, Math.round(+e.humor || 0))),
     tags: Array.isArray(e.tags) ? [...new Set(e.tags.map((t) => String(t).replace(/^#+/, '').trim().toLowerCase().slice(0, 30)).filter(Boolean))].slice(0, 20) : [],
-    fav: !!e.fav
+    fav: !!e.fav,
+    stickers: _stickers(e.stickers)
   };
   let it = e.id ? _entries.find((x) => x.id === String(e.id)) : null;
   if (!it) { it = { id: Date.now().toString(36) + crypto.randomBytes(3).toString('hex'), criada: new Date().toISOString() }; _entries.push(it); }
@@ -312,4 +337,39 @@ async function exportar(md) {
   return { ok: true, caminho: r.filePath };
 }
 
-module.exports = { init, estado, look, lookSet, unlock, lock, salvar, anotarRapido, apagar, listar, auto, autoSet, autoLog, pin, setPin, resumo, exportar, _gravaJa };
+/* ---- Metas: objetivos de longo prazo ("terminar o projeto X"), que não cabem em lembrete nem em tarefa ----
+ * diario-metas.json: [{ id, titulo, porque, prazo:'AAAA-MM-DD'|'', etapas:[{ id, t, feita }], progresso 0–100 (quando
+ * não há etapas), feita, cor, criada, t, notas:[{ data, texto }] }]. Trancado pelo mesmo PIN do diário. */
+let _metas = null;
+function _metasCarrega() { if (_metas) return _metas; const j = _lerJson(METASF(), []); _metas = Array.isArray(j) ? j.filter((m) => m && m.id).map(_metaLimpa) : []; return _metas; }
+function _metaLimpa(m) {
+  const etapas = (Array.isArray(m.etapas) ? m.etapas : []).slice(0, 60).map((x) => ({ id: String(x.id || crypto.randomBytes(3).toString('hex')).slice(0, 16), t: String(x.t || '').slice(0, 200), feita: !!x.feita })).filter((x) => x.t.trim());
+  const notas = (Array.isArray(m.notas) ? m.notas : []).slice(-200).map((n) => ({ data: DATA_RE.test(String(n.data || '')) ? n.data : _today(), texto: String(n.texto || '').slice(0, 2000) })).filter((n) => n.texto.trim());
+  return {
+    id: String(m.id).slice(0, 24), titulo: String(m.titulo || '').slice(0, 160), porque: String(m.porque || '').slice(0, 1000),
+    prazo: DATA_RE.test(String(m.prazo || '')) ? m.prazo : '', etapas, progresso: Math.round(_num(m.progresso, 0, 100, 0)),
+    feita: !!m.feita, cor: /^#[0-9a-f]{6}$/i.test(String(m.cor || '')) ? m.cor : '', criada: m.criada || new Date().toISOString(), t: m.t || Date.now(), notas
+  };
+}
+function _metasGrava() { try { _gravaAtomico(METASF(), _metas || []); } catch (e) { console.error('[diary] não consegui gravar as metas:', e.message); } }
+function metas() { if (_travado()) return null; return _metasCarrega(); }
+function metaSalvar(m) {
+  if (_travado() || !m) return null;
+  const L = _metasCarrega();
+  const titulo = String(m.titulo || '').trim();
+  if (!titulo) return null;
+  let it = m.id ? L.find((x) => x.id === String(m.id)) : null;
+  const limpa = _metaLimpa(Object.assign({}, m, { id: it ? it.id : Date.now().toString(36) + crypto.randomBytes(2).toString('hex'), criada: it ? it.criada : undefined, t: Date.now() }));
+  if (it) Object.assign(it, limpa); else { L.push(limpa); it = limpa; }
+  _metasGrava();
+  return it;
+}
+function metaApagar(id) {
+  if (_travado()) return false;
+  const L = _metasCarrega(), i = L.findIndex((x) => x.id === String(id));
+  if (i < 0) return false;
+  L.splice(i, 1); _metasGrava();
+  return true;
+}
+
+module.exports = { init, estado, look, lookSet, unlock, lock, salvar, anotarRapido, apagar, listar, auto, autoSet, autoLog, pin, setPin, resumo, exportar, metas, metaSalvar, metaApagar, _gravaJa };

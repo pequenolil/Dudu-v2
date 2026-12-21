@@ -222,11 +222,13 @@ function _buildTrayMenu() {
       { type: 'separator' },
       { label: 'Liga/Desliga modos…', click: () => windows.openLigaDesliga() },
       { label: 'Modos…',          click: () => windows.openModos() },
+      { label: 'Gatilhos…',       click: () => windows.openGatilhos() },
       { label: 'Diário…',         click: () => windows.openDiario() },
       { label: 'Mixer de sons…',  click: () => windows.openMixer() },
       { label: 'YouTube Music (mini player)…', click: () => windows.openYtMusic() },
       { label: 'Lembretes (notas)…', click: () => windows.openNotes() },
       { label: 'Galeria de referências…', click: () => windows.openGaleria() },
+      { label: 'Texto (da tela, traduzir, corrigir inglês)…', click: () => windows.openTexto() },
       { label: 'Leitor de mangá…',   click: () => windows.openLeitor('') },
       { label: 'Lista de comandos…', click: () => windows.openComandos('') },
       { label: 'Programas mapeados…', click: () => windows.openProgramas() },
@@ -335,6 +337,8 @@ function _avisaAtalhoOcupado(atalho) {
 app.whenReady().then(async () => {
   /* 0. dudu-asset:// precisa estar ativo antes de qualquer janela pedir um sprite */
   try { assetProtocol.ativar(); } catch (e) { console.error('[index] asset protocol:', e.message); }
+  /* 0. Restauração de backup pendente (Configurações → Restaurar backup): aplica ANTES de carregar config/state */
+  try { await require('./features/backup').aplicarPendente(); } catch (e) { console.error('[index] backup:', e && e.message); }
   /* 0. Permissão de microfone (barra de comando / wake word "Dudu") */
   _configuraPermissoes();
 
@@ -371,7 +375,10 @@ app.whenReady().then(async () => {
   try { await tts.init(); } catch (e) { console.error('[index] tts.init:', e && e.message); }
   _passo('companion.init', () => companion.init(windows.getCompanion()));
   try { await spotify.init(); } catch (e) { console.error('[index] spotify.init:', e && e.message); }
-  _passo('tarefas.iniciar', () => require('./features/tarefas').iniciar());   // horário das tarefas: liga o modo no início, pergunta no fim
+  _passo('tarefas.iniciar', () => require('./features/tarefas').iniciar());
+  _passo('gatilhos.iniciar', () => require('./features/gatilhos').iniciar());
+  _passo('metas.iniciar', () => require('./features/lembra-metas').iniciar());   // de vez em quando cita uma meta do diário
+  _passo('texto.iniciar', () => require('./features/texto').iniciar());   // "modo inglês": atalho Ctrl+Alt+E (desligado por padrão)   // "quando eu abrir X, faça Y" (só vigia se tiver algum)   // horário das tarefas: liga o modo no início, pergunta no fim
   _passo('screenComments.init', () => screenComments.init());
   _passo('mixer.init', () => { mixer.init(paths.sonsDir()); mixer.stopAll(); });   // ao abrir, nenhum som está tocando (o player começa vazio)
   _passo('skillEngine.init', () => skillEngine.init(companion.say.bind(companion)));
@@ -438,7 +445,7 @@ app.whenReady().then(async () => {
   /* register() devolve false (sem exceção) quando outro programa já usa o atalho: avisa no tray depois que ele existir. */
   let _atalhoFalhou = false;
   try {
-    const ok = globalShortcut.register(atalho, () => { console.log("[index] Atalho Global acionado:", atalho); windows.toggleCommand(); });
+    const ok = globalShortcut.register(atalho, () => { console.log("[index] Atalho Global acionado:", atalho); require('./ipc-registry').atalhoDaBarra(windows); });   // modo inglês: corrige a frase selecionada
     if (ok) console.log("[index] Atalho Global Registrado:", atalho);
     else { _atalhoFalhou = true; console.error('[index] Atalho em uso por outro programa:', atalho); }
   } catch (e) {

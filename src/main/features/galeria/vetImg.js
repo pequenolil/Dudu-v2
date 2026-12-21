@@ -69,6 +69,14 @@ function poe(id, f32) {
   _agendaSalvar();
 }
 function tem(id) { _carrega(); return _vets.has(id); }
+function renomeia(v, n) {   // a pasta mudou de lugar: o vetor vai junto com o id novo
+  _carrega();
+  const b = _vets.get(v);
+  if (!b || v === n) return;
+  _vets.delete(v); if (_mat) _matTira(_mat, v);
+  _vets.set(n, b); if (_mat) _matPoe(_mat, n, _decod(b));
+  _agendaSalvar();
+}
 function tira(id) { _carrega(); if (_vets.delete(id)) { if (_mat) _matTira(_mat, id); _agendaSalvar(); } }
 function _decod(b64) { const b = Buffer.from(b64, 'base64'); return new Int8Array(b.buffer, b.byteOffset, b.length); }
 function vetor(id) {
@@ -237,6 +245,6 @@ async function porId(id, lim = 300) {
 }
 
 module.exports = {
-  MODELO, iniciar, parar, estado, porArquivo, porId, porTexto, maisParecidas, poe, tem, tira, vetor, salvar, salvarJa, carregar,
+  MODELO, renomeia, iniciar, parar, estado, porArquivo, porId, porTexto, maisParecidas, poe, tem, tira, vetor, salvar, salvarJa, carregar,
   _teste: { set: (o) => { Object.assign(_teste, o); _vets = null; _mat = null; _st = { pronto: false, carregando: false, pct: 0, erro: '', rodando: false }; _falhou.clear(); } }
 };

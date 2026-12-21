@@ -1578,3 +1578,6 @@ html.nsty[data-sty=dudu] header{font-weight:800;text-shadow:2px 2px 0 #111}
 @keyframes khFloat{0%,100%{transform:translateY(0) rotate(-3deg)}50%{transform:translateY(-3px) rotate(3deg)}}
 @media (prefers-reduced-motion:reduce){[data-sty=miguel] #kh-emblem .kh-key{animation:none}}
 
+/* Technozen: na barra a caixa de texto é uma pílula (--inrad 999px). Nas janelas de menu (Tarefas, Diário, Galeria…)
+ * esse raio ia para as caixas e cartões, que viravam círculos. Ali ele fica num arredondado normal. */
+html.wsty[data-sty=technozen]{--inrad:14px}

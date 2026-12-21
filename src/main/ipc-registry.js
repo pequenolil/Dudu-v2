@@ -38,6 +38,14 @@ const v1CommandExecutor = require('./utils/v1-command-executor');
  * nesse caso volta o atalho anterior e devolve { error } (o atalho.html já mostra esse texto).
  * Só mexe no atalho da barra: o unregisterAll() antigo derrubava junto o atalho das notas.
  */
+/* Atalho da barra. Com o "modo inglês" ligado e uma frase selecionada em outro programa, ele corrige a frase no
+ * lugar (features/texto.js); sem seleção, ou com a barra já aberta, só abre/fecha a barra como sempre. */
+function atalhoDaBarra(windows) {
+  let T = null; try { T = require('./features/texto'); } catch (_) {}
+  const c = windows.getCommand && windows.getCommand();
+  if (!T || !T.modoLigado() || (c && !c.isDestroyed() && c.isVisible())) { windows.toggleCommand(); return; }
+  T.aoAtalhoDaBarra().then((usou) => { if (!usou) windows.toggleCommand(); }).catch(() => windows.toggleCommand());
+}
 function _trocaAtalho(novo, windows) {
   const a = String(novo || '').trim();
   if (!a) return { error: 'Escolha uma combinação de teclas.' };
@@ -45,9 +53,9 @@ function _trocaAtalho(novo, windows) {
   if (a === anterior && globalShortcut.isRegistered(a)) return true;
   try { globalShortcut.unregister(anterior); } catch (_) {}
   let ok = false;
-  try { ok = globalShortcut.register(a, () => windows.toggleCommand()); } catch (_) { ok = false; }
+  try { ok = globalShortcut.register(a, () => atalhoDaBarra(windows)); } catch (_) { ok = false; }
   if (!ok) {
-    try { globalShortcut.register(anterior, () => windows.toggleCommand()); } catch (_) {}
+    try { globalShortcut.register(anterior, () => atalhoDaBarra(windows)); } catch (_) {}
     return { error: 'Esse atalho já está em uso por outro programa (ou não é válido). Escolha outro.' };
   }
   state.set('atalho', a);
@@ -251,10 +259,12 @@ function _registerSend(windows) {
     const abre = {
       chaves: () => windows.openSettings(), apar: () => windows.openAparencia(), mixer: () => windows.openMixer(),
       spot: () => windows.openSpotify(), leitor: () => windows.openLeitor(''), atalho: () => windows.openShortcut(),
-      modos: () => windows.openModos(), tarefas: () => windows.openTarefas(), folga: () => windows.openFolga(),
+      modos: () => windows.openModos(), gatilhos: () => windows.openGatilhos(), tarefas: () => windows.openTarefas(), folga: () => windows.openFolga(),
       diario: () => windows.openDiario(), reiniciar: () => windows.openReiniciar('RESTART???'),
       tutorial: () => windows.openTutorial(), diagnostico: () => _copiaDiagnostico(), ligadesliga: () => windows.openLigaDesliga(),
-      galeria: () => windows.openGaleria()
+      galeria: () => windows.openGaleria(),
+      backupExportar: () => require('./features/backup').exportar(windows.getConfig && windows.getConfig()).catch((e) => console.error('[backup]', e && e.message)),
+      backupRestaurar: () => require('./features/backup').restaurar(windows.getConfig && windows.getConfig()).catch((e) => console.error('[backup]', e && e.message))
     }[String(nome || '')];
     (abre || (() => windows.openSettings()))();
   });
@@ -505,6 +515,14 @@ function _registerWindowsCompat(windows) {
   direct('dock:fixar', (v) => windows.dockFixar(v));
   direct('dock:altura', (h) => windows.dockAltura(h));
   direct('dock:ver', (v) => windows.dockVer(v));
+  // janela Texto: texto da tela (OCR do Windows), traduzir e corrigir inglês
+  direct('texto:pendente', () => require('./features/texto').pegarPendente());
+  direct('texto:traduzir', (t, para) => require('./features/texto').traduzir(String(t || ''), String(para || '')));
+  direct('texto:corrigir', (t) => require('./features/texto').corrigir(String(t || '')));
+  direct('texto:copiar', (t) => require('./features/texto').copiar(String(t || '')));
+  direct('texto:tela', () => require('./features/texto').textoDaTela());
+  direct('ingles:hist', () => require('./features/texto').historico());
+  direct('ingles:limpar', () => require('./features/texto').limparHistorico());
   direct('ytm:volume', (v) => (v == null ? require('./features/app-volume').get() : require('./features/app-volume').set(null, v)));
   direct('novidades:get', () => windows.getNovidades());   // janela "O que mudou no Du-Du"
   direct('ytm:navegador',   (on) => windows.ytmModoNavegador(!!on));   // 🌐: troca o gadget completo pelo mini player (e volta)
@@ -959,6 +977,21 @@ function register(windows) {
           state.set('cmdHist', _hl.slice(-50));
         }
       } catch (_) {}
+      // ---- Gatilhos ("quando eu abrir X, faça Y"): resolvidos aqui, antes de qualquer outra coisa (IA, ML, skills),
+      //      para nada no caminho fingir que criou um gatilho sem criar ----
+      {
+        let G = null; try { G = require('./features/gatilhos'); } catch (e) { console.error('[gatilhos] carregar:', e && e.message); }
+        const gp = G && (() => { try { return G.parse(t); } catch (e) { console.error('[gatilhos] parse:', e && e.message); return null; } })();
+        if (gp) {
+          let r; try { r = await G.executar(gp); } catch (e) { r = { error: 'Não consegui mexer nos gatilhos: ' + ((e && e.message) || e) }; }
+          console.log('[gatilhos] pedido (' + gp.tipo + ') → ' + String((r && (r.msg || r.error)) || '').slice(0, 120));
+          if (r) { await _falaResp(r, windows, _event); return r; }
+        } else if (G && G.pareceGatilho && G.pareceGatilho(t)) {
+          console.log('[gatilhos] frase não entendida: ' + String(t).slice(0, 80));
+          return { error: 'Não entendi esse gatilho. Escreva assim: “quando eu abrir o clip studio, liga o modo desenho” (o programa, uma vírgula e o comando).' };
+        }
+      }
+
       // ---- Reiniciar o próprio Du-Du (botão #rstb e comando "reiniciar du-du") ----
       if (/^(?:reiniciar|reinicia|reinicie|restart)(?: o| a)? (?:du-?du|app|programa|aplicativo|lembretes|barra)$/.test(String(t || '').trim().toLowerCase())) {
         windows.openReiniciar('RESTART???');   // pergunta antes (YES reinicia, NO só fecha)
@@ -1428,6 +1461,14 @@ function register(windows) {
   /* Galeria do Du-Du (features/galeria): canais galeria:* da janela galeria.html */
   try { require('./features/galeria/ipc').register(windows); } catch (e) { console.error('[ipc] galeria:', e && e.message); }
 
+  /* janela Gatilhos ("quando eu abrir X, faça Y") */
+  for (const ch of ['gatilhos:get', 'gatilhos:save', 'gatilhos:run']) { try { ipcMain.removeHandler(ch); } catch (_) {} }
+  ipcMain.handle('gatilhos:get', () => require('./features/gatilhos').painel());
+  ipcMain.handle('gatilhos:save', (_e, l) => require('./features/gatilhos').salvarLista(l));
+  ipcMain.handle('gatilhos:run', async (_e, id) => {
+    try { return await require('./features/gatilhos').testar(id); } catch (e) { return { error: 'Não consegui rodar o comando.' }; }
+  });
+
   try { ipcMain.removeHandler('modos:get'); } catch (_) {}
   /* Modos (features/modos.js): "Executar" roda os itens de verdade (antes chamava skillEngine com o nome
    * do modo, que não existe como skill, e não acontecia nada). */
@@ -1467,6 +1508,12 @@ function register(windows) {
 
   try { ipcMain.removeHandler('dia:apagar'); } catch (_) {}
   ipcMain.handle('dia:apagar', (_e, id) => diary.apagar(id));
+
+  /* metas de longo prazo (diário) */
+  for (const ch of ['dia:metas', 'dia:metaSalvar', 'dia:metaApagar']) { try { ipcMain.removeHandler(ch); } catch (_) {} }
+  ipcMain.handle('dia:metas', () => diary.metas());
+  ipcMain.handle('dia:metaSalvar', (_e, m) => diary.metaSalvar(m));
+  ipcMain.handle('dia:metaApagar', (_e, id) => diary.metaApagar(id));
 
   try { ipcMain.removeHandler('dia:auto'); } catch (_) {}
   ipcMain.handle('dia:auto', (_e, d) => diary.auto(d));
@@ -1616,4 +1663,4 @@ function perguntar({ cmd, ttl = 15 * 60_000, nao = '' } = {}) {
   _duvida = { frase: '', cmd: String(cmd), t: Date.now(), ttl: Math.max(10_000, Math.min(60 * 60_000, +ttl || 0)), nao: String(nao || '') };
 }
 
-module.exports = { register, marcaVoz, ehPerguntaAberta, perguntar };
+module.exports = { register, marcaVoz, ehPerguntaAberta, perguntar, atalhoDaBarra };

@@ -18,7 +18,9 @@ const fs = require('fs');
 const path = require('path');
 
 const MARKER_PREFIX = '__DUDU_END_';
-const IDLE_KILL_MS = 5 * 60_000; // kill idle workers after 5 min
+let IDLE_KILL_MS = 5 * 60_000; // kill idle workers after 5 min
+/* o 2º PowerShell só existe enquanto tem trabalho para dois: parado 1 min, fecha (cada um ocupa ~55 MB) */
+let IDLE_EXTRA_MS = 60_000;
 const STDERR_LOG_MAX = 512 * 1024; // log de stderr: rotaciona ao passar de 512 KB
 let _seq = 0;                       // contador para o marcador ser único por comando
 
@@ -100,7 +102,7 @@ function _spawnWorker() {
     w.dead = true;
     w.marker = null;
     _finish(w, new Error('PowerShell process exited unexpectedly'), '');
-    _replaceWorker(w);
+    _replaceWorker(w);   // sai da lista; um novo só abre quando chegar um comando
   });
 
   _resetIdleTimer(w);
@@ -125,34 +127,32 @@ function _resetIdleTimer(w) {
   if (w.idleTimer) clearTimeout(w.idleTimer);
   w.idleTimer = null;
   if (w.dead) return;   // worker morto não precisa de timer (e não segura o processo aberto)
+  const i = _workers.indexOf(w), extra = i > 0 || (i === -1 && _workers.length > 0);   // o 1º fica mais; os outros saem antes
   w.idleTimer = setTimeout(() => {
     if (!w.busy && w.proc.exitCode === null) {
       try { w.proc.stdin.end(); } catch (_) {}
       try { w.proc.kill(); } catch (_) {}
     }
-  }, IDLE_KILL_MS);
+  }, extra ? IDLE_EXTRA_MS : IDLE_KILL_MS);
+  if (w.idleTimer.unref) w.idleTimer.unref();
 }
 
+/* Antes trocava o worker morto por um novo na hora, até quando ele tinha sido fechado por estar parado: os dois
+ * PowerShell (114 MB juntos) nunca fechavam. Agora o morto só sai da lista, e um novo abre quando houver comando. */
 function _replaceWorker(dead) {
   const idx = _workers.indexOf(dead);
   if (idx === -1) return;
   if (dead.idleTimer) clearTimeout(dead.idleTimer);
-  _workers[idx] = _spawnWorker();
+  _workers.splice(idx, 1);
   _drain();
 }
 
 function _alive(w) { return !w.dead && w.proc.exitCode === null; }
 
 function _getIdleWorker() {
+  for (const d of _workers.filter((x) => !_alive(x))) { if (d.idleTimer) clearTimeout(d.idleTimer); _workers.splice(_workers.indexOf(d), 1); }
   let w = _workers.find(w => !w.busy && _alive(w));
-  if (!w) {
-    // try to respawn a dead one
-    const dead = _workers.find(w => !_alive(w));
-    if (dead) {
-      _replaceWorker(dead);
-      w = _workers.find(w => !w.busy && _alive(w));
-    }
-  }
+  if (!w && _workers.length < _size) { w = _spawnWorker(); _workers.push(w); }   // abre outro só quando todos estão ocupados
   return w || null;
 }
 
@@ -227,7 +227,7 @@ function init(opts = {}) {
   if (_workers.length) return;
   _size = opts.size || 2;
   _timeoutMs = opts.timeoutMs || 15_000;
-  for (let i = 0; i < _size; i++) _workers.push(_spawnWorker());
+  _workers.push(_spawnWorker());   // começa com um; o segundo abre quando dois comandos chegam juntos
 }
 
 /**
@@ -275,4 +275,4 @@ function poolSize() { return _workers.length; }
 /** PIDs dos PowerShell abertos (para o "uso de memória"). */
 function pids() { return _workers.filter((w) => _alive(w) && w.proc && w.proc.pid).map((w) => w.proc.pid); }
 
-module.exports = { init, exec, shutdown, busyCount, poolSize, pids };
+module.exports = { init, exec, shutdown, busyCount, poolSize, pids, _teste: { setOcioso: (um, extra) => { IDLE_KILL_MS = um; IDLE_EXTRA_MS = extra; } } };

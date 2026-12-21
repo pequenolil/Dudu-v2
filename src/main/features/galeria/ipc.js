@@ -6,6 +6,7 @@
  *   push   'galeria:mudou'   (itens/progresso/eagle mudaram)  e  'galeria:consulta' (a barra pediu uma busca).
  */
 const { ipcMain, dialog, shell, clipboard, nativeImage, BrowserWindow } = require('electron');
+const path = require('path');
 
 function register(windows) {
   const gal = require('./index');
@@ -30,12 +31,28 @@ function register(windows) {
   h('galeria:extraInicial', () => (windows.galeriaExtraInicial ? windows.galeriaExtraInicial() : null));
   h('galeria:reindexar', () => gal.reindexar());
   h('galeria:removerPasta', (p) => gal.removerPasta(p));
+  h('galeria:mudarPasta', async (antiga) => {   // botão "mudou de lugar" da pasta: escolhe onde ela está agora
+    const win = BrowserWindow.getFocusedWindow() || windows.getGaleria();
+    const r = await dialog.showOpenDialog(win, { title: 'Onde está a pasta “' + path.basename(String(antiga || '')) + '” agora?', properties: ['openDirectory'] });
+    if (r.canceled || !r.filePaths.length) return { ok: false, cancelado: true };
+    return gal.mudarPasta(antiga, r.filePaths[0]);
+  });
   h('galeria:adicionarPasta', async () => {
     const win = BrowserWindow.getFocusedWindow() || windows.getGaleria();
     const r = await dialog.showOpenDialog(win, { title: 'Escolha pastas de imagens para a galeria', properties: ['openDirectory', 'multiSelections'] });
     if (r.canceled || !r.filePaths.length) return { ok: false, cancelado: true };
     const res = [];
-    for (const p of r.filePaths) res.push(await gal.adicionarPasta(p));
+    for (const p of r.filePaths) {
+      /* parece uma pasta da galeria que mudou de lugar (ex.: depois de formatar)? oferece trazer as tags */
+      let orfa = null; try { orfa = gal.pastaOrfaParecida(p); } catch (_) {}
+      if (orfa) {
+        const c = await dialog.showMessageBox(win, { type: 'question', title: 'A pasta mudou de lugar?', buttons: ['Trazer as tags', 'Não, é outra pasta'], defaultId: 0, cancelId: 1,
+          message: 'Parece que é a pasta “' + path.basename(orfa.antiga) + '” que mudou de lugar.',
+          detail: 'Antes: ' + orfa.antiga + '\nAgora: ' + p + '\n\nTrazer as tags, notas, estrelas, coleções e o que a IA marcou das ' + orfa.n + ' imagens?' });
+        if (c.response === 0) { res.push(await gal.mudarPasta(orfa.antiga, p)); continue; }
+      }
+      res.push(await gal.adicionarPasta(p));
+    }
     const ruim = res.find((x) => !x.ok);
     return ruim ? ruim : { ok: true, n: res.length };
   });

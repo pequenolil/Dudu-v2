@@ -543,6 +543,11 @@ function atalhoRapido(text) {
   if (RE_DESENHAR.test(tNorm)) return true;
   /* "uso de memória": antes ia para a IA da nuvem, que respondia sobre VRAM em vez de medir o Du-Du */
   if (_eMemoria(tNorm)) return true;
+  /* "quando eu abrir X, faça Y", "gatilhos", "apagar gatilho 2" */
+  try { if (require('../features/gatilhos').parse(text)) return true; } catch (_) {}
+  try { if (require('../features/lembra-metas').parse(text)) return true; } catch (_) {}
+  /* "texto da tela", "traduzir", "corrigir inglês: …", "modo inglês" */
+  try { if (require('../features/texto').parse(text)) return true; } catch (_) {}
   /* tarefas, listas, folga, trabalho e pausas ("tarefa @casa lavar louça", "listas", "feito 2"): comandos exatos, rodam direto */
   try { const g = X.parseGuarda(text); if (g && g.tipo) return true; } catch (_) {}
   /* "upar atualização" (publicar, só no código-fonte): comando exato; a IA não pode responder no lugar dele */
@@ -796,6 +801,16 @@ async function execLocal(text, deIA) {
     try { return { msg: await require('../features/uso-memoria').texto(), humor: 'ok', semFala: true }; }
     catch (e) { return { error: 'Não consegui medir a memória agora: ' + ((e && e.message) || e) }; }
   }
+  // gatilhos: "quando eu abrir o clip studio, liga o modo desenho" (vale só digitado/falado na barra, não dentro de outro gatilho ou modo)
+  if (deIA === undefined) {
+    let gp = null; try { gp = require('../features/gatilhos').parse(text); } catch (_) {}
+    if (gp) { try { return await require('../features/gatilhos').executar(gp); } catch (e) { return { error: 'Não consegui mexer nos gatilhos: ' + ((e && e.message) || e) }; } }
+  }
+  // "não fala das metas" / "pode falar das metas" (lembretes das metas do diário)
+  { let mp = null; try { mp = require('../features/lembra-metas').parse(text); } catch (_) {} if (mp) return require('../features/lembra-metas').executar(mp); }
+  // texto: "texto da tela", "traduzir", "corrigir inglês: …", "modo inglês" (vale também dentro de gatilhos e modos)
+  { let tp = null; try { tp = require('../features/texto').parse(text); } catch (_) {}
+    if (tp) { try { return await require('../features/texto').executar(tp); } catch (e) { return { error: 'Não consegui: ' + ((e && e.message) || e) }; } } }
   const _daBarra = deIA === undefined;   // digitado/falado na barra (modos passam false; decisões da IA, 'intencao')
   if (_daBarra) {
     const ri = await _respostaIntencao(text, tNorm); if (ri) return ri;

@@ -26,6 +26,9 @@ let _folga = null;
 let _mixer = null;
 let _modos = null;
 let _tarefas = null;
+let _texto = null;   // janela Texto (texto da tela, traduzir, corrigir inglês)
+let _correcoes = null;   // aba "Correções de inglês" (modo inglês)
+let _gatilhos = null;   // janela Gatilhos ("quando eu abrir X, faça Y")
 let _spotifyWin = null;
 let _notes = null;
 let _leitor = null;
@@ -365,6 +368,7 @@ function openLigaDesliga() {
   _ligaDesliga.loadFile(_rendererFile('liga-desliga.html'));
 }
 
+const getConfig = () => (_config && !_config.isDestroyed() ? _config : null);   // janela-mãe das caixas de diálogo do backup
 function openConfig() {
   if (_config && !_config.isDestroyed()) { _config.show(); _config.focus(); return; }
   _config = new BrowserWindow({
@@ -401,7 +405,7 @@ function closeTutorial() {
 function openDiario() {
   if (_diario && !_diario.isDestroyed()) { _diario.show(); _diario.focus(); return; }
   _diario = new BrowserWindow({
-    width: 780, height: 600, minWidth: 540, minHeight: 420, autoHideMenuBar: true, title: 'Diário do Du-Du', icon: paths.iconeDe('diario'), backgroundColor: AUX_BG,
+    width: 1280, height: 800, minWidth: 540, minHeight: 420, autoHideMenuBar: true, title: 'Diário do Du-Du', icon: paths.iconeDe('diario'), backgroundColor: AUX_BG,   // larga para o livro aberto (duas páginas)
     webPreferences: { preload: PRELOAD, contextIsolation: true, nodeIntegration: false, sandbox: false }
   });
   _naBandeja(_diario, 'diario', 'Diário do Du-Du');
@@ -418,7 +422,7 @@ function _temaMenus() {
   const { buildLook } = require('./utils/bar-look');
   return Object.assign({ menus: state.get('menuSty', true) !== false }, buildLook(state.get('barEstilo', undefined)));
 }
-const _JANELAS_MENU = () => [_aparencia, _shortcut, _comandos, _config, _diario, _folga, _mixer, _modos, _novidades, _programas, _tarefas, _tokens, _ligaDesliga, _funcoes];
+const _JANELAS_MENU = () => [_aparencia, _shortcut, _comandos, _config, _diario, _folga, _mixer, _modos, _novidades, _programas, _tarefas, _tokens, _ligaDesliga, _funcoes, _texto, _correcoes, _gatilhos];
 function _auxTema(win) {
   if (!win || win.isDestroyed()) return;
   win.webContents.on('did-finish-load', () => {   // "on": vale também se a página recarregar
@@ -533,6 +537,21 @@ function openModos() {
   _modos.setMenu(null); _auxTema(_modos);
   _modos.loadFile(_rendererFile('modos.html'));
 }
+function openGatilhos() {
+  if (_gatilhos && !_gatilhos.isDestroyed()) {
+    if (_gatilhos.isMinimized()) _gatilhos.restore();
+    _gatilhos.show(); _gatilhos.focus();
+    _gatilhos.webContents.executeJavaScript('window.gatRecarrega && window.gatRecarrega()', true).catch(() => {});
+    return;
+  }
+  _gatilhos = new BrowserWindow({
+    width: 780, height: 560, minWidth: 560, minHeight: 420, autoHideMenuBar: true, title: 'Gatilhos', icon: paths.iconPath(), backgroundColor: AUX_BG,
+    webPreferences: { preload: PRELOAD, contextIsolation: true, nodeIntegration: false, sandbox: false }
+  });
+  _gatilhos.setMenu(null); _auxTema(_gatilhos);
+  _gatilhos.loadFile(_rendererFile('gatilhos.html'));
+  _gatilhos.on('closed', () => { _gatilhos = null; });
+}
 /* "O que mudou no Du-Du": lista das novidades da atualização (abre sozinha no 1º boot de uma versão nova). */
 let _novidades = null, _novDados = [];
 function openNovidades(grupos) {
@@ -584,6 +603,44 @@ function openTarefas() {
   });
   _tarefas.setMenu(null); _auxTema(_tarefas);
   _tarefas.loadFile(_rendererFile('tarefas.html'));
+}
+
+/* Texto: pegar texto da tela, traduzir e corrigir inglês (features/texto.js). Já aberta: só traz o texto novo. */
+function openTexto() {
+  if (_texto && !_texto.isDestroyed()) {
+    if (_texto.isMinimized()) _texto.restore();
+    _texto.show(); _texto.focus();
+    _texto.webContents.executeJavaScript('window.textoRecebe && window.textoRecebe()', true).catch(() => {});
+    return;
+  }
+  _texto = new BrowserWindow({
+    width: 560, height: 560, minWidth: 420, minHeight: 420, autoHideMenuBar: true, title: 'Texto — Du-Du', icon: paths.iconPath(), backgroundColor: AUX_BG,
+    alwaysOnTop: true,   // fica por cima do programa de onde o texto veio
+    webPreferences: { preload: PRELOAD, contextIsolation: true, nodeIntegration: false, sandbox: false }
+  });
+  _texto.setMenu(null); _auxTema(_texto);
+  _texto.loadFile(_rendererFile('texto.html'));
+  _texto.on('closed', () => { _texto = null; });
+}
+
+/* Correções de inglês: abre (ou atualiza) sem tirar o foco do programa onde você está escrevendo; foco=true quando
+ * pedida pela barra ("ver correções"). */
+function openCorrecoes(foco) {
+  if (_correcoes && !_correcoes.isDestroyed()) {
+    _correcoes.webContents.executeJavaScript('window.correcoesRecarrega && window.correcoesRecarrega()', true).catch(() => {});
+    if (_correcoes.isMinimized()) _correcoes.restore();
+    if (foco) { _correcoes.show(); _correcoes.focus(); } else if (!_correcoes.isVisible()) _correcoes.showInactive();
+    return;
+  }
+  _correcoes = new BrowserWindow({
+    width: 560, height: 640, minWidth: 380, minHeight: 360, autoHideMenuBar: true, title: 'Correções de inglês — Du-Du', icon: paths.iconPath(), backgroundColor: AUX_BG,
+    show: false,
+    webPreferences: { preload: PRELOAD, contextIsolation: true, nodeIntegration: false, sandbox: false }
+  });
+  _correcoes.setMenu(null); _auxTema(_correcoes);
+  _correcoes.loadFile(_rendererFile('correcoes.html'));
+  _correcoes.once('ready-to-show', () => { if (!_correcoes || _correcoes.isDestroyed()) return; if (foco) { _correcoes.show(); _correcoes.focus(); } else _correcoes.showInactive(); });
+  _correcoes.on('closed', () => { _correcoes = null; });
 }
 
 let _programas = null;
@@ -1002,7 +1059,7 @@ function emitChange() { try { if (_onChange) _onChange(); } catch (_) {} }
 
 function broadcast(channel, payload) {
   if (channel === 'cmd:theme') { try { pushTemaMenus(); } catch (_) {} }   // o estilo da barra mudou: as janelas de menu acompanham
-  const allWins = [_command, _dock, _companion, _settings, _onboarding, _aparencia, _shortcut, _comandos, _config, _diario, _folga, _mixer, _modos, _tarefas, _programas, _spotifyWin, _notes, _leitor, _reiniciar, _fab, _player, _tokens, _tutorial, _ytm, _ytmMini, _ligaDesliga, _funcoes, _galeria, ..._timers.values()];
+  const allWins = [_command, _dock, _companion, _settings, _onboarding, _aparencia, _shortcut, _comandos, _config, _diario, _folga, _mixer, _modos, _tarefas, _programas, _spotifyWin, _notes, _leitor, _reiniciar, _fab, _player, _tokens, _tutorial, _ytm, _ytmMini, _ligaDesliga, _funcoes, _galeria, _texto, _correcoes, _gatilhos, ..._timers.values()];
   for (const win of allWins) {
     try { if (win && !win.isDestroyed()) win.webContents.send(channel, payload); } catch (_) {}
   }
@@ -1058,7 +1115,7 @@ function galeriaConsultaInicial() { const c = _galeriaConsulta; _galeriaConsulta
 function galeriaExtraInicial() { const x = _galeriaExtra; _galeriaExtra = null; return x; }
 
 function destroyAll() {
-  const allWins = [_galeria, _command, _companion, _settings, _onboarding, _aparencia, _shortcut, _comandos, _config, _diario, _folga, _mixer, _modos, _tarefas, _programas, _spotifyWin, _notes, _leitor, _reiniciar, _fab, _player, _tokens, _tutorial, _ytm, _ytmMini, _ligaDesliga, _funcoes, ..._timers.values()];
+  const allWins = [_galeria, _command, _companion, _settings, _onboarding, _aparencia, _shortcut, _comandos, _config, _diario, _folga, _mixer, _modos, _tarefas, _programas, _spotifyWin, _notes, _leitor, _reiniciar, _fab, _player, _tokens, _tutorial, _ytm, _ytmMini, _ligaDesliga, _funcoes, _texto, _correcoes, _gatilhos, ..._timers.values()];
   for (const win of allWins) {
     try { if (win && !win.isDestroyed()) win.destroy(); } catch (_) {}
   }
@@ -1068,7 +1125,7 @@ function destroyAll() {
 
 module.exports = {
   createAll, getCommand, getCompanion, getSettings, getOnboarding, openSettings, openOnboarding, showApp, broadcast, destroyAll,
-  openAparencia, openShortcut, openComandos, openConfig, openLigaDesliga, openDiario, openFolga, openMixer, openModos, openNovidades, getNovidades, openTokens, openTarefas, openProgramas, openSpotify, reopenSpotify, getSpotify, closeSpotify, openYtMusic, closeYtMusic, ytmPin, ytmCompacto, ytmIr, ytmAberto, openYtmMini, closeYtmMini, ytmModoNavegador, openNotes, getNotes, openFuncoes, betaSaudacao, openLeitor, pushNoteTheme, pushTemaMenus, openReiniciar, closeReiniciar, openFab, openTimer, closeTimer, getPlayerWin,
+  openAparencia, openShortcut, openComandos, openConfig, openLigaDesliga, openDiario, openFolga, openMixer, openModos, openGatilhos, openNovidades, getConfig, getNovidades, openTokens, openTarefas, openTexto, openCorrecoes, openProgramas, openSpotify, reopenSpotify, getSpotify, closeSpotify, openYtMusic, closeYtMusic, ytmPin, ytmCompacto, ytmIr, ytmAberto, openYtmMini, closeYtmMini, ytmModoNavegador, openNotes, getNotes, openFuncoes, betaSaudacao, openLeitor, pushNoteTheme, pushTemaMenus, openReiniciar, closeReiniciar, openFab, openTimer, closeTimer, getPlayerWin,
   openTutorial, closeTutorial, openGaleria, getGaleria, galeriaConsultaInicial, galeriaExtraInicial,
   dockAbrir,
   dockFixar,

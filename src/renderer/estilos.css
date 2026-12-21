@@ -1572,3 +1572,7 @@ html.nsty[data-sty=dudu] header{font-weight:800;text-shadow:2px 2px 0 #111}
 /* Olho do Dudu (Cyber Mínimo · olho Dudu): rosto amarelo de olhos fechados e boquinha rosa, traço grosso */
 [data-eye=dudu]{--orbr:50%;--orb:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 34 34'><polyline points='11,9 24,17 11,25' fill='none' stroke='%23140c06' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/></svg>") center/100% 100% no-repeat,#ffe11e;--orbbd:2px solid #111;--orbs:34px;--orbgl:0;--orbsh:none}
 [data-eye=dudu] .orb::before,[data-eye=dudu] .orb::after{display:none}
+
+/* Technozen: na barra a caixa de texto é uma pílula (--inrad 999px). Nas janelas de menu (Tarefas, Diário, Galeria…)
+ * esse raio ia para as caixas e cartões, que viravam círculos. Ali ele fica num arredondado normal. */
+html.wsty[data-sty=technozen]{--inrad:14px}

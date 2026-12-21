@@ -413,6 +413,75 @@ async function adicionarPasta(p) {
   return { ok: true, raiz };
 }
 
+/* ---- a pasta mudou de lugar (formatou o PC, trocou de disco, renomeou): tags, notas, estrelas, coleções e o que a IA
+ *      marcou passam para os arquivos no caminho novo. Só leva o que existe no lugar novo; o resto fica como estava. ---- */
+function _relDentro(raiz, arq) { const r = path.relative(raiz, arq); return !r || r.startsWith('..') || path.isAbsolute(r) ? null : r; }
+async function mudarPasta(antiga, nova) {
+  antiga = path.resolve(String(antiga || '')); nova = path.resolve(String(nova || ''));
+  if (!fs.existsSync(nova) || !fs.statSync(nova).isDirectory()) return { ok: false, msg: 'Pasta nova inválida.' };
+  const al = antiga.toLowerCase(), nl = nova.toLowerCase();
+  if (al === nl) return { ok: false, msg: 'É a mesma pasta.' };
+  const outras = _pastas().map((x) => path.resolve(x)).filter((x) => x.toLowerCase() !== al);
+  if (outras.some((x) => x.toLowerCase() === nl)) return { ok: false, msg: 'Essa pasta já está na galeria.' };
+  if (outras.some((x) => nl.startsWith(x.toLowerCase() + path.sep))) return { ok: false, msg: 'Essa pasta já está dentro de outra pasta da galeria.' };
+  const vi = (() => { try { return require('./vetImg'); } catch (_) { return null; } })();
+  const mapa = new Map();
+  let faltam = 0, k = 0;
+  for (const i of banco.todos()) {
+    if (i.fonte !== 'pasta' || !i.path || String(i.raiz || '').toLowerCase() !== al) continue;
+    const rel = _relDentro(antiga, i.path);
+    if (!rel) continue;
+    const np = path.join(nova, rel);
+    if (!fs.existsSync(np)) { faltam++; continue; }
+    const nid = _idPasta(np);
+    if (banco.renomeia(i.id, nid, { path: np, raiz: nova })) { mapa.set(i.id, nid); try { if (vi) vi.renomeia(i.id, nid); } catch (_) {} }
+    if (++k % 500 === 0) await new Promise((r) => setImmediate(r));
+  }
+  /* o Board guarda ids; a pasta de entrada e a lista de pastas guardam o caminho */
+  try { const b = config().get('galeria.board', []); if (Array.isArray(b) && b.some((id) => mapa.has(id))) config().set('galeria.board', b.map((id) => mapa.get(id) || id)); } catch (_) {}
+  try { const pe = String(config().get('galeria.pastaEntrada', '') || ''); const r = pe && (pe.toLowerCase() === al ? '' : _relDentro(antiga, pe)); if (pe && r !== null) config().set('galeria.pastaEntrada', r ? path.join(nova, r) : nova); } catch (_) {}
+  const lista = _pastas().map((x) => path.resolve(x));
+  const ja = lista.some((x) => x.toLowerCase() === al);
+  config().set('galeria.pastas', ja ? lista.map((x) => (x.toLowerCase() === al ? nova : x)) : lista.concat([nova]));
+  const w = _watchers.get(antiga); if (w) { try { w.close(); } catch (_) {} _watchers.delete(antiga); }
+  _guardaDatas(antiga, null);
+  if (faltam) {   // as que não estavam no lugar novo continuam com a pasta antiga (não se perdem; somem se a pasta antiga for tirada)
+    console.log('[galeria] mudar pasta: ' + faltam + ' imagens não estavam no lugar novo');
+  }
+  console.log('[galeria] pasta mudou de lugar: ' + antiga + ' → ' + nova + ' (' + mapa.size + ' imagens levadas)');
+  _vigia(nova);
+  _avisa('itens');
+  indexarPasta(nova);
+  return { ok: true, raiz: nova, levadas: mapa.size, faltam };
+}
+/* ao adicionar uma pasta: ela parece ser uma pasta da galeria que sumiu do lugar antigo? (mesmos arquivos, mesmo tamanho) */
+function pastaOrfaParecida(nova) {
+  nova = path.resolve(String(nova || ''));
+  if (!fs.existsSync(nova)) return null;
+  const porRaiz = new Map();
+  for (const i of banco.todos()) {
+    if (i.fonte !== 'pasta' || !i.raiz || !i.path) continue;
+    const k = i.raiz.toLowerCase();
+    let g = porRaiz.get(k);
+    if (!g) { g = { raiz: i.raiz, itens: [] }; porRaiz.set(k, g); }
+    g.itens.push(i);
+  }
+  let melhor = null;
+  for (const g of porRaiz.values()) {
+    if (g.raiz.toLowerCase() === nova.toLowerCase() || fs.existsSync(g.raiz)) continue;   // só pastas que sumiram
+    const amostra = g.itens.length <= 40 ? g.itens : Array.from({ length: 40 }, (_, j) => g.itens[Math.floor(j * g.itens.length / 40)]);
+    let bate = 0;
+    for (const i of amostra) {
+      const rel = _relDentro(g.raiz, i.path);
+      if (!rel) continue;
+      try { const st = fs.statSync(path.join(nova, rel)); if (!i.tam || st.size === i.tam) bate++; } catch (_) {}
+    }
+    const nota = bate / amostra.length;
+    if (bate >= Math.min(3, amostra.length) && nota >= 0.5 && (!melhor || nota > melhor.nota)) melhor = { antiga: g.raiz, n: g.itens.length, nota };
+  }
+  return melhor;
+}
+
 function removerPasta(p) {
   const raiz = path.resolve(String(p || ''));
   _guardaDatas(raiz, null);
@@ -1471,7 +1540,7 @@ function _estado() {
     pastas: _cacheado('pastas:' + _pastas().join('|'), () => {
       const n = new Map();
       for (const i of t) if (i.raiz) { const k = i.raiz.toLowerCase(); n.set(k, (n.get(k) || 0) + 1); }
-      return _pastas().map((p) => ({ caminho: p, nome: path.basename(p) || p, n: n.get(path.resolve(p).toLowerCase()) || 0 }));
+      return _pastas().map((p) => ({ caminho: p, nome: path.basename(p) || p, n: n.get(path.resolve(p).toLowerCase()) || 0, sumiu: !fs.existsSync(p) }));
     }),
     indexando: _progresso,
     eagleStatus: _eagleUlt ? { online: !!_eagleUlt.online, versao: _eagleUlt.versao || '', biblioteca: _eagleUlt.biblioteca || null } : null,
@@ -1530,7 +1599,7 @@ module.exports = {
   artistas, _artistaDe,
   _nomePin, _renomeiaPins, _recuperaPins, _tagsDaPasta, _memoLimpa,
   init, shutdown, estado, buscar, item, salvar, parecidas, duplicadas, colecoes, tagsMaisUsadas,
-  adicionarPasta, removerPasta, reindexar, indexarPasta, sincronizarEagle, vetorizar, mandarProEagle,
+  adicionarPasta, removerPasta, mudarPasta, pastaOrfaParecida, reindexar, indexarPasta, sincronizarEagle, vetorizar, mandarProEagle,
   arquivo, miniaturaArquivo, miniaturaDoItem, onMudou, textoDe, textoSentido,
   aposMarcar: () => { _agendaVetores(); _avisa('ia'); },
   adicionarArquivo,

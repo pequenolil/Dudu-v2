@@ -73,6 +73,13 @@ contextBridge.exposeInMainWorld('api', {
   dockFixar:      (v)          => ipcRenderer.invoke('dock:fixar', !!v),
   dockAltura:     (h)          => ipcRenderer.invoke('dock:altura', Number(h) || 0),
   dockVer:        (v)          => ipcRenderer.invoke('dock:ver', !!v),   // a barra sumiu/voltou na tela (sem fechar a janela)
+  textoPendente:  ()           => ipcRenderer.invoke('texto:pendente'),   // janela Texto
+  textoTraduzir:  (t, para)    => ipcRenderer.invoke('texto:traduzir', String(t || ''), String(para || '')),
+  textoCorrigir:  (t)          => ipcRenderer.invoke('texto:corrigir', String(t || '')),
+  textoCopiar:    (t)          => ipcRenderer.invoke('texto:copiar', String(t || '')),
+  textoTela:      ()           => ipcRenderer.invoke('texto:tela'),
+  inglesHist:     ()           => ipcRenderer.invoke('ingles:hist'),   // aba Correções de inglês
+  inglesLimpar:   ()           => ipcRenderer.invoke('ingles:limpar'),
   ytmVolume:      (v)          => ipcRenderer.invoke('ytm:volume', v == null ? null : +v),   // volume do navegador (mixer do Windows)   // janela "O que mudou no Du-Du"   // o que o Windows está tocando (teclas de mídia vão para ele)
   ytmNavegador:   (on)         => ipcRenderer.invoke('ytm:navegador', !!on),   // modo "tocando no navegador" (mini player)
   ytmMiniFechar:  ()           => ipcRenderer.invoke('ytm:mini-fechar'),
@@ -193,6 +200,9 @@ contextBridge.exposeInMainWorld('api', {
   modosGet: () => ipcRenderer.invoke('modos:get'),
   modosSave: (m) => ipcRenderer.invoke('modos:save', m),
   modosRun: (n) => ipcRenderer.invoke('modos:run', n),
+  gatilhosGet: () => ipcRenderer.invoke('gatilhos:get'),   // janela Gatilhos
+  gatilhosSave: (l) => ipcRenderer.invoke('gatilhos:save', l),
+  gatilhosRun: (id) => ipcRenderer.invoke('gatilhos:run', id),
   aparenciaGet: () => ipcRenderer.invoke('aparencia:get'),
   aparenciaSet: (p) => ipcRenderer.invoke('aparencia:set', p),
   onNoteTheme: (cb) => { const h = (_e, p) => cb(p); ipcRenderer.on('note:theme', h); return () => ipcRenderer.removeListener('note:theme', h); },
@@ -217,6 +227,9 @@ contextBridge.exposeInMainWorld('api', {
   diaLock: () => ipcRenderer.invoke('dia:lock'),
   diaSalvar: (e) => ipcRenderer.invoke('dia:salvar', e),
   diaApagar: (id) => ipcRenderer.invoke('dia:apagar', id),
+  diaMetas: () => ipcRenderer.invoke('dia:metas'),   // metas de longo prazo
+  diaMetaSalvar: (m) => ipcRenderer.invoke('dia:metaSalvar', m),
+  diaMetaApagar: (id) => ipcRenderer.invoke('dia:metaApagar', id),
   diaAuto: (d) => ipcRenderer.invoke('dia:auto', d),
   diaAutoSet: (v) => ipcRenderer.invoke('dia:autoSet', v),
   diaPin: (n, a) => ipcRenderer.invoke('dia:pin', n, a),
@@ -252,6 +265,7 @@ contextBridge.exposeInMainWorld('api', {
     reindexar: () => ipcRenderer.invoke('galeria:reindexar'),
     adicionarPasta: () => ipcRenderer.invoke('galeria:adicionarPasta'),
     removerPasta: (p) => ipcRenderer.invoke('galeria:removerPasta', p),
+    mudarPasta: (p) => ipcRenderer.invoke('galeria:mudarPasta', p),   // "mudou de lugar": leva as tags para o caminho novo
     abrir: (id) => ipcRenderer.invoke('galeria:abrir', id),
     mostrar: (id) => ipcRenderer.invoke('galeria:mostrar', id),
     abrirEagle: (id) => ipcRenderer.invoke('galeria:abrirEagle', id),

@@ -305,4 +305,21 @@ function pontuador(qv) {
   };
 }
 
-module.exports = { prepararMatriz, pontuador, _jsonEmPedacos, dir, miniaturaPath, todos, pega, poe, tira, total, salvar, flush, versao, poeVetor, vetor, temVetor, tiraVetor, similaridade, _usarPasta };
+/* troca o id de um item (a pasta mudou de lugar): leva junto o vetor de texto e a miniatura, sem refazer nada */
+function renomeia(v, n, patch) {
+  _carrega();
+  const it = _itens.get(v);
+  if (!it || v === n || _itens.has(n)) return false;
+  const b = _vets.get(v);
+  _itens.delete(v); _vq.delete(v);
+  if (_mat) _matTira(_mat, v);
+  if (_mudaramNaMontagem) _mudaramNaMontagem.add(v);
+  _vets.delete(v);
+  _itens.set(n, Object.assign({}, it, patch || {}, { id: n }));
+  if (b) { _vets.set(n, b); if (_mat) _matPoe(_mat, n, _decod(b)); if (_mudaramNaMontagem) _mudaramNaMontagem.add(n); _agenda('vetores.json', _objVets); }
+  try { fs.renameSync(miniaturaPath(v), miniaturaPath(n)); } catch (_) {}
+  _ver++; salvar();
+  return true;
+}
+
+module.exports = { renomeia, prepararMatriz, pontuador, _jsonEmPedacos, dir, miniaturaPath, todos, pega, poe, tira, total, salvar, flush, versao, poeVetor, vetor, temVetor, tiraVetor, similaridade, _usarPasta };

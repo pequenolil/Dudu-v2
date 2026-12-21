@@ -694,8 +694,9 @@
     $('#nBoard').textContent = (e.board || []).length || '';
     const ps = $('#pastas');
     ps.replaceChildren(...((e.pastas || []).length ? e.pastas.map((p) => {
-      const b = el('button', { class: 'nav', title: p.caminho, onclick: () => { S.vista = 'tudo'; S.filtro = { raiz: p.caminho, fonte: 'pasta' }; marcaNav(); carregar(); } },
-        el('svg', {}), el('span', { text: p.nome }), el('em', { text: p.n || '' }),
+      const b = el('button', { class: 'nav' + (p.sumiu ? ' sumiu' : ''), title: p.caminho + (p.sumiu ? '\nNão encontrei esta pasta. Se ela mudou de lugar, clique em ↪ para levar as tags.' : ''), onclick: () => { S.vista = 'tudo'; S.filtro = { raiz: p.caminho, fonte: 'pasta' }; marcaNav(); carregar(); } },
+        el('svg', {}), el('span', { text: p.nome }), el('em', { text: p.sumiu ? '?' : (p.n || '') }),
+        el('button', { class: 'x', title: 'Esta pasta mudou de lugar? Escolha onde ela está agora e as tags, notas e marcações vão junto', text: '↪', onclick: async (ev) => { ev.stopPropagation(); const r = await G.mudarPasta(p.caminho); if (r && r.cancelado) return; resp(r, r && r.ok ? 'Pronto: ' + r.levadas + ' imagens levadas para o lugar novo' + (r.faltam ? ' (' + r.faltam + ' não estavam lá)' : '') + '.' : ''); atualizaEstado(); carregar(); } }),
         el('button', { class: 'x', title: 'Tirar da galeria (não apaga nada)', text: '×', onclick: async (ev) => { ev.stopPropagation(); if (!confirm('Tirar "' + p.nome + '" da galeria? As imagens continuam no seu PC; só as tags e notas que você pôs nelas aqui se perdem.')) return; resp(await G.removerPasta(p.caminho), 'Pasta tirada da galeria.'); atualizaEstado(); carregar(); } }));
       b.dataset.raiz = p.caminho;
       b.querySelector('svg').outerHTML = '<svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>';
