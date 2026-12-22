@@ -19,8 +19,8 @@ const path = require('path');
 
 const MARKER_PREFIX = '__DUDU_END_';
 let IDLE_KILL_MS = 5 * 60_000; // kill idle workers after 5 min
-/* o 2º PowerShell só existe enquanto tem trabalho para dois: parado 1 min, fecha (cada um ocupa ~55 MB) */
-let IDLE_EXTRA_MS = 60_000;
+/* o 2º PowerShell só existe enquanto tem trabalho para dois: parado 20 s, fecha (cada um ocupa ~55 MB; antes 1 min) */
+let IDLE_EXTRA_MS = 20_000;
 const STDERR_LOG_MAX = 512 * 1024; // log de stderr: rotaciona ao passar de 512 KB
 let _seq = 0;                       // contador para o marcador ser único por comando
 

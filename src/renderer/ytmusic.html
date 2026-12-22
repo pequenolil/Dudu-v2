@@ -7,10 +7,10 @@ html,body{margin:0;height:100%;background:#0d0f14;overflow:hidden;font:13px "Seg
 #bar{position:absolute;top:0;left:0;right:0;height:28px;background:rgba(13,15,20,.97);border-bottom:1px solid rgba(255,255,255,.1);display:flex;align-items:center;gap:2px;padding:0 4px;-webkit-app-region:drag;user-select:none}
 #title{color:#fff;font-weight:600;font-size:12px;margin:0 4px;flex:1;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .grupo{display:flex;gap:2px;-webkit-app-region:no-drag}
-.btn-bar{-webkit-app-region:no-drag;width:26px;height:26px;padding:0;border:0;border-radius:6px;background:transparent;color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:13px;opacity:.75;transition:opacity .15s,background .15s}
+.btn-bar{-webkit-app-region:no-drag;width:26px;height:26px;padding:0;border:0;border-radius:6px;background:transparent;color:#fff;cursor:var(--cur-p,pointer);display:flex;align-items:center;justify-content:center;font-size:13px;opacity:.75;transition:opacity .15s,background .15s}
 .btn-bar:hover{opacity:1;background:rgba(255,255,255,.1)}
 .btn-bar.on{opacity:1;background:rgba(255,0,0,.35)}
-.btn-bar:disabled{opacity:.25;cursor:default;background:transparent}
+.btn-bar:disabled{opacity:.25;cursor:var(--cur-a,default);background:transparent}
 /* controles de música no estilo do player do YouTube: ícones brancos cheios, sem fundo */
 .btn-media{width:28px;opacity:.9}
 .btn-media svg{width:18px;height:18px;fill:#fff;display:block}
@@ -22,9 +22,9 @@ html,body{margin:0;height:100%;background:#0d0f14;overflow:hidden;font:13px "Seg
 #webview-container{position:absolute;top:28px;left:0;right:0;bottom:0;overflow:hidden;background:#000}
 webview{width:100%;height:100%;display:flex}
 #aviso{position:absolute;top:28px;left:0;right:0;bottom:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:10px;color:#ddd;background:#0d0f14;text-align:center;padding:20px}
-#aviso button{border:0;border-radius:8px;padding:7px 14px;background:#ff0000;color:#fff;font-weight:600;cursor:pointer}
+#aviso button{border:0;border-radius:8px;padding:7px 14px;background:#ff0000;color:#fff;font-weight:600;cursor:var(--cur-p,pointer)}
 #login{position:absolute;top:28px;left:0;right:0;bottom:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:10px;color:#ddd;background:#0d0f14;text-align:center;padding:20px;z-index:3}
-#login button{border:0;border-radius:8px;padding:8px 16px;font-weight:600;cursor:pointer;min-width:220px}
+#login button{border:0;border-radius:8px;padding:8px 16px;font-weight:600;cursor:var(--cur-p,pointer);min-width:220px}
 #loginNav{background:#ff0000;color:#fff}
 #loginAqui{background:rgba(255,255,255,.12);color:#ddd}
 #carregando{position:absolute;top:28px;left:0;height:2px;width:0;background:#ff0000;transition:width .3s;z-index:2}

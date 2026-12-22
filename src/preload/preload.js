@@ -148,7 +148,9 @@ contextBridge.exposeInMainWorld('api', {
   compHit:   (v, ctrl) => ipcRenderer.send('comp:hit',  v, !!ctrl),
   compFoco:  (v)      => ipcRenderer.send('comp:foco', v),
   compMove:  (dx, dy) => ipcRenderer.send('comp:move', dx, dy),
-  compDrop:  ()       => ipcRenderer.send('comp:drop'),
+  compDrop:  (vx, vy) => ipcRenderer.send('comp:drop', +vx || 0, +vy || 0),   // velocidade no fim do arraste (px/ms): ele cai e quica
+  compAndar: (dir, px) => ipcRenderer.send('comp:andar', +dir || 1, +px || 0),
+  compPega:  () => ipcRenderer.send('comp:pega'),   // começou a arrastar: quem segue o mouse é o main (sem atraso de ida e volta)
   compMenu:  ()       => ipcRenderer.send('comp:menu'),
   compSolta: ()       => ipcRenderer.send('comp:solta'),
 
@@ -156,6 +158,7 @@ contextBridge.exposeInMainWorld('api', {
   onCompChar:  (fn) => { const h = (_e,...a)=>fn(...a); ipcRenderer.on('comp:char', h); return ()=>ipcRenderer.removeListener('comp:char', h); },
   onCompCfg:   (fn) => { const h = (_e,...a)=>fn(...a); ipcRenderer.on('comp:cfg',  h); return ()=>ipcRenderer.removeListener('comp:cfg',  h); },
   onCompSay:   (fn) => { const h = (_e,...a)=>fn(...a); ipcRenderer.on('comp:say',  h); return ()=>ipcRenderer.removeListener('comp:say',  h); },
+  onCompAnim:  (fn) => { const h = (_e,...a)=>fn(...a); ipcRenderer.on('comp:anim', h); return ()=>ipcRenderer.removeListener('comp:anim', h); },
   onCompChat:  (fn) => { const h = (_e,...a)=>fn(...a); ipcRenderer.on('comp:chat', h); return ()=>ipcRenderer.removeListener('comp:chat', h); },
   onCompTheme: (fn) => { const h = (_e,...a)=>fn(...a); ipcRenderer.on('comp:theme',h); return ()=>ipcRenderer.removeListener('comp:theme',h); },
 
@@ -262,6 +265,27 @@ contextBridge.exposeInMainWorld('api', {
   onCmdVozStatus: (fn) => { const h = (_e,...a)=>fn(...a); ipcRenderer.on('cmd:voz-status',h); return ()=>ipcRenderer.removeListener('cmd:voz-status',h); },
 
   /* ---- Galeria do Du-Du (galeria.html) ---- */
+  /* quadros de vídeo (quadros.html → features/quadros-video) */
+  quadros: {
+    iniciar: (o) => ipcRenderer.invoke('quadros:iniciar', o),
+    cancelar: () => ipcRenderer.invoke('quadros:cancelar'),
+    destinos: () => ipcRenderer.invoke('quadros:destinos'),
+    salvar: (o) => ipcRenderer.invoke('quadros:salvar', o),
+    abrirPasta: (p) => ipcRenderer.invoke('quadros:abrirPasta', p),
+    copiar: (c) => ipcRenderer.invoke('quadros:copiar', c),
+    escolherVideo: () => ipcRenderer.invoke('quadros:escolherVideo'),
+    recentes: () => ipcRenderer.invoke('quadros:recentes'),
+    abrirAntigo: (p) => ipcRenderer.invoke('quadros:abrirAntigo', p),
+    entrar: (plat) => ipcRenderer.invoke('quadros:entrar', plat),
+    caminhoDe: (f) => { try { return webUtils.getPathForFile(f) || ''; } catch (_) { return ''; } },
+    onProgresso: (cb) => { ipcRenderer.removeAllListeners('quadros:progresso'); ipcRenderer.on('quadros:progresso', (_e, d) => cb(d)); },
+    onLink: (cb) => { ipcRenderer.removeAllListeners('quadros:link'); ipcRenderer.on('quadros:link', (_e, d) => cb(d)); }
+  },
+  /* lembretes do quadro num arquivo (features/lembretes-arquivo): ler é síncrono (o quadro carrega antes de desenhar) */
+  lembretes: {
+    ler: () => { try { return ipcRenderer.sendSync('lembretes:ler'); } catch (_) { return null; } },
+    gravar: (t) => ipcRenderer.send('lembretes:gravar', t)
+  },
   /* arrastar de qualquer programa para a Galeria (borda da tela, mascote e o painel de pastas) */
   arrastar: {
     entrou: (de) => ipcRenderer.send('arrastar:entrou', String(de || '')),
@@ -270,7 +294,8 @@ contextBridge.exposeInMainWorld('api', {
     destinos: () => ipcRenderer.invoke('arrastar:destinos'),
     salvar: (o) => ipcRenderer.invoke('arrastar:salvar', o),
     caminhoDe: (f) => { try { return webUtils.getPathForFile(f) || ''; } catch (_) { return ''; } },
-    onMostra: (cb) => { ipcRenderer.removeAllListeners('arrastar:mostra'); ipcRenderer.on('arrastar:mostra', (_e, d) => cb(d)); }
+    onMostra: (cb) => { ipcRenderer.removeAllListeners('arrastar:mostra'); ipcRenderer.on('arrastar:mostra', (_e, d) => cb(d)); },
+    onModo: (cb) => { ipcRenderer.removeAllListeners('arrastar:modo'); ipcRenderer.on('arrastar:modo', (_e, d) => cb(d)); }
   },
   galeria: {
     estado: () => ipcRenderer.invoke('galeria:estado'),

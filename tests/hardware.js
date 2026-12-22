@@ -113,6 +113,18 @@ const H = require(path.join(RAIZ, 'src/main/features/hardware.js'));
     checa('PC sem memória: fecha a escondida na hora (sem esperar 10 min)', e3.mortas === 1);
     const hw = ler('src/main/features/hardware.js');
     checa('economia por memória fecha as escondidas e o painel de arrastar pré-carregado', /liberaEscondidas\(\)/.test(hw) && /soltaPainel\(\)/.test(hw) && /function soltaPainel\(\)/.test(ler('src/main/features/arrastar-universal.js')));
+    { /* sons do mixer: o player oculto fecha depois de 3 min sem som; pedido no meio da pergunta segura */
+      const mp = /let _playerQuietoDesde = 0, _playerUsos = 0;\s*async function _fechaPlayerQuieto\(agoraMesmo\) \{[\s\S]*?\n\}/.exec(w);
+      let ativos = 1, mortas = 0; const P = { isDestroyed: () => mortas > 0, destroy: () => { mortas++; }, webContents: { executeJavaScript: async () => ativos, isCurrentlyAudible: () => false } };
+      const amb = { _player: P, _playerP: Promise.resolve(P) };
+      const fp = new Function('config', 'console', 'S', 'let _player = S._player, _playerP = S._playerP; ' + mp[0] + '; return { f: _fechaPlayerQuieto, usa: () => { _playerUsos++; } };')({ get: (k, d) => d }, { log() {} }, amb);
+      const real = Date.now; let t = real(); Date.now = () => t;
+      await fp.f(); t += 4 * 60000; await fp.f(); const comSom = mortas;
+      ativos = 0; await fp.f(); t += 2 * 60000; await fp.f(); const cedo = mortas;
+      t += 61000; await fp.f(); Date.now = real;
+      checa('sons do mixer: tocando não fecha; quieto há 3 min fecha (o próximo som recria)', comSom === 0 && cedo === 0 && mortas === 1);
+      checa('a coluna de programas fecha uns min depois de a barra esconder e volta ao abrir', /_dockFechaT = setTimeout\(_fechaDockEscondida, min \* 60000\)/.test(w) && /function _mostraDock\(\) \{\s*clearTimeout\(_dockFechaT\)/.test(w) && /_playerUsos\+\+/.test(w));
+    }
     checa('só a de chaves, a Galeria e o Leitor (barra, notas, Diário e players ficam)', /_fechaEscondidas\(\[\['IA, voz e chaves', _settings\], \['Galeria', _galeria\], \['Leitor', _leitor\]\]\)/.test(w));
   }
   { /* Configurações: grupos por tema, Desempenho e os sites das chaves */

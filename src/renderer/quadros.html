@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Quadros de vídeo</title>
+<style>
+:root{--bg:#faf9f5;--pn:#fff;--bd:rgba(0,0,0,.13);--tx:#1f1e1d;--mu:#7d7a73;--ac:#d97757;--er:#b3261e;--ok:#3a8a52}
+@media (prefers-color-scheme:dark){:root{--bg:#262523;--pn:#2f2d2b;--bd:rgba(255,255,255,.14);--tx:#ecebe6;--mu:#98958e;--er:#ee7b72;--ok:#7fc08c}}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--tx);font:14px system-ui,"Segoe UI",sans-serif;display:flex;flex-direction:column;overflow:hidden}
+button,input,select{font:inherit;color:var(--tx)}
+button{background:transparent;border:1px solid var(--bd);border-radius:8px;padding:6px 12px;cursor:var(--cur-p,pointer)}
+button:hover{border-color:var(--ac)}button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--ac);outline-offset:1px}
+button.pri{background:var(--ac);border-color:var(--ac);color:#fff;font-weight:600}
+button:disabled{opacity:.45;cursor:var(--cur-a,default)}
+input,select{background:var(--pn);border:1px solid var(--bd);border-radius:8px;padding:6px 10px}
+header{padding:14px 18px 10px;display:flex;flex-direction:column;gap:10px;border-bottom:1px solid var(--bd)}
+.l1{display:flex;gap:8px;align-items:center}
+#link{flex:1;min-width:0;padding:8px 12px}
+.l2{display:flex;gap:14px;align-items:center;flex-wrap:wrap;font-size:13px;color:var(--mu)}
+.l2 label{display:flex;gap:6px;align-items:center}
+.l2 input[type=number]{width:62px}.l2 input.t{width:78px}
+#prog{height:4px;border-radius:2px;background:var(--bd);overflow:hidden;display:none}#prog i{display:block;height:100%;width:0;background:var(--ac);transition:width .3s}
+#loginBox{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:12.5px}#loginBox small{color:var(--mu)}
+#st{font-size:13px;color:var(--mu);min-height:18px}#st.er{color:var(--er)}#st.ok{color:var(--ok)}
+main{flex:1;min-height:0;display:flex}
+#vazio{flex:1;overflow:auto;padding:24px 28px;display:flex;flex-direction:column;gap:14px;line-height:1.55}
+#vazio h1{font-size:18px;margin:0}
+.passos{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
+.passos div{border:1px solid var(--bd);border-radius:10px;padding:12px;background:var(--pn)}
+.passos b{display:block;margin-bottom:4px}
+#recentes{display:flex;flex-direction:column;gap:6px}
+#recentes button{text-align:left;display:flex;justify-content:space-between;gap:10px}
+#recentes small{color:var(--mu)}
+#ver{flex:1;display:none;min-height:0}
+#palco{flex:1;min-width:0;display:flex;flex-direction:column}
+#tela{flex:1;min-height:0;position:relative;display:grid;place-items:center;background:color-mix(in srgb,var(--tx) 6%,var(--bg));margin:12px 12px 0;border-radius:12px;overflow:hidden}
+#tela img{position:absolute;max-width:100%;max-height:100%;object-fit:contain}
+#vegetal{opacity:0;mix-blend-mode:multiply;filter:sepia(1) hue-rotate(160deg) saturate(3)}
+#tela.veg #vegetal{opacity:.38}
+.ctl{display:flex;gap:8px;align-items:center;padding:10px 12px;flex-wrap:wrap}
+.ctl .n{font-variant-numeric:tabular-nums;color:var(--mu);font-size:13px;min-width:110px}
+.ctl .sp{flex:1}
+#grade{width:300px;flex:none;border-left:1px solid var(--bd);display:flex;flex-direction:column;min-height:0}
+#gradeTopo{padding:10px 12px;display:flex;flex-direction:column;gap:8px;border-bottom:1px solid var(--bd);font-size:13px}
+#gradeTopo .r{display:flex;gap:6px;align-items:center}
+#gradeTopo select{flex:1;min-width:0}
+#miniaturas{flex:1;overflow:auto;padding:8px;display:grid;grid-template-columns:repeat(3,1fr);grid-auto-rows:max-content;gap:6px;align-content:start}
+.mi{position:relative;border:2px solid transparent;border-radius:6px;overflow:hidden;cursor:var(--cur-p,pointer);background:var(--pn);align-self:start}
+/* a proporção fica na imagem (no .mi, com 188 miniaturas carregando aos poucos, as linhas encolhiam para poucos px) */
+.mi img{width:100%;height:auto;aspect-ratio:16/10;object-fit:cover;display:block}
+.mi span{position:absolute;left:3px;bottom:2px;font-size:10px;color:#fff;text-shadow:0 1px 2px #000}
+.mi.atual{border-color:var(--ac)}
+.mi.sel::after{content:"✓";position:absolute;top:2px;right:4px;font-weight:700;color:#fff;background:var(--ac);border-radius:50%;width:16px;height:16px;font-size:11px;display:grid;place-items:center}
+[hidden]{display:none!important}
+html.wsty button.pri{background:var(--ac);border-color:var(--ac);color:#fff}
+html.wsty header button.pri{background:var(--nbarink);border-color:var(--nbarink);color:hsl(var(--h) calc(var(--s)*1%) 32%)}
+kbd{font:inherit;font-family:"Segoe UI Symbol","Segoe UI",system-ui,sans-serif;font-size:11px;border:1px solid var(--bd);border-radius:4px;padding:0 4px}
+/* no estilo da barra */
+html.wsty header{background:var(--nbarbg);color:var(--nbarink);border-bottom:var(--nbd,1px solid var(--nline))}
+html.wsty header .l2,html.wsty header #st{color:var(--nbarink);opacity:.85}
+html.wsty header button:not(.pri){color:var(--nbarink);border-color:color-mix(in srgb,var(--nbarink) 45%,transparent)}
+@media (prefers-reduced-motion:reduce){#prog i{transition:none}}
+</style>
+<link rel="stylesheet" href="estilos.css">
+<script src="estilos.js"></script>
+</head>
+<body>
+<header>
+  <div class="l1">
+    <input id="link" type="url" placeholder="Cole o link do vídeo (YouTube, X…) ou solte um vídeo aqui" aria-label="Link do vídeo" autocomplete="off">
+    <button id="pc" type="button" title="Escolher um vídeo que já está no PC">Vídeo do PC…</button>
+    <button id="ir" class="pri" type="button">Separar</button>
+    <button id="parar" type="button" hidden>Parar</button>
+  </div>
+  <div class="l2">
+    <label>Quadros <select id="modo"><option value="todos">Todos</option><option value="cada">1 a cada…</option><option value="cena">Só quando a cena muda</option></select></label>
+    <label id="nBox" hidden>a cada <input id="n" type="number" min="2" max="120" value="2"> quadros</label>
+    <label>Trecho <input id="ini" class="t" placeholder="início" aria-label="Início (ex.: 0:10)"> até <input id="fim" class="t" placeholder="fim" aria-label="Fim (ex.: 0:20)"></label>
+    <label>Qualidade <select id="qual"><option value="1080">Até 1080p</option><option value="720" selected>Até 720p</option><option value="480">Até 480p</option></select></label>
+  </div>
+  <div id="prog"><i></i></div>
+  <div id="st" role="status" aria-live="polite"></div>
+  <div id="loginBox" hidden><button id="entrarYt" type="button">Entrar no YouTube (pelo baixador)</button> <button id="entrarX" type="button">Entrar no X</button> <small>Abre o site oficial numa janela do baixador; eu uso esse login (ou o do Vivaldi fechado). Depois é só clicar em Separar.</small></div>
+</header>
+<main>
+  <section id="vazio">
+    <h1>Vídeo em quadros, para estudar animação</h1>
+    <div class="passos">
+      <div><b>1. O vídeo</b>Cole o link (YouTube, X e outros: eu baixo direto, sem abrir nenhuma janela) ou escolha um vídeo do PC.</div>
+      <div><b>2. Como separar</b>Todos os quadros, 1 a cada N, só quando a cena muda, ou só um trecho (ex.: 0:10 até 0:14).</div>
+      <div><b>3. Estudar</b>Passe quadro a quadro com <kbd>←</kbd> <kbd>→</kbd>, toque devagar, ligue o papel vegetal (<kbd>V</kbd>) e salve os melhores na Galeria.</div>
+    </div>
+    <div id="recBox" hidden><b>Abertos antes</b><div id="recentes"></div></div>
+  </section>
+  <section id="ver">
+    <div id="palco">
+      <div id="tela"><img id="vegetal" alt=""><img id="img" alt="Quadro atual"></div>
+      <div class="ctl">
+        <button id="ant" type="button" title="Quadro anterior (←)">◀</button>
+        <button id="play" type="button" title="Tocar / pausar (espaço)">▶ Tocar</button>
+        <button id="prox" type="button" title="Próximo quadro (→)">▶</button>
+        <select id="vel" aria-label="Velocidade"><option value="1">1×</option><option value="0.5">½×</option><option value="0.25" selected>¼×</option><option value="0.1">devagar</option></select>
+        <label><input id="veg" type="checkbox"> Papel vegetal</label>
+        <span class="n" id="cont"></span><span class="sp"></span>
+        <button id="copiar" type="button" title="Copiar este quadro (para colar no Clip Studio, Discord…)">Copiar</button>
+        <button id="pasta" type="button">Abrir pasta</button>
+      </div>
+    </div>
+    <aside id="grade">
+      <div id="gradeTopo">
+        <span id="selTxt">Clique = ir para o quadro · Ctrl+clique = escolher</span>
+        <div class="r"><select id="destino" aria-label="Pasta da Galeria"></select><button id="salvar" type="button" disabled>Salvar na Galeria</button></div>
+      </div>
+      <div id="miniaturas"></div>
+    </aside>
+  </section>
+</main>
+<script>
+(function(){
+  if(window.estiloJanela)window.estiloJanela();
+  var Q=window.api&&window.api.quadros,$=function(i){return document.getElementById(i)};
+  var quadros=[],atual=0,fps=24,pasta="",sel={},tocando=null,rodando=false;
+  var url=function(p){return "file:///"+String(p).replace(/\\/g,"/").split("/").map(encodeURIComponent).join("/").replace(/^\/+/,"").replace(/^([A-Za-z])%3A/,"$1:")};
+  function st(t,tipo){$("st").textContent=t||"";$("st").className=tipo||""}
+  function prog(p){$("prog").style.display=p==null?"none":"block";$("prog").firstElementChild.style.width=(p||0)+"%"}
+  function ocupado(on){rodando=on;$("ir").disabled=on;$("pc").disabled=on;$("parar").hidden=!on}
+  $("modo").onchange=function(){$("nBox").hidden=$("modo").value!=="cada"};
+  function opcoes(o){return Object.assign({modo:$("modo").value,n:$("n").value,inicio:$("ini").value.trim(),fim:$("fim").value.trim(),qualidade:$("qual").value},o)}
+  async function separar(o){
+    if(!Q||rodando)return;
+    ocupado(true);prog(0);st("Começando…");pausa();
+    var r=await Q.iniciar(opcoes(o)).catch(function(e){return{ok:false,msg:String(e&&e.message||e)}});
+    ocupado(false);prog(null);
+    if(!r||!r.ok){st(r&&r.msg||"Não deu certo.","er");$("loginBox").hidden=!(r&&(/^login/.test(r.codigo||"")||/conta do (youtube|x)|login/i.test(r.msg||"")));return}
+    $("loginBox").hidden=true;
+    mostra(r);st(r.quadros.length+" quadros de “"+(r.titulo||"vídeo")+"”"+(r.limitado?" (parei em 3000: use um trecho ou “1 a cada”)":"")+".","ok");
+  }
+  $("ir").onclick=function(){var l=$("link").value.trim();if(!l){st("Cole um link ou escolha um vídeo do PC.","er");$("link").focus();return}separar({link:l})};
+  $("link").addEventListener("keydown",function(e){if(e.key==="Enter")$("ir").click()});
+  $("pc").onclick=async function(){var r=await Q.escolherVideo();if(r&&r.ok)separar({arquivo:r.arquivo})};
+  $("parar").onclick=function(){Q.cancelar();st("Parando…")};
+  function entrar(p){Q.entrar(p).then(function(r){st(r&&r.ok?"Janela de login aberta: entre na conta e depois clique em Separar.":(r&&r.msg)||"Não deu para abrir o login.",r&&r.ok?"ok":"er")})}
+  $("entrarYt").onclick=function(){entrar("youtube")};$("entrarX").onclick=function(){entrar("x")};
+  /* soltar um vídeo na janela */
+  document.addEventListener("dragover",function(e){e.preventDefault()});
+  document.addEventListener("drop",function(e){e.preventDefault();var f=e.dataTransfer.files&&e.dataTransfer.files[0];if(f){var c=Q.caminhoDe(f);if(c)separar({arquivo:c});return}var t=(e.dataTransfer.getData("text/uri-list")||e.dataTransfer.getData("text/plain")||"").trim().split(/\s+/)[0];if(/^https?:/i.test(t)){$("link").value=t;separar({link:t})}});
+  if(Q)Q.onProgresso(function(p){p=p||{};if(p.msg)st(p.msg);if(p.pct!=null)prog(p.pct)});
+  if(Q&&Q.onLink)Q.onLink(function(l){if(l){$("link").value=l;st("Link recebido. Escolha como separar e clique em Separar.")}});
+
+  /* ---- visualizador ---- */
+  function mostra(r){
+    quadros=r.quadros||[];fps=+r.fps||24;pasta=r.pasta||"";sel={};atual=0;
+    $("vazio").style.display="none";$("ver").style.display="flex";
+    var g=$("miniaturas");g.textContent="";
+    quadros.forEach(function(q,i){var d=document.createElement("div");d.className="mi";d.dataset.i=i;var im=document.createElement("img");im.loading="lazy";im.decoding="async";im.src=url(q);im.alt="";var s=document.createElement("span");s.textContent=i+1;d.appendChild(im);d.appendChild(s);g.appendChild(d)});
+    vai(0);marcaSel();
+  }
+  function vai(i){
+    if(!quadros.length)return;atual=(i+quadros.length)%quadros.length;
+    $("img").src=url(quadros[atual]);$("vegetal").src=url(quadros[(atual-1+quadros.length)%quadros.length]);
+    $("cont").textContent="Quadro "+(atual+1)+" de "+quadros.length;
+    var a=document.querySelector(".mi.atual");if(a)a.classList.remove("atual");
+    var m=document.querySelector('.mi[data-i="'+atual+'"]');if(m){m.classList.add("atual");m.scrollIntoView({block:"nearest"})}
+  }
+  function marcaSel(){var n=Object.keys(sel).length;$("salvar").disabled=!n;$("selTxt").textContent=n?(n===1?"1 quadro escolhido":n+" quadros escolhidos"):"Clique = ir para o quadro · Ctrl+clique = escolher";document.querySelectorAll(".mi").forEach(function(d){d.classList.toggle("sel",!!sel[d.dataset.i])})}
+  $("miniaturas").addEventListener("click",function(e){var d=e.target.closest(".mi");if(!d)return;var i=+d.dataset.i;if(e.ctrlKey||e.metaKey){if(sel[i])delete sel[i];else sel[i]=1;marcaSel()}else{pausa();vai(i)}});
+  function pausa(){if(tocando){clearInterval(tocando);tocando=null;$("play").textContent="▶ Tocar"}}
+  function toca(){if(tocando){pausa();return}if(!quadros.length)return;$("play").textContent="❚❚ Pausar";tocando=setInterval(function(){vai(atual+1)},Math.max(16,1000/(fps*(+$("vel").value||1))))}
+  $("play").onclick=toca;$("vel").onchange=function(){if(tocando){pausa();toca()}};
+  $("ant").onclick=function(){pausa();vai(atual-1)};$("prox").onclick=function(){pausa();vai(atual+1)};
+  $("veg").onchange=function(){$("tela").classList.toggle("veg",$("veg").checked)};
+  $("copiar").onclick=async function(){var r=await Q.copiar(quadros[atual]);st(r&&r.ok?"Quadro "+(atual+1)+" copiado.":"Não consegui copiar.",r&&r.ok?"ok":"er")};
+  $("pasta").onclick=function(){if(pasta)Q.abrirPasta(pasta)};
+  $("salvar").onclick=async function(){var cs=Object.keys(sel).map(function(i){return quadros[+i]});var r=await Q.salvar({destino:$("destino").value,caminhos:cs});st(r&&r.msg||"",r&&r.ok?"ok":"er");if(r&&r.ok){sel={};marcaSel()}};
+  document.addEventListener("keydown",function(e){
+    if(/input|select/i.test(e.target.tagName))return;
+    if(e.key==="ArrowRight"){e.preventDefault();pausa();vai(atual+1)}
+    else if(e.key==="ArrowLeft"){e.preventDefault();pausa();vai(atual-1)}
+    else if(e.key===" "){e.preventDefault();toca()}
+    else if(e.key==="v"||e.key==="V"){$("veg").checked=!$("veg").checked;$("veg").onchange()}
+  });
+  /* pastas da Galeria e os quadros abertos antes */
+  (async function(){
+    if(!Q){st("A janela não carregou direito (reinicie o Du-Du).","er");return}
+    try{var d=await Q.destinos();var s=$("destino");(d.pastas||[]).forEach(function(p){var o=document.createElement("option");o.value=p.id;o.textContent="\u00a0\u00a0".repeat(p.nivel||0)+p.nome;s.appendChild(o)});if(!s.options.length){var o=document.createElement("option");o.textContent="(Galeria sem pastas)";s.appendChild(o);s.disabled=true}}catch(e){}
+    try{var r=await Q.recentes();if(r&&r.lista&&r.lista.length){$("recBox").hidden=false;r.lista.forEach(function(x){var b=document.createElement("button");b.type="button";var n=document.createElement("span");n.textContent=x.nome;var t=document.createElement("small");t.textContent=new Date(x.t).toLocaleDateString("pt-BR");b.appendChild(n);b.appendChild(t);b.onclick=async function(){var a=await Q.abrirAntigo(x.pasta);if(a&&a.ok){mostra(a);st(a.quadros.length+" quadros.","ok")}};$("recentes").appendChild(b)})}}catch(e){}
+    var l=new URLSearchParams(location.search).get("link");if(l){$("link").value=l;st("Link recebido. Escolha como separar e clique em Separar.")}else $("link").focus();
+  })();
+})();
+</script>
+</body>
+</html>

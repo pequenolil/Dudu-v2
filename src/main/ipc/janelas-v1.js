@@ -41,6 +41,7 @@ function _registerJanelasV1(windows, { trocaAtalho: _trocaAtalho }) {
       cor: config.get('appearance.cor', null),
       cor2: config.get('appearance.cor2', null),
       ja: config.get('appearance.ja', false),
+      limpo: config.get('appearance.limpo', true),
       nota: state.get('noteSty', false),
       menus: state.get('menuSty', true),
       aleat: state.get('barAleat', false),
@@ -60,6 +61,7 @@ function _registerJanelasV1(windows, { trocaAtalho: _trocaAtalho }) {
     if ('cor' in p) config.set('appearance.cor', p.cor);
     if ('cor2' in p) config.set('appearance.cor2', p.cor2);
     if ('ja' in p) config.set('appearance.ja', p.ja);
+    if ('limpo' in p) config.set('appearance.limpo', !!p.limpo);
     if ('opac' in p) config.set('appearance.alpha', p.opac);
     // ✓ Salvar as configurações da seção AJUSTES
     if ('tela' in p) state.set('barMode', p.tela ? 'tela' : 'default');
@@ -68,11 +70,11 @@ function _registerJanelasV1(windows, { trocaAtalho: _trocaAtalho }) {
     if ('aleat' in p) state.set('barAleat', p.aleat);
     // ✓ Testar: abrir a barra
     if (p.testar) windows.showCommand();
-    const look = { estilo: state.get('barEstilo') || 'cmin', cor: config.get('appearance.cor'), cor2: config.get('appearance.cor2'), dark: config.get('appearance.dark'), alpha: config.get('appearance.alpha'), voz: config.get('tts'), ja: config.get('appearance.ja'), gv: config.get('appearance.gv') };
+    const look = { estilo: state.get('barEstilo') || 'cmin', cor: config.get('appearance.cor'), cor2: config.get('appearance.cor2'), dark: config.get('appearance.dark'), alpha: config.get('appearance.alpha'), voz: config.get('tts'), ja: config.get('appearance.ja'), limpo: config.get('appearance.limpo', true), gv: config.get('appearance.gv') };
     windows.broadcast('cmd:theme', look);
     companion.syncTheme(look);
-    try { windows.pushNoteTheme(); } catch (_e) { _avisaErro('ipc-compat-janelas:74', _e); }   // Lembretes herda o tema se "nota" estiver marcado
-    return { estilo: state.get('barEstilo'), cor: config.get('appearance.cor'), cor2: config.get('appearance.cor2'), ja: config.get('appearance.ja'), nota: state.get('noteSty', false), menus: state.get('menuSty', true), aleat: state.get('barAleat', false), tela: state.get('barMode', 'tela') === 'tela', opac: config.get('appearance.alpha', 0) };
+    try { windows.pushNoteTheme(); } catch (_e) { _avisaErro('ipc-compat-janelas:76', _e); }   // Lembretes herda o tema se "nota" estiver marcado
+    return { estilo: state.get('barEstilo'), cor: config.get('appearance.cor'), cor2: config.get('appearance.cor2'), ja: config.get('appearance.ja'), limpo: config.get('appearance.limpo', true), nota: state.get('noteSty', false), menus: state.get('menuSty', true), aleat: state.get('barAleat', false), tela: state.get('barMode', 'tela') === 'tela', opac: config.get('appearance.alpha', 0) };
   });
 
   /* volume de cada som (0–1) e o que o player toca de verdade: volume do som × volume geral */
@@ -139,7 +141,7 @@ function _registerJanelasV1(windows, { trocaAtalho: _trocaAtalho }) {
     if (!GLITCH_ESTILOS[k]) return false;
     state.set('mixer.glitchVol.' + k, Math.max(0, Math.min(200, Math.round(+v || 0))));
     /* avisa a barra na hora (ela só lia o volume dos glitches ao trocar de tema) */
-    try { windows.broadcast('cmd:theme', require('../utils/bar-look').buildLook(state.get('barEstilo', undefined))); } catch (_e) { _avisaErro('ipc-compat-janelas:142', _e); }
+    try { windows.broadcast('cmd:theme', require('../utils/bar-look').buildLook(state.get('barEstilo', undefined))); } catch (_e) { _avisaErro('ipc-compat-janelas:144', _e); }
     return true;
   });
 
@@ -257,10 +259,10 @@ function _registerJanelasV1(windows, { trocaAtalho: _trocaAtalho }) {
   ipcMain.handle('eleven:vozes', () => cloud.elevenVoices());
 
   try { ipcMain.removeHandler('eleven:chave'); } catch (_) {}
-  ipcMain.handle('eleven:chave', (_e, k) => { config.set('tts.eleven.key', k); try { tts.resetAvisos(); } catch (_e) { _avisaErro('ipc-compat-janelas:260', _e); } return true; });
+  ipcMain.handle('eleven:chave', (_e, k) => { config.set('tts.eleven.key', k); try { tts.resetAvisos(); } catch (_e) { _avisaErro('ipc-compat-janelas:262', _e); } return true; });
 
   try { ipcMain.removeHandler('fish:chave'); } catch (_) {}
-  ipcMain.handle('fish:chave', (_e, k) => { config.set('tts.fish.key', k); try { tts.resetAvisos(); } catch (_e) { _avisaErro('ipc-compat-janelas:263', _e); } return true; });   // config.set já tira espaços
+  ipcMain.handle('fish:chave', (_e, k) => { config.set('tts.fish.key', k); try { tts.resetAvisos(); } catch (_e) { _avisaErro('ipc-compat-janelas:265', _e); } return true; });   // config.set já tira espaços
 }
 
 module.exports = { _registerJanelasV1 };

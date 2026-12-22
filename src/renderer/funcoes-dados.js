@@ -1,5 +1,22 @@
 /* Lista de funções do Du-Du (usada por funcoes.html). [comando de exemplo, o que faz]. Pode ter variações com " | ". */
 window.FUNCOES=[
+["Achar arquivos",[
+["commission","só o nome já procura em todos os discos"],
+["acha pdf dessa semana | acha vídeo de ontem","tipo e data"],
+["procura o arquivo que fala de aluguel","pelo texto de dentro dos documentos"],
+["abre o programa de gravar tela","acha programa pelo que ele faz"],
+["quantos arquivos","conta os arquivos do PC por tipo"],
+["marcar tudo | status marcação | parar marcação","a IA marca pastas e programas para achar pelo assunto"]]],
+["Galeria e referências",[
+["galeria","abre a Galeria de referências"],
+["quero desenhar um samurai na chuva","separa o pedido e junta refs no Board"],
+["refs de armadura","acha a pasta ou as imagens pelo assunto"],
+["quadros https://youtu.be/... | quadros","baixa o vídeo e separa em quadros para estudar animação"],
+["arraste uma imagem até a borda direita da tela","salva numa pasta da Galeria (de qualquer programa)"]]],
+["Desempenho",[
+["desempenho","PC, uso de memória e modo economia"],
+["status ml","machine learning local (busca pelo sentido)"],
+["cala a boca | pode falar","deixa o Du-Du quieto / volta a falar"]]],
 ["Abrir e fechar",[
 ["abrir Bleach volume 3","abre mangá/PDF no leitor"],
 ["abrir discord","abre apps, jogos e sites"],
@@ -117,5 +134,6 @@ window.FUNCOES=[
 ["ajuda | comandos","exemplos rápidos"],
 ["todos os comandos","abre a lista completa"],
 ["funções","esta página"],
+["aprender | como faço um lembrete","lições passo a passo; pergunte como fazer qualquer coisa"],
 ["tour","demonstração guiada"]]]
 ];

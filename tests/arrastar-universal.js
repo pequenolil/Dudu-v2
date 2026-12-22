@@ -89,7 +89,13 @@ const checa = (nome, cond, det) => { if (cond) { ok++; console.log('  ok   ' + n
   console.log('2) Painel');
   A.iniciar();
   const alvo = janelas.find((w) => w.o.width === 320);
-  checa('cria a faixa e o painel (pré-carregado, escondido)', janelas.some((w) => w.o.width === 1) && alvo && !alvo.vis);
+  checa('uma janela só: parada ela é a faixa de 1 px na borda (antes eram duas, ~100 MB cada)', janelas.length === 1 && alvo && alvo.vis && alvo.b.width === 1 && alvo.b.x === 0 && alvo.enviado && alvo.enviado[0] === 'arrastar:modo', JSON.stringify(alvo && alvo.b));
+  A.tema({ menus: true, estilo: 'cmin' });
+  checa('segue o estilo da barra (troca de tema chega no painel)', alvo.enviado[0] === 'note:theme' && alvo.enviado[1].estilo === 'cmin');
+  config.set('arrastar.borda', 'desligado'); A.refazBorda();
+  checa('borda desligada: a faixa some (o painel fica pré-carregado para o mascote)', !alvo.vis && !alvo.destr);
+  config.set('arrastar.borda', 'esquerda'); A.refazBorda();
+  checa('borda ligada de novo: a faixa volta', alvo.vis && alvo.b.width === 1);
   ouvintes['arrastar:entrou']({ sender: { deDu: true } }, 'mascote');
   checa('imagem sobre o mascote (à direita da tela) → painel abre à esquerda dele', alvo.vis && alvo.b.x + 320 <= 1600 && alvo.enviado[0] === 'arrastar:mostra', JSON.stringify(alvo.b));
   alvo.hide();

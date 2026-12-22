@@ -16,7 +16,7 @@ p.s{margin:0;color:var(--mu)}
 .gh{margin:20px 0 10px;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--ac);font-weight:600}
 .gh:first-child{margin-top:0}
 .gg{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
-.card{border:1px solid var(--bd);border-radius:16px;padding:7px;cursor:pointer;background:linear-gradient(180deg,var(--pn),var(--pn2));box-shadow:0 2px 10px rgba(10,40,80,.12),inset 0 1px 0 rgba(255,255,255,.5);transition:transform .15s,box-shadow .15s}
+.card{border:1px solid var(--bd);border-radius:16px;padding:7px;cursor:var(--cur-p,pointer);background:linear-gradient(180deg,var(--pn),var(--pn2));box-shadow:0 2px 10px rgba(10,40,80,.12),inset 0 1px 0 rgba(255,255,255,.5);transition:transform .15s,box-shadow .15s}
 .card:hover{transform:translateY(-2px);box-shadow:0 6px 16px rgba(10,40,80,.22),inset 0 1px 0 rgba(255,255,255,.6)}.card.on{border-color:var(--ac);box-shadow:0 0 0 2px var(--ac),0 6px 18px rgba(29,143,224,.35)}
 .pv{position:relative;height:104px;border-radius:11px;overflow:hidden;display:flex;align-items:center;padding:0 14px;background:var(--wp,linear-gradient(135deg,#6aa7d8,#d98aa7)) center/cover}
 .pv .pill{width:100%;-webkit-app-region:no-drag;pointer-events:none}
@@ -27,13 +27,13 @@ p.s{margin:0;color:var(--mu)}
 html.wsty .pv .row{min-height:46px;position:relative;z-index:3;gap:12px}.pv .q{font-size:12px;display:flex;align-items:center;color:var(--inph,var(--mu))}
 .card b{display:block;margin:8px 4px 0}.card span{color:var(--mu);font-size:12px;margin:0 4px}
 .sw{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-.dot{width:28px;height:28px;border-radius:50%;border:2px solid rgba(128,128,128,.4);cursor:pointer;padding:0}
+.dot{width:28px;height:28px;border-radius:50%;border:2px solid rgba(128,128,128,.4);cursor:var(--cur-p,pointer);padding:0}
 .dot.on{outline:2px solid var(--ac);outline-offset:2px}
-.auto{border:1px solid var(--bd);border-radius:999px;padding:5px 14px;cursor:pointer;background:linear-gradient(180deg,var(--pn),var(--pn2));color:var(--tx);font:inherit;box-shadow:inset 0 1px 0 rgba(255,255,255,.5)}
+.auto{border:1px solid var(--bd);border-radius:999px;padding:5px 14px;cursor:var(--cur-p,pointer);background:linear-gradient(180deg,var(--pn),var(--pn2));color:var(--tx);font:inherit;box-shadow:inset 0 1px 0 rgba(255,255,255,.5)}
 .auto:hover{border-color:var(--ac)}.auto.on{border-color:var(--ac);background:linear-gradient(180deg,var(--ac),var(--ac2));color:#fff}
 label.r{display:flex;gap:10px;align-items:center;margin:6px 0}
 input[type=range]{width:220px}
-button.b{margin-top:16px;padding:9px 22px;border-radius:999px;border:1px solid rgba(255,255,255,.6);background:linear-gradient(180deg,rgba(255,255,255,.35),transparent 50%),linear-gradient(180deg,var(--ac),#1366b0);color:#fff;font:inherit;cursor:pointer;box-shadow:0 3px 10px rgba(29,143,224,.45),inset 0 1px 0 rgba(255,255,255,.6)}
+button.b{margin-top:16px;padding:9px 22px;border-radius:999px;border:1px solid rgba(255,255,255,.6);background:linear-gradient(180deg,rgba(255,255,255,.35),transparent 50%),linear-gradient(180deg,var(--ac),#1366b0);color:#fff;font:inherit;cursor:var(--cur-p,pointer);box-shadow:0 3px 10px rgba(29,143,224,.45),inset 0 1px 0 rgba(255,255,255,.6)}
 button.b:hover{filter:brightness(1.08)}
 select,input:not([type=checkbox]):not([type=range]){border:1px solid var(--bd);border-radius:10px;padding:5px 9px;background:var(--pn);color:var(--tx);font:inherit}
 input[type=checkbox]{accent-color:var(--ac)}input[type=range]{accent-color:var(--ac)}
@@ -53,6 +53,7 @@ input[type=checkbox]{accent-color:var(--ac)}input[type=range]{accent-color:var(-
 <label class="r"><input type="checkbox" id="menus"> Aplicar também aos menus (Modos e atalho)</label>
 <label class="r"><input type="checkbox" id="aleat"> Tema aleatório a cada vez que a barra abre</label>
 <label class="r"><input type="checkbox" id="ja"> Textos da barra em japonês (etiquetas e frase inicial)</label>
+<label class="r"><input type="checkbox" id="limpo"> Barra limpa: sem enfeites empilhados (desmarque para ver todos os enfeites)</label>
 <label class="r"><input type="checkbox" id="tela"> Vidro real: borrar e adaptar ao que está atrás da barra</label>
 <label class="r">Opacidade <input type="range" id="op" min="25" max="100" step="5"> <span id="opv"></span> <button class="auto" id="opa">automática</button></label>
 <button class="b" id="test">Mostrar a barra agora</button>
@@ -83,7 +84,7 @@ input[type=checkbox]{accent-color:var(--ac)}input[type=range]{accent-color:var(-
 <label class="r">Estilo <button class="auto" data-vp="100,100">Normal</button><button class="auto" data-vp="130,100">Suave</button><button class="auto" data-vp="170,108">Infantil</button><button class="auto" data-vp="200,115">Bem aguda</button><button class="auto" data-vp="145,118" title="Garoto esperto: agudo médio, ágil e despreocupado (só o tom, não a voz do personagem)">Killua</button></label>
 <label class="r">Volume <input type="range" id="vozvol" min="20" max="100" step="5"> <span id="vozvolv"></span></label>
 <p class="s" id="vozaviso"></p>
-<details style="margin-top:8px"><summary class="s" id="vozresumo" style="cursor:pointer">Vozes instaladas</summary><div class="s" id="vozlista" style="margin-top:6px;line-height:1.6"></div></details>
+<details style="margin-top:8px"><summary class="s" id="vozresumo" style="cursor:var(--cur-p,pointer)">Vozes instaladas</summary><div class="s" id="vozlista" style="margin-top:6px;line-height:1.6"></div></details>
 <script>
 if(window.estiloJanela)window.estiloJanela();   // segue o visual da barra ("Menus no estilo da barra")
 /* Aqui as prévias dos estilos usam data-sty: com o data-sty na página inteira, os enfeites do estilo da barra
@@ -116,7 +117,7 @@ if(window.api&&window.api.onNoteTheme)window.api.onNoteTheme(function(){
       var gg=document.createElement("div");gg.className="gg";grid.appendChild(gg);
       ids.forEach(function(id){
         var d=window.ESTILOS[id],c=document.createElement("div");c.className="card"+(S.estilo===id?" on":"");
-        c.innerHTML='<div class="pv"><div class="pill"><i class="gl"></i><i class="tn"></i><i class="jp"></i><i class="jv"></i><div class="row"><div class="orb"></div><div class="q">Peça ao Du-Du…</div></div></div></div><b></b><span></span>';
+        c.innerHTML='<div class="pv"><div class="pill"><i class="gl"></i><i class="tn"></i><i class="sw"></i><i class="jp"></i><i class="jv"></i><div class="row"><div class="orb"></div><div class="q">Peça ao Du-Du…</div></div></div></div><b></b><span></span>';
         c.querySelector("b").textContent=d.n;c.querySelector("span").textContent=d.d;
         window.estiloApply(c.querySelector(".pv"),opts(id));
         c.onclick=function(){set({estilo:id})};gg.appendChild(c);
@@ -134,7 +135,7 @@ if(window.api&&window.api.onNoteTheme)window.api.onNoteTheme(function(){
     (S.palette||[]).forEach(function(c){pal.appendChild(dot(c))});
     if(!(S.palette||[]).length)pal.textContent="Não consegui ler o papel de parede.";
     if(S.wpEngine){var n=document.createElement("span");n.style.cssText="color:var(--mu);font-size:12px;margin-left:6px";n.textContent="Wallpaper Engine detectado: as cores vêm do que está na tela.";pal.appendChild(n)}
-    document.getElementById("tela").checked=!!S.tela;document.getElementById("ja").checked=!!S.ja;document.getElementById("nota").checked=!!S.nota;document.getElementById("menus").checked=S.menus!==false;document.getElementById("aleat").checked=!!S.aleat;
+    document.getElementById("tela").checked=!!S.tela;document.getElementById("ja").checked=!!S.ja;document.getElementById("limpo").checked=S.limpo!==false;document.getElementById("nota").checked=!!S.nota;document.getElementById("menus").checked=S.menus!==false;document.getElementById("aleat").checked=!!S.aleat;
     vozRender();elvRender();isLoadingVoz=false;
     var op=document.getElementById("op");op.value=Math.round((S.opac||.6)*100);document.getElementById("opv").textContent=S.opac?Math.round(S.opac*100)+"%":"auto";
     if(S.wp)document.documentElement.style.setProperty("--wp","url("+S.wp+")");
@@ -237,6 +238,7 @@ if(window.api&&window.api.onNoteTheme)window.api.onNoteTheme(function(){
   document.getElementById("menus").onchange=function(){set({menus:this.checked})};
   document.getElementById("aleat").onchange=function(){set({aleat:this.checked})};
   document.getElementById("ja").onchange=function(){set({ja:this.checked})};
+  document.getElementById("limpo").onchange=function(){set({limpo:this.checked})};
   document.getElementById("tela").onchange=function(){set({tela:this.checked})};
   document.getElementById("op").onchange=function(){set({opac:this.value/100})};
   document.getElementById("opa").onclick=function(){set({opac:0})};

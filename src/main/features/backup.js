@@ -284,6 +284,11 @@ async function aplicarPendente() {
       await fsp.mkdir(path.dirname(alvo), { recursive: true });
       await fsp.writeFile(alvo, dados);
     }
+    /* backup de antes dos lembretes em arquivo (só o localStorage): o lembretes.json daqui sairia na frente dos
+     * lembretes restaurados; vai para a pasta de guarda e o quadro refaz o arquivo a partir do localStorage restaurado */
+    if (!z.entradas.some((en) => en.nome === 'lembretes.json')) {
+      for (const n of ['lembretes.json', 'lembretes.json.bak']) { const de = path.join(base, n); if (fs.existsSync(de)) { try { await fsp.rename(de, path.join(guarda, n)); } catch (_) {} } }
+    }
     await z.fechar(); z = null;
     /* backup sem miniaturas/vetores (o normal): se o Du-Du daqui já tinha, aproveita em vez de refazer tudo
      * (mesmo PC: as imagens são as mesmas; ids que não existirem mais são ignorados pela Galeria) */

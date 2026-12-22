@@ -301,6 +301,7 @@ function _buildLook(estilo) {
     alpha:   config.get('appearance.alpha', 0),
     voz:     require('./utils/bar-look').vozInfo(),
     ja:      config.get('appearance.ja',   false),
+    limpo:   config.get('appearance.limpo', true),
     gv:      config.get('appearance.gv',   {})
   };
 }
@@ -364,7 +365,8 @@ app.whenReady().then(async () => {
     try { state.set('espiar.on', false); } catch (_) {}
   }
 
-  /* 3. Windows */
+  /* 3. Windows (antes: os lembretes em arquivo; o quadro pede o arquivo de forma síncrona ao abrir) */
+  try { require('./features/lembretes-arquivo').iniciar(); } catch (e) { console.error('[index] lembretes:', e && e.message); }
   windows.createAll();
 
   /* 4. IPC */
@@ -567,6 +569,7 @@ app.on('before-quit', () => {
   _para(() => require('./features/busca-arquivos').parar());
   _para(() => require('./features/hardware').parar());
   _para(() => require('./features/avisos-claude').parar());
+  _para(() => require('./features/lembretes-arquivo').parar());   // grava o que estiver pendente
   _para(() => require('./features/tarefas').parar());
   for (const m of [lolModule, genericGame, rocketModule, balatroModule, olheiro, gameCoach, gameDetector]) _para(() => m.stop());
   _para(() => spotify.shutdown());

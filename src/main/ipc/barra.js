@@ -207,6 +207,28 @@ function _registerCmdRun(windows) {
         }
       }
 
+      // ---- "como faço X?" / "ajuda com X" / "aprender X": acha o comando na lista de funções e abre a lição dele ----
+      {
+        const tx = String(t || '').trim().replace(/[?!.]+$/, '');
+        const mc = /^(?:como (?:(?:e|é) que )?(?:eu )?(?:fa[cç]o|faz|fazer|uso|usar|ligo|ligar|desligo|desligar|mudo|mudar|troco|trocar|abro|abrir|crio|criar|coloco|colocar|ponho|vejo|ver|deixo|deixar|salvo|salvar|acho|achar|tiro|tirar|escrevo|escrever|marco|marcar|toco|tocar)|ajuda (?:com|para|pra|sobre|no|na|de)|me ensina a|aprender (?:a |sobre |o |os )?)\s+(.+)$/i.exec(tx);
+        if (mc && !/^aprender comando/i.test(tx)) {
+          const r = require('../features/ajuda-comandos').buscar(tx);
+          if (r && r.pontos >= 2.5) {
+            windows.openAprender(r.licao + ':' + r.passo);
+            return { msg: 'É assim: “' + r.comando + '” (' + r.desc + '). Abri a lição de ' + r.grupo + ' nesse passo.', humor: 'feliz', semUso: true };
+          }
+        }
+      }
+
+      // ---- Quadros de vídeo: "quadros <link>", "desmontar vídeo <link>", "frames" (abre a janela; o link já vai junto) ----
+      {
+        const mq = /^(?:quadros(?: d[oe] v[ií]deo)?|frames|desmontar(?: o)? v[ií]deo|separar(?: os)? quadros(?: d[oe])?(?: v[ií]deo)?|v[ií]deo em quadros)(?:\s+(https?:\/\/\S+))?$/i.exec(String(t || '').trim());
+        if (mq) {
+          windows.openQuadros(mq[1] || '');
+          return { msg: mq[1] ? 'Abrindo os quadros: escolha como separar e clique em Separar.' : 'Abrindo os quadros de vídeo: cole um link ou escolha um vídeo do PC.', humor: 'feliz', semUso: true };
+        }
+      }
+
       // ---- Guia rápido ("tutorial" / "guia rápido") ----
       if (/^\/?(?:tutorial|guia(?: rapido| rápido)?|abrir (?:o )?(?:tutorial|guia(?: rapido| rápido)?))$/.test(String(t || '').trim().toLowerCase())) {
         windows.openTutorial();
@@ -247,7 +269,7 @@ function _registerCmdRun(windows) {
       //      (atalhos e skills têm prioridade; sem arquivo com esse nome, segue para a conversa normal)
       {
         let _ehAtalho = false;
-        try { _ehAtalho = !!skillEngine.findByTrigger(t) || !!v1CommandExecutor.atalhoRapido(t); } catch (_e) { _avisaErro('ipc-barra:250', _e); }
+        try { _ehAtalho = !!skillEngine.findByTrigger(t) || !!v1CommandExecutor.atalhoRapido(t); } catch (_e) { _avisaErro('ipc-barra:272', _e); }
         if (!_ehAtalho) {   // "abre o programa de gravar tela" (também por voz)
           let rp = null;
           try { rp = await require('../features/busca-arquivos').comandoPrograma(t); } catch (e) { console.error('[arquivos] programa:', e && e.message); }
@@ -267,7 +289,7 @@ function _registerCmdRun(windows) {
         const cer = (() => { try { return require('../ai/cerebro'); } catch (e) { console.error('[cerebro] carregar:', e && e.message); return null; } })();
         const nei = cer && cer.naoEraIsso(t);
         if (nei) { await _falaResp(nei, windows, _event); return nei; }
-        let _ehSkill = false; try { _ehSkill = !!skillEngine.findByTrigger(t); } catch (_e) { _avisaErro('ipc-barra:270', _e); }
+        let _ehSkill = false; try { _ehSkill = !!skillEngine.findByTrigger(t); } catch (_e) { _avisaErro('ipc-barra:292', _e); }
         if (cer && cer.disponivel() && !_ehSkill && !v1CommandExecutor.atalhoRapido(t)) {
           let rc = null;
           try { rc = await cer.pensar(t, { persona: _personaDudu(), hist: _historico() }); }
@@ -296,7 +318,7 @@ function _registerCmdRun(windows) {
           const app = L.findVoz(t);
           if (app) {
             const r = (await L.run(app)) || { msg: 'Abrindo ' + app.nome + '…' };
-            try { require('../features/diary').autoLog('app', 'Abriu ' + app.nome); } catch (_e) { _avisaErro('ipc-barra:299', _e); }
+            try { require('../features/diary').autoLog('app', 'Abriu ' + app.nome); } catch (_e) { _avisaErro('ipc-barra:321', _e); }
             if (r.msg || r.error) await _falaResp(r, windows, _event);
             return r;
           }
@@ -311,7 +333,7 @@ function _registerCmdRun(windows) {
       const _aberta = ehPerguntaAberta(t);   // conversa aberta: nem consulta o roteador local, vai direto para a IA
       if (!_aberta && _ml && _ml.isEnabled() && _ml.isReady()) {
         let av = null;
-        try { av = await _ml.avaliaIntent(t); } catch (_e) { _avisaErro('ipc-barra:314', _e); }
+        try { av = await _ml.avaliaIntent(t); } catch (_e) { _avisaErro('ipc-barra:336', _e); }
         if (av && av.tipo === 'executar' && av.score >= ML_EXECUTA_MIN) {   // limiar alto: na dúvida, conversa com a IA
           const r = await _execInterno(av.cmd);
           if (r) {
@@ -367,7 +389,7 @@ function _registerCmdRun(windows) {
 
       // D6: cache semântico (opcional; só sem conversa em andamento, nunca para hora/data/tela)
       let msg = '';
-      if (!hist.length && _ml) { try { msg = (await _ml.cacheBusca(pergunta)) || ''; } catch (_e) { _avisaErro('ipc-barra:370', _e); } }
+      if (!hist.length && _ml) { try { msg = (await _ml.cacheBusca(pergunta)) || ''; } catch (_e) { _avisaErro('ipc-barra:392', _e); } }
       if (!msg) {
         let reply;
         try {
@@ -375,7 +397,7 @@ function _registerCmdRun(windows) {
         } catch (e) {
           // F5: nenhuma IA configurada -> aviso claro + atalho para as Configurações
           if (!aiRouter.hasCloudProvider()) {
-            try { windows.openSettings(); } catch (_e) { _avisaErro('ipc-barra:378', _e); }
+            try { windows.openSettings(); } catch (_e) { _avisaErro('ipc-barra:400', _e); }
             const out = { error: 'Ainda não tenho nenhuma IA configurada para conversar. Abri as Configurações: cole uma chave (o Gemini tem plano grátis) ou ligue o Ollama.', humor: 'confuso' };
             await _falaResp(out, windows, _event);
             return out;

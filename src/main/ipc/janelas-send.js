@@ -27,6 +27,7 @@ function reiniciarDuDu() {
 
 let _cmdMini = false;
 let _cmdFx = 0;   // sobra (px) em cada lado da janela da barra, para os enfeites de fora
+let _cmdPillY = null;   // onde o painel da barra estava dentro da janela (sem a sobra fx) na última vez
 let _compChat = false;   // chat do companheiro aberto (comp:foco true)
 /* Vigia do Ctrl global (só com o mouse sobre o mascote durante um jogo; ~6 leituras por segundo). */
 let _ctrlT = null, _ctrlLendo = false, _ctrlSolto = true;
@@ -93,7 +94,7 @@ function _registerSend(windows) {
   on(SEND.CMD_HIDE,       () => { const c = windows.getCommand(); if (c && !c.isDestroyed()) c.hide(); });
   on(SEND.CMD_MINI,       (v) => {   // bolinha (86 px, mantém o centro) ou barra inteira (580 px), como o main.js antigo
     const c = windows.getCommand(); if (!c || c.isDestroyed()) return;
-    _cmdMini = !!v;
+    _cmdMini = !!v; _cmdPillY = null;   // bolinha ↔ barra: outro desenho, não compensa
     if (_cmdMini && _cmdFx) { const b0 = c.getBounds(); c.setBounds({ x: b0.x, y: b0.y + _cmdFx, width: b0.width, height: b0.height }); _cmdFx = 0; }   // bolinha não tem enfeite de fora
     const b = c.getBounds(), cx = b.x + b.width / 2, w = _cmdMini ? 86 : 580;
     c.setBounds({ x: Math.round(cx - w / 2), y: b.y, width: w, height: _cmdMini ? 86 : b.height });
@@ -111,14 +112,22 @@ function _registerSend(windows) {
     const w = _cmdMini ? 86 : 580 + 2 * fx;
     const b = c.getBounds();
     const dy = fx - _cmdFx; _cmdFx = fx;
-    if (b.width !== w || dy) c.setBounds({ x: Math.round(b.x + (b.width - w) / 2), y: b.y - dy, width: w, height: h0 });
+    /* o personagem em cima da barra chega depois (os desenhos carregam ao abrir o Du-Du): o painel descia ~60 px
+     * de uma vez, com a barra já na tela ("engasgo" ao reiniciar). Agora a janela sobe o mesmo tanto: a barra fica parada. */
+    let dPill = 0;
+    if (!_cmdMini && typeof sz === 'object' && sz.pill && isFinite(+sz.pill.y)) {
+      const py = Math.round(+sz.pill.y) - fx;
+      if (_cmdPillY != null && c.isVisible() && Math.abs(py - _cmdPillY) < 300) dPill = py - _cmdPillY;
+      _cmdPillY = py;
+    }
+    if (b.width !== w || dy || dPill) c.setBounds({ x: Math.round(b.x + (b.width - w) / 2), y: b.y - dy - dPill, width: w, height: h0 });
     else c.setContentSize(w, h0);
     if (typeof sz === 'object' && sz.pill) windows.setBarPill(sz.pill);   // a coluna de programas se alinha pelo painel
   });
   /* A barra avisa quando o mouse está numa parte transparente (sobra em volta, espaço acima): aí o clique vai para a janela de trás. */
   on(SEND.CMD_PASSA,      (v) => {
     const c = windows.getCommand(); if (!c || c.isDestroyed()) return;
-    try { c.setIgnoreMouseEvents(!!v, { forward: true }); } catch (_e) { _avisaErro('ipc-janelas:121', _e); }
+    try { c.setIgnoreMouseEvents(!!v, { forward: true }); } catch (_e) { _avisaErro('ipc-janelas:130', _e); }
   });
   /* look:set do Lembretes manda só {color} (cor da nota): não deve mexer no estilo da barra nem reenviar cmd:theme. */
   on(SEND.LOOK_SET,       (look) => {
@@ -154,7 +163,7 @@ function _registerSend(windows) {
     // sessão do Modo Gamer ativa: os cliques passam para o jogo; só com Ctrl pressionado o companheiro aceita clique.
     // Exceção: com o chat aberto, o balão/mascote aceita clique sem Ctrl — senão não dá para clicar na caixa
     // de texto e, como o jogo segura o teclado, não dava para digitar nada.
-    let jogo = false; try { jogo = require('../game/game-overlay').cliquePassaDireto(); } catch (_e) { _avisaErro('ipc-janelas:157', _e); }
+    let jogo = false; try { jogo = require('../game/game-overlay').cliquePassaDireto(); } catch (_e) { _avisaErro('ipc-janelas:166', _e); }
     c.setIgnoreMouseEvents(jogo && !ctrl && !_compChat ? true : !v, { forward: true });
     /* Em jogo o Ctrl do evento de mouse chega sempre "solto" (o teclado está com o jogo): enquanto o mouse
      * estiver sobre o mascote, lê o Ctrl direto do teclado e libera o clique enquanto ele estiver pressionado. */
@@ -165,7 +174,7 @@ function _registerSend(windows) {
    * com o mouse em cima, segurar Ctrl libera o clique (o cursor some no jogo e era fácil clicar sem querer). */
   ipcMain.removeAllListeners('janela:hit');
   ipcMain.on('janela:hit', (e, v) => {
-    let w = null; try { w = BrowserWindow.fromWebContents(e.sender); } catch (_e) { _avisaErro('ipc-janelas:168', _e); }
+    let w = null; try { w = BrowserWindow.fromWebContents(e.sender); } catch (_e) { _avisaErro('ipc-janelas:177', _e); }
     if (!w || w.isDestroyed()) return;
     if (!_emJogo()) { _paraCtrlDe(w); w.setIgnoreMouseEvents(false); return; }   // fora do jogo: clique normal sempre
     if (v === 'ctrl') {   // passou com Ctrl apertado: libera já; a vigia trava de novo quando soltar
@@ -185,26 +194,61 @@ function _registerSend(windows) {
     if (v) {
       c.setIgnoreMouseEvents(false);   // a caixa de texto recebe o clique já (o próximo movimento do mouse reajusta)
       c.setFocusable(true);
-      try { c.moveTop(); } catch (_e) { _avisaErro('ipc-janelas:188', _e); }
+      try { c.moveTop(); } catch (_e) { _avisaErro('ipc-janelas:197', _e); }
       c.focus();
     } else {
       c.blur(); c.setFocusable(false);
-      let jogo = false; try { jogo = require('../game/game-overlay').cliquePassaDireto(); } catch (_e) { _avisaErro('ipc-janelas:192', _e); }
+      let jogo = false; try { jogo = require('../game/game-overlay').cliquePassaDireto(); } catch (_e) { _avisaErro('ipc-janelas:201', _e); }
       if (jogo) c.setIgnoreMouseEvents(true, { forward: true });   // chat fechado no jogo: clique volta a atravessar
     }
   });
+  let _arraste = null;
+  /** Para de seguir o mouse. @returns {[number,number]|null} velocidade final em px/ms (parado antes de soltar = 0) */
+  function _soltaArraste() {
+    const a = _arraste; if (!a) return null;
+    clearInterval(a.t); _arraste = null;
+    const r = a.rastro, b = r[r.length - 1], o = r[0], dt = b[0] - o[0];
+    if (r.length < 2 || dt <= 0 || Date.now() - b[0] > 90) return [0, 0];
+    return [(b[1] - o[1]) / dt, (b[2] - o[2]) / dt];
+  }
   on(SEND.COMP_MOVE,      (dx, dy) => {
     // renderer sends (dx, dy) screen deltas
     const c = windows.getCompanion(); if (!c || c.isDestroyed()) return;
+    try { require('../features/companion-vivo').parar(); } catch (_) { /* agarrou no ar: para de cair/andar */ }
     const [x, y] = c.getPosition();
     c.setPosition(x + Math.round(dx || 0), y + Math.round(dy || 0));
   });
-  on(SEND.COMP_DROP,      () => {
-    // renderer signals drag ended — persist current position
+  /* Arrastar o mascote: o main lê a posição do mouse a cada 8 ms e põe a janela embaixo dele.
+   * Antes o renderer mandava cada movimento (dx, dy) e a janela vinha atrás, um passo atrasada: dava a
+   * sensação de "arrastado". Aqui o boneco gruda no mouse e a velocidade do arremesso sai das mesmas leituras. */
+  on(SEND.COMP_PEGA,      () => {
     const c = windows.getCompanion(); if (!c || c.isDestroyed()) return;
+    try { require('../features/companion-vivo').parar(); } catch (_) { /* agarrou no ar: para de cair/andar */ }
+    _soltaArraste();
+    const { screen } = require('electron');
+    const p = screen.getCursorScreenPoint(), [x, y] = c.getPosition(), t0 = Date.now();
+    const a = { dx: p.x - x, dy: p.y - y, lx: p.x, ly: p.y, rastro: [[t0, p.x, p.y]], t0 };
+    a.t = setInterval(() => {
+      if (c.isDestroyed() || Date.now() - a.t0 > 60000) { _soltaArraste(); return; }   // segurança: nunca fica preso no mouse
+      const q = screen.getCursorScreenPoint(), t = Date.now();
+      a.rastro.push([t, q.x, q.y]); while (a.rastro.length > 2 && t - a.rastro[0][0] > 110) a.rastro.shift();
+      if (q.x === a.lx && q.y === a.ly) return;
+      a.lx = q.x; a.ly = q.y;
+      try { c.setPosition(Math.round(q.x - a.dx), Math.round(q.y - a.dy)); } catch (_) { /* janela fechando */ }
+    }, 8);
+    _arraste = a;
+  });
+  on(SEND.COMP_DROP,      (vx, vy) => {
+    // renderer signals drag ended — persist current position
+    const v = _soltaArraste();
+    if (v) { vx = v[0]; vy = v[1]; }   // velocidade medida pelo main (mais leituras que o renderer)
+    const c = windows.getCompanion(); if (!c || c.isDestroyed()) return;
+    /* Du-Du vivo: cai com gravidade e quica (companion-vivo chama aoSoltar quando para) */
+    try { if (require('../features/companion-vivo').jogar(vx, vy)) return; } catch (e) { console.error('[comp] jogar:', e && e.message); }
     /* guarda onde soltou, libera o modo livre e vira o balão para o lado com mais espaço */
     try { companion.aoSoltar(); } catch (_) { const [x, y] = c.getPosition(); state.set('compPos', { x, y }); }
   });
+  on(SEND.COMP_ANDAR,     (dir, px) => { try { require('../features/companion-vivo').andar(dir, px); } catch (_) { /* fica parado */ } });
   on(SEND.COMP_MENU,      () => {   // clique direito no companheiro: menu original
     const c = windows.getCompanion();
     Menu.buildFromTemplate([

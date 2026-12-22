@@ -112,8 +112,21 @@
       if (eg.online) montaArvore(eg.pastas || []).forEach(function (no) { le.append(linha(no, 0)); });
     }).catch(function () {});
   }
+  /* modo faixa: a mesma janela, com 1 px na borda da tela; uma imagem chegando aqui pede o painel (era o faixa.js) */
+  var faixa = false, ultFaixa = 0;
+  function temImagem(e) { var t = e.dataTransfer ? Array.prototype.slice.call(e.dataTransfer.types) : []; return t.indexOf('Files') >= 0 || t.indexOf('text/uri-list') >= 0 || t.indexOf('text/html') >= 0; }
+  function poeFaixa(on) { faixa = !!on; document.documentElement.classList.toggle('faixa', faixa); if (faixa) { document.body.classList.remove('on'); msg.className = ''; dentro = 0; marca(null); paraRolar(); paraAbrir(); } }
+  if (api.onModo) api.onModo(function (o) { poeFaixa(o && o.faixa); });
+  /* no estilo da barra (mesmo canal das janelas de menu): data-sty + variáveis do tema; desligado = visual padrão */
+  if (window.api && window.api.onNoteTheme && window.estiloApply) window.api.onNoteTheme(function (p) {
+    var r = document.documentElement;
+    if (!p || !p.menus) { r.classList.remove('tema'); r.removeAttribute('data-sty'); return; }
+    try { window.estiloApply(r, { estilo: p.estilo, cor: p.cor, cor2: p.cor2, wh: p.wh, ws: p.ws }); r.classList.add('tema'); } catch (_) {}
+  });
+
   api.onMostra(function (o) {
     o = o || {};
+    poeFaixa(false);
     msg.className = ''; salvando = false;
     document.documentElement.style.setProperty('--de', o.lado === 'esquerda' ? '-24px' : '24px');
     if (o.novo) { document.body.classList.remove('on'); rolagem.scrollTop = 0; SOM.abre(); }
@@ -129,9 +142,18 @@
   function alvoDe(t) { return t && t.closest ? t.closest('.p, .tile, .zona') : null; }
 
   document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('.p'); if (b) abre(b); });
-  document.addEventListener('dragenter', function (e) { e.preventDefault(); dentro++; vivo(); });
-  document.addEventListener('dragleave', function () { dentro = Math.max(0, dentro - 1); if (!dentro) { marca(null); paraRolar(); paraAbrir(); api.fecha(900); } });
+  document.addEventListener('dragenter', function (e) {
+    if (faixa) { if (temImagem(e)) { e.preventDefault(); ultFaixa = Date.now(); api.entrou('faixa'); } return; }
+    e.preventDefault(); dentro++; vivo();
+  });
+  document.addEventListener('dragleave', function () { if (faixa) return; dentro = Math.max(0, dentro - 1); if (!dentro) { marca(null); paraRolar(); paraAbrir(); api.fecha(900); } });
   document.addEventListener('dragover', function (e) {
+    if (faixa) {
+      if (!temImagem(e)) return;
+      e.preventDefault(); e.dataTransfer.dropEffect = 'none';
+      if (Date.now() - ultFaixa > 400) { ultFaixa = Date.now(); api.entrou('faixa'); }
+      return;
+    }
     e.preventDefault(); vivo();
     var a = alvoDe(e.target);
     e.dataTransfer.dropEffect = a && a.dataset.id ? 'copy' : 'none';
@@ -163,6 +185,7 @@
   }
 
   document.addEventListener('drop', function (e) {
+    if (faixa) { e.preventDefault(); return; }
     e.preventDefault(); paraRolar(); paraAbrir(); dentro = 0;
     var a = alvoDe(e.target);
     marca(null);

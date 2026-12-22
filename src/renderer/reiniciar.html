@@ -17,7 +17,7 @@ body{display:flex;flex-direction:column;align-items:center;justify-content:cente
 .ask{font-size:34px;font-weight:700;line-height:1;letter-spacing:.02em;color:var(--intx,#fff)}
 .row{display:flex;gap:14px;-webkit-app-region:no-drag}
 .t1,.t2{align-items:center;justify-content:center}
-button{font:inherit;font-size:16px;font-weight:700;line-height:1;letter-spacing:.06em;border-radius:var(--itrad,999px);padding:8px 26px;cursor:pointer;outline:0;color:var(--intx,#fff);background:transparent;border:2px solid currentColor}
+button{font:inherit;font-size:16px;font-weight:700;line-height:1;letter-spacing:.06em;border-radius:var(--itrad,999px);padding:8px 26px;cursor:var(--cur-p,pointer);outline:0;color:var(--intx,#fff);background:transparent;border:2px solid currentColor}
 #yes{background:var(--intx,#fff);border-color:var(--intx,#fff);color:var(--yt,#ff3111)}
 button:hover,button:focus-visible{transform:translateY(-1px) scale(1.05)}
 #no:hover{background:rgba(255,255,255,.16)}
@@ -40,7 +40,7 @@ button:hover,button:focus-visible{transform:translateY(-1px) scale(1.05)}
 </head>
 <body>
 <div class="wrap" role="alertdialog" aria-label="Reiniciar o Du-Du?">
-  <div class="pill"><span class="gl"></span><span class="tn"></span>
+  <div class="pill"><span class="gl"></span><span class="tn"></span><span class="sw"></span>
     <div class="sub">FECHAR PROGRAMA?</div>
     <div class="ask" id="ask">RESTART???</div>
     <div class="row"><button id="yes" type="button" title="Fechar"><span class="t1">YES</span><span class="t2"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg></span></button><button id="no" type="button" title="Cancelar (Esc)"><span class="t1">NO</span><span class="t2"><svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 010 12h-3"/></svg></span></button></div>

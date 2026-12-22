@@ -1,6 +1,6 @@
 CURSORES DO DU-DU
 =================
-Um conjunto de cursores para cada estilo da barra (os 15 cursores do Windows).
+Um conjunto de cursores para cada estilo da barra (os 17 cursores do Windows).
 
 COMO USAR
 Jeito rapido: clique duas vezes em  cursor-igual-a-barra.bat
@@ -17,7 +17,10 @@ PARA VOLTAR AO NORMAL
 
 DETALHES
 - Os cursores seguem o formato dos cursores padrao do Windows (seta, mao, texto, carregando,
-  redimensionar, mover, caneta...), nas cores de cada estilo. Sao 15 cursores, so no seu usuario.
+  redimensionar, mover, caneta, selecionar local, selecionar pessoa), nas cores de cada estilo.
+  Sao 17 cursores, so no seu usuario.
+- Dentro das janelas do Du-Du o cursor tambem muda conforme a acao (agarrar, lupa de zoom, copiar,
+  redimensionar...), no mesmo desenho do estilo da janela.
 - "Ocupado" e "Trabalhando em segundo plano" sao animados (arquivos .ani): o anel gira e o arco
   estica e encolhe, como no Windows 11. Os .cur com o mesmo nome sao a versao parada, de reserva.
 - Uma copia dos cursores fica em  %LOCALAPPDATA%\DuDuCursores , entao pode mover ou

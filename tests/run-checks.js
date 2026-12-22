@@ -21,6 +21,13 @@
  *      + quieto enquanto desenho: tests/desenho-quieto.js
  *      + registro dos canais sem duplicados: tests/ipc-registro.js
  *      + linha de IA dorme e acorda: tests/ia-dorme.js
+ *      + lembretes em arquivo (fase 0): tests/lembretes-arquivo.js
+ *      + Du-Du vivo na tela: tests/companion-vivo.js
+ *      + arrastar o mascote (o main segue o mouse): tests/arraste-mascote.js
+ *      + cursores: os 17 do Windows em todos os estilos e os de dentro das janelas: tests/cursores-tema.js
+ *      + barra limpa (sem enfeites empilhados; água no Aqua): tests/barra-limpa.js
+ *      + atalho no modo companheiro abre o chat do mascote: tests/atalho-companheiro.js
+ *      + quadros de vídeo (baixador + ffmpeg): tests/quadros-video.js
  *   6. todos os .json de src/ e das extensões abrem (JSON válido)
  *   7. scripts dentro dos .html das janelas compilam (erro de sintaxe ali quebrava a janela sem ninguém ver)
  *   8. todo require('./…') de src/ aponta para um arquivo que existe
@@ -202,6 +209,48 @@ console.log('5) Chat aberto da barra (simulado)');
   const saida = (r.stdout || '') + (r.stderr || '');
   if (r.status === 0) passa('modelo de sentido dorme parado e acorda sozinho; busca por imagem só carrega na vez — tests/ia-dorme.js');
   else falha('ia-dorme.js', saida.split('\n').filter((l) => /FALHA|ERRO/.test(l)).slice(0, 3).join(' | '));
+}
+{
+  const r = spawnSync(process.execPath, [path.join(__dirname, 'quadros-video.js')], { encoding: 'utf8', cwd: RAIZ, timeout: 120000 });
+  const saida = (r.stdout || '') + (r.stderr || '');
+  if (r.status === 0) passa('quadros de vídeo: baixa pelo baixador do amigo e separa com o ffmpeg — tests/quadros-video.js');
+  else falha('quadros-video.js', saida.split('\n').filter((l) => /FALHA|ERRO/.test(l)).slice(0, 3).join(' | '));
+}
+{
+  const r = spawnSync(process.execPath, [path.join(__dirname, 'companion-vivo.js')], { encoding: 'utf8', cwd: RAIZ });
+  const saida = (r.stdout || '') + (r.stderr || '');
+  if (r.status === 0) passa('Du-Du vivo: jogar (cai e quica), andar pelo chão, carinho, desliga — tests/companion-vivo.js');
+  else falha('companion-vivo.js', saida.split('\n').filter((l) => /FALHA|ERRO/.test(l)).slice(0, 3).join(' | '));
+}
+{
+  const r = spawnSync(process.execPath, [path.join(__dirname, 'arraste-mascote.js')], { encoding: 'utf8', cwd: RAIZ, timeout: 30000 });
+  const saida = (r.stdout || '') + (r.stderr || '');
+  if (r.status === 0) passa('arrastar o mascote: gruda no mouse sem atraso e arremessa com a velocidade certa — tests/arraste-mascote.js');
+  else falha('arraste-mascote.js', saida.split('\n').filter((l) => /FALHA|ERRO/.test(l)).slice(0, 3).join(' | '));
+}
+{
+  const r = spawnSync(process.execPath, [path.join(__dirname, 'cursores-tema.js')], { encoding: 'utf8', cwd: RAIZ, timeout: 60000 });
+  const saida = (r.stdout || '') + (r.stderr || '');
+  if (r.status === 0) passa('cursores: os 17 do Windows em todos os estilos e um cursor do estilo para cada ação nas janelas — tests/cursores-tema.js');
+  else falha('cursores-tema.js', saida.split('\n').filter((l) => /FALHA|ERRO/.test(l)).slice(0, 3).join(' | '));
+}
+{
+  const r = spawnSync(process.execPath, [path.join(__dirname, 'barra-limpa.js')], { encoding: 'utf8', cwd: RAIZ, timeout: 30000 });
+  const saida = (r.stdout || '') + (r.stderr || '');
+  if (r.status === 0) passa('barra limpa: sem enfeites empilhados por padrão, japonês e glitches mantidos, água no Aqua — tests/barra-limpa.js');
+  else falha('barra-limpa.js', saida.split('\n').filter((l) => /FALHA|ERRO/.test(l)).slice(0, 3).join(' | '));
+}
+{
+  const r = spawnSync(process.execPath, [path.join(__dirname, 'atalho-companheiro.js')], { encoding: 'utf8', cwd: RAIZ, timeout: 30000 });
+  const saida = (r.stdout || '') + (r.stderr || '');
+  if (r.status === 0) passa('atalho no modo companheiro: abre o chat do mascote (e a barra, se não der) — tests/atalho-companheiro.js');
+  else falha('atalho-companheiro.js', saida.split('\n').filter((l) => /FALHA|ERRO/.test(l)).slice(0, 3).join(' | '));
+}
+{
+  const r = spawnSync(process.execPath, [path.join(__dirname, 'lembretes-arquivo.js')], { encoding: 'utf8', cwd: RAIZ });
+  const saida = (r.stdout || '') + (r.stderr || '');
+  if (r.status === 0) passa('lembretes em arquivo, com .bak e migração sem apagar o localStorage — tests/lembretes-arquivo.js');
+  else falha('lembretes-arquivo.js', saida.split('\n').filter((l) => /FALHA|ERRO/.test(l)).slice(0, 3).join(' | '));
 }
 {
   const r = spawnSync(process.execPath, [path.join(__dirname, 'aprender.js')], { encoding: 'utf8', cwd: RAIZ });

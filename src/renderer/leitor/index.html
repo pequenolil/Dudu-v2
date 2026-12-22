@@ -63,7 +63,7 @@ html,body{height:100%;margin:0}
 body{background:var(--bg);color:var(--ink);font-family:"Zen Maru Gothic",system-ui,sans-serif;display:flex;flex-direction:column;overflow:hidden}
 header{position:fixed;top:0;left:0;right:0;z-index:10;display:flex;align-items:center;gap:8px;padding:calc(8px + env(safe-area-inset-top,0px)) 12px 8px;background:var(--bar);border-bottom:1px solid var(--line);flex-wrap:wrap;transform:translateY(-110%);transition:transform .22s ease;box-shadow:0 4px 20px rgba(0,0,0,.25)}
 header h1{font-size:1rem;margin:0 auto 0 0;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:40vw}
-button,.btn{font:inherit;font-size:.85rem;color:var(--ink);background:transparent;border:1px solid var(--line);border-radius:8px;padding:6px 11px;cursor:pointer}
+button,.btn{font:inherit;font-size:.85rem;color:var(--ink);background:transparent;border:1px solid var(--line);border-radius:8px;padding:6px 11px;cursor:var(--cur-p,pointer)}
 button:hover,.btn:hover{border-color:var(--ink)}
 button[aria-pressed="true"]{background:var(--ink);color:var(--bar);border-color:var(--ink)}
 button:focus-visible,.btn:focus-within,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
@@ -71,7 +71,7 @@ button:focus-visible,.btn:focus-within,input:focus-visible{outline:2px solid var
 #stage{flex:1;position:relative;background:var(--stage);display:flex;overflow:auto;min-height:0}
 #spread{display:flex;gap:0;align-items:center;justify-content:center;margin:auto;box-shadow:0 6px 30px rgba(0,0,0,.35)}
 #spread canvas{display:block;background:#fff}
-.zone{position:fixed;top:0;bottom:0;width:28%;border:0;background:none;cursor:pointer;z-index:2;border-radius:0}
+.zone{position:fixed;top:0;bottom:0;width:28%;border:0;background:none;cursor:var(--cur-p,pointer);z-index:2;border-radius:0}
 .zone:hover{background:rgba(128,128,128,.07);border:0}
 #zl{left:0}#zr{right:0}
 #empty{text-align:center;max-width:420px;padding:24px}

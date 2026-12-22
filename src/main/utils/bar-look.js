@@ -61,6 +61,7 @@ function buildLook(estilo) {
     alpha: config.get('appearance.alpha', 0),
     voz: vozInfo(),
     ja: config.get('appearance.ja', false),
+    limpo: config.get('appearance.limpo', true),   // barra limpa (sem enfeites empilhados)
     gv: glitchVols()
   };
 }

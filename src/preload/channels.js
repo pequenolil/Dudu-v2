@@ -166,7 +166,9 @@ const SEND = {
   COMP_MOVE:      'comp:move',
   COMP_DROP:      'comp:drop',
   COMP_MENU:      'comp:menu',
-  COMP_SOLTA:     'comp:solta'
+  COMP_SOLTA:     'comp:solta',
+  COMP_ANDAR:     'comp:andar',
+  COMP_PEGA:      'comp:pega'
 };
 
 /** Channels pushed from main to renderer (webContents.send) */

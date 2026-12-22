@@ -166,7 +166,11 @@ function _posDock() {
   } catch (_) {}
   _dock.setPosition(Math.round(x), Math.round(py - DOCK_M));   // topo da coluna alinhado ao topo do painel da barra
 }
+/* A coluna (~100 MB) só existe enquanto a barra é usada: escondida há uns minutos (desempenho.dockFechaMin, 3), fecha;
+ * abrir a barra recria na hora (fica transparente até carregar, ~0,3 s). */
+let _dockFechaT = null;
 function _mostraDock() {
+  clearTimeout(_dockFechaT); _dockFechaT = null;
   if (!_dockLigado()) return;
   if (!_dock || _dock.isDestroyed()) _dock = _criaDock();
   _posDock();
@@ -174,7 +178,24 @@ function _mostraDock() {
   _dock.setAlwaysOnTop(true, 'screen-saver', 1);
   _dock.moveTop();
 }
-function _escondeDock() { if (_dock && !_dock.isDestroyed()) _dock.hide(); }
+function _escondeDock() {
+  if (!_dock || _dock.isDestroyed()) return;
+  _dock.hide();
+  clearTimeout(_dockFechaT);
+  if (config.get('desempenho.fecharEscondidas', true) === false) return;
+  const min = Math.max(1, +config.get('desempenho.dockFechaMin', 3) || 3);
+  _dockFechaT = setTimeout(_fechaDockEscondida, min * 60000);
+  if (_dockFechaT.unref) _dockFechaT.unref();
+}
+function _fechaDockEscondida() {
+  _dockFechaT = null;
+  if (!_dock || _dock.isDestroyed()) return false;
+  try { if (_dock.isVisible()) return false; } catch (_) { return false; }
+  console.log('[janelas] fechei a coluna de programas (barra escondida): RAM de volta; volta quando a barra abrir');
+  try { _dock.destroy(); } catch (_) {}
+  _dock = null;
+  return true;
+}
 /* A barra também some sem fechar a janela (fica só invisível por um tempo, ex.: depois de falar ou parada uns segundos):
  * a coluna some junto na hora, em vez de esperar a janela da barra fechar. */
 function dockVer(v) {
@@ -277,7 +298,7 @@ function createAll() {
   _command    = _createCommand();
   if (state.get('compOn', false) === true || config.get('compOn', false) === true) _companion = _createCompanion();
   clearInterval(_escondidasT);
-  _escondidasT = setInterval(() => _fechaEscondidas([['IA, voz e chaves', _settings], ['Galeria', _galeria], ['Leitor', _leitor]]), 60000);
+  _escondidasT = setInterval(() => { _fechaEscondidas([['IA, voz e chaves', _settings], ['Galeria', _galeria], ['Leitor', _leitor]]); _fechaPlayerQuieto().catch(() => {}); }, 60000);
   if (_escondidasT.unref) _escondidasT.unref();
 }
 
@@ -287,7 +308,36 @@ function createAll() {
  * e os players ficam de fora. */
 let _escondidasT = null;
 /** PC sem memória (features/hardware): fecha já as janelas escondidas (chaves, Galeria e Leitor na bandeja) */
-function liberaEscondidas() { return _fechaEscondidas([['IA, voz e chaves', _settings], ['Galeria', _galeria], ['Leitor', _leitor]], true); }
+function liberaEscondidas() {
+  const f = _fechaEscondidas([['IA, voz e chaves', _settings], ['Galeria', _galeria], ['Leitor', _leitor]], true);
+  clearTimeout(_dockFechaT);
+  if (config.get('desempenho.fecharEscondidas', true) !== false && _fechaDockEscondida()) f.push('Coluna de programas');
+  _fechaPlayerQuieto(true).then((ok) => { if (ok) console.log('[janelas] (economia) sons do mixer fechados'); }).catch(() => {});
+  return f;
+}
+
+/* Sons do mixer: a janela oculta do player (~100 MB) fecha depois de 3 min sem nenhum som (window.ativos() vazio e sem
+ * áudio saindo); o próximo som a recria na hora (getPlayerWin). _playerUsos: se alguém pediu o player durante a
+ * pergunta, não fecha (o pedido pode estar a caminho). */
+let _playerQuietoDesde = 0, _playerUsos = 0;
+async function _fechaPlayerQuieto(agoraMesmo) {
+  const w = _player;
+  if (!w || w.isDestroyed() || !_playerP) { _playerQuietoDesde = 0; return false; }
+  if (config.get('desempenho.fecharEscondidas', true) === false) return false;
+  const usos = _playerUsos;
+  let n = 1;
+  try { n = (await w.webContents.executeJavaScript('(window.ativos ? window.ativos().length : 1)')) | 0; } catch (_) { return false; }
+  let som = false;
+  try { som = w.webContents.isCurrentlyAudible(); } catch (_) {}
+  if (n > 0 || som || usos !== _playerUsos || _player !== w || w.isDestroyed()) { _playerQuietoDesde = 0; return false; }
+  const agora = Date.now();
+  if (!_playerQuietoDesde) _playerQuietoDesde = agora;
+  if (!agoraMesmo && agora - _playerQuietoDesde < 3 * 60000) return false;
+  _playerQuietoDesde = 0;
+  console.log('[janelas] fechei os sons do mixer (nada tocando há 3 min): RAM de volta; o próximo som abre de novo');
+  try { w.destroy(); } catch (_) {}
+  return true;
+}
 const _escondidaDesde = new Map();
 function _fechaEscondidas(lista, agoraMesmo) {
   if (config.get('desempenho.fecharEscondidas', true) === false) { _escondidaDesde.clear(); return []; }
@@ -330,6 +380,11 @@ function _naBandeja(win, nome, rotulo) {
     t.on('click', mostra);
     t.setContextMenu(Menu.buildFromTemplate([{ label: 'Mostrar ' + rotulo, click: mostra }, { type: 'separator' }, { label: 'Fechar', click: () => { if (!win.isDestroyed()) win.close(); } }]));
     win.on('minimize', () => { if (!win.isDestroyed()) win.hide(); });
+    /* Voltando da bandeja (escondida e minimizada), o Windows às vezes mostra o último quadro antigo da janela, de quando
+     * ela era menor, e só redesenha o pedaço onde algo muda: a Galeria aparecia "espremida" no topo com o resto em branco.
+     * Pede um redesenho inteiro logo depois de mostrar, restaurar ou maximizar. */
+    const redesenha = () => { for (const ms of [30, 250]) setTimeout(() => { try { if (!win.isDestroyed()) win.webContents.invalidate(); } catch (_) {} }, ms); };
+    win.on('show', redesenha); win.on('restore', redesenha); win.on('maximize', redesenha); win.on('unmaximize', redesenha);
     win.on('closed', () => { try { t.destroy(); } catch (_) {} });
   } catch (e) { console.error('[janelas] bandeja:', e && e.message); }
 }
@@ -445,6 +500,26 @@ function openAprender(licao) {
   w.on('closed', () => { if (_aprender === w) _aprender = null; });
   w.loadFile(_rendererFile('aprender.html'), licao ? { query: { licao: String(licao) } } : undefined);
 }
+/* Quadros de vídeo (quadros.html): link ou vídeo do PC → quadros para estudar animação (features/quadros-video) */
+let _quadros = null;
+function openQuadros(link) {
+  if (_quadros && !_quadros.isDestroyed()) {
+    _quadros.show(); _quadros.focus();
+    if (link) _quadros.webContents.send('quadros:link', String(link));
+    return;
+  }
+  try { require('./features/quadros-video').registrar(); } catch (e) { console.error('[windows] quadros:', e.message); }
+  _quadros = new BrowserWindow({
+    width: 1100, height: 760, minWidth: 760, minHeight: 520, autoHideMenuBar: true,
+    title: 'Quadros de vídeo', icon: paths.iconPath(), backgroundColor: AUX_BG,
+    webPreferences: { preload: PRELOAD, contextIsolation: true, nodeIntegration: false, sandbox: false }
+  });
+  const w = _quadros;
+  w.setMenu(null); _auxTema(w);
+  w.on('closed', () => { if (_quadros === w) _quadros = null; try { require('./features/quadros-video').cancelar(); } catch (_) {} });
+  w.loadFile(_rendererFile('quadros.html'), link ? { query: { link: String(link) } } : undefined);
+}
+function getQuadros() { return _quadros; }
 /* "Tentar" de uma lição: abre a barra com o comando escrito (a pessoa aperta Enter) */
 function preencherBarra(texto) {
   showCommand({ manter: true });
@@ -476,7 +551,7 @@ function _temaMenus() {
   const { buildLook } = require('./utils/bar-look');
   return Object.assign({ menus: state.get('menuSty', true) !== false }, buildLook(state.get('barEstilo', undefined)));
 }
-const _JANELAS_MENU = () => [_settings, _aprender, _aparencia, _shortcut, _comandos, _config, _diario, _folga, _mixer, _modos, _novidades, _programas, _tarefas, _tokens, _ligaDesliga, _funcoes, _texto, _correcoes, _gatilhos];
+const _JANELAS_MENU = () => [_settings, _aprender, _quadros, _aparencia, _shortcut, _comandos, _config, _diario, _folga, _mixer, _modos, _novidades, _programas, _tarefas, _tokens, _ligaDesliga, _funcoes, _texto, _correcoes, _gatilhos];
 function _auxTema(win) {
   if (!win || win.isDestroyed()) return;
   win.webContents.on('did-finish-load', () => {   // "on": vale também se a página recarregar
@@ -487,6 +562,7 @@ function _auxTema(win) {
 function pushTemaMenus() {
   let t; try { t = _temaMenus(); } catch (_) { return; }
   for (const w of _JANELAS_MENU()) { try { if (w && !w.isDestroyed()) w.webContents.send('note:theme', t); } catch (_) {} }
+  try { require('./features/arrastar-universal').tema(t); } catch (_) {}   // painel de arrastar (outra janela, outro módulo)
 }
 
 /* Janela do quadro de lembretes (para enviar o formulário do lembrete: cmd:fill). */
@@ -937,6 +1013,7 @@ function closeTimer(id) {
 
 /* Janela oculta com player.html: é ela que realmente toca o som ambiente (Web Audio/<audio>). */
 function getPlayerWin() {
+  _playerUsos++; _playerQuietoDesde = 0;
   if (_player && !_player.isDestroyed() && _playerP) return _playerP;
   _player = new BrowserWindow({ show: false, width: 100, height: 100, webPreferences: { preload: PRELOAD, backgroundThrottling: false, contextIsolation: true, nodeIntegration: false, sandbox: false } });
   const w = _player;
@@ -1073,9 +1150,9 @@ function toggleCommand() {
   try {
     const emJogo = require('./game/game-overlay').isGameMode();
     if (require('./features/companion').ativo() && _companion && !_companion.isDestroyed()) {   // inclui o companheiro automático do jogo
+      try { require('./features/companion').garantirVisivel(); } catch (_) {}   // o chat abre no boneco: se ele sumiu da tela, volta antes
       raiseOverlay(_companion);
-      require('./features/companion').openChat();
-      return;
+      if (require('./features/companion').openChat() !== false) return;   // não deu para abrir o chat (ex.: em jogo com o companheiro desligado): abre a barra
     }
   } catch (_) {}
   const c = _command;
@@ -1179,6 +1256,7 @@ function destroyAll() {
 
 module.exports = {
   createAll, getCommand, getCompanion, getSettings, getOnboarding, openSettings, openOnboarding, showApp, broadcast, destroyAll,
+  temaMenus: _temaMenus, openQuadros, getQuadros,
   openAparencia, openShortcut, openComandos, openConfig, openLigaDesliga, openDiario, openFolga, openMixer, openModos, openGatilhos, openNovidades, getConfig, getNovidades, openTokens, openTarefas, openTexto, openCorrecoes, openProgramas, openSpotify, reopenSpotify, getSpotify, closeSpotify, openYtMusic, closeYtMusic, ytmPin, ytmCompacto, ytmIr, ytmAberto, openYtmMini, closeYtmMini, ytmModoNavegador, openNotes, getNotes, openFuncoes, betaSaudacao, openLeitor, pushNoteTheme, pushTemaMenus, openReiniciar, closeReiniciar, openFab, openTimer, closeTimer, getPlayerWin,
   openTutorial, closeTutorial, openAprender, preencherBarra, openGaleria, getGaleria, galeriaConsultaInicial, galeriaExtraInicial,
   dockAbrir,

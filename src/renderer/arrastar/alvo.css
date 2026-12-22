@@ -47,3 +47,13 @@ body.on #caixa{transform:none;opacity:1}
 @keyframes pula{from{transform:scale(.4)}to{transform:scale(1)}}
 @keyframes gira{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){#caixa,.zona,.tile,.p,.p .seta{transition:none}#msg.ok #msgI{animation:none}}
+/* modo faixa: a mesma janela com 1 px na borda; quase transparente (o Windows só entrega o arraste onde tem pixel) */
+html.faixa,html.faixa body{background:rgba(0,0,0,0.01)}
+html.faixa #caixa,html.faixa #msg{display:none}
+/* no estilo da barra (Aparência → "Menus no estilo da barra"): cores do tema atual; o topo leva a faixa da barra */
+html.tema{--bg:var(--npaper);--tx:var(--nink);--mu:var(--nmu);--bd:var(--nline);--pn:color-mix(in srgb,var(--npaper) 92%,var(--nink));--pn2:color-mix(in srgb,var(--npaper) 84%,var(--nink));--ac:hsl(var(--h) calc(var(--s)*1%) 50%);--ac2:color-mix(in srgb,hsl(var(--h) calc(var(--s)*1%) 50%) 22%,transparent);color-scheme:normal}
+html.tema #caixa,html.tema #msg{background:var(--npaper);border:var(--pbd,1px solid var(--nline))}
+html.tema #caixa::before{content:"";position:absolute;inset:0;pointer-events:none;background:var(--gloss,none);opacity:.35;border-radius:inherit}
+html.tema #topo{background:var(--nbarbg,transparent);color:var(--nbarink,var(--tx));padding-bottom:10px;margin-bottom:2px}
+html.tema .logo{background:linear-gradient(135deg,var(--ac),var(--ac2v,color-mix(in srgb,var(--ac) 60%,#fff)))}
+html.tema #caixa>*{position:relative}

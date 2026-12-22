@@ -49,7 +49,9 @@ function _buildThemePayload() {
 
 const CHAR_EXT = /\.(png|gif|webp|jpg|jpeg)$/i;
 const ESTADOS  = ['pensando','ok','erro','feliz','sono','dormindo','surpresa',
-                  'confuso','animado','triste','bravo','timido','tímido','orgulhoso'];
+                  'confuso','animado','triste','bravo','timido','tímido','orgulhoso',
+                  // Du-Du vivo: rostos extras usados nas animações (se faltar, usa o mais parecido ou a base)
+                  'sonolento','assustado','rindo','carinho','tonto','concentrado','falando','mudo','pisca'];
 const ESTADOS_RE = new RegExp(
   '_(' + ESTADOS.join('|') + ')$', 'i'
 );
@@ -148,6 +150,7 @@ function init(win) {
     const pos = state.get('compPos');
     if (pos && typeof pos.x === 'number') {
       _safe(w => w.setPosition(Math.round(pos.x), Math.round(pos.y)));
+      garantirVisivel();   // salvo fora da tela (monitor desligado, versão antiga que deixava sumir): volta para o canto
     }
     // Push initial config (layout: side, cw, free, lite)
     _send(PUSH.COMP_CFG, _buildCfg());
@@ -394,7 +397,7 @@ function _topoJogo() {
 function showBriefly(ms = 3000) {
   // ✓ Não exibe o companheiro se o modo companheiro (compOn) estiver desativado
   if (!_ativo()) return;
-  if (!config.get('games.companionInGame', true)) return;
+  if (_gameMode && !config.get('games.companionInGame', true)) return;   // "companheiro nos jogos" desligado vale só em jogo
   if (_showTimer) { clearTimeout(_showTimer); _showTimer = null; }
   if (_gameMode && _exclusivo()) { _avisaExclusivo(); return; }   // tela cheia exclusiva: só a voz (veja _exclusivo)
   let jaVisivel = false; _safe(w => { jaVisivel = _visivel(w); });
@@ -472,32 +475,61 @@ function savePosition(pos) {
 
 /* Soltou o mascote depois de arrastar: guarda a posição, escolhe o lado do balão pela metade da tela
  * onde ele ficou e libera o "modo livre" (sem espiar pela borda). Corrige se ele sumiu para fora da tela. */
+/* O boneco fica num canto da janela (420×460): à direita com o balão do lado "right", à esquerda com "left".
+ * Antes o lado era escolhido pelo meio da JANELA e a janela não mudava de lugar: perto da borda direita com o boneco
+ * à esquerda, o lado virava "right" e o boneco ia para a parte da janela fora da tela (sumia; com ele sumia o chat,
+ * que é o que o atalho abre no modo companheiro). Agora o lado sai do meio do BONECO, e a janela anda para o boneco
+ * ficar exatamente onde estava, sempre inteiro dentro da tela. */
+function _bonecoX(x, W, lado) { return lado === 'left' ? x : x + W - _cw(); }
 function aoSoltar() {
   _safe(w => {
     const { screen } = require('electron');
-    let [x, y] = w.getPosition(); const [W, H] = w.getSize();
-    const d = screen.getDisplayNearestPoint({ x: x + Math.round(W / 2), y: y + Math.round(H / 2) }).workArea;
-    const mascote = Math.max(60, Math.round(_cw() * 0.8));   // pedaço que precisa continuar visível
-    x = Math.min(Math.max(x, d.x - W + mascote), d.x + d.width - mascote);
-    y = Math.min(Math.max(y, d.y - H + mascote), d.y + d.height - mascote);
+    const [x0, y0] = w.getPosition(); const [W, H] = w.getSize(); const cw = _cw();
+    let bx = _bonecoX(x0, W, _side());
+    const d = screen.getDisplayNearestPoint({ x: Math.round(bx + cw / 2), y: Math.round(y0 + H - cw / 2) }).workArea;
+    bx = Math.min(Math.max(bx, d.x), d.x + d.width - cw);   // boneco inteiro na tela
+    const lado = bx + cw / 2 < d.x + d.width / 2 ? 'left' : 'right';
+    const x = lado === 'left' ? bx : bx - (W - cw);
+    const minY = d.y - H + Math.round(cw * 1.3), maxY = d.y + d.height - H;   // cabeça e pés dentro da tela
+    const y = Math.min(Math.max(y0, minY), maxY);
     w.setPosition(Math.round(x), Math.round(y));
-    const esquerda = x + W / 2 < d.x + d.width / 2;
-    state.set('compSide', esquerda ? 'left' : 'right');
+    state.set('compSide', lado);
     state.set('compPos', { x: Math.round(x), y: Math.round(y) });
   });
   _send(PUSH.COMP_CFG, _buildCfg());
+}
+/** O boneco está visível em algum monitor? Se não (sumiu), volta para o canto de baixo à direita. */
+function garantirVisivel() {
+  let voltou = false;
+  _safe(w => {
+    const { screen } = require('electron');
+    const [x, y] = w.getPosition(); const [W, H] = w.getSize(); const cw = _cw();
+    const bx = _bonecoX(x, W, _side()), by = y + H - cw;
+    const ve = screen.getAllDisplays().some((dp) => { const a = dp.workArea; return bx + cw * 0.6 > a.x && bx + cw * 0.4 < a.x + a.width && by + cw * 0.6 > a.y && by + cw * 0.4 < a.y + a.height; });
+    if (ve) return;
+    const a = screen.getPrimaryDisplay().workArea;
+    state.set('compSide', 'right'); state.set('compPos', null);
+    w.setPosition(a.x + a.width - W, a.y + a.height - H - 30);
+    voltou = true;
+  });
+  if (voltou) { console.log('[companion] o boneco estava fora da tela: voltou para o canto'); _send(PUSH.COMP_CFG, _buildCfg()); }
+  return voltou;
 }
 
 /**
  * Open chat mode in companion (renderer shows chat input).
  */
+/** Abre o chat do mascote. @returns {boolean} false se não deu para abrir (aí quem chamou abre a barra normal) */
 function openChat() {
   // ✓ Não exibe o companheiro se o modo companheiro (compOn) estiver desativado
-  if (!_ativo()) return;
-  if (!config.get('games.companionInGame', true)) return;
+  if (!_ativo()) return false;
+  // "companheiro nos jogos" desligado só vale DENTRO do jogo (antes valia sempre: o atalho não abria nada fora do jogo)
+  if (_gameMode && !config.get('games.companionInGame', true)) return false;
   if (_gameMode) showBriefly(15000);   // em jogo o companheiro fica escondido: mostra por cima do jogo para o chat
   else open();
+  if (!_win || _win.isDestroyed()) return false;
   _send(PUSH.COMP_CHAT, null);
+  return true;
 }
 
 /** O companheiro está ligado agora (pelo usuário ou automático no jogo)? */
@@ -540,6 +572,8 @@ module.exports = {
   syncTheme,
   savePosition,
   aoSoltar,
+  garantirVisivel,
+  cw: _cw,
   openChat,
   isOpen,
   setLayout

@@ -81,7 +81,7 @@ html, body {
   border-radius: var(--radius);
   border: 1px solid var(--border);
   background: #000;
-  cursor: pointer;
+  cursor: var(--cur-p,pointer);
   box-shadow: 0 8px 28px rgba(0,0,0,.5);
 }
 #step-welcome { max-width: 500px; gap: 16px; }
@@ -197,7 +197,7 @@ select:focus {
   box-shadow: 0 0 0 2px rgba(57,255,110,.18);
 }
 input::placeholder { color: var(--muted); }
-select { cursor: pointer; }
+select { cursor: var(--cur-p,pointer); }
 select option { background: var(--surface); }
 
 /* ---- Button rows ---- */
@@ -216,7 +216,7 @@ select option { background: var(--surface); }
   font: inherit;
   font-size: 13px;
   font-weight: 700;
-  cursor: pointer;
+  cursor: var(--cur-p,pointer);
   box-shadow: 0 0 10px rgba(57,255,110,.4);
   transition: filter .15s, box-shadow .15s;
   flex-shrink: 0;
@@ -238,7 +238,7 @@ select option { background: var(--surface); }
   padding: 9px 16px;
   font: inherit;
   font-size: 12px;
-  cursor: pointer;
+  cursor: var(--cur-p,pointer);
   transition: border-color .15s, color .15s;
   flex-shrink: 0;
 }
@@ -270,7 +270,7 @@ select option { background: var(--surface); }
   color: var(--neon);
   font: inherit;
   font-size: 12px;
-  cursor: pointer;
+  cursor: var(--cur-p,pointer);
 }
 .btn-link:hover { text-decoration: underline; }
 

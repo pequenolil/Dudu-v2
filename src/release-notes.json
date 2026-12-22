@@ -269,5 +269,31 @@
       "Galeria: campo para colar a chave do OpenRouter nos ajudantes",
       "Por dentro: o código dos comandos da barra foi separado em partes menores e 45 registros duplicados foram removidos (nada muda no uso, mas fica mais seguro para as próximas versões)"
     ]
+  },
+  "2.3.6": {
+    "titulo": "Du-Du 2.3.6",
+    "resumo": "Agora dá para jogar o Du-Du pela tela (ele cai, quica, anda e gosta de carinho), separar vídeos em quadros para estudar animação, perguntar “como faço…?” na barra e ver um tutorial de cada comando. As barras ficaram mais limpas, o Frutiger Aqua ganhou água de verdade e os cursores agora mudam conforme o que você faz. Também gasto menos memória e guardo os lembretes num arquivo.",
+    "novidades": [
+      "Du-Du vivo na tela: arraste e jogue o mascote, ele cai, quica nas bordas e fica tonto num tombo forte. De vez em quando anda pela barra de tarefas, dorme com “zzz” e gosta de carinho (passe o mouse nele). Dá para desligar em Configurações → Janelas e atalhos",
+      "Quadros de vídeo: escreva “quadros” e cole um link (YouTube, X…) ou escolha um vídeo do PC. Eu baixo direto, sem abrir janela (se o YouTube pedir “não sou robô”, uso o login do YouTube do seu Vivaldi), e separo os quadros: todos, 1 a cada N, só um trecho ou só quando a cena muda",
+      "Visualizador de quadros: passo a passo com as setas, tocar devagar, papel vegetal (o quadro anterior por cima), copiar o quadro e salvar os escolhidos na Galeria",
+      "“Como faço…?” na barra: pergunte do seu jeito (“como mudar o tema?”, “como tiro print?”) e eu digo o comando e abro a lição no passo certo",
+      "Um tutorial para cada comando: as Lições agora têm todos os comandos por assunto, cada um com o botão Tentar",
+      "Funções com busca e botão Tentar (põe o comando na barra), no estilo da barra",
+      "Modos: modelos prontos para começar (desenhar, estudar, jogar)",
+      "Painel de arrastar para a Galeria no estilo da barra",
+      "Menos memória: a coluna de programas fecha uns minutos depois de a barra esconder, os sons do mixer fecham quando nada toca, e a borda de arrastar e o painel viraram uma janela só (~100 MB a menos cada)",
+      "Lembretes guardados num arquivo, com cópia de segurança (o que estava salvo antes continua lá)",
+      "Os exemplos que passam no campo da barra agora ensinam o que dá para fazer",
+      "Textos da coluna lateral legíveis no tema XP (Gatilhos e outros)",
+      "O mascote não some mais ao ser solto perto da borda da tela (e, se estiver fora da tela, volta para o canto)",
+      "Barras limpas: saíram os enfeites que ficavam empilhados (bolhas, quadradinhos, desenhos de fundo); as letras em japonês e os glitches continuam. Quem quiser tudo de volta desmarca “Barra limpa” na Aparência",
+      "Frutiger Aqua com água dentro da barra: ondas suaves e bolhas subindo, que aceleram quando o Du-Du está pensando. A água aparece também no balão do mascote, nas prévias da Aparência e nas janelas que usam o estilo da barra (Galeria, menus, Lembretes)",
+      "Cursores completos: os 17 cursores do Windows em todos os estilos (agora com Selecionar local e Selecionar pessoa), e dentro das janelas do Du-Du cada ação mostra o cursor do estilo: mãozinha, texto, agarrar e soltar, lupa de zoom, redimensionar e “pensando” enquanto ele trabalha",
+      "No modo companheiro, o atalho Ctrl+Alt+L volta a abrir o chat do mascote (não abria nada quando o “companheiro nos jogos” estava desligado)",
+      "Arrastar o mascote ficou grudado no mouse (antes ele vinha atrás, meio arrastado), e o arremesso sai com a força certa",
+      "O mascote muda de rosto sozinho quando o personagem tem rostos extras: pisca, mexe a boca falando, fica assustado pendurado, tonto no tombo e sonolento ao acordar. Vem um personagem provisório (dudu-provisorio) para testar",
+      "A barra não dá mais aquele tranco para baixo ao abrir o Du-Du"
+    ]
   }
 }

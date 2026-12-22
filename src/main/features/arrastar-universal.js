@@ -2,7 +2,8 @@
 /**
  * @module features/arrastar-universal
  * @description Arrastar para a Galeria de QUALQUER programa (Discord, Explorer, PureRef, WhatsApp, navegador…), não só
- * pela extensão do navegador. Dois alvos abrem o painel de pastas:
+ * pela extensão do navegador. UMA janela só faz as duas coisas (antes eram duas, ~100 MB cada): parada, ela é a faixa de
+ * 1 px na borda; quando a imagem chega, cresce e vira o painel; acabou, volta a ser a faixa. Dois alvos abrem o painel:
  *   - a borda da tela: uma faixa de 1 px na lateral (arrastou a imagem até o canto → abre); arrastar.borda =
  *     'direita' (padrão) | 'esquerda' | 'desligado' — em Configurações → Arrastar imagens para a Galeria
  *   - o mascote: arrastou a imagem por cima dele → abre ao lado (arrastar.mascote, padrão ligado). Durante jogo o
@@ -19,7 +20,7 @@ const config = require('../config-store');
 
 const MAX = 60 * 1024 * 1024;
 const PW = 320, PH = 520;   // painel
-let _faixa = null, _alvo = null, _ateQuando = 0, _timer = null, _ligado = false, _recarregaT = null;
+let _alvo = null, _modoFaixa = false, _ateQuando = 0, _timer = null, _ligado = false, _recarregaT = null;
 let _paths = null;
 const _p = () => _paths || (_paths = require('../utils/paths'));
 const _preload = () => path.join(__dirname, '..', '..', 'preload', 'preload.js');
@@ -69,38 +70,43 @@ function _posFaixa() {
   const h = Math.round(wa.height * 0.6);
   return { x: lado === 'direita' ? d.bounds.x + d.bounds.width - 1 : d.bounds.x, y: Math.round(wa.y + (wa.height - h) / 2), width: 1, height: h };
 }
+/* a janela vira a faixa (1 px na borda, nível normal: jogo em tela cheia fica por cima e não sai do modo exclusivo);
+ * borda desligada: fica escondida, pré-carregada (só o mascote abre o painel) */
+function _poeNaFaixa() {
+  if (!_ok(_alvo)) return;
+  if (_borda() === 'desligado') { _modoFaixa = false; if (_alvo.isVisible()) _alvo.hide(); return; }
+  _modoFaixa = true;
+  try { _alvo.webContents.send('arrastar:modo', { faixa: true }); } catch (_) {}
+  _alvo.setAlwaysOnTop(true);
+  _alvo.setBounds(_posFaixa());
+  if (!_alvo.isVisible()) _alvo.showInactive();
+}
+/* borda mudou (configuração, monitor): reposiciona a faixa, a não ser que o painel esteja aberto agora */
 function _criaFaixa() {
-  if (_borda() === 'desligado') { if (_ok(_faixa)) _faixa.destroy(); _faixa = null; return; }
-  const b = _posFaixa();
-  if (_ok(_faixa)) { _faixa.setBounds(b); return; }
-  _faixa = new BrowserWindow(Object.assign({}, b, {
-    transparent: true, frame: false, resizable: false, movable: false, minimizable: false, maximizable: false,
-    skipTaskbar: true, alwaysOnTop: true, hasShadow: false, focusable: false, show: false, minWidth: 1, minHeight: 1,
-    webPreferences: { preload: _preload(), contextIsolation: true, nodeIntegration: false, sandbox: false, backgroundThrottling: true }
-  }));
-  _faixa.setAlwaysOnTop(true);   // nível normal: jogo em tela cheia fica por cima (a faixa não tira o jogo do modo exclusivo)
-  _faixa.setMenu(null);
-  try { require('../game/game-overlay').register('arrastar-faixa', _faixa); } catch (_) { /* sem jogo, sem problema */ }   // some durante jogo (clique na borda vai para o jogo)
-  _faixa.loadFile(_p().rendererHtml('arrastar', 'faixa.html')).catch((e) => console.error('[arrastar] faixa:', e && e.message));
-  _faixa.once('ready-to-show', () => { if (_ok(_faixa)) { _faixa.setBounds(b); _faixa.showInactive(); } });
-  _faixa.on('closed', () => { _faixa = null; });
+  if (!_ligado) return;
+  if (!_ok(_alvo)) { if (_borda() !== 'desligado') _criaAlvo(); return; }
+  if (_modoFaixa || !_alvo.isVisible()) _poeNaFaixa();
 }
 
 /* ---------- painel de pastas ---------- */
 function _criaAlvo() {
   if (_ok(_alvo)) return _alvo;
   _alvo = new BrowserWindow({
-    width: PW, height: PH, transparent: true, frame: false, resizable: false, movable: false, minimizable: false, maximizable: false,
+    width: PW, height: PH, minWidth: 1, minHeight: 1, transparent: true, frame: false, resizable: false, movable: false, minimizable: false, maximizable: false,
     skipTaskbar: true, alwaysOnTop: true, hasShadow: false, focusable: false, show: false,
     webPreferences: { preload: _preload(), contextIsolation: true, nodeIntegration: false, sandbox: false, autoplayPolicy: 'no-user-gesture-required' }   // sons sem precisar de clique antes
   });
-  _alvo.setAlwaysOnTop(true, 'screen-saver');
   _alvo.setMenu(null);
+  try { require('../game/game-overlay').register('arrastar-faixa', _alvo); } catch (_) { /* sem jogo, sem problema */ }   // some durante jogo (clique na borda vai para o jogo)
   _alvo.loadFile(_p().rendererHtml('arrastar', 'alvo.html')).catch((e) => console.error('[arrastar] alvo:', e && e.message));
-  _alvo.on('closed', () => { _alvo = null; });
+  const w = _alvo;
+  try { w.webContents.on('did-finish-load', () => { try { if (_ok(w)) { w.webContents.send('note:theme', require('../windows').temaMenus()); if (_modoFaixa) w.webContents.send('arrastar:modo', { faixa: true }); } } catch (_) {} }); } catch (_) {}
+  w.on('closed', () => { if (_alvo === w) { _alvo = null; _modoFaixa = false; } });
+  _poeNaFaixa();
   return _alvo;
 }
-/** PC sem memória (features/hardware): o painel pré-carregado (~100 MB) fecha se estiver escondido; volta no próximo arrastar */
+/** PC sem memória (features/hardware): o painel pré-carregado (~100 MB) fecha se estiver escondido (borda desligada);
+ * como faixa ele está em uso, então fica. Volta no próximo arrastar pelo mascote. */
 function soltaPainel() {
   if (!_ok(_alvo) || _alvo.isVisible()) return false;
   try { _alvo.destroy(); } catch (_) {}
@@ -121,8 +127,8 @@ function _mostra(de, sender) {
   }
   x = Math.max(wa.x, Math.min(wa.x + wa.width - PW, Math.round(x)));
   y = Math.max(wa.y, Math.min(wa.y + wa.height - PH, y));
-  const jaVisivel = a.isVisible();
-  if (!jaVisivel) a.setBounds({ x, y, width: PW, height: PH });
+  const jaVisivel = a.isVisible() && !_modoFaixa;
+  if (!jaVisivel) { _modoFaixa = false; a.setAlwaysOnTop(true, 'screen-saver'); a.setBounds({ x, y, width: PW, height: PH }); }
   const lado = x + PW / 2 > wa.x + wa.width / 2 ? 'direita' : 'esquerda';
   const manda = () => { if (_ok(a)) a.webContents.send('arrastar:mostra', { de, lado, novo: !jaVisivel }); };
   if (a.webContents.isLoading()) a.webContents.once('did-finish-load', manda); else manda();
@@ -132,7 +138,7 @@ function _mostra(de, sender) {
     _timer = setInterval(() => {
       if (Date.now() < _ateQuando) return;
       clearInterval(_timer); _timer = null;
-      if (_ok(_alvo)) _alvo.hide();
+      if (_ok(_alvo)) { if (_borda() === 'desligado') { _modoFaixa = false; _alvo.hide(); } else _poeNaFaixa(); }
     }, 250);
   }
 }
@@ -263,20 +269,21 @@ function iniciar() {
     _mostra(de, e.sender);
   });
   ipcMain.removeAllListeners('arrastar:vivo');
-  ipcMain.on('arrastar:vivo', () => { if (_ok(_alvo) && _alvo.isVisible()) _ateQuando = Math.max(_ateQuando, Date.now() + 1200); });
+  ipcMain.on('arrastar:vivo', () => { if (_ok(_alvo) && _alvo.isVisible() && !_modoFaixa) _ateQuando = Math.max(_ateQuando, Date.now() + 1200); });
   ipcMain.removeAllListeners('arrastar:fecha');
   ipcMain.on('arrastar:fecha', (_e, ms) => { _ateQuando = Date.now() + Math.max(0, Math.min(30000, +ms || 0)); });
   try { ipcMain.removeHandler('arrastar:destinos'); } catch (_) {}
   ipcMain.handle('arrastar:destinos', async (e) => (_ok(_alvo) && e.sender === _alvo.webContents ? Object.assign(destinos(), { eagle: await _eagle() }) : { pastas: [], recentes: [] }));
   try { ipcMain.removeHandler('arrastar:salvar'); } catch (_) {}
   ipcMain.handle('arrastar:salvar', (e, o) => (_ok(_alvo) && e.sender === _alvo.webContents ? salvar(o) : { ok: false, msg: 'Não autorizado.' }));
-  _criaFaixa();
-  _criaAlvo();   // pré-carrega (abre na hora quando a imagem chega)
+  _criaAlvo();   // a faixa (ou, com a borda desligada, o painel pré-carregado escondido)
   const repos = () => { clearTimeout(_recarregaT); _recarregaT = setTimeout(_criaFaixa, 500); };
   screen.on('display-metrics-changed', repos); screen.on('display-added', repos); screen.on('display-removed', repos);
   config.onDidChange && config.onDidChange('arrastar.borda', repos);
 }
-function parar() { if (_ok(_faixa)) _faixa.destroy(); if (_ok(_alvo)) _alvo.destroy(); if (_timer) clearInterval(_timer); _timer = null; }
+/** troca de estilo da barra: o painel segue o visual dela (windows.pushTemaMenus) */
+function tema(t) { try { if (_ok(_alvo)) _alvo.webContents.send('note:theme', t); } catch (_) {} }
+function parar() { if (_ok(_alvo)) _alvo.destroy(); _modoFaixa = false; if (_timer) clearInterval(_timer); _timer = null; }
 function refazBorda() { if (_ligado) _criaFaixa(); }
 
-module.exports = { soltaPainel, iniciar, parar, refazBorda, destinos, salvar, salvarUma, contexto, painelNoNavegador, _teste: { posFaixa: _posFaixa } };
+module.exports = { soltaPainel, tema, iniciar, parar, refazBorda, destinos, salvar, salvarUma, contexto, painelNoNavegador, _teste: { posFaixa: _posFaixa } };

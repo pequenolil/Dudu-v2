@@ -19,8 +19,8 @@ h1{font-size:16px;margin:0 0 2px;font-weight:700}
 .L{--lc:var(--ac);background:color-mix(in srgb,var(--lc) 7%,var(--pn));border:1px solid color-mix(in srgb,var(--lc) 40%,var(--bd));border-radius:var(--inrad,14px);position:relative;display:flex;flex-direction:column}
 .L::before{content:"";position:absolute;left:-1px;right:-1px;top:-1px;height:6px;background:var(--lc);border-radius:var(--inrad,14px) var(--inrad,14px) 0 0}
 .lh{display:flex;align-items:center;gap:10px;padding:14px 12px 8px}
-.lic{flex:none;width:42px;height:42px;border-radius:var(--inrad,12px);display:grid;place-items:center;font-size:23px;background:color-mix(in srgb,var(--lc) 22%,transparent);border:1px solid color-mix(in srgb,var(--lc) 55%,transparent);padding:0;cursor:pointer;position:relative}
-.lh .n{flex:1;font-weight:700;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:text;font-size:15px}
+.lic{flex:none;width:42px;height:42px;border-radius:var(--inrad,12px);display:grid;place-items:center;font-size:23px;background:color-mix(in srgb,var(--lc) 22%,transparent);border:1px solid color-mix(in srgb,var(--lc) 55%,transparent);padding:0;cursor:var(--cur-p,pointer);position:relative}
+.lh .n{flex:1;font-weight:700;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:var(--cur-t,text);font-size:15px}
 .lh .n small{display:block;font-weight:500;font-size:11.5px;color:var(--mu)}
 .lh .n input{font:inherit;font-weight:700;color:inherit;background:transparent;border:1px solid var(--lc);border-radius:6px;padding:1px 5px;width:100%}
 .prog{margin:0 12px 8px;height:7px;border-radius:5px;background:color-mix(in srgb,var(--tx) 12%,transparent);overflow:hidden}
@@ -28,7 +28,7 @@ h1{font-size:16px;margin:0 0 2px;font-weight:700}
 .mod{margin:0 12px 6px;display:flex;align-items:center;gap:8px;font-size:12px;color:var(--mu)}
 .mod .tag{display:inline-flex;align-items:center;gap:5px;padding:2px 9px;border-radius:99px;border:1px solid color-mix(in srgb,var(--lc) 50%,transparent);background:color-mix(in srgb,var(--lc) 14%,transparent);color:var(--tx);font-size:11.5px}
 .L.ob .tag{background:var(--lc);border-color:var(--lc);color:#fff;text-shadow:0 1px 0 rgba(0,0,0,.25)}
-.sw{position:relative;width:36px;height:20px;border-radius:11px;background:rgba(128,128,128,.4);cursor:pointer;border:0;padding:0;flex:none;margin-left:auto}
+.sw{position:relative;width:36px;height:20px;border-radius:11px;background:rgba(128,128,128,.4);cursor:var(--cur-p,pointer);border:0;padding:0;flex:none;margin-left:auto}
 .sw::after{content:"";position:absolute;top:3px;left:3px;width:14px;height:14px;border-radius:50%;background:#fff;transition:left .15s}
 .sw.on{background:var(--lc)}.sw.on::after{left:19px}
 .pick{position:absolute;z-index:20;top:48px;left:0;width:224px;background:var(--pn);border:1px solid var(--bd);border-radius:12px;padding:8px;box-shadow:0 8px 24px rgba(0,0,0,.35);display:flex;flex-wrap:wrap;gap:6px}
@@ -46,7 +46,7 @@ h1{font-size:16px;margin:0 0 2px;font-weight:700}
 .t:hover .tools,.t:focus-within .tools{pointer-events:auto}
 .t:hover .tools,.t:focus-within .tools{opacity:1}
 .t .rp.on{color:var(--lc);border-color:var(--lc)}
-button,select{font:inherit;color:inherit;border:1px solid var(--bd);background:var(--pn);border-radius:var(--inrad,8px);padding:3px 8px;cursor:pointer;font-size:12.5px}
+button,select{font:inherit;color:inherit;border:1px solid var(--bd);background:var(--pn);border-radius:var(--inrad,8px);padding:3px 8px;cursor:var(--cur-p,pointer);font-size:12.5px}
 button:hover,select:hover{border-color:var(--lc,var(--ac))}
 select{max-width:96px}
 .lb{padding:8px 12px;border-top:1px solid color-mix(in srgb,var(--lc) 30%,var(--bd));background:color-mix(in srgb,var(--lc) 9%,transparent);display:flex;flex-direction:column;gap:8px;font-size:12.5px}

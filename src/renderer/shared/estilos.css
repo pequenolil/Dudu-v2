@@ -27,7 +27,7 @@
 .q:focus{box-shadow:var(--infoc,var(--insh,none))}
 .sg{display:none;margin:0 -14px;padding:5px;border-top:1px solid var(--sgbd);background:var(--sgbg);-webkit-app-region:no-drag}
 .sg.on{display:block}
-.it{display:flex;justify-content:space-between;gap:12px;padding:5px 10px 5px 26px;border:1px solid transparent;border-radius:var(--itrad,4px);font-size:14px;color:var(--ittx);cursor:pointer}
+.it{display:flex;justify-content:space-between;gap:12px;padding:5px 10px 5px 26px;border:1px solid transparent;border-radius:var(--itrad,4px);font-size:14px;color:var(--ittx);cursor:var(--cur-p,pointer)}
 .it .tg{flex:none;font-size:11.5px;color:var(--itmu)}
 .it.sel,.it:hover{border-color:var(--itbd,transparent);background:var(--itsel);box-shadow:var(--itsh,none)}
 #bubble{background:var(--bbg)!important;border:1px solid var(--bbd)!important;color:var(--btx)!important;box-shadow:var(--bsh)!important;border-radius:var(--brad,12px)!important}
@@ -546,10 +546,12 @@ html.wsty{--bg:var(--npaper);--pn:color-mix(in srgb,var(--npaper) 90%,var(--nink
 html.wsty body{position:relative;border:var(--pbd,0);background:var(--npaper);color:var(--nink)}
 html.wsty body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;background:var(--gloss,none);opacity:.5}
 html.wsty body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;background:var(--deco,none)}
-html.wsty body>*{position:relative;z-index:1}
+:where(html.wsty body>*){position:relative;z-index:1}   /* :where = peso zero: quem tem posição própria (menu do botão direito, avisos) continua por cima, fora da grade */
 html.wsty .row{min-height:0;position:static;z-index:auto;gap:8px}
 html.wsty aside{background:var(--nbarbg);color:var(--nbarink);border-right:var(--nbd,1px solid var(--nline))}
 html.wsty aside h1{color:var(--nbarink);opacity:.85}
+/* textos de apoio da coluna (vazio, dicas): na cor da coluna (no XP, o cinza sumia no azul) */
+html.wsty aside .vazio,html.wsty aside .dica,html.wsty aside small{color:var(--nbarink);opacity:.78}
 html.wsty .mod:hover{background:color-mix(in srgb,var(--nbarink) 14%,transparent)}
 html.wsty .mod.on{background:color-mix(in srgb,var(--nbarink) 24%,transparent)}
 html.wsty input,html.wsty button,html.wsty .item{border-radius:var(--inrad,8px)}
@@ -614,6 +616,10 @@ html.nsty[data-sty=bocchi] #note::before,html.nsty[data-sty=bocchil] #note::befo
 [data-sty] .q,[data-sty] input[type=text],[data-sty] input:not([type]),[data-sty] input[type=password],[data-sty] textarea{cursor:var(--cur-t,text)}
 [data-sty] .it,[data-sty] button,[data-sty] a,[data-sty] select,[data-sty] label,[data-sty] .mod,[data-sty] .card,[data-sty] [role=button],[data-sty] [role=option]{cursor:var(--cur-p,pointer)}
 .rd .it,.rd .it:hover{cursor:var(--cur-a,default)}
+/* cursor certo para cada ação, no desenho do estilo (variáveis --cur-* do estilos.js) */
+[data-sty] :disabled,[data-sty] [aria-disabled=true]{cursor:var(--cur-no,not-allowed)}
+[data-sty] [contenteditable=true],[data-sty] [contenteditable=""]{cursor:var(--cur-t,text)}
+[data-sty][aria-busy=true],[data-sty][aria-busy=true] *{cursor:var(--cur-progress,progress)!important}
 .rd .it .pt{display:block;margin-top:2px;font-size:12px;font-weight:400;font-style:italic;color:var(--itmu,inherit);opacity:.95}
 .rd .it.sel .pt{color:inherit;opacity:.92}
 
@@ -1581,3 +1587,35 @@ html.nsty[data-sty=dudu] header{font-weight:800;text-shadow:2px 2px 0 #111}
 /* Technozen: na barra a caixa de texto é uma pílula (--inrad 999px). Nas janelas de menu (Tarefas, Diário, Galeria…)
  * esse raio ia para as caixas e cartões, que viravam círculos. Ali ele fica num arredondado normal. */
 html.wsty[data-sty=technozen]{--inrad:14px}
+/* ===== Barra limpa (classe .limpo, posta pelo estiloApply no mesmo elemento do data-sty; ligada por padrão, Aparência →
+   "Barra limpa"; gerado por ferramentas/barras/gera-limpo.py): tira os enfeites que ficavam empilhados. Ficam a cor, a borda,
+   o formato, o orbe, as letras em japonês, os glitches e as animações de cada estilo. Desligando, voltam todos os enfeites. ===== */
+html.limpo #fora,html.limpo #foraT{display:none}                   /* enfeites soltos: bolhas, quadradinhos, folhas, cristais */
+/* desenhos de fundo empilhados (grade, anéis, azulejos...): fora, menos as fitas do Aurora e o "pensando" que usa essa camada */
+.limpo:not([data-sty=aurora]):not([data-sty=metro]):not([data-sty=technozen]):not([data-sty=vidro]) .pill::after,
+.limpo:not(.bz):is([data-sty=metro],[data-sty=technozen],[data-sty=vidro]) .pill::after{display:none}
+/* Frutiger Aqua: água sutil dentro da barra (duas ondas devagar, em sentidos opostos, e poucas bolhas subindo), cortada na borda */
+.limpo[data-sty=aqua]{--gloss:linear-gradient(180deg,rgba(255,255,255,.3),rgba(255,255,255,.05) 42%,transparent 42.4%)}
+.limpo[data-sty=aqua] .pill>.sw::before{inset:auto;left:0;bottom:0;width:calc(100% + 160px);height:40%;opacity:1;mix-blend-mode:normal;transform:none;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 60' preserveAspectRatio='none'%3E%3Cpath d='M0 12 Q40 4 80 12 T160 12 V60 H0Z' fill='rgb%288,96,170%29' fill-opacity='.16'/%3E%3C/svg%3E") repeat-x 0 0/160px 100%;animation:aqAgua 20s linear infinite}
+.limpo[data-sty=aqua] .pill>.sw::after{left:-120px;bottom:0;width:calc(100% + 240px);height:32%;opacity:1;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 60' preserveAspectRatio='none'%3E%3Cpath d='M0 12 Q30 5 60 12 T120 12 V60 H0Z' fill='rgb%28150,226,255%29' fill-opacity='.13'/%3E%3Cpath d='M0 12 Q30 5 60 12 T120 12' fill='none' stroke='white' stroke-opacity='.28' stroke-width='1.1'/%3E%3C/svg%3E") repeat-x 0 0/120px 100%;animation:aqAgua2 13s linear infinite}
+@keyframes aqAgua{to{transform:translateX(-160px)}}
+@keyframes aqAgua2{from{transform:translateX(0)}to{transform:translateX(120px)}}
+.limpo[data-sty=aqua] .pill>.tn{overflow:hidden}
+.limpo[data-sty=aqua] .pill>.tn::after,.limpo[data-sty=aqua] .pill>.tn::before{content:"";display:block;position:absolute;left:0;right:0;top:0;pointer-events:none}
+.limpo[data-sty=aqua] .pill>.tn::after{height:calc(100% + 84px);background:radial-gradient(circle 1px at 23.7px 15.7px,rgba(255,255,255,0.76) 0 .7px,transparent 1px),radial-gradient(circle 3.3px at 24.9px 16.9px,rgba(255,255,255,.04) 0 2.1px,rgba(255,255,255,.38) 2.4px 3.1px,transparent 3.3px),radial-gradient(circle 2.9px at 79.2px 44.6px,rgba(255,255,255,.04) 0 1.7px,rgba(255,255,255,.38) 2.0px 2.8px,transparent 2.9px),radial-gradient(circle 2.5px at 144.6px 42.5px,rgba(255,255,255,.04) 0 1.3px,rgba(255,255,255,.38) 1.6px 2.4px,transparent 2.5px),radial-gradient(circle 2.5px at 227.9px 11px,rgba(255,255,255,.04) 0 1.3px,rgba(255,255,255,.38) 1.6px 2.4px,transparent 2.5px),radial-gradient(circle 2.6px at 293.5px 65.5px,rgba(255,255,255,.04) 0 1.4px,rgba(255,255,255,.38) 1.7px 2.5px,transparent 2.6px);background-size:330px 84px,330px 84px,330px 84px,330px 84px,330px 84px,330px 84px;animation:aqBolhas 16s linear infinite}
+.limpo[data-sty=aqua] .pill>.tn::before{height:calc(100% + 70px);background:radial-gradient(circle 2.1px at 17.6px 42.4px,rgba(255,255,255,.04) 0 0.9px,rgba(255,255,255,.3) 1.2px 2.0px,transparent 2.1px),radial-gradient(circle 2.1px at 89.4px 29px,rgba(255,255,255,.04) 0 0.9px,rgba(255,255,255,.3) 1.2px 2.0px,transparent 2.1px),radial-gradient(circle 1.5px at 125.5px 55.8px,rgba(255,255,255,.04) 0 0.3px,rgba(255,255,255,.3) 0.6px 1.4px,transparent 1.5px),radial-gradient(circle 1.5px at 186.9px 12.8px,rgba(255,255,255,.04) 0 0.3px,rgba(255,255,255,.3) 0.6px 1.4px,transparent 1.5px);background-size:230px 70px,230px 70px,230px 70px,230px 70px;animation:aqBolhas2 24s linear infinite}
+@keyframes aqBolhas{to{transform:translateY(-84px)}}
+@keyframes aqBolhas2{to{transform:translateY(-70px)}}
+/* pensando: a água anda um pouco mais rápido */
+html.limpo.bz[data-sty=aqua] .pill>.sw::before{animation:aqAgua 7s linear infinite}
+html.limpo.bz[data-sty=aqua] .pill>.sw::after{opacity:1;animation:aqAgua2 4.5s linear infinite}
+html.limpo.bz[data-sty=aqua] .pill>.tn::after{animation:aqBolhas 6s linear infinite}
+html.limpo.bz[data-sty=aqua] .pill>.tn::before{animation:aqBolhas2 9s linear infinite}
+/* também nas janelas que usam o estilo da barra (menus, Galeria, Lembretes...): a água no pé da janela e as bolhas por trás do conteúdo */
+html.limpo.wsty[data-sty=aqua] body::before,html.limpo.nsty[data-sty=aqua] #note::before{inset:0 auto 0 0;width:calc(100% + 160px);opacity:1;box-shadow:none;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 64' preserveAspectRatio='none'%3E%3Cpath d='M0 20 Q40 12 80 20 T160 20 V64 H0Z' fill='rgb%288,96,170%29' fill-opacity='.16'/%3E%3Cpath d='M0 32 Q20 27 40 32 T80 32 T120 32 T160 32 V64 H0Z' fill='rgb%28150,226,255%29' fill-opacity='.1'/%3E%3Cpath d='M0 32 Q20 27 40 32 T80 32 T120 32 T160 32' fill='none' stroke='white' stroke-opacity='.22' stroke-width='1'/%3E%3C/svg%3E") repeat-x 0 100%/160px 54px,linear-gradient(180deg,rgba(255,255,255,.07),transparent 45%);animation:aqAgua 26s linear infinite}
+html.limpo.wsty[data-sty=aqua] body::after,html.limpo.nsty[data-sty=aqua] #note::after{inset:0 0 auto 0;height:calc(100% + 260px);background:radial-gradient(circle 1px at 59.4px 49.6px,rgba(255,255,255,0.6) 0 .7px,transparent 1px),radial-gradient(circle 3.5px at 60.6px 50.8px,rgba(255,255,255,.04) 0 2.3px,rgba(255,255,255,.3) 2.6px 3.4px,transparent 3.5px),radial-gradient(circle 1px at 133.0px 97.2px,rgba(255,255,255,0.6) 0 .7px,transparent 1px),radial-gradient(circle 3.5px at 134.2px 98.4px,rgba(255,255,255,.04) 0 2.3px,rgba(255,255,255,.3) 2.6px 3.4px,transparent 3.5px),radial-gradient(circle 2.9px at 184.3px 20.8px,rgba(255,255,255,.04) 0 1.7px,rgba(255,255,255,.3) 2.0px 2.8px,transparent 2.9px),radial-gradient(circle 1px at 303.5px 110.9px,rgba(255,255,255,0.6) 0 .7px,transparent 1px),radial-gradient(circle 3.1px at 304.6px 112px,rgba(255,255,255,.04) 0 1.9px,rgba(255,255,255,.3) 2.2px 3.0px,transparent 3.1px),radial-gradient(circle 1px at 381.9px 117.3px,rgba(255,255,255,0.6) 0 .7px,transparent 1px),radial-gradient(circle 3.1px at 383px 118.4px,rgba(255,255,255,.04) 0 1.9px,rgba(255,255,255,.3) 2.2px 3.0px,transparent 3.1px),radial-gradient(circle 1.6px at 68.3px 88.5px,rgba(255,255,255,.04) 0 0.4px,rgba(255,255,255,.22) 0.7px 1.5px,transparent 1.6px),radial-gradient(circle 2.1px at 150px 68px,rgba(255,255,255,.04) 0 0.9px,rgba(255,255,255,.22) 1.2px 2.0px,transparent 2.1px),radial-gradient(circle 2.2px at 257.2px 40px,rgba(255,255,255,.04) 0 1.0px,rgba(255,255,255,.22) 1.3px 2.1px,transparent 2.2px);background-size:420px 260px,420px 260px,420px 260px,420px 260px,420px 260px,420px 260px,420px 260px,420px 260px,420px 260px,290px 130px,290px 130px,290px 130px;animation:aqBolhasJ 40s linear infinite}
+@keyframes aqBolhasJ{to{transform:translateY(-260px)}}
+@media (prefers-reduced-motion:reduce){.limpo[data-sty=aqua] .pill>.sw::before,.limpo[data-sty=aqua] .pill>.sw::after,.limpo[data-sty=aqua] .pill>.tn::after,.limpo[data-sty=aqua] .pill>.tn::before,html.limpo.wsty[data-sty=aqua] body::before,html.limpo.wsty[data-sty=aqua] body::after,html.limpo.nsty[data-sty=aqua] #note::before,html.limpo.nsty[data-sty=aqua] #note::after{animation:none}}

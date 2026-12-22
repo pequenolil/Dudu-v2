@@ -1,4 +1,6 @@
-# Gera os cursores do Du-Du (15 por estilo, no formato dos cursores padrão do Windows) e o cursores.zip.
+# Gera os cursores do Du-Du (os 17 do Windows por estilo, no formato dos cursores padrão) e o cursores.zip.
+# Também gera os cursores de DENTRO das janelas do Du-Du (agarrar, lupa, copiar, redimensionar coluna...: os que o
+# Windows não tem e o Chromium desenharia no visual padrão) como modelos SVG em src/renderer/shared/cursores-tema.js.
 # Wait e AppStarting também saem animados (.ani): o anel gira e o arco estica e encolhe, como no Windows 11.
 # Precisa de rsvg-convert e Pillow. Uso: python3 gera.py [pasta de saída]
 import json, os, struct, subprocess, io, sys, math, zipfile
@@ -23,6 +25,39 @@ CIMA = "M16,1.8 L23.2,10.8 L18.3,10.8 L18.3,29.5 L13.7,29.5 L13.7,10.8 L8.8,10.8
 CANETA = ("M2.2,29.8 L4.4,22.8 L21.6,5.6 L26.4,10.4 L9.2,27.6 Z M22.6,4.6 L24.4,2.8 Q25.9,1.4 27.4,2.8 L29.2,4.6 "
           "Q30.6,6.1 29.2,7.6 L27.4,9.4 Z")
 
+# --- formas novas (Windows 10+: Selecionar local / Selecionar pessoa; e as de dentro do Du-Du) ---
+PIN = ("M23.5,29.6 C21,25.6 18.8,23.5 18.8,20.4 A4.7,4.7 0 1 1 28.2,20.4 C28.2,23.5 26,25.6 23.5,29.6 Z "
+       "M23.5,18.6 A1.8,1.8 0 1 0 23.5,22.2 A1.8,1.8 0 1 0 23.5,18.6 Z")
+PESSOA = "M23.5,16 A3.1,3.1 0 1 1 23.49,16 Z M17.4,29.6 Q17.4,23.4 23.5,23.4 Q29.6,23.4 29.6,29.6 Z"
+CELULA = "M12,3 L20,3 L20,12 L29,12 L29,20 L20,20 L20,29 L12,29 L12,20 L3,20 L3,12 L12,12 Z"
+COLUNA = ("M12.6,5 L15,5 L15,27 L12.6,27 Z M17,5 L19.4,5 L19.4,27 L17,27 Z "
+          "M1.6,16 L7.6,10 L7.6,13.6 L11,13.6 L11,18.4 L7.6,18.4 L7.6,22 Z M30.4,16 L24.4,10 L24.4,13.6 L21,13.6 L21,18.4 L24.4,18.4 L24.4,22 Z")
+def capsula(x0, y0, x1, y1, r):
+    # dedo/cabo: segmento com pontas redondas, como contorno fechado
+    dx, dy = x1 - x0, y1 - y0; L = math.hypot(dx, dy) or 1; nx, ny = -dy / L * r, dx / L * r
+    return ('M%.2f,%.2f L%.2f,%.2f A%.2f,%.2f 0 0 1 %.2f,%.2f L%.2f,%.2f A%.2f,%.2f 0 0 1 %.2f,%.2f Z'
+            % (x0 + nx, y0 + ny, x1 + nx, y1 + ny, r, r, x1 - nx, y1 - ny, x0 - nx, y0 - ny, r, r, x0 + nx, y0 + ny))
+def ret(x0, y0, x1, y1, r):
+    return ('M%.2f,%.2f L%.2f,%.2f Q%.2f,%.2f %.2f,%.2f L%.2f,%.2f Q%.2f,%.2f %.2f,%.2f L%.2f,%.2f Q%.2f,%.2f %.2f,%.2f L%.2f,%.2f Q%.2f,%.2f %.2f,%.2f Z'
+            % (x0 + r, y0, x1 - r, y0, x1, y0, x1, y0 + r, x1, y1 - r, x1, y1, x1 - r, y1, x0 + r, y1, x0, y1, x0, y1 - r, x0, y0 + r, x0, y0, x0 + r, y0))
+MAO_ABERTA = [capsula(9.4, 15, 9.4, 7.6, 1.45), capsula(12.9, 14, 12.9, 4.6, 1.45), capsula(16.4, 14, 16.4, 5, 1.45),
+              capsula(19.9, 15, 19.9, 7.8, 1.45), capsula(7.6, 21.5, 4, 15.2, 1.45), ret(7.6, 13.4, 21.6, 27.4, 4.4)]
+MAO_FECHADA = [capsula(9.4, 14.6, 9.4, 11.6, 1.45), capsula(12.9, 14, 12.9, 10.4, 1.45), capsula(16.4, 14, 16.4, 10.6, 1.45),
+               capsula(19.9, 14.6, 19.9, 11.8, 1.45), ret(5.4, 15.8, 9.4, 21.4, 1.8), ret(7.6, 12.6, 21.6, 26.4, 4.4)]
+def uniao(partes, b):
+    # várias peças com um contorno só: primeiro todos os contornos, depois todos os recheios por cima
+    return (''.join('<path d="%s" fill="%s" stroke="%s" stroke-width="%.2f" stroke-linejoin="round"/>' % (d, b, b, SW[0] * 2) for d in partes) +
+            ''.join('<path d="%s" fill="url(#g)"/>' % d for d in partes))
+def selo(b, s, d=''):
+    # quadradinho no canto de baixo (copiar, atalho, menu), fora da escala do corpo
+    return ('<path d="%s" fill="url(#g)" stroke="%s" stroke-width="1.6" stroke-linejoin="round"/>' % (ret(18.6, 18.6, 29.4, 29.4, 2.4), b) +
+            ('<path d="%s" fill="none" stroke="%s" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>' % (d, b) if d else ''))
+def lupa(b, sinal):
+    corpo = anel(13, 13, 8, b, w=3.2)
+    corpo += '<path d="M19.4,19.4 L27,27" stroke="%s" stroke-width="7" stroke-linecap="round"/><path d="M19.4,19.4 L27,27" stroke="url(#g)" stroke-width="4.4" stroke-linecap="round"/>' % (b, )
+    corpo += '<path d="%s" stroke="%s" stroke-width="2.2" stroke-linecap="round"/>' % ('M9.4,13 L16.6,13' + (' M13,9.4 L13,16.6' if sinal == '+' else ''), b)
+    return corpo
+
 def cores(e):
     p = PAL[e]
     return p['borda'], p['topo'], p['base']
@@ -37,7 +72,11 @@ def grad(e):
             '<stop offset="0" stop-color="%s"/><stop offset="1" stop-color="%s"/></linearGradient>' % (t, s))
 
 ESCALA = {'Arrow': .78, 'Help': .78, 'AppStarting': .78, 'Hand': .68, 'IBeam': .74, 'Crosshair': .72, 'Wait': .74, 'No': .74,
-          'SizeNS': .72, 'SizeWE': .72, 'SizeNWSE': .72, 'SizeNESW': .72, 'SizeAll': .74, 'UpArrow': .74, 'NWPen': .72}
+          'SizeNS': .72, 'SizeWE': .72, 'SizeNWSE': .72, 'SizeNESW': .72, 'SizeAll': .74, 'UpArrow': .74, 'NWPen': .72,
+          'Pin': .62, 'Person': .62,
+          # só dentro do Du-Du (CSS):
+          'grab': .72, 'grabbing': .72, 'zoomin': .8, 'zoomout': .8, 'copy': .78, 'alias': .78, 'nodrop': .78, 'menu': .78,
+          'cell': .74, 'colresize': .74, 'rowresize': .74, 'vtext': .74}
 SW = [2.3]
 HALO = {}   # estilos com borda dupla por fora: {'estilo': (cor de fora, cor de dentro)} (o Chaveiro ficou sem: carregado demais)
 EST = ['']
@@ -107,17 +146,40 @@ def svg(e, nome, fase=None):
     elif nome == 'AppStarting':
         corpo = forma(SETA, b) + ('<circle cx="23" cy="22.5" r="5.6" fill="none" stroke="%s" stroke-width="4.8"/>'
                                  '<circle cx="23" cy="22.5" r="5.6" fill="none" stroke="%s" stroke-opacity=".35" stroke-width="2.6"/>' % (b, s)) + anel(23, 22.5, 5.6, b, arco=arco, w=2.6)
+    elif nome in ('Pin', 'Person'):
+        corpo = forma(MAO, b) + '<path d="%s" fill="none" stroke="%s" stroke-width="1" stroke-linecap="round"/>' % (MAO_LINHAS, b)
+    elif nome == 'grab': corpo = uniao(MAO_ABERTA, b)
+    elif nome == 'grabbing': corpo = uniao(MAO_FECHADA, b) + '<path d="M11.15,15.4 L11.15,17.4 M14.65,15.4 L14.65,17.4 M18.15,15.4 L18.15,17.4" stroke="%s" stroke-width="1" stroke-linecap="round"/>' % b
+    elif nome == 'zoomin': corpo = lupa(b, '+')
+    elif nome == 'zoomout': corpo = lupa(b, '-')
+    elif nome in ('copy', 'alias', 'nodrop', 'menu'): corpo = forma(SETA, b)
+    elif nome == 'cell': corpo = forma(CELULA, b)
+    elif nome == 'colresize': corpo = forma(COLUNA, b)
+    elif nome == 'rowresize': corpo = forma(COLUNA, b, 'rotate(90 16 16)')
+    elif nome == 'vtext': corpo = forma(IBEAM, b, 'rotate(90 16 16)')
     elif nome == 'Help':
         corpo = forma(SETA, b) + ('<text x="23" y="26" text-anchor="middle" font-family="DejaVu Sans" font-weight="bold" font-size="14" '
                                  'fill="url(#g)" stroke="%s" stroke-width="2.3" stroke-linejoin="round" paint-order="stroke">?</text>' % b)
     k = ESCALA[nome]; hx, hy = PONTO[nome]
     corpo = '<g transform="translate(%.3f %.3f) scale(%.3f) translate(%.3f %.3f)">%s</g>' % (hx, hy, k, -hx, -hy, corpo)
+    # selos no canto, em tamanho cheio (fora da escala do corpo)
+    if nome == 'Pin': corpo += forma(PIN, b)
+    elif nome == 'Person': corpo += forma(PESSOA, b)
+    elif nome == 'copy': corpo += selo(b, s, 'M24,20.9 L24,27.1 M20.9,24 L27.1,24')
+    elif nome == 'alias': corpo += selo(b, s, 'M21.4,26.8 Q21.4,21.6 26.4,21.6 M23.8,20 L26.6,21.6 L24.8,24.2')
+    elif nome == 'menu': corpo += selo(b, s, 'M21.4,21.8 L26.6,21.8 M21.4,24 L26.6,24 M21.4,26.2 L26.6,26.2')
+    elif nome == 'nodrop': corpo += anel(24, 24, 5, b, w=2.4) + '<path d="M20.6,20.6 L27.4,27.4" stroke="%s" stroke-width="4.2" stroke-linecap="round"/><path d="M20.6,20.6 L27.4,27.4" stroke="url(#g)" stroke-width="2.4" stroke-linecap="round"/>' % b
     return '<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32"><defs>%s</defs>%s</svg>' % (grad(e), corpo)
 
 PONTO = {'Arrow': (1.5, 1.5), 'Help': (1.5, 1.5), 'AppStarting': (1.5, 1.5), 'Hand': (12.25, 1.3), 'IBeam': (16, 16),
          'Crosshair': (16, 16), 'Wait': (16, 16), 'No': (16, 16), 'SizeNS': (16, 16), 'SizeWE': (16, 16), 'SizeNWSE': (16, 16),
-         'SizeNESW': (16, 16), 'SizeAll': (16, 16), 'UpArrow': (16, 1.8), 'NWPen': (2.2, 29.8)}
-NOMES = list(PONTO)
+         'SizeNESW': (16, 16), 'SizeAll': (16, 16), 'UpArrow': (16, 1.8), 'NWPen': (2.2, 29.8),
+         'Pin': (12.25, 1.3), 'Person': (12.25, 1.3)}
+NOMES = list(PONTO)   # os 17 do Windows (HKCU\Control Panel\Cursors)
+# só dentro das janelas do Du-Du (o Windows não tem; sem tema o Chromium desenharia o padrão dele)
+EXTRA = {'grab': (15, 15), 'grabbing': (15, 16), 'zoomin': (13, 13), 'zoomout': (13, 13), 'copy': (1.5, 1.5), 'alias': (1.5, 1.5),
+         'nodrop': (1.5, 1.5), 'menu': (1.5, 1.5), 'cell': (16, 16), 'colresize': (16, 16), 'rowresize': (16, 16), 'vtext': (16, 16)}
+PONTO.update(EXTRA)
 
 def png(svgtxt, tam):
     r = subprocess.run(['rsvg-convert', '-w', str(tam), '-h', str(tam), '-f', 'png'], input=svgtxt.encode(), capture_output=True, check=True)
@@ -181,6 +243,38 @@ def previa(e, pasta):
     fila.save(os.path.join(pasta, e + '.png'), optimize=True)
     png(svg(e, 'Wait', 0.25), t).save(os.path.join(pasta, e + '-espera.png'), optimize=True)
 
+# --- modelos dos cursores de DENTRO das janelas (CSS): mesmo desenho dos do Windows, cores trocadas em JS ---
+INI, FIM = '/* CURSORES-TEMA:INICIO (gerado por ferramentas/cursores/gera.py --modelos; não editar à mão) */', '/* CURSORES-TEMA:FIM */'
+def modelos_js():
+    import re
+    PAL['__m'] = {'borda': '%B%', 'topo': '%T%', 'base': '%S%'}
+    PAL['bocchi__m'] = PAL['__m']
+    try:
+        mod = {}
+        for n in PONTO:
+            corpo = re.sub(r'^<svg[^>]*><defs>.*?</defs>', '', svg('__m', n)).replace('</svg>', '')
+            mod[n] = [PONTO[n][0], PONTO[n][1], corpo]
+        corpo = re.sub(r'^<svg[^>]*><defs>.*?</defs>', '', svg('bocchi__m', 'Arrow')).replace('</svg>', '')
+        mod['Arrow*'] = [PONTO['Arrow'][0], PONTO['Arrow'][1], corpo]
+        gb = grad('__m')
+    finally:
+        del PAL['__m'], PAL['bocchi__m']
+    pal = {e: [v['borda'], v['topo'], v['base']] for e, v in sorted(PAL.items())}
+    return (INI + '\n  var CUR_PAL = ' + json.dumps(pal, separators=(',', ':')) + ';\n'
+            '  var CUR_GRAD = ' + json.dumps(gb) + ', CUR_GPOP = ' + json.dumps(grad('pop')) + ';\n'
+            '  var CUR_MOD = ' + json.dumps(mod, separators=(',', ':'), ensure_ascii=False) + ';\n  ' + FIM)
+def grava_modelos(raiz):
+    for rel in ('src/renderer/shared/estilos.js', 'src/renderer/estilos.js'):
+        f = os.path.join(raiz, rel)
+        b = open(f, 'rb').read().decode('utf-8')
+        i, j = b.index('/* CURSORES-TEMA:INICIO'), b.index(FIM) + len(FIM)
+        nl = '\r\n' if '\r\n' in b else '\n'
+        open(f, 'wb').write((b[:i] + modelos_js().replace('\n', nl) + b[j:]).encode('utf-8'))
+        print('modelos gravados em', rel)
+
+if __name__ == '__main__' and sys.argv[1:2] == ['--modelos']:   # python3 gera.py --modelos <raiz do projeto>
+    grava_modelos(sys.argv[2] if len(sys.argv) > 2 else os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..'))
+    sys.exit(0)
 if __name__ == '__main__':
     so = sys.argv[2].split(',') if len(sys.argv) > 2 else list(PAL)
     PREVIAS = os.environ.get('PREVIAS')   # pasta das prévias (src/renderer/cursores); sem ela, não gera

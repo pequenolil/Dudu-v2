@@ -17,12 +17,12 @@ header{background:var(--bar);display:flex;align-items:center;gap:2px;padding:4px
 header b{flex:1;font-family:var(--hand);font-size:1.3rem;padding-left:4px}
 header.hot{background:var(--hot);color:var(--hot-ink);animation:wiggle .5s 3}
 @keyframes wiggle{25%{transform:rotate(-1.5deg)}75%{transform:rotate(1.5deg)}}
-.ib{-webkit-app-region:no-drag;background:none;border:0;color:inherit;font-size:1.1rem;width:30px;height:30px;border-radius:6px;cursor:pointer;opacity:.75}
+.ib{-webkit-app-region:no-drag;background:none;border:0;color:inherit;font-size:1.1rem;width:30px;height:30px;border-radius:6px;cursor:var(--cur-p,pointer);opacity:.75}
 .ib:hover{background:var(--hov,rgba(0,0,0,.08));opacity:1}
 .ib.on{background:var(--hov2,rgba(0,0,0,.15));opacity:1}
 #list{flex:1;overflow:auto;padding:6px 10px}
 .t{display:flex;gap:8px;align-items:flex-start;padding:6px 0;border-bottom:1px dashed var(--line)}
-.box{flex:none;width:calc(var(--nm,23px)*.95);height:calc(var(--nm,23px)*.95);margin-top:3px;border:2px solid var(--ink);border-radius:5px;background:transparent;color:var(--ink);font-size:calc(var(--nm,23px)*.6);line-height:1;cursor:pointer;padding:0}
+.box{flex:none;width:calc(var(--nm,23px)*.95);height:calc(var(--nm,23px)*.95);margin-top:3px;border:2px solid var(--ink);border-radius:5px;background:transparent;color:var(--ink);font-size:calc(var(--nm,23px)*.6);line-height:1;cursor:var(--cur-p,pointer);padding:0}
 .t.done .box{background:var(--ink);color:var(--paper)}
 .tx{flex:1;min-width:0}
 .nm{font-family:var(--hand);font-size:var(--nm,23px);line-height:1.1;overflow-wrap:anywhere}
@@ -33,10 +33,10 @@ header.hot{background:var(--hot);color:var(--hot-ink);animation:wiggle .5s 3}
 #sp.open{display:flex}
 #sp .r{display:flex;gap:6px;align-items:center}
 #sp select{flex:1;font:inherit;padding:4px;border:1px solid var(--line);border-radius:6px;background:var(--field,rgba(255,255,255,.7));color:var(--ink)}
-#sp button{font:inherit;font-weight:600;background:var(--ink);color:var(--paper);border:0;border-radius:6px;padding:5px 10px;cursor:pointer}
+#sp button{font:inherit;font-weight:600;background:var(--ink);color:var(--paper);border:0;border-radius:6px;padding:5px 10px;cursor:var(--cur-p,pointer)}
 #sp input[type=range]{padding:0;flex:1}
 #sf{font-size:.75rem;color:var(--muted)}
-.gr{flex:none;width:12px;margin-top:2px;color:var(--muted);cursor:grab;user-select:none;font-size:14px;line-height:1.6;letter-spacing:-2px}
+.gr{flex:none;width:12px;margin-top:2px;color:var(--muted);cursor:var(--cur-grab,grab);user-select:none;font-size:14px;line-height:1.6;letter-spacing:-2px}
 .t.drag{opacity:.4}
 .sec{font-size:.7rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:700}
 .lb{width:62px;flex:none;font-size:.75rem;color:var(--muted)}
@@ -45,10 +45,10 @@ header.hot{background:var(--hot);color:var(--hot-ink);animation:wiggle .5s 3}
 #sp .sw button.sel{border-color:var(--ink);box-shadow:0 0 0 1px var(--paper) inset}
 #cc{width:30px;height:24px;padding:0;flex:none}
 .t.ln{box-shadow:inset 4px 0 0 var(--lc);padding-left:9px}
-.ob{display:inline-flex;align-items:center;gap:3px;font:700 .66rem/1 system-ui,"Segoe UI",sans-serif;letter-spacing:.02em;padding:2px 7px;border-radius:99px;margin-left:6px;vertical-align:3px;border:1px solid var(--lc,var(--ink));color:var(--ink);background:color-mix(in srgb,var(--lc,var(--ink)) 16%,transparent);white-space:nowrap;cursor:default;font-family:system-ui,"Segoe UI",sans-serif}
+.ob{display:inline-flex;align-items:center;gap:3px;font:700 .66rem/1 system-ui,"Segoe UI",sans-serif;letter-spacing:.02em;padding:2px 7px;border-radius:99px;margin-left:6px;vertical-align:3px;border:1px solid var(--lc,var(--ink));color:var(--ink);background:color-mix(in srgb,var(--lc,var(--ink)) 16%,transparent);white-space:nowrap;cursor:var(--cur-a,default);font-family:system-ui,"Segoe UI",sans-serif}
 .ob.o{background:var(--lc,var(--ink));color:#fff;text-shadow:0 1px 0 rgba(0,0,0,.3)}
 .ob.fz{opacity:.55;text-decoration:line-through}
-.ob.tg{cursor:pointer;opacity:0;border-style:dashed;background:none}
+.ob.tg{cursor:var(--cur-p,pointer);opacity:0;border-style:dashed;background:none}
 .t:hover .ob.tg{opacity:.7}
 #obc{display:none;font:700 .68rem/1 system-ui,"Segoe UI",sans-serif;padding:3px 8px;border-radius:99px;background:var(--ink);color:var(--paper);margin-right:4px;-webkit-app-region:no-drag}
 #obc.on{display:inline-block}
@@ -57,7 +57,7 @@ header.hot{background:var(--hot);color:var(--hot-ink);animation:wiggle .5s 3}
 .tbox.off{opacity:.7}
 .tbox.end{background:var(--hot);color:var(--hot-ink)}
 .ib.sm{width:24px;height:24px;font-size:.85rem}
-.lk{background:none;border:0;color:var(--muted);font:inherit;font-size:.9em;cursor:pointer;opacity:0;padding:0 2px}
+.lk{background:none;border:0;color:var(--muted);font:inherit;font-size:.9em;cursor:var(--cur-p,pointer);opacity:0;padding:0 2px}
 .t:hover .lk,.lk:focus-visible{opacity:.9}
 .bar{height:5px;background:var(--line);border-radius:3px;margin-top:4px;overflow:hidden}
 .bar i{display:block;height:100%;background:var(--ink)}
@@ -66,7 +66,7 @@ header.hot{background:var(--hot);color:var(--hot-ink);animation:wiggle .5s 3}
 #fd .r2{display:flex;gap:6px;align-items:center}
 .empty{color:var(--muted);text-align:center;padding:20px 8px;font-family:var(--hand);font-size:1.3rem}
 /* tarefas da janela Tarefas, direto aqui (sem precisar virar lembrete) */
-.tsec{display:flex;align-items:center;gap:6px;width:100%;margin:10px 0 2px;padding:4px 0;border:0;background:none;color:var(--muted);font:700 .72rem/1 system-ui,"Segoe UI",sans-serif;letter-spacing:.06em;text-transform:uppercase;cursor:pointer;text-align:left}
+.tsec{display:flex;align-items:center;gap:6px;width:100%;margin:10px 0 2px;padding:4px 0;border:0;background:none;color:var(--muted);font:700 .72rem/1 system-ui,"Segoe UI",sans-serif;letter-spacing:.06em;text-transform:uppercase;cursor:var(--cur-p,pointer);text-align:left}
 .tsec::after{content:"";flex:1;border-top:1px dashed var(--line)}
 .tsec .sv{transition:transform .15s}.tsec.fech .sv{transform:rotate(-90deg)}
 .t.tk .gr{visibility:hidden}
@@ -76,7 +76,7 @@ header.hot{background:var(--hot);color:var(--hot-ink);animation:wiggle .5s 3}
 #f .full{grid-column:1/-1}
 input,#f select{width:100%;font:inherit;padding:5px 6px;border:1px solid var(--line);border-radius:6px;background:var(--field,rgba(255,255,255,.7));color:var(--ink)}
 label{display:block;font-size:.7rem;color:var(--muted)}
-#f button{grid-column:1/-1;font:inherit;font-weight:600;background:var(--ink);color:var(--paper);border:0;border-radius:6px;padding:6px;cursor:pointer}
+#f button{grid-column:1/-1;font:inherit;font-weight:600;background:var(--ink);color:var(--paper);border:0;border-radius:6px;padding:6px;cursor:var(--cur-p,pointer)}
 :focus-visible{outline:2px solid var(--ink);outline-offset:1px}
 @media (prefers-reduced-motion:reduce){header.hot{animation:none}}
 /* quadro pequeno: cabeçalho e espaçamentos mais enxutos para caber em janelas estreitas/baixas */
@@ -139,8 +139,15 @@ label{display:block;font-size:.7rem;color:var(--muted)}
   var list=document.getElementById("list"),hd=document.getElementById("hd"),f=document.getElementById("f"),
       n=document.getElementById("n"),s=document.getElementById("s"),e2=document.getElementById("e"),m=document.getElementById("m"),
       pin=document.getElementById("pin"),hide=document.getElementById("hide");
-  function load(){try{tasks=JSON.parse(localStorage.getItem(KEY)||"[]")}catch(x){tasks=[]}tasks=tasks.filter(function(t){return !t.hidden})}
-  function save(){try{localStorage.setItem(KEY,JSON.stringify(tasks))}catch(x){}}
+  /* lembretes num arquivo (%AppData%\dudu-v2\lembretes.json, features/lembretes-arquivo): vale o arquivo; sem ele
+   * (1ª vez), lê o localStorage de sempre e já grava o arquivo. O localStorage não é apagado e segue gravado junto. */
+  var ARQ=window.api&&window.api.lembretes;
+  function load(){
+    var a=null;try{a=ARQ?ARQ.ler():null}catch(x){}
+    if(a&&Array.isArray(a.tarefas))tasks=a.tarefas;
+    else{try{tasks=JSON.parse(localStorage.getItem(KEY)||"[]")}catch(x){tasks=[]}if(a&&a.ok){try{ARQ.gravar(tasks)}catch(x){}}}
+    tasks=tasks.filter(function(t){return !t.hidden})}
+  function save(){try{localStorage.setItem(KEY,JSON.stringify(tasks))}catch(x){}try{if(ARQ)ARQ.gravar(tasks)}catch(x){}}
   function today(){var d=new Date();return d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate()}
   function mins(t){var p=t.split(":");return +p[0]*60+ +p[1]}
   function nowMin(){var d=new Date();return d.getHours()*60+d.getMinutes()}

@@ -33,12 +33,15 @@
 
   var chars = null;
   
+  /* os exemplos que passam no campo também ensinam: cada um mostra um jeito de usar que pouca gente descobre sozinha */
   var placeholders = [
     'Peça ao Du-Du: abrir um mangá',
+    'Escreva só o nome de um arquivo para achar',
     'Peça ao Du-Du: criar um lembrete',
+    'Pergunte: como faço para mudar o tema?',
+    'Peça ao Du-Du: quero desenhar um samurai',
     'Peça ao Du-Du: tocar uma música',
-    'Peça ao Du-Du: o que é Machine Learning?',
-    'Peça ao Du-Du: contar uma piada'
+    'Digite “aprender” para ver as lições'
   ];
   var placeholderIndex = 0;
 
@@ -1634,6 +1637,7 @@
         var cmd = q.value.trim();
         if (!cmd) return;
         busy = true;
+        document.documentElement.setAttribute('aria-busy', 'true');   // cursor "trabalhando em segundo plano" do estilo enquanto pensa
         hist.push(cmd);
         var ehBuscaArq = !!pedidoArquivo(cmd) || (_textoLista === cmd && items.some(function(x) { return x.caminho; }));   // sem "acha", com arquivos já na lista
         cancelarSug();
@@ -1647,6 +1651,7 @@
         if (window.api && window.api.cmdExec) {
           window.api.cmdExec(cmd).then(function(res) {
             busy = false;
+            document.documentElement.removeAttribute('aria-busy');
             if (micb) micb.classList.remove('listening');
             var isOk = !!(res && !res.error && res.ok !== false);
             somGlitch(isOk);
@@ -1686,6 +1691,7 @@
             
           }).catch(function(err) {
             busy = false;
+            document.documentElement.removeAttribute('aria-busy');
             if (micb) micb.classList.remove('listening');
             somGlitch(false);
             q.value = '';
@@ -1695,6 +1701,7 @@
           });
         } else {
           busy = false;
+          document.documentElement.removeAttribute('aria-busy');
         }
       }
     });

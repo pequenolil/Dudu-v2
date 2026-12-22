@@ -8,7 +8,7 @@ html.mini .wb,html.mini .q,html.mini #sg,html.mini #rd,html.mini #m,html.mini #s
 #wrap{position:relative}
 #gx{display:none;position:absolute;pointer-events:none;z-index:7}
 html.mini #wrap{width:58px}
-html.mini .pill{width:58px;height:58px;padding:0!important;border-radius:50%;-webkit-app-region:no-drag;cursor:pointer}
+html.mini .pill{width:58px;height:58px;padding:0!important;border-radius:50%;-webkit-app-region:no-drag;cursor:var(--cur-p,pointer)}
 html.mini .row{min-height:58px;justify-content:center;gap:0;padding:0!important;-webkit-app-region:no-drag}
 html.mini .orb{margin:0}
 html.nobar .pill,html.nobar #onom{display:none!important}
@@ -61,7 +61,7 @@ html.nobar .pill,html.nobar #onom{display:none!important}
 #sg .grp:first-child{padding-top:2px}
 #sg .it .linhas mark{background:none;color:inherit;font-weight:800}
 #sg .it.arq{position:relative}
-#sg .it .chev{position:absolute;top:50%;margin-top:-11px;width:20px;height:22px;line-height:22px;margin-left:-4px;text-align:center;font-size:15px;font-weight:700;color:var(--itmu);border-radius:5px;cursor:pointer;transition:transform .15s,background-color .1s}
+#sg .it .chev{position:absolute;top:50%;margin-top:-11px;width:20px;height:22px;line-height:22px;margin-left:-4px;text-align:center;font-size:15px;font-weight:700;color:var(--itmu);border-radius:5px;cursor:var(--cur-p,pointer);transition:transform .15s,background-color .1s}
 #sg .it .chev:hover{background:rgba(127,127,127,.28);color:inherit}
 #sg .it .chev{opacity:.5}
 #sg .it:hover .chev,#sg .it.sel .chev,#sg .it.aberta .chev{opacity:1}
@@ -91,7 +91,7 @@ html.nobar .pill,html.nobar #onom{display:none!important}
 /* botões de tipo, com a pílula que desliza até o escolhido */
 #sg .chips{position:sticky;top:-5px;z-index:2;display:flex;gap:4px;margin:-5px -5px 3px;padding:7px 9px 6px;background:var(--sgbg);border-bottom:1px solid var(--sgbd)}
 #sg .chips .ind{position:absolute;left:0;top:7px;height:24px;border-radius:12px;background:var(--itsel);box-shadow:var(--itsh,none);transition:transform .22s cubic-bezier(.3,.7,.2,1),width .22s cubic-bezier(.3,.7,.2,1);pointer-events:none}
-#sg .chips .chip{all:unset;position:relative;z-index:1;height:24px;line-height:24px;padding:0 10px;border-radius:12px;font-size:12px;color:var(--ittx);opacity:.72;cursor:pointer;white-space:nowrap;transition:opacity .12s}
+#sg .chips .chip{all:unset;position:relative;z-index:1;height:24px;line-height:24px;padding:0 10px;border-radius:12px;font-size:12px;color:var(--ittx);opacity:.72;cursor:var(--cur-p,pointer);white-space:nowrap;transition:opacity .12s}
 #sg .chips .chip:hover{opacity:1}
 #sg .chips .chip.on{opacity:1;font-weight:700}
 #sg .chips .chip:focus-visible{outline:2px solid currentColor;outline-offset:1px}
@@ -159,8 +159,8 @@ html.nobar .pill,html.nobar #onom{display:none!important}
 /* rodapé de ações (estilo Raycast) */
 .rodape{position:relative;z-index:3;display:flex;align-items:center;gap:4px;margin:0 -14px;padding:4px 10px 4px 14px;border-top:1px solid var(--sgbd);background:var(--sgbg);color:var(--ittx);font-size:11.5px;-webkit-app-region:no-drag;animation:vazioEntra .18s ease-out both}
 .rodape .rd-info{flex:1;opacity:.55;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.rodape .rd-link{color:inherit;font-weight:700;text-decoration:underline;cursor:pointer}
-.rodape .rd-bt{all:unset;display:inline-flex;align-items:center;gap:5px;padding:3px 7px;border-radius:6px;cursor:pointer;opacity:.85}
+.rodape .rd-link{color:inherit;font-weight:700;text-decoration:underline;cursor:var(--cur-p,pointer)}
+.rodape .rd-bt{all:unset;display:inline-flex;align-items:center;gap:5px;padding:3px 7px;border-radius:6px;cursor:var(--cur-p,pointer);opacity:.85}
 .rodape .rd-bt:hover{opacity:1;background:rgba(127,127,127,.18)}
 .rodape .rd-bt:first-of-type span{font-weight:700}
 .rodape kbd{font:600 10px/16px "Segoe UI",system-ui,sans-serif;min-width:16px;padding:0 4px;text-align:center;border:1px solid var(--sgbd);border-radius:4px;opacity:.8}
@@ -202,13 +202,13 @@ html.nobar .pill,html.nobar #onom{display:none!important}
 #sg .it.arq:hover .acts{display:flex}
 #sg .it.arq:hover .tg{display:none}
 #sg .it.arq .tg{font-size:11px;color:var(--tx2,var(--itmu));opacity:var(--tx2o,.75)}
-#sg .it .acts .ic{all:unset;display:grid;place-items:center;width:28px;height:28px;border-radius:7px;color:inherit;opacity:.7;cursor:pointer}
+#sg .it .acts .ic{all:unset;display:grid;place-items:center;width:28px;height:28px;border-radius:7px;color:inherit;opacity:.7;cursor:var(--cur-p,pointer)}
 #sg .it .acts .ic:hover{opacity:1;background:rgba(127,127,127,.25)}
 #sg .it .acts .ic:focus-visible{outline:2px solid currentColor;outline-offset:1px}
 /* fora do #sg: precisa ficar acima das camadas de enfeite da barra (.gl/.tn), como .row e .sg */
 .pv,.acoes{position:relative;z-index:3}
 .acoes{display:flex;flex-wrap:wrap;gap:6px;margin:0 -14px;padding:8px 14px;border-top:1px solid var(--sgbd);background:var(--sgbg);color:var(--ittx);-webkit-app-region:no-drag}
-.acoes button{all:unset;display:flex;gap:8px;align-items:center;padding:5px 10px;border-radius:7px;background:rgba(127,127,127,.16);font-size:12.5px;cursor:pointer}
+.acoes button{all:unset;display:flex;gap:8px;align-items:center;padding:5px 10px;border-radius:7px;background:rgba(127,127,127,.16);font-size:12.5px;cursor:var(--cur-p,pointer)}
 .acoes button:hover{background:rgba(127,127,127,.3)}
 .acoes kbd{font:inherit;font-size:10.5px;opacity:.6}
 

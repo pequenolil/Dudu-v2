@@ -1,12 +1,13 @@
 ﻿# Aplica os cursores do Du-Du (um conjunto por estilo de barra) ou volta ao padrao do Windows.
-# Mexe nos 15 cursores do usuario atual (seta, ajuda, carregando, espera, mira, texto, caneta, proibido, redimensionar, mao...).
+# Mexe nos 17 cursores do usuario atual (seta, ajuda, carregando, espera, mira, texto, caneta, proibido, redimensionar, mao,
+# e os do Windows 10+: "Selecionar local" (Pin) e "Selecionar pessoa" (Person)).
 # "Ocupado" (Wait) e "Trabalhando em segundo plano" (AppStarting) usam a versao animada (.ani) quando o estilo tem uma.
 param([string]$Estilo = "", [switch]$Restaurar, [switch]$Auto)
 $ErrorActionPreference = "Stop"
 $pasta = Split-Path -Parent $MyInvocation.MyCommand.Path
 $dados = Join-Path $env:LOCALAPPDATA "DuDuCursores"
 $reg = "HKCU:\Control Panel\Cursors"
-$nomes = @("Arrow", "Help", "AppStarting", "Wait", "Crosshair", "IBeam", "NWPen", "No", "SizeNS", "SizeWE", "SizeNWSE", "SizeNESW", "SizeAll", "UpArrow", "Hand")
+$nomes = @("Arrow", "Help", "AppStarting", "Wait", "Crosshair", "IBeam", "NWPen", "No", "SizeNS", "SizeWE", "SizeNWSE", "SizeNESW", "SizeAll", "UpArrow", "Hand", "Pin", "Person")
 
 Add-Type -TypeDefinition @"
 using System;
@@ -127,7 +128,9 @@ try {
     if ($z) {
       $ent = $z.GetEntry("$Estilo/$n.ani")
       if ($ent) { $ext = "ani" } else { $ent = $z.GetEntry("$Estilo/$n.cur") }
+      if (-not $ent) { continue }   # estilo antigo sem esse cursor: deixa o que o Windows tem
     } elseif (Test-Path (Join-Path $origem "$n.ani")) { $ext = "ani" }
+    elseif (-not (Test-Path (Join-Path $origem "$n.cur"))) { continue }
     $alvo = Join-Path $destino "$n.$ext"
     if ($ent) { [System.IO.Compression.ZipFileExtensions]::ExtractToFile($ent, $alvo, $true) }
     else { Copy-Item -Path (Join-Path $origem "$n.$ext") -Destination $alvo -Force }

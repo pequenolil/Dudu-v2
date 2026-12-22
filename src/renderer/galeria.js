@@ -2133,6 +2133,7 @@
     else {
       root.classList.remove('wsty', 'gsty'); root.removeAttribute('data-sty'); root.removeAttribute('data-eye'); root.removeAttribute('data-pv');
       ['--h', '--s', '--dk', '--au', '--ac2', '--cur-a', '--cur-p', '--cur-t'].forEach((k) => root.style.removeProperty(k));
+      if (window.estiloTiraCursores) window.estiloTiraCursores(root);   // os outros cursores do estilo (agarrar, lupa...)
     }
     layoutDepois();
     setTimeout(corJanela, 60);

@@ -14,7 +14,7 @@ try { var __lk = new URLSearchParams(location.search).get('look'); if (__lk) { _
 html,body{margin:0;background:transparent;overflow:hidden;user-select:none}
 body{padding:14px;font-family:"Segoe UI",system-ui,sans-serif}
 .pill.dock{padding:6px 0;width:56px;display:flex;flex-direction:column;align-items:center;gap:4px;-webkit-app-region:no-drag}
-.dock button{position:relative;z-index:3;width:42px;height:42px;padding:0;border:0;border-radius:calc(var(--rad,12px) * .7);background:transparent;cursor:pointer;display:grid;place-items:center;
+.dock button{position:relative;z-index:3;width:42px;height:42px;padding:0;border:0;border-radius:calc(var(--rad,12px) * .7);background:transparent;cursor:var(--cur-p,pointer);display:grid;place-items:center;
   transition:transform .12s ease,background-color .12s ease}
 .dock button img{width:34px;height:34px;display:block;pointer-events:none;filter:drop-shadow(0 1px 1.5px rgba(0,0,0,.25))}
 .dock button:hover{transform:translateY(-1px) scale(1.07);background:color-mix(in srgb,var(--tx,#000) 12%,transparent)}
