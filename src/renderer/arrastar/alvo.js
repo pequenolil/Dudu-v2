@@ -90,6 +90,14 @@
     t.append(el('span', null, d.nome));
     return t;
   }
+  /* painel abrindo: zona, recentes e pastas de cima entram uma depois da outra */
+  var cascataT = 0;
+  function cascata() {
+    var els = document.querySelectorAll('.zona:not([hidden]), #recentes .tile, #lista>.p, #listaEagle>.p');
+    for (var i = 0; i < els.length; i++) els[i].style.setProperty('--i', Math.min(i, 14));
+    document.body.classList.remove('entra'); void document.body.offsetWidth; document.body.classList.add('entra');
+    clearTimeout(cascataT); cascataT = setTimeout(function () { document.body.classList.remove('entra'); }, 700);
+  }
   function carrega() {
     return api.destinos().then(function (r) {
       r = r || { pastas: [], recentes: [] };
@@ -130,7 +138,7 @@
     msg.className = ''; salvando = false;
     document.documentElement.style.setProperty('--de', o.lado === 'esquerda' ? '-24px' : '24px');
     if (o.novo) { document.body.classList.remove('on'); rolagem.scrollTop = 0; SOM.abre(); }
-    carrega().then(function () { requestAnimationFrame(function () { document.body.classList.add('on'); }); });
+    carrega().then(function () { if (o.novo) cascata(); requestAnimationFrame(function () { document.body.classList.add('on'); }); });
   });
   carrega();
 
@@ -190,6 +198,8 @@
     var a = alvoDe(e.target);
     marca(null);
     if (!a || !a.dataset.id || salvando) { api.fecha(300); return; }
+    a.classList.remove('caiu'); void a.offsetWidth; a.classList.add('caiu');   // a pasta "engole" a imagem
+    setTimeout(function () { a.classList.remove('caiu'); }, 520);
     var dt = e.dataTransfer;
     /* tudo que vem do arraste precisa ser lido agora (depois do primeiro await o navegador apaga) */
     var arquivos = Array.prototype.slice.call(dt.files || []);
@@ -197,7 +207,7 @@
     var meta = {}; try { meta = { html: dt.getData('text/html') || '', uriList: dt.getData('text/uri-list') || '', texto: dt.getData('text/plain') || '' }; } catch (_) {}
     var nomeDestino = (a.querySelector('.nome, span') || a).textContent || '';
     salvando = true;
-    mostra('Salvando…', 'sv', 30000);
+    var svT = setTimeout(function () { if (salvando) mostra('Salvando…', 'sv', 30000); }, 260);   // deixa ver a pasta engolir antes
     Promise.all(arquivos.map(function (f) {
       var c = api.caminhoDe(f);
       if (c) return { caminho: c };
@@ -206,8 +216,8 @@
       if (!itens.length && url) itens = [{ url: url }];
       return api.salvar({ destino: a.dataset.id, itens: itens, meta: meta, nomeDestino: nomeDestino });
     }).then(function (r) {
-      salvando = false;
+      salvando = false; clearTimeout(svT);
       if (r && r.ok) { SOM.ok(); mostra(r.msg, 'ok', 1200); } else { SOM.erro(); mostra((r && r.msg) || 'Não consegui salvar.', 'er', 2600); }
-    }).catch(function () { salvando = false; SOM.erro(); mostra('Não consegui salvar.', 'er', 2600); });
+    }).catch(function () { salvando = false; clearTimeout(svT); SOM.erro(); mostra('Não consegui salvar.', 'er', 2600); });
   });
 })();

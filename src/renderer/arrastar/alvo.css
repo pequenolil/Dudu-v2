@@ -46,7 +46,22 @@ body.on #caixa{transform:none;opacity:1}
 #msg.sv #msgI{border:3px solid var(--pn2);border-top-color:var(--ac);background:none;animation:gira .7s linear infinite}
 @keyframes pula{from{transform:scale(.4)}to{transform:scale(1)}}
 @keyframes gira{to{transform:rotate(360deg)}}
-@media (prefers-reduced-motion:reduce){#caixa,.zona,.tile,.p,.p .seta{transition:none}#msg.ok #msgI{animation:none}}
+/* animações dos arrastes (sutis): pastas entram em cascata ao abrir o painel, a pasta embaixo da imagem chega um pouco
+   para o lado, as de dentro descem ao abrir, e ao soltar a pasta "engole" a imagem (aperta + anel) antes do Salvando… */
+body.entra .zona,body.entra .tile,body.entra #lista>.p,body.entra #listaEagle>.p{animation:chega .26s cubic-bezier(.2,.8,.3,1) backwards;animation-delay:calc(var(--i,0) * 22ms)}
+@keyframes chega{from{opacity:0;transform:translateY(6px)}}
+.p.alvo{transform:translateX(2px)}
+.p{transition:background .1s,transform .12s}
+.filhos{animation:desce .18s cubic-bezier(.2,.8,.3,1)}
+@keyframes desce{from{opacity:0;transform:translateY(-4px)}}
+.caiu{animation:engole .38s cubic-bezier(.3,1.4,.5,1),anel .5s ease-out}
+@keyframes engole{0%{transform:scale(1.05)}40%{transform:scale(.95)}100%{transform:none}}
+@keyframes anel{from{box-shadow:0 0 0 0 var(--ac)}to{box-shadow:0 0 0 10px transparent}}
+#msg.on{animation:msgIn .18s cubic-bezier(.2,.8,.3,1)}
+@keyframes msgIn{from{opacity:0;transform:scale(.97)}}
+#msg.ok #msgT{animation:msgT .3s .08s ease backwards}
+@keyframes msgT{from{opacity:0;transform:translateY(4px)}}
+@media (prefers-reduced-motion:reduce){#caixa,.zona,.tile,.p,.p .seta{transition:none}#msg.ok #msgI,body.entra *,.filhos,.caiu,#msg.on,#msg.ok #msgT{animation:none}.p.alvo{transform:none}}
 /* modo faixa: a mesma janela com 1 px na borda; quase transparente (o Windows só entrega o arraste onde tem pixel) */
 html.faixa,html.faixa body{background:rgba(0,0,0,0.01)}
 html.faixa #caixa,html.faixa #msg{display:none}

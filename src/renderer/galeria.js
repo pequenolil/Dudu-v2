@@ -372,7 +372,7 @@
       mostr ? el('button', { class: 'sm', text: 'Ver em tela cheia', onclick: () => abreLb(0) }) : null,
       S.vista === 'board' && mostr ? el('button', { class: 'sm pri', text: 'Mandar pro PureRef', onclick: () => mandaPureRef() }) : null);
     return [el('div', { class: 'pnlInfo' }, el('div', { class: 'pnlNome', text: tituloVista() }), el('div', { class: 'pnlSec', text: 'Propriedades' }), dl, acoes,
-      el('div', { class: 'dica', style: 'margin:10px 12px', text: 'Clique numa imagem para ver os detalhes. Ctrl e Shift selecionam várias; arraste para levar para outro programa ou para o Board.' }))];
+      el('div', { class: 'dica', style: 'margin:10px 12px', text: 'Clique numa imagem para abrir. Ctrl+clique e Shift+clique selecionam (aqui aparecem os detalhes); arraste para levar para outro programa ou para o Board.' }))];
   }
   let _ld = null;
   function layoutDepois() { cancelAnimationFrame(_ld); _ld = requestAnimationFrame(() => { layout(); desenha(); }); }
@@ -718,6 +718,18 @@
       if (a && !a.mexeu && a.alvo === vw && V.z <= 1.001) fechaLb();   // clique no fundo fecha
     });
     vw.addEventListener('dblclick', (e) => { if (e.target.id === 'lbI') alternaFit(e.clientX, e.clientY); });
+    /* imagem aberta: puxar leva o ARQUIVO original inteiro (PureRef, Clip Studio, Discord…), como na grade.
+       Com zoom, puxar continua mexendo a imagem. */
+    const lbI = $('#lbI');
+    lbI.addEventListener('mousedown', (e) => { const it = S.itens[S.lbIdx]; if (e.button === 0 && it) preparaMinis([it.id]); });
+    lbI.addEventListener('dragstart', (e) => {
+      e.preventDefault();
+      const it = S.itens[S.lbIdx];
+      if (!it || V.z > 1.001) return;
+      V.arr = null; vw.classList.remove('arrastando');   // não fecha nem mexe a imagem ao soltar
+      voar([lbI]);
+      G.arrastar([it.id], fantasma([it.id]));
+    });
     $('#lbCinza').onclick = () => { V.cinza = !V.cinza; aplicaV(); };
     $('#lbEsp').onclick = () => { V.esp = !V.esp; aplicaV(); };
     $('#lbFit').onclick = () => alternaFit();
@@ -1203,6 +1215,21 @@
       if (_mini.size > 300) _mini.delete(_mini.keys().next().value);
     }
   }
+  /* animação do arraste: o que está indo para outro programa fica "levantado" (menor e apagadinho) e pousa de volta
+     quando o Windows avisa que soltou (galeria:arrasteFim); se o aviso não vier, pousa no próximo mexer do mouse aqui */
+  let _voando = [], _voaT = 0;
+  function pousar() {
+    clearTimeout(_voaT); document.removeEventListener('mousemove', pousar, true);
+    const els = _voando; _voando = [];
+    els.forEach((el) => { el.classList.remove('voando'); el.classList.add('pousa'); setTimeout(() => el.classList.remove('pousa'), 380); });
+  }
+  function voar(els) {
+    if (_voando.length) pousar();
+    _voando = els; els.forEach((el) => { el.classList.remove('pousa'); el.classList.add('voando'); });
+    _voaT = setTimeout(pousar, 8000);
+    setTimeout(() => { if (_voando === els) document.addEventListener('mousemove', pousar, true); }, 300);
+  }
+  if (G && G.onArrasteFim) G.onArrasteFim(pousar);
   function fantasma(ids) {
     try {
       const ims = ids.slice(0, 3).map((id) => _mini.get(id)).filter((im) => im && im.complete && im.naturalWidth);
@@ -1793,20 +1820,27 @@
     $('#tam').addEventListener('input', () => { layout(); desenha(); });
 
     const tr = $('#trilho');
-    tr.addEventListener('click', (e) => { const c = e.target.closest('.card'); if (c) clica(e, c.dataset.id); });
-    tr.addEventListener('dblclick', (e) => { const c = e.target.closest('.card'); if (c) abreLb(S.itens.findIndex((i) => i.id === c.dataset.id)); });
+    /* 1 clique abre a imagem (pedido do Lucas); Ctrl/Shift+clique só escolhe, sem abrir. Depois de arrastar (PureRef…) não abre */
+    tr.addEventListener('click', (e) => {
+      const c = e.target.closest('.card'); if (!c) return;
+      clica(e, c.dataset.id);
+      if (S.arrastou || e.ctrlKey || e.metaKey || e.shiftKey) return;
+      abreLb(S.itens.findIndex((i) => i.id === c.dataset.id));
+    });
     tr.addEventListener('auxclick', (e) => { const c = e.target.closest('.card'); if (c && e.button === 1) { e.preventDefault(); explorar(c.dataset.id); } });   // botão do meio: Explorar
     tr.addEventListener('dragstart', (e) => {
       const c = e.target.closest('.card'); if (!c) return;
       e.preventDefault();
       const id = c.dataset.id;
       const ids = S.sel.has(id) ? [...S.sel] : [id];
-      S.arrastando = ids; S.arrastandoT = Date.now();
+      S.arrastando = ids; S.arrastandoT = Date.now(); S.arrastou = true;
+      voar(ids.map((x) => S.nos.get(x)).filter(Boolean));
       G.arrastar(ids, fantasma(ids));
     });
     // as miniaturas da pilha chegam antes do arraste começar (no apertar do botão)
     tr.addEventListener('mousedown', (e) => {
       const c = e.target.closest('.card'); if (!c || e.button !== 0) return;
+      S.arrastou = false;
       const id = c.dataset.id;
       preparaMinis(S.sel.has(id) ? [...S.sel] : [id]);
     });

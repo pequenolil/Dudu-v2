@@ -32,7 +32,8 @@ const keyOf = (s) => X.norm(s).replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').
 const uerr = (msg) => Object.assign(new Error(msg), { user: true });
 
 const ROCKET_STEAM_ID = '252950';
-const ALIASES = { rl: 'rocket league', rocket: 'rocket league', 'rocket l': 'rocket league' };
+const ALIASES = { rl: 'rocket league', rocket: 'rocket league', 'rocket l': 'rocket league',
+  'programa de animacao': 'animatrix', 'app de animacao': 'animatrix', 'bancada animacao': 'animatrix', 'bancada de animacao': 'animatrix', bancada: 'animatrix' };
 /* nome falado → nomes preferidos, nessa ordem, quando existem no PC. "clip studio" bate exatamente com o
  * atalho "CLIP STUDIO" (o hub/launcher da Celsys), mas quem pede quer o programa de desenho. */
 const PREFERE = {
@@ -259,6 +260,7 @@ function appsIndex() {
   try { for (const g of scanEpic()) idx.push({ nome: g.nome, key: keyOf(g.nome), epic: g.uri, exe: g.exe, rank: 3 }); } catch (_) {}
   try { for (const a of scanAtalhos(pastasApps())) idx.push({ nome: a.nome, key: keyOf(a.nome), lnk: a.path, ext: a.ext, url: a.url, rank: 2 }); } catch (_) {}
   for (const a of _regApps) idx.push({ nome: a.nome, key: keyOf(a.nome), dir: a.dir, rank: 1 });
+  try { const ax = animatrixExe(); if (ax) idx.push({ nome: 'Animatrix', key: 'animatrix', exe: ax, rank: 5 }); } catch (_) {}   // não tem atalho no Iniciar nem no registro
   _appsCache = idx; _appsAt = Date.now();
   try {   // o voz-amigos.py usa esta lista para reconhecer melhor os nomes dos jogos
     const names = idx.filter((a) => a.steam || a.epic).map((a) => a.nome).slice(0, 40).join('\n');
@@ -335,6 +337,18 @@ function _pickExe(dir, nome) {
   walk(dir, 0);
   cands.sort((a, b) => b.score - a.score || b.size - a.size);
   return cands.length ? cands[0].p : '';
+}
+
+/* Animatrix (programa de animação do amigo do Lucas, Godot): fica solto em C:\Animatrix, sem atalho nem instalador.
+ * Caminho em quadros.animatrix (o mesmo que a janela de quadros usa). O Godot só abre se o .exe tiver o MESMO nome do
+ * .pck ao lado (Animatrix.exe sem Animatrix.pck dá "Couldn't load project data"): prefere o .exe que tem o .pck dele. */
+function animatrixExe() {
+  let cfg = ''; try { cfg = String(config.get('quadros.animatrix', '') || ''); } catch (_) {}
+  const existe = (c) => { try { return !!c && /\.exe$/i.test(c) && fs.statSync(c).isFile(); } catch (_) { return false; } };
+  const temPck = (c) => { try { return fs.statSync(c.replace(/\.exe$/i, '.pck')).isFile(); } catch (_) { return false; } };
+  const irmao = cfg ? path.join(path.dirname(cfg), 'BancadaAnimacao.exe') : '';   // mesmo que a config aponte o renomeado
+  const cands = [cfg, irmao, 'C:\\Animatrix\\BancadaAnimacao.exe', 'C:\\Animatrix\\Animatrix.exe'].filter(existe);
+  return cands.find(temPck) || cands[0] || '';
 }
 
 function _spawnExe(exe) {
@@ -452,7 +466,7 @@ function findVoz(texto) {
 
 module.exports = {
   pastasDeJogos, ehExeDeJogo, findVoz,
-  appsIndex, warm, find, run, keyOf,
+  appsIndex, warm, find, run, keyOf, animatrixExe,
   scanSteam, scanEpic, scanAtalhos, scanRegistry, rocketFallback, pastasApps,
   _teste: { setIndex: (l) => { _idxTeste = l || null; } }
 };

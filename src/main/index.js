@@ -368,6 +368,8 @@ app.whenReady().then(async () => {
   /* 3. Windows (antes: os lembretes em arquivo; o quadro pede o arquivo de forma síncrona ao abrir) */
   try { require('./features/lembretes-arquivo').iniciar(); } catch (e) { console.error('[index] lembretes:', e && e.message); }
   windows.createAll();
+  /* com aviso marcado, o quadro de lembretes sobe escondido (é ele que conta o tempo e toca) */
+  setTimeout(() => { try { windows.garanteNotas(); } catch (e) { console.error('[index] lembretes escondidos:', e && e.message); } }, 15000);
 
   /* 4. IPC */
   ipcRegistry.register(windows);

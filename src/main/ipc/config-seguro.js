@@ -60,15 +60,16 @@ const SWITCHES = {
   desenho:     { get: () => state.get('desenho.on', true) !== false, set: (v) => state.set('desenho.on', !!v) },
   desenhoAviso:{ get: () => state.get('desenho.aviso', true) !== false, set: (v) => state.set('desenho.aviso', !!v) },
   desenhoQuieto:{ get: () => state.get('desenho.quieto', true) !== false, set: (v) => state.set('desenho.quieto', !!v) },
+  marcarAuto:  { get: () => config.get('arquivos.marcar.auto', true) !== false, set: (v) => config.set('arquivos.marcar.auto', !!v) },
   compVivo:    { get: () => state.get('comp.vivo', true) !== false, set: (v) => { state.set('comp.vivo', !!v); if (!v) { try { require('../features/companion-vivo').parar(); } catch (_) {} } } },
   modo100:     { get: () => { try { return !!require('../game/game-coach').modoTeste(); } catch (_) { return false; } },
-                 set: (v) => { try { require('../game/game-coach').handleCommand(v ? 'ativar modo teste' : 'desativar modo teste'); } catch (_e) { _avisaErro('ipc-config:65', _e); } } }
+                 set: (v) => { try { require('../game/game-coach').handleCommand(v ? 'ativar modo teste' : 'desativar modo teste'); } catch (_e) { _avisaErro('ipc-config:66', _e); } } }
 };
 
 function _cfgGetSeguro(key, fb) {
   if (!key) {   // tela Configurações: config inteiro (sem segredos) + o estado real dos switches acima + valores flat
     const o = Object.assign({}, config.getSafe());
-    for (const k of Object.keys(SWITCHES)) { try { o[k] = !!SWITCHES[k].get(); } catch (_e) { _avisaErro('ipc-config:71', _e); } }
+    for (const k of Object.keys(SWITCHES)) { try { o[k] = !!SWITCHES[k].get(); } catch (_e) { _avisaErro('ipc-config:72', _e); } }
     // Expõe chaves flat legacy (ttsVolume etc.) para que a UI antiga continue funcionando
     o.ttsVolume = Math.round((+config.get('tts.volume', 1.0) || 1) * 100);
     o.ttsProvider = config.get('tts.provider', 'fish');
@@ -93,9 +94,9 @@ function _cfgGetSeguro(key, fb) {
 
 /* Efeito imediato de alguns switches (antes só gravavam no config e nada acontecia). */
 function _efeitoCfg(k, v) {
-  if (k === 'appearance.cursor') { try { require('../features/cursores').ligar(!!v).catch(() => {}); } catch (_e) { _avisaErro('ipc-config:96', _e); } }
-  if (k === 'arrastar.borda') { try { require('../features/arrastar-universal').refazBorda(); } catch (_e) { _avisaErro('ipc-config:97', _e); } }
-  if (k === 'appearance.cursorEstilo') { try { require('../features/cursores').escolher(v).catch(() => {}); } catch (_e) { _avisaErro('ipc-config:98', _e); } }
+  if (k === 'appearance.cursor') { try { require('../features/cursores').ligar(!!v).catch(() => {}); } catch (_e) { _avisaErro('ipc-config:97', _e); } }
+  if (k === 'arrastar.borda') { try { require('../features/arrastar-universal').refazBorda(); } catch (_e) { _avisaErro('ipc-config:98', _e); } }
+  if (k === 'appearance.cursorEstilo') { try { require('../features/cursores').escolher(v).catch(() => {}); } catch (_e) { _avisaErro('ipc-config:99', _e); } }
 }
 
 /** Mapa de chaves flat legadas (renderer) para dot-paths corretos (config-store). */
@@ -129,7 +130,7 @@ function _cfgTransform(flatKey, val) {
 /* Depois de gravar: o intervalo de comentários de tela é um sorteio entre min e max (max = 2x o mínimo). */
 function _depoisDeGravar(mapped, v) {
   if (mapped === 'screenCapture.intervalMinutes.min') config.set('screenCapture.intervalMinutes.max', Math.min(480, v * 2));
-  if (mapped === 'ai.nvidia.key' && v) { try { require('../ai/nvidia-sonda').agendar(5000); } catch (_e) { _avisaErro('ipc-config:132', _e); } }
+  if (mapped === 'ai.nvidia.key' && v) { try { require('../ai/nvidia-sonda').agendar(5000); } catch (_e) { _avisaErro('ipc-config:133', _e); } }
 }
 
 /** Voice ID do Fish: vazio = volta para a voz padrão; URL da voz vira o ID; o resto é recusado com explicação. */
@@ -142,7 +143,7 @@ function _confereFishVoz(v) {
   }
   return id;
 }
-function _voiceIdMudou(k) { if (k === 'tts.fish.voiceId' || k === 'tts.eleven.voiceId') { try { tts.resetAvisos(); } catch (_e) { _avisaErro('ipc-config:145', _e); } } }
+function _voiceIdMudou(k) { if (k === 'tts.fish.voiceId' || k === 'tts.eleven.voiceId') { try { tts.resetAvisos(); } catch (_e) { _avisaErro('ipc-config:146', _e); } } }
 
 /** cfg:toggle — só chaves da lista; aceita (chave, valor) ou ({ chave: valor, ... }). Nunca devolve segredo. */
 function _cfgToggleSeguro(key, val) {

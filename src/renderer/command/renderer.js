@@ -33,16 +33,24 @@
 
   var chars = null;
   
-  /* os exemplos que passam no campo também ensinam: cada um mostra um jeito de usar que pouca gente descobre sozinha */
-  var placeholders = [
+  /* os exemplos que passam no campo: curtos (cabem na barra sem cortar). Com "Textos da barra em japonês" ligado, o
+   * pedido depois de "Peça ao Du-Du:" vem em japonês, como as etiquetas */
+  var PH_PT = [
     'Peça ao Du-Du: abrir um mangá',
-    'Escreva só o nome de um arquivo para achar',
     'Peça ao Du-Du: criar um lembrete',
-    'Pergunte: como faço para mudar o tema?',
-    'Peça ao Du-Du: quero desenhar um samurai',
     'Peça ao Du-Du: tocar uma música',
-    'Digite “aprender” para ver as lições'
+    'Só o nome já abre: reddit',
+    'Como faço para mudar o tema?',
+    'Peça ao Du-Du: contar uma piada'
   ];
+  var PH_JA = [
+    'Peça ao Du-Du: 漫画を読む',
+    'Peça ao Du-Du: リマインダーを作る',
+    'Peça ao Du-Du: 音楽をかけて',
+    'Peça ao Du-Du: 侍を描きたい',
+    'Peça ao Du-Du: 冗談を言って'
+  ];
+  var placeholders = PH_PT;
   var placeholderIndex = 0;
 
   function rotarPlaceholder() {
@@ -915,10 +923,26 @@
    * clicou pra abrir → quica */
   function _anima(d, cls) {
     if (!d) return;
-    d.classList.remove('abre', 'voa'); void d.offsetWidth;   // reinicia se clicar de novo logo em seguida
+    d.classList.remove('abre', 'voa', 'pousa'); void d.offsetWidth;   // reinicia se clicar de novo logo em seguida
     d.classList.add(cls);
     setTimeout(function() { d.classList.remove(cls); }, 420);
   }
+  /* enquanto o arquivo está "fora" (sendo levado para outro programa) a linha fica apagadinha; quando o Windows avisa que
+   * soltou (arquivos:arrasteFim), ela pousa de volta. Sem o aviso, pousa no próximo mexer do mouse na barra. */
+  var _fora = null, _foraT = 0;
+  function _pousa() {
+    clearTimeout(_foraT); document.removeEventListener('mousemove', _pousa, true);
+    var d = _fora; _fora = null;
+    if (d) { d.classList.remove('fora'); _anima(d, 'pousa'); }
+  }
+  function _voa(d) {
+    if (!d) return;
+    if (_fora) _pousa();
+    _fora = d; setTimeout(function() { if (_fora === d) d.classList.add('fora'); }, 300);   // depois do pulo do "voa"
+    _foraT = setTimeout(_pousa, 8000);
+    setTimeout(function() { if (_fora === d) document.addEventListener('mousemove', _pousa, true); }, 350);
+  }
+  if (window.api && window.api.onArquivosArrasteFim) window.api.onArquivosArrasteFim(_pousa);
   function _segura(it, e0, d) {
     var x0 = e0.clientX, y0 = e0.clientY, foi = false;
     if (d) d.classList.add('aperta');
@@ -928,6 +952,7 @@
       foi = true;
       solta();
       _anima(d, 'voa');
+      _voa(d);
       if (window.api && window.api.arquivosArrastar) window.api.arquivosArrastar(it.caminho);
     }
     function sobe(e) { solta(); if (!foi && e.button === 0) { _anima(d, 'abre'); setTimeout(function() { executarItem(it); }, 190); } }   // abre depois do quique (abrir limpa a lista)
@@ -1819,6 +1844,7 @@
            window.estiloApply(document.documentElement, look);
            aplicaFora();
            ja = !!look.ja;
+           if ((ja ? PH_JA : PH_PT) !== placeholders) { placeholders = ja ? PH_JA : PH_PT; placeholderIndex = 0; rotarPlaceholder(); }
            if (look.gv) GV = look.gv;
            fit();
          }

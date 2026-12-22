@@ -295,5 +295,19 @@
       "O mascote muda de rosto sozinho quando o personagem tem rostos extras: pisca, mexe a boca falando, fica assustado pendurado, tonto no tombo e sonolento ao acordar. Vem um personagem provisório (dudu-provisorio) para testar",
       "A barra não dá mais aquele tranco para baixo ao abrir o Du-Du"
     ]
+  },
+  "2.3.7": {
+    "titulo": "Du-Du 2.3.7",
+    "resumo": "Os lembretes agora avisam de verdade: tocam mesmo com o quadro fechado, aparecem na barra e no Windows, e o aviso único insiste até você marcar e depois some sozinho. Na Galeria, 1 clique abre a imagem e dá para puxar ela inteira para o PureRef, com animações nos arrastes. E o programa de animação Animatrix ganhou lugar na coluna ao lado da barra.",
+    "novidades": [
+      "Lembretes: os avisos tocam mesmo com o quadro fechado e aparecem na barra e no Windows (não só no mascote); o aviso único repete a cada 5 min se não for marcado e some sozinho depois de feito",
+      "Galeria: 1 clique abre a imagem (Ctrl+clique só escolhe) e a imagem aberta pode ser puxada inteira para o PureRef",
+      "Animações nos arrastes: a imagem levanta e pousa ao levar pro PureRef (Galeria e lista da barra), e o painel de salvar entra em cascata e a pasta “engole” a imagem",
+      "Animatrix na coluna de programas ao lado da barra (ícone novo) e “abrir animatrix” / “programa de animação” na barra",
+      "Quadros de vídeo: botão “Abrir no Animatrix” manda os quadros (ou só os escolhidos) direto para o visor de referência do programa de animação",
+      "Só o nome já abre: escreva “reddit” ou o nome de um programa e ele abre, sem precisar do “abrir”. Os arquivos com esse nome continuam na lista enquanto você digita",
+      "Pastas e programas novos são marcados com IA sozinhos, uma vez por dia com o PC parado (teto de US$ 0,05 por dia; desliga nas Configurações)",
+      "Barra: a coluna de programas não cobre mais o orbe, e os textos de exemplo (“Peça ao Du-Du…”) voltam em japonês quando ele está ligado"
+    ]
   }
 }

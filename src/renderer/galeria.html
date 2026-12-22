@@ -263,6 +263,7 @@ footer .sp{flex:1}
 #lb.on{display:block}
 #lbV{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;cursor:var(--cur-zoom-in,zoom-in)}
 #lbV.zoom{cursor:var(--cur-grab,grab)}#lbV.arrastando{cursor:var(--cur-grabbing,grabbing)}
+#lbV:not(.zoom) #lbI{cursor:var(--cur-grab,grab);-webkit-user-drag:element}
 #lbI{max-width:calc(100vw - 120px);max-height:calc(100vh - 110px);object-fit:contain;box-shadow:0 10px 50px rgba(0,0,0,.6);transform-origin:0 0;will-change:transform}
 #lbI.cinza{filter:grayscale(1)}
 #lb .nv{position:absolute;top:50%;transform:translateY(-50%);background:rgba(255,255,255,.08);border:0;color:#fff;border-radius:50%;width:44px;height:44px;font-size:20px;z-index:2}
@@ -357,7 +358,7 @@ footer .sp{flex:1}
 #soltaBusca svg{width:30px;height:30px;fill:none;stroke:var(--ac);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
 #soltaBusca b{font-size:15px;pointer-events:none}#soltaBusca small{color:var(--mu);font-size:12px;pointer-events:none}
 #soltaBusca.alvo{background:color-mix(in srgb,var(--bg) 78%,var(--ac));border-style:solid}
-@media (prefers-reduced-motion:reduce){#soltaBusca{transition:none}}
+@media (prefers-reduced-motion:reduce){#soltaBusca{transition:none}.card.voando,#lbI.voando{opacity:.5}}
 #btCaptura.esperando{color:var(--ac)}
 #btAlea.on{color:var(--ac);background:color-mix(in srgb,var(--ac) 14%,transparent)}
 .pop .cores{flex-wrap:wrap;gap:6px}
@@ -456,6 +457,14 @@ html.gsty #lbBar button.on,html.gsty #lbRel{background:hsl(var(--hs) 54%)}
   @keyframes lbFundo{from{background:rgba(10,10,12,0)}}
   #lbI.entra{animation:lbImg .26s cubic-bezier(.2,.75,.3,1)}
   @keyframes lbImg{from{opacity:0;translate:0 14px}}
+  /* arrastando para outro programa (PureRef…): a miniatura levanta, encolhe e fica apagadinha; ao soltar, pousa */
+  .card:not(.linha).voando .th{transform:scale(.9) rotate(-1.5deg);opacity:.45;box-shadow:0 14px 30px rgba(0,0,0,.35);transition:transform .18s cubic-bezier(.2,.8,.3,1.2),opacity .18s,box-shadow .18s}
+  .card.linha.voando{opacity:.45;transition:opacity .15s}
+  .card.pousa .th,.card.linha.pousa{animation:pousa .36s cubic-bezier(.3,1.5,.5,1)}
+  @keyframes pousa{0%{transform:scale(.9);opacity:.45}60%{transform:scale(1.03);opacity:1}100%{transform:none;opacity:1}}
+  #lbI.voando{scale:.94;opacity:.5;transition:scale .18s cubic-bezier(.2,.8,.3,1.2),opacity .18s}
+  #lbI.pousa{animation:lbPousa .36s cubic-bezier(.3,1.5,.5,1)}
+  @keyframes lbPousa{0%{scale:.94;opacity:.5}60%{scale:1.015;opacity:1}100%{scale:1;opacity:1}}
   /* menus, janelinhas, filtros e avisos */
   .pop.on{animation:popIn .15s cubic-bezier(.2,.8,.3,1);transform-origin:top right}
   @keyframes popIn{from{opacity:0;transform:translateY(-5px) scale(.97)}}
@@ -587,7 +596,7 @@ html.gsty #lbBar button.on,html.gsty #lbRel{background:hsl(var(--hs) 54%)}
 </footer>
 
 <div id="lb">
-  <div id="lbV"><img id="lbI" alt="" draggable="false"></div>
+  <div id="lbV"><img id="lbI" alt="" draggable="true" title="Puxe para levar a imagem inteira (PureRef, Clip Studio…)"></div>
   <div id="lbBar">
     <button id="lbCinza" title="Escala de cinza: ver os valores (G)">◐ Cinza <kbd>G</kbd></button>
     <button id="lbEsp" title="Espelhar na horizontal (H)">⇋ Espelhar <kbd>H</kbd></button>

@@ -27,6 +27,11 @@
  *      + cursores: os 17 do Windows em todos os estilos e os de dentro das janelas: tests/cursores-tema.js
  *      + barra limpa (sem enfeites empilhados; água no Aqua): tests/barra-limpa.js
  *      + atalho no modo companheiro abre o chat do mascote: tests/atalho-companheiro.js
+ *      + marcar pastas novas sozinho (1x por dia, PC parado, teto pequeno): tests/marcar-sozinho.js
+ *      + Animatrix: "abrir animatrix" acha o .exe e a coluna ao lado da barra tem o ícone: tests/animatrix-coluna.js
+ *      + Galeria: 1 clique abre a imagem; a imagem aberta vai inteira para o PureRef: tests/galeria-1clique.js
+ *      + animações dos arrastes (Galeria, lista da barra, painel do arrastar universal): tests/animacoes-arraste.js
+ *      + avisos dos lembretes (quadro fechado, barra + notificação, aviso único repete e some): tests/avisos-lembretes.js
  *      + quadros de vídeo (baixador + ffmpeg): tests/quadros-video.js
  *   6. todos os .json de src/ e das extensões abrem (JSON válido)
  *   7. scripts dentro dos .html das janelas compilam (erro de sintaxe ali quebrava a janela sem ninguém ver)
@@ -245,6 +250,36 @@ console.log('5) Chat aberto da barra (simulado)');
   const saida = (r.stdout || '') + (r.stderr || '');
   if (r.status === 0) passa('atalho no modo companheiro: abre o chat do mascote (e a barra, se não der) — tests/atalho-companheiro.js');
   else falha('atalho-companheiro.js', saida.split('\n').filter((l) => /FALHA|ERRO/.test(l)).slice(0, 3).join(' | '));
+}
+{
+  const r = spawnSync(process.execPath, [path.join(__dirname, 'marcar-sozinho.js')], { encoding: 'utf8', cwd: RAIZ, timeout: 30000 });
+  const saida = (r.stdout || '') + (r.stderr || '');
+  if (r.status === 0 && !/sem gancho/.test(saida)) passa('marcar sozinho: 1x por dia, PC parado e fora de jogo, só o novo, teto de US$ 0,05 — tests/marcar-sozinho.js');
+  else falha('marcar-sozinho.js', saida.split('\n').filter((l) => /FALHA|ERRO|sem gancho/.test(l)).slice(0, 3).join(' | '));
+}
+{
+  const r = spawnSync(process.execPath, [path.join(__dirname, 'animatrix-coluna.js')], { encoding: 'utf8', cwd: RAIZ, timeout: 30000 });
+  const saida = (r.stdout || '') + (r.stderr || '');
+  if (r.status === 0) passa('Animatrix: "abrir animatrix" acha o .exe; ícone na coluna ao lado da barra só se ele existir — tests/animatrix-coluna.js');
+  else falha('animatrix-coluna.js', saida.split('\n').filter((l) => /FALHA|ERRO/.test(l)).slice(0, 3).join(' | '));
+}
+{
+  const r = spawnSync(process.execPath, [path.join(__dirname, 'galeria-1clique.js')], { encoding: 'utf8', cwd: RAIZ, timeout: 30000 });
+  const saida = (r.stdout || '') + (r.stderr || '');
+  if (r.status === 0) passa('Galeria: 1 clique abre a imagem; puxar a imagem aberta leva o arquivo inteiro (PureRef) — tests/galeria-1clique.js');
+  else falha('galeria-1clique.js', saida.split('\n').filter((l) => /FALHA|ERRO/.test(l)).slice(0, 3).join(' | '));
+}
+{
+  const r = spawnSync(process.execPath, [path.join(__dirname, 'animacoes-arraste.js')], { encoding: 'utf8', cwd: RAIZ, timeout: 30000 });
+  const saida = (r.stdout || '') + (r.stderr || '');
+  if (r.status === 0) passa('animações dos arrastes: levanta e pousa (Galeria, barra), painel em cascata e pasta que engole — tests/animacoes-arraste.js');
+  else falha('animacoes-arraste.js', saida.split('\n').filter((l) => /FALHA|ERRO/.test(l)).slice(0, 3).join(' | '));
+}
+{
+  const r = spawnSync(process.execPath, [path.join(__dirname, 'avisos-lembretes.js')], { encoding: 'utf8', cwd: RAIZ, timeout: 30000 });
+  const saida = (r.stdout || '') + (r.stderr || '');
+  if (r.status === 0) passa('avisos dos lembretes: tocam com o quadro fechado, aparecem na barra e no Windows, aviso único repete e some — tests/avisos-lembretes.js');
+  else falha('avisos-lembretes.js', saida.split('\n').filter((l) => /FALHA|ERRO/.test(l)).slice(0, 3).join(' | '));
 }
 {
   const r = spawnSync(process.execPath, [path.join(__dirname, 'lembretes-arquivo.js')], { encoding: 'utf8', cwd: RAIZ });

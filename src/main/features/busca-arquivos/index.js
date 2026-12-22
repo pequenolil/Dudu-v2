@@ -554,6 +554,19 @@ async function comandoLivre(t) {
   return { msg: lista.length === 1 ? 'Achei: ' + lista[0].nome + '.' : 'Achei ' + lista.length + '.', humor: 'ok', talvezMais: lista.length >= 12, arquivos: lista.map(_itemTela) };
 }
 
+/* Só o nome na barra (Lucas, 22/12: "sem abrir antes ele não abre, faz a pesquisa e diz quantos achou"): nome solto
+ * passa a querer dizer ABRIR. Programa com esse nome → abre direto. Outra coisa com esse nome → quem chamou trata
+ * como "abrir <nome>" (sites e apps pela IA); os arquivos continuam aparecendo na lista enquanto digita.
+ * @returns {Promise<null|{programa:object}|{lista:object}>} lista = a resposta antiga (Achei N), para quando não há IA */
+async function nomeSolto(t) {
+  const lista = await comandoLivre(t);
+  if (!lista) return null;
+  const s = N.tira(String(t).trim());
+  const prog = (lista.arquivos || []).find((x) => /\.(?:exe|lnk|url)$/i.test(x.caminho || '') && N.tira(String(x.nome || '').replace(/\.(?:exe|lnk|url)$/i, '')).startsWith(s));
+  if (prog) return { programa: prog };
+  return { lista };
+}
+
 /** "quantos arquivos": contagem por tipo (PC todo e pastas pessoais) + estimativa para marcar com IA */
 async function contagem() {
   if (!_filho) _inicia();
@@ -580,9 +593,47 @@ async function contagem() {
   return { ok: true, msg: msg + mk, contagem: c, pastas: np };
 }
 
+/* ---------- marcar sozinho (Lucas, 22/12): uma vez por dia, com o PC parado, marca com IA só as pastas e programas
+ * NOVOS ou que mudaram bastante (os já marcados não pagam de novo). Teto pequeno por dia: arquivos.marcar.autoLimite
+ * (US$ 0,05). Desliga em Configurações ("Marcar pastas novas sozinho") = arquivos.marcar.auto false. ---------- */
+const AUTO_INTERVALO = 20 * 3600000;
+let _autoT = null, _autoPrimeiro = null;
+const _state = () => require('../../state-store');
+function autoMarcaLigado() { return config.get('arquivos.marcar.auto', true) !== false; }
+function _autoMarca(agora) {
+  if (!autoMarcaLigado() && !agora) return { ok: false, motivo: 'desligado' };
+  const ult = +_state().get('arquivos.marcar.autoUlt', 0) || 0;
+  if (!agora && Date.now() - ult < AUTO_INTERVALO) return { ok: false, motivo: 'cedo' };
+  if (!_filho || _est.fase !== 'pronto') return { ok: false, motivo: 'lista' };
+  let esperar = false; try { esperar = require('../hardware').esperarParado(); } catch (_) {}
+  let jogo = false; try { jogo = require('../../game/game-overlay').isGameMode(); } catch (_) {}
+  if (!agora && (esperar || jogo)) return { ok: false, motivo: 'ocupado' };
+  const M = require('./marcador');
+  if (M.estado().rodando) return { ok: false, motivo: 'rodando' };
+  const limite = Math.max(0.05, Math.min(1, +config.get('arquivos.marcar.autoLimite', 0.05) || 0.05));
+  const r = M.iniciar({ oque: 'tudo', limite, pastas: _pastasParaMarcar, aoTerminar: (st) => {
+    const np = st.pastasFeitas || 0, ng = st.progFeitos || 0;
+    if (!np && !ng) return;   // nada novo: não incomoda
+    const partes = [];
+    if (np) partes.push(np + (np === 1 ? ' pasta nova' : ' pastas novas'));
+    if (ng) partes.push(ng + (ng === 1 ? ' programa novo' : ' programas novos'));
+    const msg = 'Marquei sozinho ' + partes.join(' e ') + ' com IA (US$ ' + (st.gasto || 0).toFixed(3).replace('.', ',') + '). Agora dá para achar pelo assunto.';
+    console.log('[marcar] ' + msg);
+    try { require('../companion').say(msg, 'feliz', false, 9000); } catch (_) {}
+    try { const { Notification } = require('electron'); if (Notification && Notification.isSupported()) new Notification({ title: 'Du-Du', body: msg, silent: true }).show(); } catch (_) {}
+  } });
+  if (r && r.ok) _state().set('arquivos.marcar.autoUlt', Date.now());
+  return r || { ok: false };
+}
+
 function iniciar() {
   if (_ligado) return;
   _ligado = true;
+  /* marcar sozinho: primeira olhada 15 min depois de abrir; depois a cada 30 min vê se já passou um dia */
+  clearInterval(_autoT); clearTimeout(_autoPrimeiro);
+  _autoPrimeiro = setTimeout(() => { try { _autoMarca(); } catch (e) { console.error('[marcar] auto:', e && e.message); } }, 15 * 60000);
+  _autoT = setInterval(() => { try { _autoMarca(); } catch (e) { console.error('[marcar] auto:', e && e.message); } }, 30 * 60000);
+  if (_autoT.unref) _autoT.unref(); if (_autoPrimeiro.unref) _autoPrimeiro.unref();
   try { ipcMain.removeHandler('arquivos:buscar'); } catch (_) {}
   ipcMain.handle('arquivos:buscar', async (_e, texto, opc) => {
     opc = opc || {};
@@ -613,6 +664,7 @@ function iniciar() {
     if (!icone || icone.isEmpty()) { try { icone = await app.getFileIcon(c, { size: 'normal' }); } catch (_) {} }
     if (!icone || icone.isEmpty()) return;
     try { e.sender.startDrag({ file: c, icon: icone.resize({ width: 48 }) }); } catch (err) { console.warn('[arquivos] arrastar:', err && err.message); }
+    try { e.sender.send('arquivos:arrasteFim'); } catch (_) {}   // soltou (no Windows o startDrag espera): a linha "pousa" de volta
   });
   /* começa depois que o Du-Du terminou de abrir. Com a lista já salva, só carrega o arquivo (rápido): 8 s; sem lista
    * (PC novo, precisa varrer os discos), espera 1 min para não pesar na abertura */
@@ -621,7 +673,9 @@ function iniciar() {
   /* vetores das marcas para a busca pelo sentido (só faz algo com o ML local ligado; calcula só o que falta) */
   const t2 = setTimeout(() => { try { require('./marcador').preparaSentido().catch(() => {}); } catch (_) {} }, 180000); if (t2.unref) t2.unref();
 }
-function parar() { _ligado = false; clearInterval(_jogoT); try { if (_filho) _filho.kill(); } catch (_) {} _filho = null; }
+function parar() { _ligado = false; clearInterval(_jogoT); clearInterval(_autoT); clearTimeout(_autoPrimeiro); try { if (_filho) _filho.kill(); } catch (_) {} _filho = null; }
 function revarrer() { if (_filho) _filho.postMessage({ tipo: 'revarrer' }); else _inicia(); return { ok: true, msg: 'Refazendo a lista de arquivos em segundo plano.' }; }
 
-module.exports = { marcar, pararMarcacao, comandoPrograma, contagem, comandoLivre, pareceNomeSolto, _saidas, _semDesenho, listar, iniciar, parar, buscar, abrir, miniatura, comando, pedido, pareceArquivo, textoEstado, revarrer, discos, entendeIA, _teste: { ordenaPorUso: _ordenaPorUso, lembraAberto, peso: _peso, abertos: () => _abertosCarrega(), resetAbertos: () => { _abertos = {}; }, deDentro: _deDentro, mostrados: _mostrados, setEs: (v) => { _es = v; }, daGaleria: _daGaleria, iaCache: _iaCache, setPausa: (v) => { _iaPausa = v; } } };
+/* só para os testes: finge a lista de arquivos pronta (o índice de verdade roda num processo à parte) */
+function _prontoParaTeste() { _filho = _filho || { postMessage() {}, kill() {} }; _est.fase = 'pronto'; return true; }
+module.exports = { _autoMarca, autoMarcaLigado, _prontoParaTeste, marcar, pararMarcacao, comandoPrograma, contagem, comandoLivre, nomeSolto, pareceNomeSolto, _saidas, _semDesenho, listar, iniciar, parar, buscar, abrir, miniatura, comando, pedido, pareceArquivo, textoEstado, revarrer, discos, entendeIA, _teste: { ordenaPorUso: _ordenaPorUso, lembraAberto, peso: _peso, abertos: () => _abertosCarrega(), resetAbertos: () => { _abertos = {}; }, deDentro: _deDentro, mostrados: _mostrados, setEs: (v) => { _es = v; }, daGaleria: _daGaleria, iaCache: _iaCache, setPausa: (v) => { _iaPausa = v; } } };

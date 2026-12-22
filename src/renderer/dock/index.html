@@ -29,6 +29,7 @@ body{padding:14px;font-family:"Segoe UI",system-ui,sans-serif}
 .dock .pin:hover{transform:none;opacity:1}
 /* desfixada e recolhida: só o alfinete e o 1º ícone */
 body.recolhida .dock button[data-p] ~ button[data-p]{display:none}
+.dock button[hidden]{display:none}
 @media (prefers-reduced-motion:reduce){.dock button{transition:none}.dock button:hover{transform:none}}
 </style>
 </head>
@@ -42,6 +43,7 @@ body.recolhida .dock button[data-p] ~ button[data-p]{display:none}
   <button data-p="leitor"   title="Leitor"             aria-label="Leitor"><img src="leitor.svg" alt=""></button>
   <button data-p="diario"   title="Diário"             aria-label="Diário"><img src="diario.svg" alt=""></button>
   <button data-p="lembrete" title="Lembretes"          aria-label="Lembretes"><img src="lembrete.svg" alt=""></button>
+  <button data-p="animatrix" title="Animatrix (programa de animação)" aria-label="Animatrix (programa de animação)" hidden><img src="animatrix.svg" alt=""></button>
 </div>
 <script>
 (function () {
@@ -55,6 +57,8 @@ body.recolhida .dock button[data-p] ~ button[data-p]{display:none}
   var dock = document.getElementById('dock'), pin = document.getElementById('pin');
   var primeiro = dock.querySelector('button[data-p]');
   var fixo = new URLSearchParams(location.search).get('fixo') !== '0';
+  /* Animatrix: só com o programa no PC (o main avisa pela URL) */
+  if (new URLSearchParams(location.search).get('anim') === '1') document.querySelector('button[data-p=animatrix]').hidden = false;
   var timer = 0;
   function altura() { return dock.offsetHeight + 28; }   // 14 px de margem em cima e embaixo
   function pedeAltura() { if (api.dockAltura) return api.dockAltura(altura()); return Promise.resolve(); }

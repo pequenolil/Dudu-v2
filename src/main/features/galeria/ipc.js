@@ -275,6 +275,7 @@ function register(windows) {
       if (m) { const ni = nativeImage.createFromPath(m); if (ni && !ni.isEmpty()) icon = ni.resize({ width: 72 }); }
       if (!icon || icon.isEmpty()) icon = nativeImage.createFromDataURL('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAH0lEQVR4XmO8WR7+n4ECwESBXjAYNWA0DEbTwWDJCwABTQLGw7YwuAAAAABJRU5ErkJggg==');
       e.sender.startDrag({ file: files[0], files, icon });
+      try { e.sender.send('galeria:arrasteFim'); } catch (_) {}   // no Windows o startDrag só volta depois de soltar: a miniatura "pousa"
     } catch (err) { console.error('[galeria] arrastar:', err && err.message); }
   });
 

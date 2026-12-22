@@ -117,7 +117,8 @@ function _createCommand() {
  * Desliga com config barra.dock = false. */
 let _dock = null;
 const DOCK_W = 56, DOCK_M = 14, DOCK_GAP = 6;
-const DOCK_PROG = { galeria: () => openGaleria(), spotify: () => openSpotify(), ytmusic: () => openYtmMini(), leitor: () => openLeitor(), diario: () => openDiario(), lembrete: () => openNotes() };
+const DOCK_PROG = { galeria: () => openGaleria(), spotify: () => openSpotify(), ytmusic: () => openYtmMini(), leitor: () => openLeitor(), diario: () => openDiario(), lembrete: () => openNotes(),
+  animatrix: () => require('./features/quadros-video').abrirAnimatrixApp() };   // só aparece se o Animatrix estiver no PC
 const _dockLigado = () => { try { return config.get('barra.dock', true) !== false; } catch (_) { return true; } };
 // fixada: todos os ícones à mostra; desfixada: só o alfinete e o 1º ícone, e abre inteira com o mouse em cima dele (como na loja do LoL)
 const _dockFixo = () => { try { return config.get('barra.dockFixo', true) !== false; } catch (_) { return true; } };
@@ -136,6 +137,7 @@ function _criaDock() {
   win.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
   const _q = _lookInicial() || { query: {} };
   _q.query.fixo = _dockFixo() ? '1' : '0';
+  try { _q.query.anim = require('./features/game-launcher').animatrixExe() ? '1' : '0'; } catch (_) { _q.query.anim = '0'; }
   win.loadFile(paths.rendererHtml('dock', 'index.html'), _q).catch((e) => console.error('[windows] dock/index.html:', e.message));
   win.webContents.on('did-finish-load', () => {
     try { win.webContents.send('cmd:theme', require('./utils/bar-look').buildLook(state.get('barEstilo', undefined))); } catch (_) {}
@@ -157,7 +159,10 @@ function setBarPill(p) {
 function _posDock() {
   if (!_dock || _dock.isDestroyed() || !_command || _command.isDestroyed()) return;
   const b = _command.getBounds();
-  const p = _barPill || { x: DOCK_M, y: DOCK_M, w: b.width - DOCK_M * 2 };
+  const p = Object.assign({ x: DOCK_M, y: DOCK_M, w: b.width - DOCK_M * 2 }, _barPill || {});
+  /* x do painel: 14 px de sobra + a sobra dos enfeites de fora (a janela fica 580 + 2×sobra de largura). Pela largura da
+   * janela não erra: a medida que a barra manda podia ser de antes da janela alargar, e a coluna cobria o orbe. */
+  if (b.width >= 580) { const fx = Math.max(0, Math.round((b.width - 580) / 2)); p.x = DOCK_M + fx; p.w = b.width - 2 * (DOCK_M + fx); }
   const px = b.x + p.x, py = b.y + p.y;   // canto do painel da barra na tela
   let x = px - DOCK_GAP - DOCK_W - DOCK_M;  // o painel da coluna termina 6 px antes do painel da barra (a coluna tem 14 px de margem)
   try {
@@ -571,14 +576,31 @@ function getNotes() { return _notes; }
 /* Quadro de lembretes (post-its flutuantes): notes.html (importado do index.html original). */
 function openNotes() {
   if (_notes && !_notes.isDestroyed()) { _notes.show(); _notes.focus(); return; }
+  _criaNotes(true);
+}
+/* O relógio dos avisos mora no quadro: sem ele aberto nada tocava (a めいか fechava no X e perdia os avisos).
+ * Com aviso marcado: fechar no X só esconde (fica na bandeja), e ao abrir o Du-Du o quadro sobe escondido. */
+const _temAvisos = () => { try { return require('./features/lembretes-arquivo').temAvisos(); } catch (_) { return false; } };
+function garanteNotas() {
+  if (_notes && !_notes.isDestroyed()) return false;
+  if (!_temAvisos()) return false;
+  _criaNotes(false);
+  return true;
+}
+function _criaNotes(mostrar) {
   _notes = new BrowserWindow({
-    width: 380, height: 520, minWidth: 170, minHeight: 110, frame: false, skipTaskbar: true, show: true, alwaysOnTop: false, autoHideMenuBar: true, title: 'Lembretes', icon: paths.iconeDe('lembrete'), backgroundColor: AUX_BG,
+    width: 380, height: 520, minWidth: 170, minHeight: 110, frame: false, skipTaskbar: true, show: !!mostrar, alwaysOnTop: false, autoHideMenuBar: true, title: 'Lembretes', icon: paths.iconeDe('lembrete'), backgroundColor: AUX_BG,
     webPreferences: { preload: PRELOAD, contextIsolation: true, nodeIntegration: false, sandbox: false }
   });
   _naBandeja(_notes, 'lembrete', 'Lembretes');
   _notes.setMenu(null);
   _notes.loadFile(_rendererFile('notes.html'));
   _notes.on('closed', () => { _notes = null; });
+  _notes.on('close', (e) => {
+    try { if (require('electron').app.isQuitting) return; } catch (_) {}
+    if (!_notes || _notes.isDestroyed() || !_notes.isVisible()) return;   // já escondido ("Fechar" na bandeja): fecha de vez
+    if (_temAvisos()) { e.preventDefault(); _notes.hide(); }
+  });
   /* Pin ativo: clicar fora não esconde/minimiza os Lembretes; fica por cima de tudo */
   try { if (state.get('pinned', false)) _notes.setAlwaysOnTop(true, 'screen-saver'); } catch (_) {}
   _notes.on('blur', () => {
@@ -1255,6 +1277,7 @@ function destroyAll() {
 }
 
 module.exports = {
+  garanteNotas,
   createAll, getCommand, getCompanion, getSettings, getOnboarding, openSettings, openOnboarding, showApp, broadcast, destroyAll,
   temaMenus: _temaMenus, openQuadros, getQuadros,
   openAparencia, openShortcut, openComandos, openConfig, openLigaDesliga, openDiario, openFolga, openMixer, openModos, openGatilhos, openNovidades, getConfig, getNovidades, openTokens, openTarefas, openTexto, openCorrecoes, openProgramas, openSpotify, reopenSpotify, getSpotify, closeSpotify, openYtMusic, closeYtMusic, ytmPin, ytmCompacto, ytmIr, ytmAberto, openYtmMini, closeYtmMini, ytmModoNavegador, openNotes, getNotes, openFuncoes, betaSaudacao, openLeitor, pushNoteTheme, pushTemaMenus, openReiniciar, closeReiniciar, openFab, openTimer, closeTimer, getPlayerWin,

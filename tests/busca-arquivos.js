@@ -244,7 +244,7 @@ const poe = (rel, dias) => { const p = path.join(TMP, ...C(rel).split('/')); fs.
     const s1 = sim.filter((x) => !B.pareceNomeSolto(x)), n1 = nao.filter((x) => B.pareceNomeSolto(x));
     checa('sem "acha": nome solto vai para a busca; conversa e comandos não', !s1.length && !n1.length, JSON.stringify({ naoPegou: s1, pegouErrado: n1 }));
     const reg = fs.readFileSync(path.join(RAIZ, 'src/main/ipc-registry.js'), 'utf8') + fs.readFileSync(path.join(RAIZ, 'src/main/ipc/barra.js'), 'utf8');
-    checa('nome solto: checado antes da IA (cérebro), depois de atalhos/skills', reg.indexOf('comandoLivre(t)') > 0 && reg.indexOf('comandoLivre(t)') < reg.indexOf('cer.pensar(t') && /_ehAtalho = !!skillEngine\.findByTrigger\(t\) \|\| !!v1CommandExecutor\.atalhoRapido\(t\)/.test(reg)); }
+    checa('nome solto: checado antes da IA (cérebro), depois de atalhos/skills', reg.indexOf('nomeSolto(t)') > 0 && reg.indexOf('nomeSolto(t)') < reg.indexOf('cer.pensar(t') && /t = 'abrir ' \+ String\(t\)\.trim\(\)/.test(reg) && /_ehAtalho = !!skillEngine\.findByTrigger\(t\) \|\| !!v1CommandExecutor\.atalhoRapido\(t\)/.test(reg)); }
   { /* marcador: programas e pastas marcados pela IA (OpenRouter de mentira) */
     const o3 = Module._load;
     const pastaRef = path.join(TMP, C('Users'), C('Lu'), C('Documents'));
@@ -296,7 +296,7 @@ const poe = (rel, dias) => { const p = path.join(TMP, ...C(rel).split('/')); fs.
       checa('digitando: os arquivos de dentro da pasta marcada ganham vagas (não somem atrás da Galeria)', r.length === 8 && r.filter((x) => x.pelaPasta).length === 3 && r[4].ehPasta, JSON.stringify(r)); }
     checa('ícone de programa: lê o atalho e usa o ícone/alvo dele (não a folha branca genérica)', /shell\.readShortcutLink\(f\)/.test(fs.readFileSync(path.join(RAIZ, 'src/main/features/busca-arquivos/index.js'), 'utf8')) && /return _iconeWin\(f\)/.test(fs.readFileSync(path.join(RAIZ, 'src/main/features/busca-arquivos/index.js'), 'utf8')));
     { const fr = fs.readFileSync(path.join(RAIZ, 'src/renderer/command/renderer.js'), 'utf8'), cs = fs.readFileSync(path.join(RAIZ, 'src/renderer/command/styles.css'), 'utf8');
-      checa('mini animações: apertar afunda, segurar treme, arrastar pula, abrir quica (e respeita "menos movimento")', /_segura\(it, e, d\)/.test(fr) && /classList\.add\('treme'\)/.test(fr) && /_anima\(d, 'voa'\)/.test(fr) && /_anima\(d, 'abre'\)/.test(fr) && /@keyframes arqTreme/.test(cs) && /#sg \.it\.treme \.mini,#sg \.it\.voa \.mini,#sg \.it\.abre \.mini\{animation:none\}/.test(cs)); }
+      checa('mini animações: apertar afunda, segurar treme, arrastar pula, abrir quica (e respeita "menos movimento")', /_segura\(it, e, d\)/.test(fr) && /classList\.add\('treme'\)/.test(fr) && /_anima\(d, 'voa'\)/.test(fr) && /_anima\(d, 'abre'\)/.test(fr) && /@keyframes arqTreme/.test(cs) && /#sg \.it\.treme \.mini,#sg \.it\.voa \.mini,#sg \.it\.abre \.mini(,#sg \.it\.pousa \.mini)?\{animation:none\}/.test(cs)); }
     { /* aprende com o que você abre */
       const T = B._teste; T.resetAbertos();
       const l = ['a', 'b', 'c', 'd', 'e', 'f'].map((x) => ({ caminho: 'C:\\x\\' + x + '.png', nome: x + '.png' }));

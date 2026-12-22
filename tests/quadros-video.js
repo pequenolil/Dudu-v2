@@ -138,6 +138,10 @@ fs.mkdirSync(path.dirname(o), { recursive: true }); fs.writeFileSync(o, 'v'); pr
   checa('visualizador: quadro a quadro, tocar devagar, papel vegetal, copiar, salvar na Galeria, abertos antes', ['id="ant"', 'id="play"', 'id="vel"', 'id="veg"', 'id="copiar"', 'id="salvar"', 'id="recentes"'].every((x) => html.includes(x)) && /ArrowRight/.test(html));
   checa('abriu o baixador: minimiza a janela dele sem roubar o foco (start /min não funciona com o Chromium dele)', /ShowWindowAsync\(\$_\.MainWindowHandle,7\)/.test(Q.PS_MIN) && /'Baixar M\*dia do X\*'/.test(Q.PS_MIN) && /_minimizaPorUmTempo\(\)\.catch/.test(src));
   checa('YouTube pediu login/anti-robô: botão "Entrar no YouTube" (login no próprio baixador)', /quadros:entrar/.test(src) && /video\/entrar_youtube/.test(src) && /id="entrarYt"/.test(html) && /loginBox/.test(html));
+  /* Animatrix: abre o visor de referência dele com os quadros (mesmos argumentos do "Abrir GIF ref.bat" dele) */
+  { const a = Q.argsAnimatrix(['C:\\q\\pasta']);
+    checa('Animatrix: abre o GIF ref com a pasta dos quadros ("-- --gif-ref <pasta>")', a.join(' ') === '-- --gif-ref C:\\q\\pasta', a.join(' '));
+    checa('Animatrix: sem o programa no PC, avisa em vez de quebrar; botão só aparece se ele existir', (Q.animatrixExe() || Q.abrirAnimatrix(['x']).ok === false) && /id="anim" type="button" hidden/.test(html) && /quadros:abrirAnimatrix/.test(src) && /abrirAnimatrix: \(o\)/.test(pre)); }
   try { fs.rmSync(DIR, { recursive: true, force: true }); } catch (_) {}
   console.log('\n' + ok + ' ok, ' + falhas + ' falha(s)');
   process.exit(falhas ? 1 : 0);

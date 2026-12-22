@@ -276,9 +276,21 @@ function _registerCmdRun(windows) {
           if (rp) { if (rp.msg && !rp.arquivos) await _falaResp(rp, windows, _event); return Object.assign({ semUso: true }, rp); }
         }
         if (!_ehAtalho && !deVoz) {
-          let rl = null;
-          try { rl = await require('../features/busca-arquivos').comandoLivre(t); } catch (e) { console.error('[arquivos] livre:', e && e.message); }
-          if (rl) { console.log('[arquivos] livre "' + String(t).slice(0, 60) + '" → ' + rl.arquivos.length); return Object.assign({ semUso: true }, rl); }
+          /* só o nome = ABRIR (pedido do Lucas): programa com esse nome abre direto; site/app vira "abrir <nome>" para a IA.
+           * Os arquivos com esse nome continuam na lista enquanto digita. Sem IA: mostra os arquivos como antes. */
+          let ns = null;
+          try { ns = await require('../features/busca-arquivos').nomeSolto(t); } catch (e) { console.error('[arquivos] livre:', e && e.message); }
+          if (ns && ns.programa) {
+            const ab = await require('../features/busca-arquivos').abrir(ns.programa.caminho, 'abrir');
+            console.log('[arquivos] nome solto "' + String(t).slice(0, 60) + '" → abriu ' + ns.programa.nome);
+            return Object.assign({ humor: ab && ab.ok ? 'ok' : 'erro', semUso: true }, ab);
+          }
+          if (ns) {
+            let comIA = false; try { comIA = require('../ai/cerebro').disponivel(); } catch (_e) { _avisaErro('ipc-barra:289', _e); }
+            if (!comIA) { console.log('[arquivos] livre "' + String(t).slice(0, 60) + '" → ' + ns.lista.arquivos.length); return Object.assign({ semUso: true }, ns.lista); }
+            console.log('[arquivos] nome solto "' + String(t).slice(0, 60) + '" → abrir');
+            t = 'abrir ' + String(t).trim();
+          }
         }
       }
 
@@ -289,7 +301,7 @@ function _registerCmdRun(windows) {
         const cer = (() => { try { return require('../ai/cerebro'); } catch (e) { console.error('[cerebro] carregar:', e && e.message); return null; } })();
         const nei = cer && cer.naoEraIsso(t);
         if (nei) { await _falaResp(nei, windows, _event); return nei; }
-        let _ehSkill = false; try { _ehSkill = !!skillEngine.findByTrigger(t); } catch (_e) { _avisaErro('ipc-barra:292', _e); }
+        let _ehSkill = false; try { _ehSkill = !!skillEngine.findByTrigger(t); } catch (_e) { _avisaErro('ipc-barra:304', _e); }
         if (cer && cer.disponivel() && !_ehSkill && !v1CommandExecutor.atalhoRapido(t)) {
           let rc = null;
           try { rc = await cer.pensar(t, { persona: _personaDudu(), hist: _historico() }); }
@@ -318,7 +330,7 @@ function _registerCmdRun(windows) {
           const app = L.findVoz(t);
           if (app) {
             const r = (await L.run(app)) || { msg: 'Abrindo ' + app.nome + '…' };
-            try { require('../features/diary').autoLog('app', 'Abriu ' + app.nome); } catch (_e) { _avisaErro('ipc-barra:321', _e); }
+            try { require('../features/diary').autoLog('app', 'Abriu ' + app.nome); } catch (_e) { _avisaErro('ipc-barra:333', _e); }
             if (r.msg || r.error) await _falaResp(r, windows, _event);
             return r;
           }
@@ -333,7 +345,7 @@ function _registerCmdRun(windows) {
       const _aberta = ehPerguntaAberta(t);   // conversa aberta: nem consulta o roteador local, vai direto para a IA
       if (!_aberta && _ml && _ml.isEnabled() && _ml.isReady()) {
         let av = null;
-        try { av = await _ml.avaliaIntent(t); } catch (_e) { _avisaErro('ipc-barra:336', _e); }
+        try { av = await _ml.avaliaIntent(t); } catch (_e) { _avisaErro('ipc-barra:348', _e); }
         if (av && av.tipo === 'executar' && av.score >= ML_EXECUTA_MIN) {   // limiar alto: na dúvida, conversa com a IA
           const r = await _execInterno(av.cmd);
           if (r) {
@@ -389,7 +401,7 @@ function _registerCmdRun(windows) {
 
       // D6: cache semântico (opcional; só sem conversa em andamento, nunca para hora/data/tela)
       let msg = '';
-      if (!hist.length && _ml) { try { msg = (await _ml.cacheBusca(pergunta)) || ''; } catch (_e) { _avisaErro('ipc-barra:392', _e); } }
+      if (!hist.length && _ml) { try { msg = (await _ml.cacheBusca(pergunta)) || ''; } catch (_e) { _avisaErro('ipc-barra:404', _e); } }
       if (!msg) {
         let reply;
         try {
@@ -397,7 +409,7 @@ function _registerCmdRun(windows) {
         } catch (e) {
           // F5: nenhuma IA configurada -> aviso claro + atalho para as Configurações
           if (!aiRouter.hasCloudProvider()) {
-            try { windows.openSettings(); } catch (_e) { _avisaErro('ipc-barra:400', _e); }
+            try { windows.openSettings(); } catch (_e) { _avisaErro('ipc-barra:412', _e); }
             const out = { error: 'Ainda não tenho nenhuma IA configurada para conversar. Abri as Configurações: cole uma chave (o Gemini tem plano grátis) ou ligue o Ollama.', humor: 'confuso' };
             await _falaResp(out, windows, _event);
             return out;

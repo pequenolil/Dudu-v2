@@ -106,6 +106,7 @@ html.wsty header button:not(.pri){color:var(--nbarink);border-color:color-mix(in
         <span class="n" id="cont"></span><span class="sp"></span>
         <button id="copiar" type="button" title="Copiar este quadro (para colar no Clip Studio, Discord…)">Copiar</button>
         <button id="pasta" type="button">Abrir pasta</button>
+        <button id="anim" type="button" hidden title="Abre estes quadros no visor de referência (GIF ref) do Animatrix. Com quadros escolhidos (Ctrl+clique), só eles">Abrir no Animatrix</button>
       </div>
     </div>
     <aside id="grade">
@@ -173,6 +174,10 @@ html.wsty header button:not(.pri){color:var(--nbarink);border-color:color-mix(in
   $("veg").onchange=function(){$("tela").classList.toggle("veg",$("veg").checked)};
   $("copiar").onclick=async function(){var r=await Q.copiar(quadros[atual]);st(r&&r.ok?"Quadro "+(atual+1)+" copiado.":"Não consegui copiar.",r&&r.ok?"ok":"er")};
   $("pasta").onclick=function(){if(pasta)Q.abrirPasta(pasta)};
+  /* Animatrix (programa de animação): o botão só aparece se ele estiver no PC */
+  if(Q&&Q.animatrix)Q.animatrix().then(function(r){$("anim").hidden=!(r&&r.tem)}).catch(function(){});
+  $("anim").onclick=function(){if(!pasta||!Q.abrirAnimatrix)return;var es=Object.keys(sel).filter(function(k){return sel[k]}).map(function(k){return quadros[+k]&&(quadros[+k].caminho||quadros[+k])}).filter(Boolean);
+    Q.abrirAnimatrix({pasta:pasta,quadros:es}).then(function(r){if(r)st(r.msg||"",r.ok?"ok":"er")})};
   $("salvar").onclick=async function(){var cs=Object.keys(sel).map(function(i){return quadros[+i]});var r=await Q.salvar({destino:$("destino").value,caminhos:cs});st(r&&r.msg||"",r&&r.ok?"ok":"er");if(r&&r.ok){sel={};marcaSel()}};
   document.addEventListener("keydown",function(e){
     if(/input|select/i.test(e.target.tagName))return;

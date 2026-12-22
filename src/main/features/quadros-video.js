@@ -362,7 +362,29 @@ function cancelar() { if (_job) { _job.cancelado = true; if (_job.parar) _job.pa
 /** caminho dentro da pasta de quadros? (salvar/copiar só aceitam quadros feitos aqui) */
 function eQuadro(p) { try { const r = path.resolve(String(p)); return r.toLowerCase().startsWith(pastaQuadros().toLowerCase() + path.sep) && /\.jpg$/i.test(r) && fs.existsSync(r); } catch (_) { return false; } }
 
-module.exports = { argsYtdlp, baixarProprio, garanteYtdlp, limpaLink, ESPERA_OCUPADO, PS_MIN, iniciar, cancelar, extrair, baixar, conectar, argsFfmpeg, pastaQuadros, eQuadro, nomePasta, _teste: { api: _api, instancia: _instancia } };
+/* ---------- Animatrix (programa de animação do amigo do Lucas, Godot; C:\Animatrix) ----------
+ * Abre o visor de referência dele (GIF ref) já com os quadros: "<exe> -- --gif-ref <pasta ou imagens>", o mesmo que o
+ * "Abrir GIF ref.bat" dele faz. Caminho em quadros.animatrix (padrão C:\Animatrix\Animatrix.exe ou BancadaAnimacao.exe). */
+function animatrixExe() { try { return require('./game-launcher').animatrixExe(); } catch (_) { return ''; } }
+function argsAnimatrix(alvos) { return ['--', '--gif-ref'].concat(alvos); }
+function abrirAnimatrix(alvos) {
+  const exe = animatrixExe();
+  if (!exe) return { ok: false, msg: 'Não achei o Animatrix (C:\\Animatrix).' };
+  if (!alvos.length) return { ok: false, msg: 'Nada para abrir.' };
+  try { spawn(exe, argsAnimatrix(alvos), { cwd: path.dirname(exe), detached: true, stdio: 'ignore', windowsHide: false }).unref(); }
+  catch (e) { return { ok: false, msg: 'Não consegui abrir o Animatrix: ' + e.message }; }
+  return { ok: true, msg: 'Abrindo no Animatrix (GIF ref)…' };
+}
+/* o programa inteiro, sem arquivo (coluna de programas ao lado da barra) */
+function abrirAnimatrixApp() {
+  const exe = animatrixExe();
+  if (!exe) return { ok: false, msg: 'Não achei o Animatrix (C:\\Animatrix).' };
+  try { spawn(exe, [], { cwd: path.dirname(exe), detached: true, stdio: 'ignore', windowsHide: false }).on('error', () => {}).unref(); }
+  catch (e) { return { ok: false, msg: 'Não consegui abrir o Animatrix: ' + e.message }; }
+  return { ok: true };
+}
+
+module.exports = { animatrixExe, argsAnimatrix, abrirAnimatrix, abrirAnimatrixApp, argsYtdlp, baixarProprio, garanteYtdlp, limpaLink, ESPERA_OCUPADO, PS_MIN, iniciar, cancelar, extrair, baixar, conectar, argsFfmpeg, pastaQuadros, eQuadro, nomePasta, _teste: { api: _api, instancia: _instancia } };
 
 /* ---------- janela (renderer/quadros.html): canais só aceitos da própria janela ---------- */
 let _ipc = false;
@@ -391,6 +413,15 @@ function registrar() {
     return n ? { ok: true, n, msg: (n === 1 ? '1 quadro salvo' : n + ' quadros salvos') + ' na Galeria.' } : (ultimo || { ok: false, msg: 'Não consegui salvar.' });
   });
   h('quadros:abrirPasta', (_e, p) => { const r = path.resolve(String(p || '')); if (!r.toLowerCase().startsWith(pastaQuadros().toLowerCase())) return { ok: false }; shell.openPath(r); return { ok: true }; });
+  h('quadros:animatrix', () => ({ ok: true, tem: !!animatrixExe() }));
+  h('quadros:abrirAnimatrix', (_e, o) => {
+    o = o || {};
+    const sel = (Array.isArray(o.quadros) ? o.quadros : []).filter(eQuadro).slice(0, 3000).map((c) => path.resolve(c));
+    if (sel.length) return abrirAnimatrix(sel);   // escolhidos com Ctrl+clique: só eles
+    const r = path.resolve(String(o.pasta || ''));
+    if (!o.pasta || !r.toLowerCase().startsWith(pastaQuadros().toLowerCase())) return { ok: false, msg: 'Pasta fora dos quadros.' };
+    return abrirAnimatrix([r]);
+  });
   h('quadros:copiar', (_e, c) => { if (!eQuadro(c)) return { ok: false }; clipboard.writeImage(nativeImage.createFromPath(path.resolve(c))); return { ok: true }; });
   h('quadros:escolherVideo', async (e) => {
     const r = await dialog.showOpenDialog(BrowserWindow.fromWebContents(e.sender), { title: 'Escolher um vídeo', properties: ['openFile'], filters: [{ name: 'Vídeos', extensions: ['mp4', 'mkv', 'webm', 'mov', 'avi', 'gif', 'm4v'] }] });

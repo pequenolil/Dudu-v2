@@ -87,4 +87,11 @@ function iniciar() {
 }
 function parar() { _gravaAgora(); }
 
-module.exports = { iniciar, parar, ler, gravar, _teste: { setDir: (d) => { _dir = d; _pendente = null; clearTimeout(_timer); _timer = null; }, gravaAgora: _gravaAgora } };
+/** Tem aviso que ainda vai tocar? (aviso repetido do dia, ou aviso único ainda não feito). Com aviso, o quadro de
+ *  lembretes fica vivo escondido: é ele que conta o tempo e toca. */
+function temAvisos() {
+  const r = ler();
+  return !!(r && Array.isArray(r.tarefas) && r.tarefas.some((t) => t && t.kind === 'sch' && (!t.once || !t.doneDate)));
+}
+
+module.exports = { iniciar, parar, ler, gravar, temAvisos, _teste: { setDir: (d) => { _dir = d; _pendente = null; clearTimeout(_timer); _timer = null; }, gravaAgora: _gravaAgora } };

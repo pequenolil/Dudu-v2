@@ -64,6 +64,7 @@ contextBridge.exposeInMainWorld('api', {
   arquivosAbrir:  (c, modo)    => ipcRenderer.invoke('arquivos:abrir', c, modo),
   arquivosMiniatura: (c, tam)  => ipcRenderer.invoke('arquivos:miniatura', c, tam), // miniatura do Explorer (data:)
   arquivosArrastar: (c)        => ipcRenderer.send('arquivos:arrastar', c),          // arrastar da lista para outro programa
+  onArquivosArrasteFim: (cb)   => { ipcRenderer.removeAllListeners('arquivos:arrasteFim'); ipcRenderer.on('arquivos:arrasteFim', () => cb()); },
   arquivosListar: (p)          => ipcRenderer.invoke('arquivos:listar', p),          // o que tem dentro de uma pasta achada
   cmdEleven:      (text, lang) => ipcRenderer.invoke('cmd:eleven', text, lang),
   cfgGet:         ()           => ipcRenderer.invoke('cfg:get'),
@@ -273,6 +274,8 @@ contextBridge.exposeInMainWorld('api', {
     salvar: (o) => ipcRenderer.invoke('quadros:salvar', o),
     abrirPasta: (p) => ipcRenderer.invoke('quadros:abrirPasta', p),
     copiar: (c) => ipcRenderer.invoke('quadros:copiar', c),
+    animatrix: () => ipcRenderer.invoke('quadros:animatrix'),
+    abrirAnimatrix: (o) => ipcRenderer.invoke('quadros:abrirAnimatrix', o),
     escolherVideo: () => ipcRenderer.invoke('quadros:escolherVideo'),
     recentes: () => ipcRenderer.invoke('quadros:recentes'),
     abrirAntigo: (p) => ipcRenderer.invoke('quadros:abrirAntigo', p),
@@ -353,6 +356,7 @@ contextBridge.exposeInMainWorld('api', {
     chaveGemini: (k) => ipcRenderer.invoke('galeria:chaveGemini', k),
     pegarChaveGemini: () => ipcRenderer.invoke('galeria:pegarChaveGemini'),
     arrastar: (ids, icone) => ipcRenderer.send('galeria:arrastar', ids, icone),
+    onArrasteFim: (cb) => { ipcRenderer.removeAllListeners('galeria:arrasteFim'); ipcRenderer.on('galeria:arrasteFim', () => cb()); },
     miniDados: (ids) => ipcRenderer.invoke('galeria:miniDados', ids),
     tags: (frag) => ipcRenderer.invoke('galeria:tags', frag),
     tagsTodas: () => ipcRenderer.invoke('galeria:tagsTodas'),

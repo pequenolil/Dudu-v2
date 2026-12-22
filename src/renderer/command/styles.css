@@ -112,7 +112,12 @@ html.nobar .pill,html.nobar #onom{display:none!important}
 @keyframes arqTreme{0%,100%{transform:scale(.93) rotate(0)}25%{transform:scale(.93) rotate(-4deg)}75%{transform:scale(.93) rotate(4deg)}}
 @keyframes arqVoa{0%{transform:scale(.93)}50%{transform:scale(1.15) rotate(-6deg)}100%{transform:none}}
 @keyframes arqAbre{0%{transform:scale(.88)}55%{transform:scale(1.12)}100%{transform:none}}
-@media (prefers-reduced-motion:reduce){#sg .it .mini{transition:opacity .15s}#sg .it.aperta .mini{transform:none}#sg .it.treme .mini,#sg .it.voa .mini,#sg .it.abre .mini{animation:none}}
+/* levado para outro programa: a linha fica apagadinha até soltar; aí o ícone pousa de volta */
+#sg .it.fora{opacity:.55;transition:opacity .15s}
+#sg .it.fora .mini{transform:scale(.86) rotate(-4deg)}
+#sg .it.pousa .mini{animation:arqPousa .34s cubic-bezier(.3,1.5,.5,1)}
+@keyframes arqPousa{0%{transform:scale(.86) rotate(-4deg)}60%{transform:scale(1.08)}100%{transform:none}}
+@media (prefers-reduced-motion:reduce){#sg .it .mini{transition:opacity .15s}#sg .it.aperta .mini{transform:none}#sg .it.treme .mini,#sg .it.voa .mini,#sg .it.abre .mini,#sg .it.pousa .mini{animation:none}#sg .it.fora .mini{transform:none}}
 #sg .it .acts .ic.feito{opacity:1;animation:feitoPula .3s cubic-bezier(.3,1.6,.5,1)}
 @keyframes feitoPula{from{transform:scale(.6)}to{transform:scale(1)}}
 #sg .it{transition:background-color .08s,border-color .08s}

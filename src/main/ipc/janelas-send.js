@@ -269,7 +269,8 @@ function _registerSend(windows) {
   /* Janela "reiniciar.html": SIM reinicia o Du-Du (pode ter sido trocado por openReiniciar com ação própria). */
   on(SEND.RS_SIM,         () => { const f = _restAcao; _restAcao = null; if (f) { windows.closeReiniciar(); f(); } else reiniciarDuDu(); });
   on(SEND.RS_NAO,         () => { _restAcao = null; windows.closeReiniciar(); });   // NO / Esc: só fecha a confirmação
-  on(SEND.ALERT,          (msg) => companion.say(msg, null, false, 5000));
+  /* lembretes do quadro: barra + mascote + notificação do Windows (antes só o mascote; desligado = só um bipe) */
+  on(SEND.ALERT,          (titulo, corpo) => require('../features/avisar').avisar({ titulo, corpo, abrir: () => windows.openNotes() }));
   on(SEND.TOUR_STATE,     (p) => { windows.setCmdTour(!!p); windows.broadcast('tour:state', p); });
 }
 
