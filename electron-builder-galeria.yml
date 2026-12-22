@@ -1,0 +1,63 @@
+# electron-builder — "Galeria do Du-Du" sozinha (só a Galeria, sem o resto do Du-Du). Para mandar a um amigo.
+#   npm run dist:galeria   →  dist-galeria\Galeria do Du-Du 2.3.4.exe (instalador) e "... portátil" (um .exe só, sem instalar)
+# Usa o mesmo código (src/) do Du-Du; o ponto de entrada é src/galeria-app/main.js.
+appId: com.local.dudu.galeria
+productName: Galeria do Du-Du
+copyright: "Du-Du Desktop Companion"
+asar: true
+directories:
+  output: dist-galeria
+extraMetadata:
+  name: dudu-galeria
+  main: src/galeria-app/main.js
+  description: Galeria do Du-Du — organizador de referências com IA
+
+files:
+  - "src/**/*"
+  - "!src/**/*.md"
+  - "!node_modules/onnxruntime-node/bin/napi-v*/darwin/**"
+  - "!node_modules/onnxruntime-node/bin/napi-v*/linux/**"
+  - "!node_modules/onnxruntime-node/bin/napi-v*/win32/arm64/**"
+  - "!node_modules/onnxruntime-web/**"
+  - "!node_modules/onnxruntime-node/lib/**"
+  - "!node_modules/onnxruntime-node/script/**"
+  - "!node_modules/@img/sharp-wasm32/**"
+  - "!node_modules/**/*.map"
+
+asarUnpack:
+  - "node_modules/onnxruntime-node/bin/**"
+  - "node_modules/onnxruntime-node/dist/**"
+  - "node_modules/sharp/**"
+  - "node_modules/@img/sharp-win32-x64/**"
+
+# só o que a Galeria usa (sem personagens, sons, cursores, chuva…)
+extraResources:
+  - from: "extensao-arrastar"
+    to: "extensoes/extensao-arrastar"
+    filter: ["**/*", "!**/*.md"]
+  - from: "extensao-pinterest"
+    to: "extensoes/extensao-pinterest"
+    filter: ["**/*", "!**/*.md"]
+  - from: "assets/build/icon.png"
+    to: "build/icon.png"
+  - from: "assets/build/icones"
+    to: "build/icones"
+    filter: ["*.ico"]
+
+win:
+  target:
+    - nsis
+    - portable
+  icon: "assets/build/icon.png"
+
+portable:
+  artifactName: "${productName} ${version} portatil.${ext}"
+
+nsis:
+  oneClick: false
+  allowToChangeInstallationDirectory: true
+  perMachine: false
+  shortcutName: Galeria do Du-Du
+
+# sem publicar no GitHub (o auto-update é só do Du-Du)
+publish: null

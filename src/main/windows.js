@@ -248,6 +248,7 @@ function _createSettings() {
     webPreferences: { preload: PRELOAD, contextIsolation: true, nodeIntegration: false, sandbox: false }
   });
   win.setMenu(null);   // sem barra de menu nativa (Arquivo/Editar/...) na janela de configurações
+  _auxTema(win);       // no estilo da barra, como as outras janelas de menu
   win.loadFile(paths.rendererHtml('settings', 'index.html'))
     .catch(e => console.error('[windows] settings/index.html:', e.message));
   win.on('close', e => { e.preventDefault(); win.hide(); });
@@ -275,6 +276,37 @@ function _createOnboarding() {
 function createAll() {
   _command    = _createCommand();
   if (state.get('compOn', false) === true || config.get('compOn', false) === true) _companion = _createCompanion();
+  clearInterval(_escondidasT);
+  _escondidasT = setInterval(() => _fechaEscondidas([['IA, voz e chaves', _settings], ['Galeria', _galeria], ['Leitor', _leitor]]), 60000);
+  if (_escondidasT.unref) _escondidasT.unref();
+}
+
+/* Janelas escondidas sem uso devolvem a RAM: a de chaves (fechar só esconde) e a Galeria e o Leitor minimizados na
+ * bandeja fecham sozinhos depois de 10 min escondidos (desempenho.fecharEscondidas / fecharEscondidasMin). Abrir de
+ * novo recria em ~1 s. Quem está tocando som não fecha. A barra, o companheiro, as notas, o Diário (texto sem salvar)
+ * e os players ficam de fora. */
+let _escondidasT = null;
+/** PC sem memória (features/hardware): fecha já as janelas escondidas (chaves, Galeria e Leitor na bandeja) */
+function liberaEscondidas() { return _fechaEscondidas([['IA, voz e chaves', _settings], ['Galeria', _galeria], ['Leitor', _leitor]], true); }
+const _escondidaDesde = new Map();
+function _fechaEscondidas(lista, agoraMesmo) {
+  if (config.get('desempenho.fecharEscondidas', true) === false) { _escondidaDesde.clear(); return []; }
+  const min = agoraMesmo ? 0 : Math.max(2, +config.get('desempenho.fecharEscondidasMin', 10) || 10);   // agoraMesmo: PC sem memória
+  const agora = Date.now(), fechadas = [];
+  for (const [nome, w] of lista) {
+    if (!w || w.isDestroyed()) { _escondidaDesde.delete(nome); continue; }
+    let escondida = false, som = false;
+    try { escondida = !w.isVisible() || w.isMinimized(); } catch (_) {}
+    try { som = w.webContents.isCurrentlyAudible(); } catch (_) {}
+    if (!escondida || som) { _escondidaDesde.delete(nome); continue; }
+    const desde = _escondidaDesde.get(nome) || agora;
+    _escondidaDesde.set(nome, desde);
+    if (agora - desde < min * 60000) continue;
+    _escondidaDesde.delete(nome);
+    console.log('[janelas] fechei "' + nome + '" (escondida há ' + min + ' min): RAM de volta; abre de novo na hora que precisar');
+    try { w.destroy(); fechadas.push(nome); } catch (_) {}
+  }
+  return fechadas;
 }
 
 function getCommand()    { return _command; }
@@ -398,6 +430,28 @@ function openTutorial() {
   w.loadFile(_rendererFile('tutorial.html'));
 }
 
+/* Lições passo a passo das funções (aprender.html); licao = id da lição para abrir direto ("busca", "marcar"…) */
+let _aprender = null;
+function openAprender(licao) {
+  if (_aprender && !_aprender.isDestroyed()) { _aprender.close(); }
+  _aprender = new BrowserWindow({
+    width: 860, height: 560, useContentSize: true, minWidth: 700, minHeight: 460,
+    minimizable: true, maximizable: false, autoHideMenuBar: true,
+    title: 'Aprender o Du-Du', icon: paths.iconPath(), backgroundColor: AUX_BG,
+    webPreferences: { preload: PRELOAD, contextIsolation: true, nodeIntegration: false, sandbox: false }
+  });
+  const w = _aprender;
+  w.setMenu(null); _auxTema(w);
+  w.on('closed', () => { if (_aprender === w) _aprender = null; });
+  w.loadFile(_rendererFile('aprender.html'), licao ? { query: { licao: String(licao) } } : undefined);
+}
+/* "Tentar" de uma lição: abre a barra com o comando escrito (a pessoa aperta Enter) */
+function preencherBarra(texto) {
+  showCommand({ manter: true });
+  const c = _command;
+  if (c && !c.isDestroyed()) { try { c.webContents.send('cmd:preencher', String(texto || '').slice(0, 200)); } catch (_) {} }
+}
+
 function closeTutorial() {
   if (_tutorial && !_tutorial.isDestroyed()) _tutorial.close();
 }
@@ -422,7 +476,7 @@ function _temaMenus() {
   const { buildLook } = require('./utils/bar-look');
   return Object.assign({ menus: state.get('menuSty', true) !== false }, buildLook(state.get('barEstilo', undefined)));
 }
-const _JANELAS_MENU = () => [_aparencia, _shortcut, _comandos, _config, _diario, _folga, _mixer, _modos, _novidades, _programas, _tarefas, _tokens, _ligaDesliga, _funcoes, _texto, _correcoes, _gatilhos];
+const _JANELAS_MENU = () => [_settings, _aprender, _aparencia, _shortcut, _comandos, _config, _diario, _folga, _mixer, _modos, _novidades, _programas, _tarefas, _tokens, _ligaDesliga, _funcoes, _texto, _correcoes, _gatilhos];
 function _auxTema(win) {
   if (!win || win.isDestroyed()) return;
   win.webContents.on('did-finish-load', () => {   // "on": vale também se a página recarregar
@@ -1126,13 +1180,13 @@ function destroyAll() {
 module.exports = {
   createAll, getCommand, getCompanion, getSettings, getOnboarding, openSettings, openOnboarding, showApp, broadcast, destroyAll,
   openAparencia, openShortcut, openComandos, openConfig, openLigaDesliga, openDiario, openFolga, openMixer, openModos, openGatilhos, openNovidades, getConfig, getNovidades, openTokens, openTarefas, openTexto, openCorrecoes, openProgramas, openSpotify, reopenSpotify, getSpotify, closeSpotify, openYtMusic, closeYtMusic, ytmPin, ytmCompacto, ytmIr, ytmAberto, openYtmMini, closeYtmMini, ytmModoNavegador, openNotes, getNotes, openFuncoes, betaSaudacao, openLeitor, pushNoteTheme, pushTemaMenus, openReiniciar, closeReiniciar, openFab, openTimer, closeTimer, getPlayerWin,
-  openTutorial, closeTutorial, openGaleria, getGaleria, galeriaConsultaInicial, galeriaExtraInicial,
+  openTutorial, closeTutorial, openAprender, preencherBarra, openGaleria, getGaleria, galeriaConsultaInicial, galeriaExtraInicial,
   dockAbrir,
   dockFixar,
   setBarPill,
   dockAltura,
   dockVer,
-  raiseOverlay, showCommand, toggleCommand, greetOnBoot, saudacaoTexto, setCmdPinned, setCmdRunning, setCmdTour, setCmdTalk, setCmdTyping, onChange, emitChange, ensureCompanion
+  liberaEscondidas, raiseOverlay, showCommand, toggleCommand, greetOnBoot, saudacaoTexto, setCmdPinned, setCmdRunning, setCmdTour, setCmdTalk, setCmdTyping, onChange, emitChange, ensureCompanion
 };
 
 

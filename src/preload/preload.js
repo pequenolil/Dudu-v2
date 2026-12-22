@@ -60,6 +60,11 @@ contextBridge.exposeInMainWorld('api', {
 
   runCmd:         (text, opts) => ipcRenderer.invoke('cmd:run', text, opts),
   suggest:        (q)          => ipcRenderer.invoke('cmd:suggest', q),
+  arquivosBuscar: (q, opc)     => ipcRenderer.invoke('arquivos:buscar', q, opc),    // achar arquivos no PC (features/busca-arquivos); opc.livre = sem "acha"
+  arquivosAbrir:  (c, modo)    => ipcRenderer.invoke('arquivos:abrir', c, modo),
+  arquivosMiniatura: (c, tam)  => ipcRenderer.invoke('arquivos:miniatura', c, tam), // miniatura do Explorer (data:)
+  arquivosArrastar: (c)        => ipcRenderer.send('arquivos:arrastar', c),          // arrastar da lista para outro programa
+  arquivosListar: (p)          => ipcRenderer.invoke('arquivos:listar', p),          // o que tem dentro de uma pasta achada
   cmdEleven:      (text, lang) => ipcRenderer.invoke('cmd:eleven', text, lang),
   cfgGet:         ()           => ipcRenderer.invoke('cfg:get'),
   cfgToggle:      (key, val)   => ipcRenderer.invoke('cfg:toggle', key, val),
@@ -96,6 +101,9 @@ contextBridge.exposeInMainWorld('api', {
   /* command/renderer.js invoke compat */
   cmdFala:        (t, l)   => ipcRenderer.invoke('cmd:fala', t, l),
   vozFalar:       (t, o)   => ipcRenderer.invoke('voz:falar', t, o || {}),   // fila única de falas (tts/fila-fala.js)
+  mudoGet:        ()       => ipcRenderer.invoke('mudo:get'),                  // botão de mudo (features/mudo.js)
+  mudoAlterna:    ()       => ipcRenderer.invoke('mudo:alterna'),
+  onMudo:         (fn)     => { const h = (_e, v) => fn(!!v); ipcRenderer.on('dudu:mudo', h); return () => ipcRenderer.removeListener('dudu:mudo', h); },
    cmdExec:        (text)    => ipcRenderer.invoke('cmd:run', text),   // alias para runCmd (compat com renderer.js)
 
   cmdHist:        ()        => ipcRenderer.invoke('cmd:hist'),
@@ -196,6 +204,7 @@ contextBridge.exposeInMainWorld('api', {
   /* Guia rápido (tutorial.html) */
   tutorialDone: () => ipcRenderer.send('tutorial:done'),
   tutorialAbrir: (alvo) => ipcRenderer.send('tutorial:abrir', alvo),
+  onCmdPreencher: (cb) => { const h = (_e, t) => cb(t); ipcRenderer.on('cmd:preencher', h); return () => ipcRenderer.removeListener('cmd:preencher', h); },   // "Tentar" das lições
   onCmdFill: (cb) => { const h = (_e, t) => cb(t); ipcRenderer.on('cmd:fill', h); return () => ipcRenderer.removeListener('cmd:fill', h); },
   modosGet: () => ipcRenderer.invoke('modos:get'),
   modosSave: (m) => ipcRenderer.invoke('modos:save', m),

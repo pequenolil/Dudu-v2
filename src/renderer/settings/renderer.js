@@ -3,6 +3,8 @@
   'use strict';
 
   var api = window.api;
+  /* no estilo da barra (cores, fundo e enfeites do visual escolhido), como as outras janelas de menu */
+  try { if (window.estiloJanela) window.estiloJanela(); } catch (_) {}
 
   /* ---- helpers ---- */
   function $(id) { return document.getElementById(id); }
@@ -74,13 +76,22 @@
     }).catch(function () {});
   }
   /* campo "Modelo" mostra o modelo salvo do provedor escolhido (vazio = padrão) */
+  /* "Pegar a chave no site": cada provedor tem a sua página (Automático não precisa de chave própria) */
+  var LINK_CHAVE = { gemini: ['gemini', 'Pegar a chave do Gemini (Google AI Studio) ↗'], claude: ['claude', 'Pegar a chave do Claude (Anthropic) ↗'], openrouter: ['openrouter', 'Pegar a chave do OpenRouter ↗'], ollama: ['ollama', 'Baixar o Ollama (roda no PC, sem chave) ↗'] };
+  function mostraLinkChave() {
+    var l = LINK_CHAVE[$('ai-provider').value], b = $('ai-abrir-chave');
+    b.classList.toggle('hidden', !l);
+    if (l) { b.setAttribute('data-link', l[0]); b.textContent = l[1]; }
+  }
   function mostraModelo() {
+    mostraLinkChave();
     var k = MODELO_KEY[$('ai-provider').value];
     if (!k) { $('ai-model').value = ''; $('ai-model').disabled = true; return; }
     $('ai-model').disabled = false;
     api.invoke('cfg:get', k).then(function (v) { v = unwrap(v); $('ai-model').value = typeof v === 'string' ? v : ''; }).catch(function () {});
   }
   $('ai-provider').addEventListener('change', mostraModelo);
+  mostraLinkChave();
   loadConfig();
 
   /* ---- F4: botões "Testar" (usam a chave JÁ SALVA; salve antes de testar) ---- */
@@ -187,6 +198,8 @@
   $('arr-nav').addEventListener('change', function () {
     salva({ 'arrastar.noNavegador': this.value }, this.value === 'extensao' ? 'No navegador: painel da extensão ✓' : 'No navegador: painel do Du-Du ✓');
   });
+  if (api && api.invoke) api.invoke('cfg:get', 'arrastar.sons').then(function (v) { v = unwrap(v); $('arr-sons').checked = v !== false; }).catch(function () {});
+  $('arr-sons').addEventListener('change', function () { salva({ 'arrastar.sons': this.checked }, this.checked ? 'Sons do arrastar ✓' : 'Arrastar sem som ✓'); });
   $('arr-mascote').addEventListener('change', function () {
     salva({ 'arrastar.mascote': this.checked }, this.checked ? 'Arrastar para o mascote ✓' : 'Mascote não abre mais as pastas ✓');
   });
@@ -245,6 +258,14 @@
       if (lista.length) status('Importei ' + lista.length + ' chave(s) das variáveis de ambiente ✓', 'ok');
       else status('Nenhuma variável DUDU_* nova encontrada (ex.: DUDU_GEMINI_KEY, DUDU_FISH_KEY).', '');
     }).catch(function (e) { status('Erro: ' + e.message, 'err'); });
+  });
+
+  /* ---- sites para pegar as chaves: o main só abre páginas conhecidas (manda o apelido, nunca a URL) ---- */
+  Array.prototype.forEach.call(document.querySelectorAll('[data-link]'), function (b) {
+    b.addEventListener('click', function () {
+      var id = b.getAttribute('data-link');
+      if (id) api.invoke('link:abrir', id).catch(function () { status('Não consegui abrir o site.', 'err'); });
+    });
   });
 
   /* ---- verificar atualizações ---- */

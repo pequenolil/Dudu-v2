@@ -29,6 +29,7 @@ const ollama = _lazy(() => require('./ollama'));
 const wd = _lazy(() => require('./wdtagger'));
 const wdPt = _lazy(() => require('./wdPt'));
 const _emJogo = () => { try { return require('../../game/game-overlay').isGameMode(); } catch (_) { return false; } };
+const _economia = () => { try { return require('../hardware').economizando(); } catch (_) { return false; } };   // teto de RAM (features/hardware.js)
 
 let _timer = null, _rodando = false, _motivo = '', _ultErro = '', _prioridade = [], _iniciado = false, _ultProv = '', _ultLocal = false;
 let _vigia = null, _carregado = '', _comparando = null;   // _carregado: modelo do Ollama que está na placa agora
@@ -145,7 +146,7 @@ async function _marcaLote(lote, livres) {
   for (let k = 0; k < lote.length; k++) {
     const i = lote[k];
     const refazendo = !!i._refazendo; delete i._refazendo;
-    if (!_auto() || _emJogo()) break;                 // pausou ou começou um jogo no meio do lote
+    if (!_auto() || _emJogo() || _economia()) break;   // pausou, começou um jogo ou passou do teto de RAM no meio do lote
     r = await marcarUma(i, refazendo ? livres.filter((p) => p.local) : livres, { refazendo, ni: nis[k] || undefined, rwd: porK.get(k) });
   }
   for (const i of lote) delete i._refazendo;

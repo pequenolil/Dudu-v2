@@ -13,6 +13,14 @@
  *      + IAs grátis no chat/cérebro: tests/ia-livre.js (Groq, Cerebras, NVIDIA na frente; "Testar" das chaves)
  *      + extensão de arrastar: tests/extensao-arrastar.js
  *      + arrastar de qualquer programa: tests/arrastar-universal.js
+ *      + Galeria sozinha (programa só da Galeria): tests/galeria-sozinha.js
+ *      + achar arquivos no PC: tests/busca-arquivos.js
+ *      + botão de mudo: tests/mudo.js
+ *      + detector de hardware / teto de RAM: tests/hardware.js
+ *      + avisos do Claude: tests/avisos-claude.js
+ *      + quieto enquanto desenho: tests/desenho-quieto.js
+ *      + registro dos canais sem duplicados: tests/ipc-registro.js
+ *      + linha de IA dorme e acorda: tests/ia-dorme.js
  *   6. todos os .json de src/ e das extensões abrem (JSON válido)
  *   7. scripts dentro dos .html das janelas compilam (erro de sintaxe ali quebrava a janela sem ninguém ver)
  *   8. todo require('./…') de src/ aponta para um arquivo que existe
@@ -146,6 +154,60 @@ console.log('5) Chat aberto da barra (simulado)');
   const saida = (r.stdout || '') + (r.stderr || '');
   if (r.status === 0) passa('arrastar de qualquer programa (borda, mascote, salvar arquivo/bytes/endereço) — tests/arrastar-universal.js');
   else falha('arrastar-universal.js', saida.split('\n').filter((l) => /FALHA|ERRO/.test(l)).slice(0, 3).join(' | '));
+}
+{
+  const r = spawnSync(process.execPath, [path.join(__dirname, 'galeria-sozinha.js')], { encoding: 'utf8', cwd: RAIZ });
+  const saida = (r.stdout || '') + (r.stderr || '');
+  if (r.status === 0) passa('Galeria sozinha (dados separados, portátil, só a Galeria liga) — tests/galeria-sozinha.js');
+  else falha('galeria-sozinha.js', saida.split('\n').filter((l) => /FALHA|ERRO/.test(l)).slice(0, 3).join(' | '));
+}
+{
+  const r = spawnSync(process.execPath, [path.join(__dirname, 'busca-arquivos.js')], { encoding: 'utf8', cwd: RAIZ });
+  const saida = (r.stdout || '') + (r.stderr || '');
+  if (r.status === 0) passa('achar arquivos no PC (índice compacto, frase → filtros, processo separado, comando) — tests/busca-arquivos.js');
+  else falha('busca-arquivos.js', saida.split('\n').filter((l) => /FALHA|ERRO/.test(l)).slice(0, 3).join(' | '));
+}
+{
+  const r = spawnSync(process.execPath, [path.join(__dirname, 'mudo.js')], { encoding: 'utf8', cwd: RAIZ });
+  const saida = (r.stdout || '') + (r.stderr || '');
+  if (r.status === 0) passa('botão de mudo / "cala a boca" (sem voz e sem comentários sozinho) — tests/mudo.js');
+  else falha('mudo.js', saida.split('\n').filter((l) => /FALHA|ERRO/.test(l)).slice(0, 3).join(' | '));
+}
+{
+  const r = spawnSync(process.execPath, [path.join(__dirname, 'hardware.js')], { encoding: 'utf8', cwd: RAIZ });
+  const saida = (r.stdout || '') + (r.stderr || '');
+  if (r.status === 0) passa('detector de hardware e teto de RAM (modo economia volta sozinho) — tests/hardware.js');
+  else falha('hardware.js', saida.split('\n').filter((l) => /FALHA|ERRO/.test(l)).slice(0, 3).join(' | '));
+}
+{
+  const r = spawnSync(process.execPath, [path.join(__dirname, 'avisos-claude.js')], { encoding: 'utf8', cwd: RAIZ });
+  const saida = (r.stdout || '') + (r.stderr || '');
+  if (r.status === 0) passa('Du-Du avisa quando o Claude termina algo (.avisos-claude) — tests/avisos-claude.js');
+  else falha('avisos-claude.js', saida.split('\n').filter((l) => /FALHA|ERRO/.test(l)).slice(0, 3).join(' | '));
+}
+{
+  const r = spawnSync(process.execPath, [path.join(__dirname, 'desenho-quieto.js')], { encoding: 'utf8', cwd: RAIZ });
+  const saida = (r.stdout || '') + (r.stderr || '');
+  if (r.status === 0) passa('quieto enquanto desenho (tela cheia/maximizado) — tests/desenho-quieto.js');
+  else falha('desenho-quieto.js', saida.split('\n').filter((l) => /FALHA|ERRO/.test(l)).slice(0, 3).join(' | '));
+}
+{
+  const r = spawnSync(process.execPath, [path.join(__dirname, 'ipc-registro.js')], { encoding: 'utf8', cwd: RAIZ });
+  const saida = (r.stdout || '') + (r.stderr || '');
+  if (r.status === 0) passa('registro dos canais: nenhum registrado duas vezes (ipc-registry + ipc/barra + ipc/janelas-v1) — tests/ipc-registro.js');
+  else falha('ipc-registro.js', saida.split('\n').filter((l) => /FALHA|ERRO/.test(l)).slice(0, 3).join(' | '));
+}
+{
+  const r = spawnSync(process.execPath, [path.join(__dirname, 'ia-dorme.js')], { encoding: 'utf8', cwd: RAIZ, timeout: 60000 });
+  const saida = (r.stdout || '') + (r.stderr || '');
+  if (r.status === 0) passa('modelo de sentido dorme parado e acorda sozinho; busca por imagem só carrega na vez — tests/ia-dorme.js');
+  else falha('ia-dorme.js', saida.split('\n').filter((l) => /FALHA|ERRO/.test(l)).slice(0, 3).join(' | '));
+}
+{
+  const r = spawnSync(process.execPath, [path.join(__dirname, 'aprender.js')], { encoding: 'utf8', cwd: RAIZ });
+  const saida = (r.stdout || '') + (r.stderr || '');
+  if (r.status === 0) passa('lições passo a passo (aprender.html, "Tentar" na barra) — tests/aprender.js');
+  else falha('aprender.js', saida.split('\n').filter((l) => /FALHA|ERRO/.test(l)).slice(0, 3).join(' | '));
 }
 
 function lista(dir, re, acc) {

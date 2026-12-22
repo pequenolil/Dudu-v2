@@ -35,62 +35,102 @@ button:hover{border-color:var(--ac);color:var(--ac)}
 .cc small{display:block;color:var(--mu);font-size:10.5px;margin-top:-3px}
 @keyframes gira{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){.cc .pv img.esp{animation:none!important}}
+/* grupos por tema: fechados mostram só o nome e um resumo (poucos botões na tela) */
+.top{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0 6px}
+.top button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:10px 12px;text-align:left;border-radius:10px;background:var(--cd)}
+.top button b{font-weight:600}.top button span{color:var(--mu);font-size:12px}
+.top .lic{display:flex;flex-wrap:wrap;gap:6px;grid-column:1/-1;margin-top:-2px}
+.top .lic button{flex-direction:row;padding:4px 10px;border-radius:999px;font-size:12px;background:transparent}
+details.g{border:1px solid var(--bd);border-radius:12px;margin:8px 0;background:var(--bg)}
+details.g>summary{list-style:none;display:flex;align-items:center;gap:10px;padding:11px 14px;cursor:pointer;user-select:none;border-radius:12px}
+details.g>summary::-webkit-details-marker{display:none}
+details.g>summary:hover{background:var(--cd)}
+details.g>summary .e{font-size:18px;width:24px;text-align:center}
+details.g>summary .t{flex:1}details.g>summary b{display:block;font-weight:600}details.g>summary span{color:var(--mu);font-size:12px}
+details.g>summary .seta{color:var(--mu);transition:transform .15s}
+details.g[open]>summary .seta{transform:rotate(90deg)}
+details.g .corpo{padding:2px 10px 6px}
+details.g[open] .corpo{animation:abre .18s ease-out}
+@keyframes abre{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+select{font:inherit;color:var(--tx);background:var(--bg);border:1px solid var(--bd);border-radius:8px;padding:5px 8px}
+.pc{font-size:12px;color:var(--mu);margin:2px 2px 10px;line-height:1.5}
+.medidor{height:8px;border-radius:4px;background:rgba(128,128,128,.25);overflow:hidden;margin-top:6px}
+.medidor i{display:block;height:100%;background:color-mix(in srgb,var(--tx) 55%,transparent);border-radius:4px;transition:width .4s}
+.medidor.alto i{background:#d9534f}
+.eco{display:inline-block;font-size:11px;padding:1px 8px;border-radius:999px;background:#d9534f;color:#fff;margin-left:6px}
+@media (prefers-reduced-motion:reduce){details.g[open] .corpo{animation:none}details.g>summary .seta,.medidor i{transition:none}}
 </style>
 </head>
 <body>
 <h1>Configurações</h1>
-<p class="s">Tudo do Du-Du num lugar só. Também dá para falar “configurações” na barra.</p>
-<button id="chaves" class="rst" style="width:100%;margin:10px 0 4px;padding:10px">🔑 Modelos de IA, Voz e Integrações</button>
+<p class="s">Tudo do Du-Du num lugar só, separado por assunto. Também dá para falar “configurações” na barra.</p>
+<div class="top">
+  <button id="aprender" type="button"><b>📚 Aprender o Du-Du</b><span>Lições curtas, passo a passo</span></button>
+  <button id="chaves" type="button"><b>🔑 IA, voz e chaves</b><span>Provedores, chaves de API e voz</span></button>
+  <div class="lic">
+    <button type="button" data-aprender="busca">🔎 Achar arquivos</button>
+    <button type="button" data-aprender="marcar">🏷️ Pastas e programas</button>
+    <button type="button" data-aprender="arrastar">🖐️ Arrastar</button>
+    <button type="button" data-aprender="galeria">🖼️ Galeria</button>
+    <button type="button" data-aprender="quieto">🔇 Voz e mudo</button>
+    <button type="button" data-guia="1">👋 Guia rápido</button>
+  </div>
+</div>
 <div id="app"></div>
 <script>
 if(window.estiloJanela)window.estiloJanela();   // segue o visual da barra ("Menus no estilo da barra")
 (function(){
+  /* [emoji, nome, resumo, itens]. Itens: [tipo, id, título, explicação, texto do botão]
+   * tipo: o = abre janela/ação, t = liga/desliga, s = estilo do cursor, c = automático/sempre/nunca, d = Desempenho */
   var SEC=[
-    ["Janelas",[
-      ["o","ligadesliga","Liga/Desliga modos","Todos os modos e recursos que dá para ligar e desligar, numa tela só (também: “liga desliga” na barra)"],
+    ["🎨","Aparência","Visual da barra, cursor e cores",[
       ["o","apar","Aparência da barra","Estilo, cor, transparência e voz da Du-Du"],
-      ["o","mixer","Mixer de sons","Volume de cada som e presets"],
-      ["o","spot","Player do Spotify","Mini player flutuante"],
-      ["o","leitor","Leitor de mangá","Biblioteca e PDFs"],
-      ["o","atalho","Atalho da barra","Trocar a tecla que abre o Du-Du"],
-      ["o","modos","Modos","Seus modos salvos"],
-      ["o","tarefas","Tarefas","Listas de tarefas; com horário, o Du-Du liga um modo na hora (ex.: modo desenho às 14h)"],
-      ["o","folga","Horário de trabalho e folga","Começo do trabalho, pausas e folga (o modo do trabalho usa esse horário)"],
-      ["o","diario","Diário","Escreva seu dia; o Du-Du também anota o que você fez"]]],
-    ["Aparência",[
       ["t","cursor","Cursores personalizados","O cursor do Windows acompanha o estilo da barra (ou o escolhido abaixo)"],
       ["s","cursorEstilo","Estilo do cursor","Igual à barra, ou um estilo só pro cursor. Escolher um já liga os cursores personalizados"],
       ["t","capa","Cor da música","A barra usa a cor da capa do que toca no Spotify"],
       ["t","nota","Estilo da barra nas notas","As notas ficam com a cara da barra"],
-      ["t","menus","Menus no estilo da barra","Modos, mixer, atalho e player"]]],
-    ["Recursos do Du-Du",[
+      ["t","menus","Menus no estilo da barra","Configurações, modos, mixer, atalho e player"]]],
+    ["🗣️","Voz e inteligência","Chamar por voz, IA e machine learning",[
+      ["o","chaves","IA, voz e chaves","Provedores de IA, IAs grátis, voz (Fish/ElevenLabs) e as chaves de API","Abrir"],
       ["t","wake","Ouvir quando eu chamo “Dudu”","Diga “Dudu” e o comando (fica tudo no seu PC). F1: aperte uma vez e fale. Por voz: “ativar/desativar wake word”"],
+      ["t","ml","Machine learning local","Baixa um modelo pequeno (~120 MB) e roda no seu PC: comandos sem gastar tokens, busca pelo sentido e memória das partidas. Por voz: “ativar/desativar machine learning”"],
+      ["t","mlCache","Reaproveitar respostas parecidas","Pergunta quase igual a uma recente (até 7 dias) recebe a mesma resposta, sem gastar tokens. Nunca vale para hora, data, clima ou tela. Precisa do machine learning ligado"]]],
+    ["🖥️","Tela e desenho","Comentários sobre a tela e os desenhos",[
       ["t","espiar","Comentar minha tela de vez em quando","Uma olhada a cada 30–60 min, com um comentário curto. Por voz: “assistir tela” / “parar de assistir tela”"],
-      ["t","desenho","Comentar meus desenhos","Com Clip Studio, Krita, Photoshop, SAI etc. em foco, comenta a arte; no horário de trabalho, a cada ~10 min. Por voz: “ligar/desligar comentários de desenho”"],
-      ["t","desenhoAviso","Avisar quando não estou desenhando","No horário de trabalho (tela Horário de folga), avisa uma vez por dia se nenhum programa de desenho estiver aberto. Por voz: “ligar/desligar aviso de desenho”"],
-      ["t","diarioAuto","Diário: registro automático","Anota no diário apps abertos, músicas, focos e jogos (fica só neste computador). Por voz: “diário automático ligar/desligar”"]]],
-    ["Jogos",[
-      ["t","compJogos","Companheiro aparece sozinho nos jogos","Ao abrir um jogo, o mascote liga sozinho só para aquele jogo. Por voz: “companheiro nos jogos ligar/desligar”"],
-      ["t","jogoCoach","Acompanhar partidas","Pergunta ao entrar numa partida (de qualquer jogo detectado) se o Du-Du deve acompanhar pela tela. Responda “sempre” ou “nunca” para ele lembrar daquele jogo"],
-      ["t","jogoCompanion","Dicas em outros jogos","Dicas gerais do Du-Du durante partidas de jogos que não são LoL (sem IA e sem print)"],
+      ["t","desenho","Comentar meus desenhos","Com Clip Studio, Krita, Photoshop, SAI etc. em foco, comenta a arte; no horário de trabalho, a cada ~10 min"],
+      ["t","desenhoAviso","Avisar quando não estou desenhando","No horário de trabalho, avisa uma vez por dia se nenhum programa de desenho estiver aberto"],
+      ["t","desenhoQuieto","Quieto enquanto desenho","Com Clip Studio, Krita, Photoshop etc. em tela cheia ou maximizado, os comentários automáticos esperam (lembretes e os comentários do desenho continuam)"]]],
+    ["📅","Rotina","Tarefas, horários, modos e diário",[
+      ["o","tarefas","Tarefas","Listas de tarefas; com horário, o Du-Du liga um modo na hora (ex.: modo desenho às 14h)"],
+      ["o","folga","Horário de trabalho e folga","Começo do trabalho, pausas e folga (o modo do trabalho usa esse horário)"],
+      ["o","modos","Modos","Seus modos salvos"],
+      ["o","diario","Diário","Escreva seu dia; o Du-Du também anota o que você fez"],
+      ["t","diarioAuto","Diário: registro automático","Anota apps abertos, músicas, focos e jogos (fica só neste computador)"]]],
+    ["🎮","Jogos","Companheiro e comentários nas partidas",[
+      ["t","compJogos","Companheiro aparece sozinho nos jogos","Ao abrir um jogo, o mascote liga sozinho só para aquele jogo"],
+      ["t","jogoCoach","Acompanhar partidas","Pergunta ao entrar numa partida se o Du-Du deve acompanhar pela tela. Responda “sempre” ou “nunca” para ele lembrar daquele jogo"],
+      ["t","jogoCompanion","Dicas em outros jogos","Dicas gerais durante partidas de jogos que não são LoL (sem IA e sem print)"],
       ["t","lolCartas","Cartas do Mayhem automáticas","No LoL ARAM Mayhem, comenta as cartas nos níveis 3, 7, 11 e 15 (tira um print da tela)"],
       ["t","rocket","Rocket League pela tela","Comenta momentos do jogo com um print da tela, nas partidas acompanhadas"],
-      ["t","modo100","Modo 100% (teste)","Para testar: o Du-Du comenta tudo o que puder nos jogos, sem limites de frequência. Gasta mais tokens. Por voz: “modo 100% ligar/desligar”"]]],
-    ["Geral",[
-      ["t","pin","Sempre por cima","Notas ficam acima das outras janelas"],
+      ["t","modo100","Modo 100% (teste)","O Du-Du comenta tudo o que puder nos jogos, sem limites. Gasta mais tokens"]]],
+    ["🪟","Janelas e atalhos","Mixer, players, leitor e a barra",[
+      ["o","ligadesliga","Liga/Desliga modos","Todos os modos e recursos que dá para ligar e desligar, numa tela só"],
+      ["o","atalho","Atalho da barra","Trocar a tecla que abre o Du-Du"],
+      ["o","mixer","Mixer de sons","Volume de cada som e presets"],
+      ["o","spot","Player do Spotify","Mini player flutuante"],
       ["t","spin","Player do Spotify por cima de tudo","Fixa o player sobre qualquer janela"],
+      ["o","leitor","Leitor de mangá","Biblioteca e PDFs"],
+      ["t","comp","Modo companheiro","O Du-Du vira um mascotinho na tela; clique nele para conversar"],
+      ["t","pin","Sempre por cima","Notas ficam acima das outras janelas"]]],
+    ["⚡","Desempenho","O PC, o teto de RAM e o modo economia",[["d"]]],
+    ["🛠️","Sistema","Iniciar com o Windows, backup e ajuda",[
       ["t","login","Iniciar com o Windows","Abre o Du-Du ao ligar o computador"],
-      ["t","comp","Modo companheiro","O Du-Du vira um mascotinho na tela (arraste para onde quiser); clique nele para conversar. Por voz: “modo companheiro ligar/desligar”"],
       ["c","fechar","Confirmar antes de fechar programas","Automático: só pergunta se o Du-Du não abriu o programa. Clique pra trocar (automático, sempre, nunca)"],
-      ["t","ml","Machine Learning Local (Economia de tokens, comandos offline e memória)","Opcional. Baixa um modelo pequeno (cerca de 120 MB) só ao ligar, roda no seu PC e libera a memória ao desligar. Aprende suas frases para rodar comandos sem gastar tokens, evita enviar prints repetidos e lembra de partidas anteriores. Comandos: ativar machine learning, desativar machine learning"],
-      ["t","mlCache","Reaproveitar respostas parecidas (ML local)","Pergunta quase igual a uma recente (até 7 dias) recebe a mesma resposta, sem gastar tokens. Nunca vale para hora, data, clima ou tela. Precisa do Machine Learning Local ligado"],
-      ["t","dev","Modo desenvolvedor","Reinicia sozinho quando o código muda (só rodando pelo Node). Ligar ou desligar reinicia o Du-Du"],
-      ["o","tutorial","Guia rápido","Os 4 passos para começar (também: comando “tutorial”)"],
-      ["o","diagnostico","Copiar diagnóstico","Copia versão, IA ativa e o fim dos registros (sem chaves de API) para colar junto com um bug","Copiar"],
-      ["o","reiniciar","Reiniciar o Du-Du","Fecha e abre de novo (pede confirmação no balão)","Reiniciar"]]],
-    ["Backup",[
-      ["o","backupExportar","Fazer backup","Salva tudo do Du-Du num arquivo .zip (configurações e chaves, diário, lembretes, tarefas, modos, gatilhos, Galeria…). Guarde fora do PC, para quando formatar","Salvar backup…"],
-      ["o","backupRestaurar","Restaurar backup","Volta tudo de um backup. Pergunta antes, guarda uma cópia do que existe agora e reinicia o Du-Du","Restaurar…"]]]
+      ["o","backupExportar","Fazer backup","Salva tudo do Du-Du num .zip (configurações, chaves, diário, lembretes, tarefas, modos, Galeria…). Guarde fora do PC","Salvar…"],
+      ["o","backupRestaurar","Restaurar backup","Volta tudo de um backup. Pergunta antes, guarda uma cópia do que existe agora e reinicia","Restaurar…"],
+      ["o","diagnostico","Copiar diagnóstico","Versão, IA ativa e o fim dos registros (sem chaves) para colar junto com um bug","Copiar"],
+      ["t","dev","Modo desenvolvedor","Reinicia sozinho quando o código muda (só rodando pelo Node)"],
+      ["o","reiniciar","Reiniciar o Du-Du","Fecha e abre de novo (pede confirmação no balão)","Reiniciar"]]]
   ];
   var A=document.getElementById("app"),S={},gradeAberta=false;
   /* Os 4 switches de Aparência gravam em appearance.* no config-store (o main aplica o efeito na hora). */
@@ -115,30 +155,94 @@ if(window.estiloJanela)window.estiloJanela();   // segue o visual da barra ("Men
     return window.api.cfgToggle(chave,v).then(function(){return carrega()});
   }
   document.getElementById("chaves").onclick=function(){window.api.cfgOpen("chaves")};
+  /* grupos abertos ficam lembrados (fechados por padrão: a tela começa só com os nomes dos assuntos) */
+  var ABERTOS={};try{ABERTOS=JSON.parse(localStorage.getItem("cfg.abertos")||"{}")||{}}catch(_){}
+  function guardaAbertos(){try{localStorage.setItem("cfg.abertos",JSON.stringify(ABERTOS))}catch(_){}}
+  function linha(box,it){
+    var r=document.createElement("div");r.className="row";
+    var t=document.createElement("div");t.className="t";var b=document.createElement("b");b.textContent=it[2];var s=document.createElement("span");s.textContent=it[3];t.appendChild(b);t.appendChild(s);r.appendChild(t);
+    var c;
+    if(it[0]==="o"){c=document.createElement("button");c.textContent=it[4]||"Abrir";if(it[1]==="reiniciar")c.className="rst";c.onclick=function(){window.api.cfgOpen(it[1])}}
+    else if(it[0]==="s"){   // Estilo do cursor: botão que abre a grade de cartões ("Igual à barra" + os estilos que têm cursor)
+      var g=gradeCursor();
+      c=document.createElement("button");c.className="cbtn";c.setAttribute("aria-expanded",gradeAberta);c.setAttribute("aria-controls","cgrid");
+      var im=document.createElement("img");im.src="cursores/"+g.efetivo+".png";im.alt="";
+      var nm=document.createElement("span");nm.textContent=g.atual?g.nome(g.atual):"Igual à barra";
+      var sg=document.createElement("i");sg.textContent="▾";
+      c.appendChild(im);c.appendChild(nm);c.appendChild(sg);
+      c.onclick=function(){gradeAberta=!gradeAberta;build()};
+      r.appendChild(c);box.appendChild(r);
+      if(gradeAberta)box.appendChild(g.el);
+      return}
+    else if(it[0]==="c"){c=document.createElement("button");c.textContent={auto:"Automático",sempre:"Sempre",nunca:"Nunca"}[S[it[1]]]||"Automático";c.onclick=function(){window.api.cfgToggle(it[1],true).then(carrega)}}
+    else{c=document.createElement("button");c.className="sw"+(S[it[1]]?" on":"");c.setAttribute("role","switch");c.setAttribute("aria-checked",!!S[it[1]]);c.title=it[2];
+      c.onclick=function(){alterna(it[1],!S[it[1]])}}
+    r.appendChild(c);box.appendChild(r)}
   function build(){
     A.textContent="";
     SEC.forEach(function(sec){
-      var h=document.createElement("h2");h.textContent=sec[0];A.appendChild(h);
-      sec[1].forEach(function(it){
-        var r=document.createElement("div");r.className="row";
-        var t=document.createElement("div");t.className="t";var b=document.createElement("b");b.textContent=it[2];var s=document.createElement("span");s.textContent=it[3];t.appendChild(b);t.appendChild(s);r.appendChild(t);
-        var c;
-        if(it[0]==="o"){c=document.createElement("button");c.textContent=it[4]||"Abrir";if(it[1]==="reiniciar")c.className="rst";c.onclick=function(){window.api.cfgOpen(it[1])}}
-        else if(it[0]==="s"){   // Estilo do cursor: botão que abre a grade de cartões ("Igual à barra" + os estilos que têm cursor)
-          var g=gradeCursor();
-          c=document.createElement("button");c.className="cbtn";c.setAttribute("aria-expanded",gradeAberta);c.setAttribute("aria-controls","cgrid");
-          var im=document.createElement("img");im.src="cursores/"+g.efetivo+".png";im.alt="";
-          var nm=document.createElement("span");nm.textContent=g.atual?g.nome(g.atual):"Igual à barra";
-          var sg=document.createElement("i");sg.textContent="▾";
-          c.appendChild(im);c.appendChild(nm);c.appendChild(sg);
-          c.onclick=function(){gradeAberta=!gradeAberta;build()};
-          r.appendChild(c);A.appendChild(r);
-          if(gradeAberta)A.appendChild(g.el);
-          return}
-        else if(it[0]==="c"){c=document.createElement("button");c.textContent={auto:"Automático",sempre:"Sempre",nunca:"Nunca"}[S[it[1]]]||"Automático";c.onclick=function(){window.api.cfgToggle(it[1],true).then(carrega)}}
-        else{c=document.createElement("button");c.className="sw"+(S[it[1]]?" on":"");c.setAttribute("role","switch");c.setAttribute("aria-checked",!!S[it[1]]);c.title=it[2];
-          c.onclick=function(){alterna(it[1],!S[it[1]])}}
-        r.appendChild(c);A.appendChild(r)})})}
+      var d=document.createElement("details");d.className="g";if(ABERTOS[sec[1]])d.open=true;
+      var sm=document.createElement("summary");
+      var e=document.createElement("span");e.className="e";e.textContent=sec[0];e.setAttribute("aria-hidden","true");
+      var t=document.createElement("div");t.className="t";var b=document.createElement("b");b.textContent=sec[1];var s=document.createElement("span");s.textContent=sec[2];t.appendChild(b);t.appendChild(s);
+      var se=document.createElement("span");se.className="seta";se.textContent="›";se.setAttribute("aria-hidden","true");
+      sm.appendChild(e);sm.appendChild(t);sm.appendChild(se);d.appendChild(sm);
+      var box=document.createElement("div");box.className="corpo";d.appendChild(box);
+      d.addEventListener("toggle",function(){if(!!ABERTOS[sec[1]]===d.open)return;ABERTOS[sec[1]]=d.open;guardaAbertos();if(sec[3][0][0]==="d"&&d.open)carrega()});   // (abrir pelo build também dispara "toggle": só a pessoa conta)
+      sec[3].forEach(function(it){if(it[0]==="d")desempenho(box);else linha(box,it)});
+      A.appendChild(d)})}
+  /* Desempenho: o que o Du-Du achou do PC, quanto está usando, o teto de RAM (dá para aumentar) e o perfil */
+  var MB=function(n){return n>=1024?(n/1024).toFixed(1).replace(".",",")+" GB":n+" MB"};
+  function desempenho(box){
+    var h=S.hardware;
+    if(!h){var p=document.createElement("p");p.className="pc";p.textContent="Ainda olhando o PC…";box.appendChild(p);return}
+    var hw=h.hw||{};
+    var pc=document.createElement("p");pc.className="pc";
+    pc.textContent=(hw.cpu||"Processador")+" · "+(hw.nucleos||"?")+" núcleos · "+String(hw.ramGB||"?").replace(".",",")+" GB de RAM"+(hw.placa?" · "+hw.placa:"")+(hw.bateria?" · na bateria":"");
+    box.appendChild(pc);
+    /* uso agora */
+    var r=document.createElement("div");r.className="row";
+    var t=document.createElement("div");t.className="t";
+    var b=document.createElement("b");b.textContent="Du-Du usando "+MB(h.uso)+" de "+MB(h.teto);
+    if(h.economia){var eco=document.createElement("span");eco.className="eco";eco.textContent="economizando";b.appendChild(eco)}
+    var s=document.createElement("span");s.textContent=(h.economia?"Modo economia ("+h.motivo+"): "+(h.soltouML?"machine learning solto e ":"")+"trabalhos em segundo plano pausados até passar.":"Com jogo aberto, PC sem memória, bateria ou passando do teto, ele economiza sozinho e volta depois.")+(h.livrePct!=null?" RAM livre do PC: "+h.livrePct+"%"+(h.cpuPct!=null?"; processador: "+h.cpuPct+"%":"")+".":"");
+    var m=document.createElement("div");m.className="medidor"+(h.uso>h.teto?" alto":"");var mi=document.createElement("i");mi.style.width=Math.min(100,Math.round(h.uso/Math.max(1,h.teto)*100))+"%";m.appendChild(mi);
+    t.appendChild(b);t.appendChild(s);t.appendChild(m);r.appendChild(t);box.appendChild(r);
+    /* teto de RAM */
+    selecao(box,"Teto de RAM do Du-Du","Automático usa ~10% da RAM do PC. Aumente se quiser tudo ligado sempre; diminua para o Du-Du ficar mais leve",
+      [[0,"Automático"+(h.tetoAuto?" ("+MB(h.teto)+")":"")],[800,"800 MB"],[1024,"1 GB"],[1536,"1,5 GB"],[2048,"2 GB"],[3072,"3 GB"],[4096,"4 GB"],[6144,"6 GB"],[8192,"8 GB"]],
+      h.tetoAuto?0:h.teto,function(v){return window.api.cfgToggle("desempenho.tetoRamMB",+v)});
+    var NP={leve:"Leve",normal:"Normal",forte:"Forte"};
+    selecao(box,"Perfil do PC","Automático pelo que o Du-Du achou do PC. Leve diminui o teto; Forte aumenta",
+      [["auto","Automático"+(hw.perfilDetectado?" ("+NP[hw.perfilDetectado]+")":"")],["leve","Leve"],["normal","Normal"],["forte","Forte"]],
+      h.perfilAuto?"auto":h.perfil,function(v){return window.api.cfgToggle("desempenho.perfil",v)});
+    chave(box,"desempenho.economizarNaBateria","Economizar na bateria","Num notebook fora da tomada, o Du-Du entra no modo economia");
+    chave(box,"desempenho.pesadoSoParado","Tarefas pesadas só com o PC parado","Ler documentos e calcular os vetores (sentido e imagens parecidas) só quando você fica 2 min sem mexer. O que vai para a API não espera");
+    chave(box,"desempenho.olharCPU","Pausar com o processador ocupado","Exportando, renderizando ou jogando pesado (acima de 85% por 30 s): o trabalho em segundo plano espera");
+    chave(box,"desempenho.fecharEscondidas","Fechar janelas escondidas sem uso","A de chaves, a Galeria e o Leitor escondidos há 10 min fecham sozinhos e devolvem a RAM (abrem de novo na hora)")}
+  function chave(box,k,tit,exp){   // liga/desliga gravado direto no config (padrão ligado)
+    var on=pega(S,k)!==false;
+    var rb=document.createElement("div");rb.className="row";
+    var tb=document.createElement("div");tb.className="t";var bb=document.createElement("b");bb.textContent=tit;var sb=document.createElement("span");sb.textContent=exp;tb.appendChild(bb);tb.appendChild(sb);rb.appendChild(tb);
+    var cb=document.createElement("button");cb.className="sw"+(on?" on":"");cb.setAttribute("role","switch");cb.setAttribute("aria-checked",on);cb.title=tit;
+    cb.onclick=function(){window.api.cfgToggle(k,!on).then(carrega)};
+    rb.appendChild(cb);box.appendChild(rb)}
+  function selecao(box,tit,exp,ops,atual,grava){
+    var r=document.createElement("div");r.className="row";
+    var t=document.createElement("div");t.className="t";var b=document.createElement("b");b.textContent=tit;var s=document.createElement("span");s.textContent=exp;t.appendChild(b);t.appendChild(s);r.appendChild(t);
+    var sel=document.createElement("select");sel.setAttribute("aria-label",tit);
+    var achou=false;
+    ops.forEach(function(o){var op=document.createElement("option");op.value=o[0];op.textContent=o[1];if(String(o[0])===String(atual)){op.selected=true;achou=true}sel.appendChild(op)});
+    if(!achou){var op=document.createElement("option");op.value=atual;op.textContent=MB(+atual);op.selected=true;sel.appendChild(op)}   // valor escolhido fora da lista
+    sel.onchange=function(){grava(sel.value).then(carrega)};
+    r.appendChild(sel);box.appendChild(r)}
+  /* uso de RAM ao vivo enquanto o Desempenho está aberto */
+  setInterval(function(){var ae=document.activeElement;if(ABERTOS["Desempenho"]&&!document.hidden&&!gradeAberta&&!(ae&&ae.tagName==="SELECT"))carrega()},8000);
+  /* lições e guia rápido (lá em cima) */
+  function abreLicao(alvo){try{window.api.tutorialAbrir(alvo)}catch(_){window.api.cfgOpen("tutorial")}}
+  document.getElementById("aprender").onclick=function(){abreLicao("aprender")};
+  Array.prototype.forEach.call(document.querySelectorAll("[data-aprender],[data-guia]"),function(b){
+    b.onclick=function(){abreLicao(b.hasAttribute("data-guia")?"tutorial":"aprender:"+b.getAttribute("data-aprender"))}});
   /* Grade de cartões do cursor: cada cartão mostra seta, mão e texto do estilo + o anel de espera (gira com o mouse em cima). */
   function gradeCursor(){
     var nomes=window.ESTILOS||{},ap=S.appearance||{},atual=ap.cursorEstilo||"",barra=ap.style||"cmin";

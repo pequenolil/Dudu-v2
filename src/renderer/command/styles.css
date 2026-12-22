@@ -46,6 +46,171 @@ html.nobar .pill,html.nobar #onom{display:none!important}
 #sg::-webkit-scrollbar{display:none}
 #sg .it{user-select:none}
 #sg .it>span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* busca de arquivos: miniatura + duas linhas, prévia (Ctrl+Y) e ações (Ctrl+K) */
+#sg .it.arq{align-items:center;padding-top:4px;padding-bottom:4px}
+#sg .it>span.arqtx{display:flex;align-items:center;gap:10px;margin-left:-18px}
+#sg .it img.mini{flex:none;width:40px;height:40px;object-fit:cover;border-radius:6px;background:rgba(127,127,127,.15)}
+#sg .it .linhas{display:flex;flex-direction:column;min-width:0;line-height:1.25}
+#sg .it .linhas b{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#sg .it .linhas small{font-size:11px;color:var(--tx2,var(--ittx));opacity:var(--tx2o,.6);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:1px}
+#sg.arqs{max-height:380px}
+/* mais itens embaixo (dá para rolar com a roda do mouse): o fim some num degradê */
+#sg.mais{-webkit-mask-image:linear-gradient(#000 calc(100% - 34px),transparent);mask-image:linear-gradient(#000 calc(100% - 34px),transparent)}
+#sg .it.filho img.mini,#sg .it.filho .icone{width:30px;height:30px}
+#sg .grp{padding:9px 10px 3px 12px;font-size:10.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--itmu);user-select:none;pointer-events:none}
+#sg .grp:first-child{padding-top:2px}
+#sg .it .linhas mark{background:none;color:inherit;font-weight:800}
+#sg .it.arq{position:relative}
+#sg .it .chev{position:absolute;top:50%;margin-top:-11px;width:20px;height:22px;line-height:22px;margin-left:-4px;text-align:center;font-size:15px;font-weight:700;color:var(--itmu);border-radius:5px;cursor:pointer;transition:transform .15s,background-color .1s}
+#sg .it .chev:hover{background:rgba(127,127,127,.28);color:inherit}
+#sg .it .chev{opacity:.5}
+#sg .it:hover .chev,#sg .it.sel .chev,#sg .it.aberta .chev{opacity:1}
+#sg .it.aberta .chev{transform:rotate(90deg)}
+#sg .it.abrindo .chev{transform:rotate(90deg);transition:transform .55s linear}
+/* ===== busca de arquivos: carregando, vazio, filtros, "ver mais" e os detalhes que dão vida ===== */
+/* barrinha de carregando embaixo do campo (indeterminada, como a do Raycast) */
+.carga{position:relative;z-index:3;height:2px;margin:0 -14px;overflow:hidden;opacity:0;transition:opacity .15s}
+.pill.carregando .carga{opacity:1}
+.carga i{position:absolute;top:0;bottom:0;left:0;width:35%;border-radius:2px;background:var(--ittx);opacity:.55;transform:translateX(-110%)}
+.pill.carregando .carga i{animation:cargaCorre 1.05s cubic-bezier(.45,.05,.55,.95) infinite}
+@keyframes cargaCorre{from{transform:translateX(-110%)}to{transform:translateX(320%)}}
+/* linhas fantasma enquanto a primeira resposta chega */
+#sg .esq{display:flex;align-items:center;gap:10px;padding:6px 10px 6px 8px;animation:esqPulsa 1.1s ease-in-out infinite both}
+#sg .esq .q{flex:none;width:44px;height:44px;border-radius:7px;background:var(--ittx);opacity:.12}
+#sg .esq span{display:flex;flex-direction:column;gap:6px;flex:1}
+#sg .esq .l1,#sg .esq .l2{display:block;height:10px;border-radius:5px;background:var(--ittx);opacity:.14}
+#sg .esq .l1{width:46%}#sg .esq .l2{width:72%;height:8px;opacity:.09}
+@keyframes esqPulsa{0%,100%{opacity:1}50%{opacity:.45}}
+/* "não achei" */
+#sg .vazio{display:flex;align-items:center;gap:12px;padding:10px 12px 8px;color:var(--ittx);animation:vazioEntra .22s ease-out both}
+#sg .vazio svg{flex:none;opacity:.7;animation:lupaBalanca 1.4s ease-in-out .15s 1 both;transform-origin:45% 45%}
+#sg .vazio b{display:block;font-size:14px}
+#sg .vazio small{display:block;font-size:11.5px;opacity:.65;margin-top:1px}
+@keyframes vazioEntra{from{opacity:0;transform:translateY(-3px)}to{opacity:1;transform:none}}
+@keyframes lupaBalanca{0%{transform:rotate(0)}20%{transform:rotate(-14deg)}45%{transform:rotate(10deg)}70%{transform:rotate(-5deg)}100%{transform:rotate(0)}}
+/* botões de tipo, com a pílula que desliza até o escolhido */
+#sg .chips{position:sticky;top:-5px;z-index:2;display:flex;gap:4px;margin:-5px -5px 3px;padding:7px 9px 6px;background:var(--sgbg);border-bottom:1px solid var(--sgbd)}
+#sg .chips .ind{position:absolute;left:0;top:7px;height:24px;border-radius:12px;background:var(--itsel);box-shadow:var(--itsh,none);transition:transform .22s cubic-bezier(.3,.7,.2,1),width .22s cubic-bezier(.3,.7,.2,1);pointer-events:none}
+#sg .chips .chip{all:unset;position:relative;z-index:1;height:24px;line-height:24px;padding:0 10px;border-radius:12px;font-size:12px;color:var(--ittx);opacity:.72;cursor:pointer;white-space:nowrap;transition:opacity .12s}
+#sg .chips .chip:hover{opacity:1}
+#sg .chips .chip.on{opacity:1;font-weight:700}
+#sg .chips .chip:focus-visible{outline:2px solid currentColor;outline-offset:1px}
+/* resultados chegando (só depois do Enter / "ver mais"; digitando não anima — fica rápido) */
+#sg .it.chega{animation:arqChega .2s cubic-bezier(.2,.7,.3,1) both}
+@keyframes arqChega{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+#sg .it.mais{justify-content:center;padding-left:10px;font-size:12.5px;opacity:.75}
+#sg .it.mais:hover,#sg .it.mais.sel{opacity:1}
+/* miniatura aparece suave; ✓ ao copiar; troca de linha marcada sem tranco */
+#sg .it img.mini{opacity:0;transition:opacity .15s}
+#sg .it img.mini.ok{opacity:1}
+/* mini animações do ícone: apertar (afunda), segurar (treme de leve: dá pra arrastar), arrastar (pula), abrir (quica) */
+#sg .it .mini{transition:opacity .15s,transform .12s cubic-bezier(.3,.7,.4,1)}
+#sg .it.aperta .mini{transform:scale(.9)}
+#sg .it.treme .mini{animation:arqTreme .3s ease-in-out infinite}
+#sg .it.voa .mini{animation:arqVoa .3s cubic-bezier(.2,.9,.3,1.4)}
+#sg .it.abre .mini{animation:arqAbre .36s cubic-bezier(.2,.9,.3,1.5)}
+@keyframes arqTreme{0%,100%{transform:scale(.93) rotate(0)}25%{transform:scale(.93) rotate(-4deg)}75%{transform:scale(.93) rotate(4deg)}}
+@keyframes arqVoa{0%{transform:scale(.93)}50%{transform:scale(1.15) rotate(-6deg)}100%{transform:none}}
+@keyframes arqAbre{0%{transform:scale(.88)}55%{transform:scale(1.12)}100%{transform:none}}
+@media (prefers-reduced-motion:reduce){#sg .it .mini{transition:opacity .15s}#sg .it.aperta .mini{transform:none}#sg .it.treme .mini,#sg .it.voa .mini,#sg .it.abre .mini{animation:none}}
+#sg .it .acts .ic.feito{opacity:1;animation:feitoPula .3s cubic-bezier(.3,1.6,.5,1)}
+@keyframes feitoPula{from{transform:scale(.6)}to{transform:scale(1)}}
+#sg .it{transition:background-color .08s,border-color .08s}
+@media (prefers-reduced-motion:reduce){.pill.carregando .carga i,#sg .esq,#sg .vazio,#sg .vazio svg,#sg .it.chega,#sg .it .acts .ic.feito{animation:none}#sg .chips .ind{transition:none}}
+/* ===== ícones de pasta/tipo, no estilo de cada visual (icones.js) ===== */
+.icone{display:grid;place-items:center;flex:none;width:40px;height:40px;border-radius:6px;color:var(--ittx)}
+#sg .it.sel .icone,#sg .it:hover .icone{color:inherit}
+.icone svg{width:74%;height:74%;overflow:visible}
+.icone .b{fill:var(--ic-acc,var(--itsel));fill-opacity:.38;stroke:currentColor;stroke-width:1.5;stroke-linejoin:round}
+.icone .d{fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.icone .f{fill:currentColor}
+.icone .t{fill:currentColor;font:800 6px/1 "Segoe UI",system-ui,sans-serif}
+.icone .h{display:none}
+.icone.k-pasta .b{fill-opacity:.62}
+/* bloco: chapado, traço grosso, sombra dura */
+.icone.fam-bloco svg{filter:drop-shadow(1.5px 1.5px 0 currentColor)}
+.icone.fam-bloco .b{fill-opacity:1;stroke-width:2.1}
+.icone.fam-bloco .d{stroke-width:2.1;stroke:var(--ic-contra,var(--sgbg))}
+.icone.fam-bloco .f,.icone.fam-bloco .t{fill:var(--ic-contra,var(--sgbg))}
+/* brilho: degradê com reflexo (XP/7/Aero); pasta amarela como no Windows */
+.icb0{stop-color:color-mix(in srgb,var(--ic-acc,var(--itsel)) 40%,#fff)}
+.icb1{stop-color:var(--ic-acc,var(--itsel))}
+.icp0{stop-color:#ffeaa6}.icp1{stop-color:#f0b43c}
+.icone.fam-brilho svg{filter:drop-shadow(0 1px 1.2px rgba(0,0,0,.35))}
+.icone.fam-brilho .b{fill:url(#icBrilho);fill-opacity:1;stroke:color-mix(in srgb,var(--ic-acc,var(--itsel)) 55%,#000);stroke-width:1}
+.icone.fam-brilho.k-pasta .b{fill:url(#icPastaG);stroke:#b07a14}
+.icone.fam-brilho .d{stroke:color-mix(in srgb,var(--ic-acc,var(--itsel)) 45%,#000);stroke-width:1.3}
+.icone.fam-brilho.k-pasta .d{stroke:#b07a14}
+.icone.fam-brilho .f,.icone.fam-brilho .t{fill:color-mix(in srgb,var(--ic-acc,var(--itsel)) 45%,#000)}
+.icone.fam-brilho .h{display:block;fill:#fff;opacity:.4}
+/* neon: só o contorno aceso */
+.icone.fam-neon svg{filter:drop-shadow(0 0 2.4px currentColor)}
+.icone.fam-neon .b{fill:currentColor;fill-opacity:.07;stroke-width:1.3}
+.icone.fam-neon .d{stroke-width:1.3}
+/* tinta: pincel tremido */
+.icone.fam-tinta .b{fill-opacity:.3;stroke-width:1.8}
+.icone.fam-tinta .d{stroke-width:1.7}
+/* pixel: Game Boy */
+.icone.fam-pixel svg{width:78%;height:78%;image-rendering:pixelated}
+.icone.fam-pixel .p1{fill:currentColor}
+.icone.fam-pixel .p2{fill:var(--ic-acc,var(--itsel));opacity:.75}
+/* pasta aberta: o ícone dá uma inclinadinha */
+#sg .it.aberta .icone.k-pasta svg{transform:rotate(-6deg) translateY(-1px);transition:transform .18s}
+/* rodapé de ações (estilo Raycast) */
+.rodape{position:relative;z-index:3;display:flex;align-items:center;gap:4px;margin:0 -14px;padding:4px 10px 4px 14px;border-top:1px solid var(--sgbd);background:var(--sgbg);color:var(--ittx);font-size:11.5px;-webkit-app-region:no-drag;animation:vazioEntra .18s ease-out both}
+.rodape .rd-info{flex:1;opacity:.55;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rodape .rd-link{color:inherit;font-weight:700;text-decoration:underline;cursor:pointer}
+.rodape .rd-bt{all:unset;display:inline-flex;align-items:center;gap:5px;padding:3px 7px;border-radius:6px;cursor:pointer;opacity:.85}
+.rodape .rd-bt:hover{opacity:1;background:rgba(127,127,127,.18)}
+.rodape .rd-bt:first-of-type span{font-weight:700}
+.rodape kbd{font:600 10px/16px "Segoe UI",system-ui,sans-serif;min-width:16px;padding:0 4px;text-align:center;border:1px solid var(--sgbd);border-radius:4px;opacity:.8}
+@media (prefers-reduced-motion:reduce){.rodape{animation:none}}
+/* texto secundário (caminho, data, títulos de grupo): no tom do visual, mais escuro/forte que o cinza de antes.
+   --tx2 é montado a partir do destaque do visual (--ic-acc) e do texto (--ittx); na linha marcada volta a herdar. */
+#sg{--tx2:color-mix(in srgb,var(--ic-acc,var(--itmu)) 38%,var(--ittx));--tx2o:.92}
+#sg .grp{color:color-mix(in srgb,var(--ic-acc,var(--itmu)) 60%,var(--ittx))}
+#sg .it.sel .linhas small,#sg .it:hover .linhas small,#sg .it.sel .tg,#sg .it:hover .tg{color:inherit;opacity:.78}
+/* árvore: os itens de dentro vão para o lado, com linhas-guia (├ └) ligando à pasta */
+#sg .it.filho>span.arqtx{margin-left:0}
+/* botão de mudo: mostra o alto-falante com ondas ou riscado */
+#mudob .mudo{display:none}
+#mudob[aria-pressed="true"] .som{display:none}
+#mudob[aria-pressed="true"] .mudo{display:inline}
+#mudob[aria-pressed="true"]{opacity:1;color:var(--ic-acc,currentColor)}
+#sg .it .trilhos{position:absolute;inset:0;pointer-events:none}
+#sg .it .trilhos i{position:absolute;display:block;background:color-mix(in srgb,var(--ic-acc,var(--ittx)) 55%,transparent);border-radius:1px}
+#sg .it .trilhos .tv{top:-1px;bottom:-1px;width:2px;margin-left:-1px}
+#sg .it .trilhos .tv.meia{bottom:50%}
+#sg .it .trilhos .th{top:50%;height:2px;margin-top:-1px}
+#sg .it.sel .trilhos i,#sg .it:hover .trilhos i{background:currentColor;opacity:.55}
+#sg .it .chev.chev-f{width:14px;margin-left:0;font-size:13px}
+#sg.esperando .it.arq{opacity:.65;transition:opacity .12s .08s}   /* digitando: a lista velha apaga enquanto a nova chega */
+#sg .it.entra{animation:arqEntra .16s ease-out both}
+@keyframes arqEntra{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){#sg .it.entra{animation:none}}
+.pv{display:flex;gap:12px;margin:0 -14px;padding:10px 14px;border-top:1px solid var(--sgbd);background:var(--sgbg);color:var(--ittx);-webkit-app-region:no-drag}
+.pv .pvimg{flex:none;width:150px;height:150px;object-fit:contain;border-radius:8px;background:rgba(0,0,0,.18)}
+.pv img.pvimg:not([src]){visibility:hidden}
+.pv .icone.pvimg{background:none}
+.pv .pvtx{display:flex;flex-direction:column;gap:4px;min-width:0;font-size:12.5px}
+.pv .pvtx b{font-size:14px;word-break:break-word}
+.pv .pvcam{opacity:.7;word-break:break-all;font-size:11.5px}
+.pv .pvmeta{opacity:.8}
+.pv .pvtrecho{font-style:italic;opacity:.85;overflow:hidden;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical}
+.pv .pvdica{margin-top:auto;font-size:10.5px;opacity:.5}
+#sg .it .acts{display:none;flex:none;gap:2px;align-items:center}
+#sg .it.arq:hover .acts{display:flex}
+#sg .it.arq:hover .tg{display:none}
+#sg .it.arq .tg{font-size:11px;color:var(--tx2,var(--itmu));opacity:var(--tx2o,.75)}
+#sg .it .acts .ic{all:unset;display:grid;place-items:center;width:28px;height:28px;border-radius:7px;color:inherit;opacity:.7;cursor:pointer}
+#sg .it .acts .ic:hover{opacity:1;background:rgba(127,127,127,.25)}
+#sg .it .acts .ic:focus-visible{outline:2px solid currentColor;outline-offset:1px}
+/* fora do #sg: precisa ficar acima das camadas de enfeite da barra (.gl/.tn), como .row e .sg */
+.pv,.acoes{position:relative;z-index:3}
+.acoes{display:flex;flex-wrap:wrap;gap:6px;margin:0 -14px;padding:8px 14px;border-top:1px solid var(--sgbd);background:var(--sgbg);color:var(--ittx);-webkit-app-region:no-drag}
+.acoes button{all:unset;display:flex;gap:8px;align-items:center;padding:5px 10px;border-radius:7px;background:rgba(127,127,127,.16);font-size:12.5px;cursor:pointer}
+.acoes button:hover{background:rgba(127,127,127,.3)}
+.acoes kbd{font:inherit;font-size:10.5px;opacity:.6}
 
 /* ---- Tema "Castelo": arte própria (castelo-barra.png) por trás dos controles reais ----
    A arte tem 1925x230 de "barra" + coroa acima e chaveiro abaixo (sem o castelo); as % abaixo são medidas nessa arte.

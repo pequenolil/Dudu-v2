@@ -88,10 +88,30 @@
     // ✓ REMOVIDO: sprite não fica mais dentro do #orb (apenas em #ch)
   }
 
+  /* A janela não passa de JANELA_MAX (o main corta em 560): com o personagem em cima, a lista grande passava do limite e
+   * o fim (rodapé, "Ver mais") ficava cortado sem dar para rolar. Aqui a lista encolhe o que sobra e passa a rolar. */
+  var JANELA_MAX = 560;
+  function cabeLista(fx) {
+    var s = document.getElementById('sg');
+    if (!s) return;
+    s.style.maxHeight = '';   // volta ao tamanho do CSS para medir
+    var sobra = wrap.offsetHeight + 28 + 2 * fx - JANELA_MAX;
+    if (sobra > 0) {
+      var cs = getComputedStyle(s), pad = cs.boxSizing === 'border-box' ? 0 : (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.paddingBottom) || 0);
+      s.style.maxHeight = Math.max(140, s.clientHeight - pad - sobra) + 'px';   // max-height conta sem o padding
+    }
+    marcaMaisEmbaixo();
+  }
+  /* tem mais itens embaixo: o fim da lista some num degradê (a barra de rolagem fica escondida) */
+  function marcaMaisEmbaixo() {
+    var s = document.getElementById('sg');
+    if (s) s.classList.toggle('mais', s.scrollHeight - s.scrollTop - s.clientHeight > 6);
+  }
   function fit() {
     posFora();
     if (window.api && window.api.cmdResize) {
       var fx = foraFx();
+      cabeLista(fx);
       // fx: sobra de cada lado para os enfeites de fora (o main alarga a janela e mantém a barra no mesmo lugar)
       // pill: onde o painel visível está dentro da janela (a coluna de programas se alinha por ele, não pela janela,
       // que tem sobra em volta e o espaço do personagem em cima)
@@ -514,6 +534,7 @@
 
   // ===== DROPDOWN DE HISTÓRICO RECENTE (最近) E SUGESTÕES (デモ) — igual ao comando.html original =====
   var sg = document.getElementById('sg');
+  if (sg) sg.addEventListener('scroll', marcaMaisEmbaixo, { passive: true });
   var items = [];
   var sel = -1;
   var seq = 0;
@@ -521,45 +542,589 @@
   var ja = false;
   var themeSet = false;
   // etiquetas em japonês (opcional, ligado em Aparência → "Textos da barra em japonês")
-  var JA = {"recente":"最近","mangá":"漫画","lembrete":"リマインダー","jogo":"ゲーム","programa":"アプリ","site":"サイト","modo":"モード","som":"音","demo":"デモ","tocando":"再生中","parar":"停止","volume":"音量","papel de parede":"壁紙","sistema":"システム","pasta":"フォルダ","favorito":"お気に入り","agora":"今","exemplo":"例","conta":"計算","aparência":"外観"};
+  var JA = {"recente":"最近","mangá":"漫画","lembrete":"リマインダー","jogo":"ゲーム","programa":"アプリ","site":"サイト","modo":"モード","som":"音","demo":"デモ","tocando":"再生中","parar":"停止","volume":"音量","papel de parede":"壁紙","sistema":"システム","pasta":"フォルダ","arquivo":"ファイル","conteúdo":"内容","favorito":"お気に入り","agora":"今","exemplo":"例","conta":"計算","aparência":"外観"};
 
-  function render(list) {
-    items = list || [];
-    sel = -1;
+  /* ícones das ações de arquivo (traço simples, cor do tema) */
+  var _svg = function(p) { return '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + p + '</svg>'; };
+  var ICONES_ARQ = [
+    ['pasta', 'Mostrar na pasta', _svg('<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>')],
+    ['copiar', 'Copiar caminho', _svg('<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/>')],
+    ['previa', 'Ver maior', _svg('<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>')],
+    ['mais', 'Mais opções', _svg('<circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/>')]
+  ];
+
+  /* "acha X", "cadê X"… → X (ou null). "procura/busca X" só quando X parece arquivo (senão é a internet). */
+  function pedidoArquivo(qq) {
+    var ma = /^(?:me )?(?:acha|ache|achar|encontra|encontre|localiza|localize|cad[eê]|onde (?:t[aá]|est[aá]|fica|deixei|salvei)|abr(?:e|ir|a) (?:o |a )?arquivo|procura|procure|busca|busque)\s+(?:(?:o|a|os|as|meu|minha|meus|minhas)\s+)?(.{2,})$/i.exec(String(qq || '').trim());
+    if (ma && /^(?:me )?(?:procur|busc)/i.test(qq) && !/\.[a-z0-9]{2,5}(\s|$)|\b(arquivo|pasta|v[ií]deo|psd|pdf|planilha|clip|zip|rar|mp3|mp4|documento|programa)/i.test(ma[1])) ma = null;
+    return ma;
+  }
+  var _textoLista = '', _animarChegada = false, _filtro = 'tudo', _todos = null;
+
+  /* ---- carregando: barrinha correndo embaixo do campo + linhas fantasma (skeleton) ---- */
+  var _cargaEl = null;
+  function carregando(on) {
+    var pill = document.getElementById('pill');
+    if (!pill) return;
+    if (on && !_cargaEl) {
+      _cargaEl = document.createElement('div'); _cargaEl.className = 'carga'; _cargaEl.setAttribute('role', 'progressbar'); _cargaEl.setAttribute('aria-label', 'Procurando');
+      _cargaEl.appendChild(document.createElement('i'));
+      var row = pill.querySelector('.row');
+      if (row && row.parentNode) row.parentNode.insertBefore(_cargaEl, row.nextSibling);
+    }
+    pill.classList.toggle('carregando', !!on);
+  }
+  function mostraEsqueleto() {
     if (!sg) return;
+    if (items.some(function(x) { return x.caminho; })) { sg.classList.add('esperando'); return; }   // já tem lista: só apaga
+    items = []; _linhas = []; sel = -1;
     sg.textContent = '';
+    for (var i = 0; i < 3; i++) {
+      var d = document.createElement('div'); d.className = 'esq'; d.style.animationDelay = (i * 90) + 'ms';
+      d.innerHTML = '<i class="q"></i><span><i class="l1"></i><i class="l2"></i></span>';   // fixo, sem texto de fora
+      sg.appendChild(d);
+    }
+    sg.classList.add('on', 'arqs');
+    fit();
+  }
+
+  /* ---- "não achei" com saídas (tirar a data, qualquer tipo, Galeria, internet) ---- */
+  function itensVazio(v) {
+    var l = (v.sugestoes || []).map(function(s) { return { label: s.label, fill: s.fill, tag: s.tag || 'tentar' }; });
+    l.vazio = v.texto || '';
+    l.vazioDica = v.dica || '';
+    return l;
+  }
+  /* ---- "ver mais": busca de novo pedindo mais resultados ---- */
+  function itemVerMais(texto) { return { label: 'Ver mais resultados', fill: '', tag: '', verMais: true, textoBusca: texto }; }
+  function carregarMais(it) {
+    if (!window.api || !window.api.arquivosBuscar) return;
+    carregando(true);
+    window.api.arquivosBuscar(it.textoBusca || _textoLista, { lim: 40 }).then(function(r) {
+      carregando(false);
+      if (!r || !r.itens) return;
+      var ja = {};
+      items.forEach(function(x) { if (x.caminho && !x.nivel) ja[x.caminho.toLowerCase()] = 1; });
+      var velhos = (_todos || items).filter(function(x) { return !x.verMais; });
+      var novos = itensArquivo(r.itens.filter(function(x) { return !ja[String(x.caminho).toLowerCase()]; }), true);
+      novos.forEach(function(x) { x.novo = true; });
+      _todos = null;
+      render(velhos.concat(novos), true);
+    }).catch(function() { carregando(false); });
+  }
+
+  /* ---- botões de tipo em cima da lista ([Tudo] [Pastas] [Imagens] …), com a pílula que desliza ---- */
+  var TIPOS_FILTRO = [
+    ['tudo', 'Tudo', null],
+    ['pastas', 'Pastas', null],
+    ['imagens', 'Imagens', /\.(png|jpe?g|gif|webp|bmp|jfif|heic|avif|tiff?)$/i],
+    ['desenhos', 'Desenhos', /\.(psd|psb|clip|csp|kra|pur|sai2?|xcf|procreate)$/i],
+    ['videos', 'Vídeos', /\.(mp4|mkv|mov|avi|webm|wmv|flv|m4v)$/i],
+    ['docs', 'Documentos', /\.(pdf|docx?|odt|rtf|txt|md|xlsx?|csv|ods|pptx?|odp)$/i]
+  ];
+  function _tipoDe(x) {
+    if (x.ehPasta) return 'pastas';
+    for (var i = 2; i < TIPOS_FILTRO.length; i++) if (TIPOS_FILTRO[i][2].test(x.nome || x.caminho || '')) return TIPOS_FILTRO[i][0];
+    return 'outros';
+  }
+  function chipsDe(lista) {
+    var top = lista.filter(function(x) { return x.caminho && !x.nivel && !x.semAbrir; });
+    if (top.length < 4) return null;
+    var cont = {}; top.forEach(function(x) { var t = _tipoDe(x); cont[t] = (cont[t] || 0) + 1; });
+    var usados = TIPOS_FILTRO.filter(function(t) { return t[0] === 'tudo' || cont[t[0]]; });
+    if (usados.length < 3) return null;   // um tipo só: botões não ajudam
+    var bar = document.createElement('div'); bar.className = 'chips'; bar.setAttribute('role', 'tablist');
+    var ind = document.createElement('span'); ind.className = 'ind'; bar.appendChild(ind);
+    usados.forEach(function(t) {
+      var b = document.createElement('button'); b.type = 'button'; b.className = 'chip'; b.setAttribute('role', 'tab');
+      b.dataset.t = t[0];
+      b.textContent = t[1] + (t[0] === 'tudo' ? '' : ' ' + cont[t[0]]);
+      if (t[0] === _filtro) { b.classList.add('on'); b.setAttribute('aria-selected', 'true'); }
+      b.addEventListener('mousedown', function(e) { e.preventDefault(); aplicaFiltro(t[0]); });
+      bar.appendChild(b);
+    });
+    return bar;
+  }
+  /* a cor do texto de uma linha marcada muda de tema para tema (fundo claro, escuro…): o botão escolhido usa a mesma */
+  var _corSel = {};
+  function _corDoMarcado() {
+    var st = document.documentElement.getAttribute('data-sty') || '';
+    if (_corSel[st]) return _corSel[st];
+    var pr = document.createElement('div'); pr.className = 'it sel'; pr.style.cssText = 'position:absolute;visibility:hidden;pointer-events:none';
+    pr.textContent = 'x';
+    sg.appendChild(pr);
+    var c = getComputedStyle(pr).color;
+    pr.remove();
+    return (_corSel[st] = c);
+  }
+  /* cores dos ícones: o destaque do visual (fundo da linha marcada) e a cor que contrasta com ele. Alguns visuais usam
+   * degradê no destaque (sem cor de fundo): aí vale a cor do texto marcado ou um azul neutro. */
+  var _icFeito = {};
+  function _coresIcones() {
+    var st = document.documentElement.getAttribute('data-sty') || '';
+    if (_icFeito[st] || !sg) return;
+    var pr = document.createElement('div'); pr.className = 'it sel'; pr.style.cssText = 'position:absolute;visibility:hidden;pointer-events:none';
+    pr.textContent = 'x';
+    sg.appendChild(pr);
+    var cs = getComputedStyle(pr), fundo = cs.backgroundColor, texto = cs.color;
+    pr.remove();
+    var m = /rgba?\(([^)]+)\)/.exec(fundo || ''), partes = m ? m[1].split(',').map(function(x) { return parseFloat(x); }) : null;
+    var vazio = !partes || (partes.length > 3 && partes[3] < 0.35);
+    var r = document.documentElement.style;
+    r.setProperty('--ic-acc', vazio ? 'color-mix(in srgb, ' + texto + ' 55%, #6aa0e8)' : fundo);
+    r.setProperty('--ic-contra', texto);
+    _icFeito = {}; _icFeito[st] = 1;
+  }
+  function _moveInd(bar, animar) {
+    var on = bar && bar.querySelector('.chip.on'), ind = bar && bar.querySelector('.ind');
+    if (!on || !ind) return;
+    on.style.color = _corDoMarcado();
+    if (!animar) ind.style.transition = 'none';
+    ind.style.width = on.offsetWidth + 'px';
+    ind.style.transform = 'translateX(' + on.offsetLeft + 'px)';
+    if (!animar) { void ind.offsetWidth; ind.style.transition = ''; }
+  }
+  function aplicaFiltro(t) {
+    var base = _todos || items;
+    var indAntes = sg && sg.querySelector('.chips .ind'), xAntes = indAntes ? indAntes.style.transform : '', wAntes = indAntes ? indAntes.style.width : '';
+    _todos = base;
+    _filtro = t;
+    var vis = t === 'tudo' ? base : base.filter(function(x) { var raiz = x; while (raiz.pai) raiz = raiz.pai; return !x.caminho || x.verMais || _tipoDe(raiz) === t; });
+    vis.vazio = base.vazio;
+    sel = -1;
+    render(vis, false, true);
+    /* a pílula sai de onde estava e desliza até o botão novo */
+    var ind = sg && sg.querySelector('.chips .ind');
+    if (ind && xAntes) { ind.style.transition = 'none'; ind.style.transform = xAntes; ind.style.width = wAntes; void ind.offsetWidth; ind.style.transition = ''; }
+    _moveInd(sg && sg.querySelector('.chips'), true);
+  }
+
+  var _miniCache = new Map();
+  var _linhas = [];             // elemento de cada item (os títulos de grupo ficam de fora da contagem)
+  var _digitandoArq = false, _alturaT = null;
+  var GRUPO_NOME = { programas: 'Programas', pelapasta: 'Dentro dessas pastas', pastas: 'Pastas', arquivos: 'Arquivos', galeria: 'Galeria', conteudo: 'Pelo conteúdo' };
+
+  /* palavras digitadas (sem o "acha", sem acento) para destacar no nome */
+  var _VAZIAS_HL = /^(me|acha|ache|achar|procura|procure|procurar|busca|busque|buscar|encontra|encontre|localiza|localize|cade|onde|ta|esta|fica|o|a|os|as|um|uma|de|do|da|dos|das|no|na|meu|minha|meus|minhas|que|e|pra|para|com|aquele|aquela|arquivo|arquivos|pasta)$/;
+  function _dobra(c) { return c.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); }
+  function palavrasDaBusca() {
+    var t = _dobra((q && q.value.trim()) || _textoLista || '');
+    return t.split(/[^a-z0-9]+/).filter(function(w) { return w.length >= 2 && !_VAZIAS_HL.test(w); });
+  }
+  /* escreve o texto no elemento com <mark> onde bate (sem innerHTML com texto de fora) */
+  function escreveMarcado(el, texto, pal) {
+    el.textContent = '';
+    if (!pal.length) { el.textContent = texto; return; }
+    var dob = '', mapa = [];
+    for (var i = 0; i < texto.length; i++) { var f = _dobra(texto[i]); for (var k = 0; k < f.length; k++) { dob += f[k]; mapa.push(i); } }
+    var marca = new Array(texto.length).fill(false);
+    pal.forEach(function(w) { var p = dob.indexOf(w); while (p !== -1) { for (var j = p; j < p + w.length; j++) marca[mapa[j]] = true; p = dob.indexOf(w, p + w.length); } });
+    var buf = '', em = false;
+    var solta = function() { if (!buf) return; if (em) { var m = document.createElement('mark'); m.textContent = buf; el.appendChild(m); } else el.appendChild(document.createTextNode(buf)); buf = ''; };
+    for (var x = 0; x < texto.length; x++) { if (marca[x] !== em) { solta(); em = marca[x]; } buf += texto[x]; }
+    solta();
+  }
+  /* caminho comprido: corta no MEIO (o fim — a pasta de verdade — é o que importa) */
+  function meioCorta(s, max) {
+    s = String(s || ''); max = max || 64;
+    if (s.length <= max) return s;
+    var sep = s.indexOf('\\') >= 0 ? '\\' : '/', partes = s.split(sep);
+    var ini = partes[0], fim = [];
+    for (var i = partes.length - 1; i > 0; i--) { var c = [partes[i]].concat(fim).join(sep); if (ini.length + c.length + 3 > max && fim.length) break; fim.unshift(partes[i]); }
+    var r = ini + sep + '…' + sep + fim.join(sep);
+    return r.length < s.length ? r : s.slice(0, max - 1) + '…';
+  }
+  function _grupoDe(x) { return x.ehPrograma ? 'programas' : x.pelaPasta ? 'pelapasta' : x.trecho ? 'conteudo' : x.galeria ? 'galeria' : x.ehPasta ? 'pastas' : 'arquivos'; }
+
+  function render(list, manter, doFiltro) {
+    var selIt = manter ? items[sel] : null, rolagem = manter && sg ? sg.scrollTop : 0;
+    if (!doFiltro && !manter) { _todos = null; _filtro = 'tudo'; }   // lista nova: volta para "Tudo"
+    items = list || [];
+    sel = selIt ? items.indexOf(selIt) : -1;
+    if (!sg) return;
+    /* (segurar a altura enquanto digita deixava um buraco branco grande quando vinham poucos resultados: tirado) */
+    sg.style.minHeight = '';
+    _digitandoArq = false;
+    sg.textContent = '';
+    _linhas = [];
+    var pal = palavrasDaBusca();
+    var animar = _animarChegada; _animarChegada = false;
+    /* não achei: um recado com a lupa, e embaixo as saídas */
+    if (list && list.vazio !== undefined && list.vazio !== '') {
+      var vz = document.createElement('div'); vz.className = 'vazio';
+      vz.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/><path d="M8.5 11h5"/></svg>';
+      var vt = document.createElement('div');
+      var v1 = document.createElement('b'); v1.textContent = 'Nada com “' + list.vazio + '”';
+      var v2 = document.createElement('small'); v2.textContent = list.vazioDica || 'Tenta assim:';
+      vt.appendChild(v1); vt.appendChild(v2); vz.appendChild(vt);
+      sg.appendChild(vz);
+    }
+    if (items.some(function(x) { return x.caminho; })) _coresIcones();
+    var chips = chipsDe(_todos || items);
+    if (chips) sg.appendChild(chips);
+    /* títulos de grupo só quando há mistura (pastas + arquivos + …) e a lista é de arquivos */
+    var gruposVistos = {};
+    items.forEach(function(x) { if (x.caminho && !x.nivel) gruposVistos[_grupoDe(x)] = 1; });
+    var comTitulos = Object.keys(gruposVistos).length >= 2 && items.filter(function(x) { return x.caminho && !x.nivel; }).length >= 4;
+    var grupoAtual = null;
+    /* árvore: quem é o último filho da sua pasta (a linha-guia termina nele, em "└") */
+    var ultimo = new Map();
+    items.forEach(function(x, i) {
+      if (!x.nivel) return;
+      var ult = true;
+      for (var j = i + 1; j < items.length; j++) { var y = items[j]; if ((y.nivel || 0) < x.nivel) break; if ((y.nivel || 0) === x.nivel) { ult = y.pai !== x.pai; break; } }
+      ultimo.set(x, ult);
+    });
     items.forEach(function(it) {
+      if (comTitulos && it.caminho && !it.nivel && _grupoDe(it) !== grupoAtual) {
+        grupoAtual = _grupoDe(it);
+        var h = document.createElement('div');
+        h.className = 'grp'; h.setAttribute('role', 'presentation');
+        h.textContent = GRUPO_NOME[grupoAtual];
+        sg.appendChild(h);
+      }
       var d = document.createElement('div');
       d.className = 'it';
       d.setAttribute('role', 'option');
       var a = document.createElement('span');
       a.textContent = it.label;
+      /* arquivo achado: miniatura do Explorer (foto, vídeo, pdf…) ou o ícone do tipo, carregada depois + 2ª linha */
+      if (it.caminho) {
+        a.textContent = '';
+        a.className = 'arqtx';
+        var mi = document.createElement('img');
+        mi.className = 'mini'; mi.alt = ''; mi.draggable = false;
+        var dv = document.createElement('span'); dv.className = 'linhas';
+        var l1 = document.createElement('b'); escreveMarcado(l1, it.label, it.semAbrir ? [] : pal);
+        var l2 = document.createElement('small'); l2.textContent = it.subCaminho ? meioCorta(it.sub, 70) : (it.sub || '');
+        dv.appendChild(l1); if (it.sub) dv.appendChild(l2);
+        a.appendChild(mi); a.appendChild(dv);
+        /* miniatura guardada aqui também: ao digitar, a linha que já estava volta com a imagem na hora (sem piscar cinza) */
+        var mk = it.caminho.toLowerCase();
+        mi.addEventListener('load', function() { mi.classList.add('ok'); });
+        /* sem miniatura de verdade (pasta, documento, zip…): o ícone desenhado no estilo do visual */
+        var poeIcone = function() { if (!window.duduIcones || !mi.parentNode) { mi.style.visibility = 'hidden'; return; } var ic = window.duduIcones.elemento(it, it.nivel ? 30 : 40); ic.classList.add('mini'); mi.parentNode.replaceChild(ic, mi); };
+        if (it.semAbrir) poeIcone();
+        else if (_miniCache.has(mk)) { var u0 = _miniCache.get(mk); mi.classList.add('ok'); if (u0) mi.src = u0; else poeIcone(); }
+        else if (it.ehPasta) { _miniCache.set(mk, ''); poeIcone(); }   // pasta: sempre o ícone (nem pergunta ao Windows)
+        else if (window.api && window.api.arquivosMiniatura) window.api.arquivosMiniatura(it.caminho).then(function(u) { _miniCache.set(mk, u || ''); if (_miniCache.size > 600) _miniCache.delete(_miniCache.keys().next().value); if (u) mi.src = u; else poeIcone(); }).catch(function() { poeIcone(); });
+      }
       var b = document.createElement('span');
       b.className = 'tg';
       b.textContent = (ja && JA[it.tag]) || it.tag || '';
+      if (it.ehPasta && it.caminho && !it.semAbrir) {
+        var chev = document.createElement('span'); chev.className = 'chev'; chev.textContent = '›'; chev.setAttribute('aria-hidden', 'true');
+        chev.style.left = it.nivel ? (_xGuia(it.nivel) + 5) + 'px' : '4px';
+        if (it.nivel) chev.classList.add('chev-f');
+        chev.title = it.aberta ? 'Fechar a pasta' : 'Abrir aqui';
+        /* clicar na setinha abre/fecha a pasta aqui na lista (clicar no resto da linha continua abrindo no Explorer) */
+        chev.addEventListener('mousedown', function(e) {
+          e.preventDefault(); e.stopPropagation();
+          if (e.button !== 0) return;
+          clearTimeout(_abreT);
+          if (it.aberta) { recolher(it); it.fechadaAgora = true; render(items, true); }
+          else expandir(it);
+        });
+        d.appendChild(chev);   // na margem da esquerda: fica visível também com o mouse em cima (a etiqueta some)
+        if (it.aberta) d.classList.add('aberta');
+      }
+      if (it.nivel) {
+        d.style.paddingLeft = (26 + it.nivel * RECUO) + 'px'; d.classList.add('filho');
+        /* linhas-guia (bracket): uma por nível de cima que ainda continua, e a do próprio nível em ├ ou └ */
+        var tr = document.createElement('span'); tr.className = 'trilhos'; tr.setAttribute('aria-hidden', 'true');
+        var cadeia = []; for (var p = it; p && p.nivel; p = p.pai) cadeia.unshift(p);   // [nível 1 … nível n]
+        cadeia.forEach(function(no, k) {
+          var nv = k + 1, ult = ultimo.get(no), proprio = no === it;
+          if (!proprio && ult) return;   // a pasta de cima já acabou: sem linha neste nível
+          var v = document.createElement('i'); v.className = 'tv' + (proprio && ult ? ' meia' : '');
+          v.style.left = _xGuia(nv) + 'px';
+          tr.appendChild(v);
+          if (proprio) { var h = document.createElement('i'); h.className = 'th'; h.style.left = _xGuia(nv) + 'px'; h.style.width = (it.ehPasta && !it.semAbrir ? 6 : 12) + 'px'; tr.appendChild(h); }
+        });
+        d.appendChild(tr);
+      }
+      if (it.novo) { d.classList.add('entra'); it.novo = false; }
+      else if (animar && _linhas.length < 10) { d.classList.add('chega'); d.style.animationDelay = (_linhas.length * 22) + 'ms'; }
+      if (it.verMais) d.classList.add('mais');
+      /* pasta: parar o mouse em cima abre o que tem dentro, ali mesmo (e assim por diante) */
+      if (it.ehPasta && it.caminho && !it.semAbrir) {
+        /* a setinha gira durante a espera: dá para ver que a pasta vai abrir (e tirar o mouse antes, se não quiser) */
+        d.addEventListener('mouseenter', function() { clearTimeout(_abreT); if (it.aberta || it.fechadaAgora) return; d.classList.add('abrindo'); _abreT = setTimeout(function() { expandir(it); }, 550); });
+        d.addEventListener('mouseleave', function() { clearTimeout(_abreT); d.classList.remove('abrindo'); it.fechadaAgora = false; });
+      }
+      /* qualquer linha de arquivo: entrar segura as pastas de cima abertas; sair agenda o fechamento */
+      if (it.caminho) {
+        d.addEventListener('mouseenter', function() { _naoFecha(it); });
+        d.addEventListener('mouseleave', function() { _fechaDepois(it); });
+      }
       d.appendChild(a);
       d.appendChild(b);
-      // clique: preenche e executa (mousedown evita o blur do input)
+      /* arquivo: botõezinhos no lugar dos atalhos (aparecem ao passar o mouse e na linha marcada) */
+      if (it.caminho) {
+        var acts = document.createElement('span');
+        acts.className = 'acts';
+        ICONES_ARQ.forEach(function(ic) {
+          var bt = document.createElement('button');
+          bt.type = 'button'; bt.className = 'ic'; bt.title = ic[1]; bt.setAttribute('aria-label', ic[1]);
+          bt.innerHTML = ic[2];   // svg fixo, daqui mesmo
+          bt.addEventListener('mousedown', function(e) {
+            e.preventDefault(); e.stopPropagation();
+            if (e.button !== 0) return;
+            var idx = items.indexOf(it);
+            if (ic[0] === 'previa') { sel = idx; prevOn = !(prevOn && itemAtual() === it && pvEl); if (pvEl) pvEl.dataset.c = ''; marcar(); return; }
+            if (ic[0] === 'mais') { sel = idx; marcar(); fechaAcoes(); abreAcoes(); return; }
+            if (ic[0] === 'copiar') {   // o ícone vira um ✓ por um instante
+              bt.classList.add('feito'); bt.innerHTML = _svg('<path d="M5 12.5l4.5 4.5L19 7.5"/>');
+              setTimeout(function() { bt.classList.remove('feito'); bt.innerHTML = ic[2]; }, 1200);
+            }
+            abreArquivo(it, ic[0]);
+          });
+          acts.appendChild(bt);
+        });
+        d.appendChild(acts);
+      }
+      // clique: preenche e executa (mousedown evita o blur do input); arquivo: abre, botão direito mostra na pasta
       d.addEventListener('mousedown', function(e) {
-        e.preventDefault();
+        e.preventDefault();   // não tira o cursor do campo de texto
+        if (it.caminho && e.button === 2) { abreArquivo(it, 'pasta'); return; }
+        if (it.caminho && !it.verMais && e.button === 0) { _segura(it, e, d); return; }   // arquivo: clicar abre, segurar e mexer arrasta
         executarItem(it);
       });
+      if (it.caminho) { d.classList.add('arq'); d.addEventListener('contextmenu', function(e) { e.preventDefault(); }); }
       sg.appendChild(d);
+      _linhas.push(d);
     });
     sg.classList.toggle('on', !!items.length);
+    sg.classList.toggle('arqs', items.some(function(x) { return x.caminho; }));   // lista de arquivos: mais alta (miniaturas maiores)
+    sg.classList.remove('esperando');
+    if (chips) _moveInd(chips, false);
+    rodape();
+    fechaAcoes();
+    if (manter) { sg.scrollTop = rolagem; marcar(); } else prevAtualiza();
     fit();
   }
 
+  /* ---- arrastar da lista para o Discord, o Clip Studio, uma pasta… ----
+   * O mousedown da linha usa preventDefault (o cursor fica no campo) e isso impede o arrastar nativo de começar.
+   * Então: segurou e mexeu uns pixels → o programa principal começa o arrastar do Windows (startDrag);
+   * soltou sem mexer → é um clique (abre). */
+  /* mini animações: apertou → o ícone afunda; segurou → treme de leve ("dá pra arrastar"); arrastou → pula;
+   * clicou pra abrir → quica */
+  function _anima(d, cls) {
+    if (!d) return;
+    d.classList.remove('abre', 'voa'); void d.offsetWidth;   // reinicia se clicar de novo logo em seguida
+    d.classList.add(cls);
+    setTimeout(function() { d.classList.remove(cls); }, 420);
+  }
+  function _segura(it, e0, d) {
+    var x0 = e0.clientX, y0 = e0.clientY, foi = false;
+    if (d) d.classList.add('aperta');
+    var tremeT = setTimeout(function() { if (d && !foi) d.classList.add('treme'); }, 180);
+    function mexe(e) {
+      if (foi || (Math.abs(e.clientX - x0) < 6 && Math.abs(e.clientY - y0) < 6)) return;
+      foi = true;
+      solta();
+      _anima(d, 'voa');
+      if (window.api && window.api.arquivosArrastar) window.api.arquivosArrastar(it.caminho);
+    }
+    function sobe(e) { solta(); if (!foi && e.button === 0) { _anima(d, 'abre'); setTimeout(function() { executarItem(it); }, 190); } }   // abre depois do quique (abrir limpa a lista)
+    function solta() { clearTimeout(tremeT); if (d) d.classList.remove('aperta', 'treme'); document.removeEventListener('mousemove', mexe, true); document.removeEventListener('mouseup', sobe, true); }
+    document.addEventListener('mousemove', mexe, true);
+    document.addEventListener('mouseup', sobe, true);
+  }
+
+  /* ---- pastas que abrem dentro da lista ----
+   * Abrir uma pasta fecha as outras abertas no mesmo nível (menos as de cima dela), como num menu: dá para ir descendo
+   * pasta por pasta sem a lista virar uma bagunça. → abre, ← fecha (ou volta para a pasta de cima). */
+  var _abreT = null;
+  var RECUO = 36;   // quanto cada nível da árvore vai para o lado
+  /* x da linha-guia do nível n (= centro do ícone da pasta de cima) */
+  function _xGuia(n) { return n <= 1 ? 28 : 41 + (n - 1) * RECUO; }
+  /* tirou o mouse da pasta (e do que tem dentro): ela fecha sozinha depois de um instante */
+  function _fechaDepois(it) {
+    for (var p = it.aberta ? it : it.pai; p; p = p.pai) {
+      if (!p.aberta) continue;
+      (function(x) { clearTimeout(x._fechaT); x._fechaT = setTimeout(function() { if (!x.aberta || items.indexOf(x) < 0) return; recolher(x); render(items, true); }, 450); })(p);
+    }
+  }
+  function _naoFecha(it) { for (var p = it; p; p = p.pai) clearTimeout(p._fechaT); }
+  function _dentroDe(y, x) { for (var p = y.pai; p; p = p.pai) if (p === x) return true; return false; }
+  function recolher(x) {
+    var i = items.indexOf(x);
+    if (i < 0) return;
+    var j = i + 1;
+    while (j < items.length && _dentroDe(items[j], x)) j++;
+    items.splice(i + 1, j - i - 1);
+    x.aberta = false;
+  }
+  function expandir(it) {
+    if (!it || !it.ehPasta || it.semAbrir || it.aberta || it.carregando || !window.api || !window.api.arquivosListar) return;
+    it.carregando = true;
+    window.api.arquivosListar(it.caminho).then(function(r) {
+      it.carregando = false;
+      if (items.indexOf(it) < 0 || !r || !r.ok) return;
+      var n = it.nivel || 0;
+      for (var k = items.length - 1; k >= 0; k--) { var x = items[k]; if (x && x !== it && x.aberta && (x.nivel || 0) >= n && !_dentroDe(it, x)) recolher(x); }
+      var filhos = itensArquivo(r.itens || [], true);
+      if (r.mais) filhos.push({ label: '+' + r.mais + ' — abrir a pasta', sub: '', tag: '', caminho: it.caminho, nome: it.nome, pasta: it.pasta, ehPasta: true, semAbrir: true });
+      if (!filhos.length) filhos.push({ label: 'pasta vazia', sub: '', tag: '', caminho: it.caminho, nome: it.nome, pasta: it.pasta, ehPasta: true, semAbrir: true });
+      filhos.forEach(function(f) {
+        f.nivel = n + 1; f.pai = it; f.novo = true;
+        /* dentro da pasta aberta, repetir a pasta em cada linha não diz nada: mostra quando e o tamanho */
+        if (!f.semAbrir) { f.sub = f.ehPasta ? '' : (f.tamanho ? tamanhoTxt(f.tamanho) : ''); f.subCaminho = false; }
+      });
+      it.aberta = true;
+      var i = items.indexOf(it);
+      items.splice.apply(items, [i + 1, 0].concat(filhos));
+      render(items, true);
+    }).catch(function() { it.carregando = false; });
+  }
+
   function marcar() {
+    prevAtualiza();
     if (!sg) return;
-    Array.prototype.forEach.call(sg.children, function(c, i) {
+    _linhas.forEach(function(c, i) {
       c.classList.toggle('sel', i === sel);
       if (i === sel && c.scrollIntoView) c.scrollIntoView({ block: 'nearest' });
     });
+    rodape();
   }
 
+  /* ---- rodapé de ações (como o do Raycast): o que o Enter faz no item marcado, e o menu de ações ----
+   * Fica embaixo da lista só quando ela é de arquivos; os botões também funcionam com o mouse. */
+  var _rodEl = null, _dicaLista = null, _dicaQual = -1;
+  var DICAS = ['pare o mouse numa pasta pra ver o que tem dentro', 'segure e arraste um arquivo pro Discord ou uma pasta', 'os botões em cima filtram por tipo', 'passe o mouse num arquivo pra ver as ações', 'nem precisa do "acha": só o nome já procura'];
+  function _dicaDaVez() {
+    if (_dicaLista !== items) {   // lista nova: avança a dica (só nas 12 primeiras listas)
+      _dicaLista = items;
+      var n = 0; try { n = +localStorage.getItem('arq.dicas') || 0; } catch (_) {}
+      if (n >= 12) { _dicaQual = -1; return ''; }
+      try { localStorage.setItem('arq.dicas', String(n + 1)); } catch (_) {}
+      _dicaQual = n % DICAS.length;
+    }
+    return _dicaQual >= 0 ? DICAS[_dicaQual] : '';
+  }
+  function rodape() {
+    var tem = items.some(function(x) { return x.caminho && !x.semAbrir; });
+    if (!tem || !sg || !sg.classList.contains('on')) { if (_rodEl) { _rodEl.remove(); _rodEl = null; } return; }
+    if (!_rodEl) {
+      _rodEl = document.createElement('div'); _rodEl.className = 'rodape';
+      if (sg.parentNode) sg.parentNode.insertBefore(_rodEl, sg.nextSibling);
+    }
+    var it = items[sel >= 0 ? sel : 0];
+    var principal = !it || !it.caminho ? '' : it.verMais ? 'Ver mais' : it.ehPasta ? 'Abrir pasta' : 'Abrir';
+    _rodEl.textContent = '';
+    var info = document.createElement('span'); info.className = 'rd-info';
+    var n = items.filter(function(x) { return x.caminho && !x.nivel && !x.semAbrir && !x.verMais; }).length;
+    info.textContent = n === 1 ? '1 resultado' : n + ' resultados';
+    /* nas primeiras vezes, uma dica no lugar da contagem (com link para a lição) */
+    var dica = _dicaDaVez();
+    if (dica) {
+      info.textContent = '💡 ' + dica + ' ';
+      var lk = document.createElement('a'); lk.href = '#'; lk.className = 'rd-link'; lk.textContent = 'Aprender';
+      lk.addEventListener('mousedown', function(e) { e.preventDefault(); e.stopPropagation(); try { window.api.tutorialAbrir('aprender:busca'); } catch (_) {} });
+      info.appendChild(lk);
+    }
+    _rodEl.appendChild(info);
+    var bt = function(rotulo, tecla, fn) {
+      var b = document.createElement('button'); b.type = 'button'; b.className = 'rd-bt';
+      var s1 = document.createElement('span'); s1.textContent = rotulo; b.appendChild(s1);
+      tecla.split(' ').forEach(function(k) { var kb = document.createElement('kbd'); kb.textContent = k; b.appendChild(kb); });
+      b.addEventListener('mousedown', function(e) { e.preventDefault(); fn(); });
+      _rodEl.appendChild(b);
+    };
+    if (principal) bt(principal, '↵', function() { executarItem(items[sel >= 0 ? sel : 0]); });
+    if (it && it.caminho && !it.verMais) bt('Ações', 'Ctrl K', function() { if (sel < 0) { sel = 0; marcar(); } abreAcoes(); });
+  }
+
+  /* arquivo achado pela busca de arquivos ("acha teste.mp4"): abre (botão direito: mostra na pasta) */
+  function abreArquivo(it, modo) {
+    if (!it || !it.caminho || !window.api || !window.api.arquivosAbrir) return;
+    if (modo !== 'copiar') render([]);
+    window.api.arquivosAbrir(it.caminho, modo || 'abrir').then(function(r) {
+      if (r && r.msg) {
+        say(r.msg, r.ok === false, true);
+        /* aviso curto ("Abrindo X.", "Caminho copiado."): some sozinho (sem isso ficava até a próxima fala) */
+        var id = sayId;
+        if (chars) esconderBalaoEm(r.ok === false ? 5000 : 2500, id);
+        else setTimeout(function() { if (id === sayId && m) { m.textContent = ''; m.className = ''; fit(); } }, r.ok === false ? 5000 : 2500);
+      }
+    }).catch(function() {});
+  }
+  /* ---- prévia ao lado (Ctrl+Y, como o Quick Look do Raycast / painel do Flow): imagem grande + dados; segue ↑ ↓ ---- */
+  var prevOn = false, pvEl = null, pvSeq = 0;
+  function itemAtual() { var it = items[sel >= 0 ? sel : 0]; return it && it.caminho ? it : null; }
+  function prevAtualiza() {
+    var it = prevOn ? itemAtual() : null;
+    if (!it) { if (pvEl) { pvEl.remove(); pvEl = null; fit(); } return; }
+    if (!pvEl) { pvEl = document.createElement('div'); pvEl.id = 'pv'; pvEl.className = 'pv'; if (sg && sg.parentNode) sg.parentNode.insertBefore(pvEl, sg.nextSibling); }
+    if (pvEl.dataset.c === it.caminho) return;
+    pvEl.dataset.c = it.caminho;
+    var n = ++pvSeq;
+    pvEl.textContent = '';
+    var im = document.createElement('img'); im.className = 'pvimg'; im.alt = ''; im.draggable = false;
+    var tx = document.createElement('div'); tx.className = 'pvtx';
+    var t1 = document.createElement('b'); t1.textContent = it.nome || it.label;
+    var t2 = document.createElement('div'); t2.className = 'pvcam'; t2.textContent = it.caminho;
+    var t3 = document.createElement('div'); t3.className = 'pvmeta';
+    t3.textContent = [it.ehPasta ? 'pasta' : (it.tamanho ? tamanhoTxt(it.tamanho) : ''), it.quando ? 'mexido ' + it.quando : ''].filter(Boolean).join('  ·  ');
+    tx.appendChild(t1); tx.appendChild(t2); tx.appendChild(t3);
+    if (it.trecho) { var t4 = document.createElement('div'); t4.className = 'pvtrecho'; t4.textContent = '“' + it.trecho + '”'; tx.appendChild(t4); }
+    pvEl.appendChild(im); pvEl.appendChild(tx);
+    var pvIcone = function() { if (n !== pvSeq || !window.duduIcones || !im.parentNode) return; var ic = window.duduIcones.elemento(it, 150); ic.classList.add('pvimg'); im.parentNode.replaceChild(ic, im); fit(); };
+    if (it.ehPasta) pvIcone();
+    else if (window.api && window.api.arquivosMiniatura) window.api.arquivosMiniatura(it.caminho, 320).then(function(u) { if (n !== pvSeq) return; if (u) { im.src = u; im.onload = fit; } else pvIcone(); }).catch(pvIcone);
+    fit();
+  }
+  function tamanhoTxt(b) { return b < 1024 ? b + ' B' : b < 1048576 ? Math.round(b / 1024) + ' KB' : b < 1073741824 ? (b / 1048576).toFixed(1).replace('.', ',') + ' MB' : (b / 1073741824).toFixed(1).replace('.', ',') + ' GB'; }
+
+  /* ---- Ctrl+K: as ações do arquivo marcado (como o painel de ações do Raycast) ---- */
+  var acEl = null;
+  function fechaAcoes() { if (acEl) { acEl.remove(); acEl = null; fit(); } }
+  function abreAcoes() {
+    var it = itemAtual();
+    if (!it) return;
+    if (acEl) { fechaAcoes(); return; }
+    acEl = document.createElement('div'); acEl.className = 'acoes';
+    [['Abrir', 'abrir', 'Enter'], ['Mostrar na pasta', 'pasta', 'Ctrl+Enter'], ['Copiar caminho', 'copiar', 'Ctrl+C'], ['Abrir com…', 'abrircom', '']].forEach(function(a) {
+      var b = document.createElement('button'); b.type = 'button';
+      b.innerHTML = '';
+      var s1 = document.createElement('span'); s1.textContent = a[0];
+      var s2 = document.createElement('kbd'); s2.textContent = a[2];
+      b.appendChild(s1); if (a[2]) b.appendChild(s2);
+      b.addEventListener('mousedown', function(e) { e.preventDefault(); fechaAcoes(); abreArquivo(it, a[1]); });
+      acEl.appendChild(b);
+    });
+    if (sg && sg.parentNode) sg.parentNode.insertBefore(acEl, sg.nextSibling);   // fora da lista: não mexe na contagem das linhas
+    fit();
+  }
+
+  function itensArquivo(l, semAgrupar) {
+    var out = (l || []).map(function(x) {
+      /* duas linhas, como nos lançadores (Flow, Raycast, Alfred): o nome em cima; a pasta (ou o trecho achado) e a data embaixo */
+      var nm = String(x.nome || ''), ext = nm.lastIndexOf('.') > 0 ? nm.slice(nm.lastIndexOf('.')) : '';
+      if (nm.length > 46) nm = nm.slice(0, 42 - ext.length).trim() + '…' + ext;
+      var sub = x.trecho ? '“' + x.trecho + '”' : x.desc ? x.desc : (x.galeria && x.tags && x.tags.length ? '#' + x.tags.join('  #') : (x.pasta || ''));   // desc: o que a IA disse da pasta/programa
+      var tag = x.ehPasta ? '' : x.trecho ? 'conteúdo' : x.galeria ? 'galeria' : (x.quando || '');   // pasta: o ícone já diz
+      return { label: nm, sub: sub, subCaminho: !x.trecho && !x.desc && !(x.galeria && x.tags && x.tags.length), ehPrograma: !!x.ehPrograma, pelaPasta: !!x.pelaPasta, fill: q ? q.value : '', tag: x.ehPrograma ? '' : tag, caminho: x.caminho, nome: x.nome, pasta: x.pasta, quando: x.quando, tamanho: x.tamanho, trecho: x.trecho, ehPasta: x.ehPasta };
+    });
+    if (semAgrupar) return out;
+    /* agrupa (Pastas, Arquivos, Galeria, Pelo conteúdo) sem perder a ordem de relevância: o grupo do melhor resultado
+     * vem primeiro, e dentro de cada grupo a ordem fica a mesma */
+    var ordem = [], porGrupo = {};
+    out.forEach(function(x) { var g = _grupoDe(x); if (!porGrupo[g]) { porGrupo[g] = []; ordem.push(g); } porGrupo[g].push(x); });
+    return ordem.reduce(function(acc, g) { return acc.concat(porGrupo[g]); }, []);
+  }
+  /* enquanto digita cabem poucos: os arquivos "de dentro" da pasta marcada (pelaPasta) ganham vagas próprias, senão
+   * as 4 imagens da Galeria + a pasta enchiam a lista e eles nunca apareciam */
+  function _cortaAchados(l, n, nHerda) {
+    var fora = 0, herda = 0;
+    return l.filter(function(x) { if (x.pelaPasta) return herda++ < nHerda; return fora++ < n; });
+  }
   function executarItem(it) {
     if (!q || !it) return;
+    if (it.verMais) { carregarMais(it); return; }
+    if (it.caminho) { abreArquivo(it); return; }
     q.value = it.fill;
     render([]);
     q.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
@@ -585,10 +1150,29 @@
     }
     var p;
     try { p = window.api.suggest(qq); } catch (e) { p = Promise.resolve([]); }
-    Promise.resolve(p).then(function(l) {
+    /* "acha teste.mp4", "cadê o psd…": os arquivos aparecem enquanto digita */
+    var ma = pedidoArquivo(qq);
+    var pa = ma && window.api.arquivosBuscar ? new Promise(function(ok) { setTimeout(function() { if (n !== seq) { ok(null); return; } window.api.arquivosBuscar(ma[1], { digitando: true }).then(ok, function() { ok(null); }); }, 160); }) : Promise.resolve(null);
+    /* sem "acha": qualquer texto curto também procura arquivos (como o menu Iniciar); eles vêm DEPOIS dos comandos */
+    var livre = !ma && window.api.arquivosBuscar && qq.length >= 3 && qq.length <= 40 && qq.split(/\s+/).length <= 4 && !/^[\/#@!]|\?$|^\d+$/.test(qq);
+    if (livre) pa = new Promise(function(ok) { setTimeout(function() { if (n !== seq) { ok(null); return; } window.api.arquivosBuscar(qq, { livre: true }).then(ok, function() { ok(null); }); }, 220); });
+    /* a lista de arquivos de antes fica apagadinha enquanto a nova chega (em vez de parecer resposta errada) */
+    if (sg && (ma || livre) && items.some(function(x) { return x.caminho; })) sg.classList.add('esperando');
+    var marcaDigitando = !!(ma || livre);
+    /* demorou: a barrinha de carregando aparece (como a do Raycast); rápido, nem aparece (não pisca) */
+    var cargaT = (ma || livre) ? setTimeout(function() { if (n === seq) carregando(true); }, 180) : null;
+    Promise.all([p, pa]).then(function(rr) {
+      var l = rr[0], arq = rr[1];
+      clearTimeout(cargaT);
       if (n !== seq) return;
+      carregando(false);
+      /* a lista de arquivos ainda está carregando (o Du-Du acabou de abrir): barrinha de carregando e tenta de novo sozinho */
+      if (livre && arq && arq.carregando) { carregando(true); setTimeout(function() { if (n === seq) askSug(); }, 2500); }
+      if (ma || livre) _textoLista = qq;
       l = Array.isArray(l) ? l : [];
-      var out = recentes.slice();
+      var achados = (arq && arq.itens && arq.itens.length) ? itensArquivo(arq.itens) : [];
+      var out = livre ? [] : achados;
+      out = out.concat(recentes);
       l.forEach(function(x) {
         if (!x) return;
         var fill = x.fill || (x.triggers && x.triggers[0]) || x.name || '';
@@ -603,9 +1187,13 @@
       });
       // barra vazia: só favoritos; igual ao texto digitado: não repete
       if (!qq) out = out.filter(function(x) { return x.tag === 'favorito'; });
-      out = out.filter(function(x) { return x.fill !== v; });
-      if (!busy) render(out.slice(0, 9)); else render([]);
-    }).catch(function() { if (n === seq) render([]); });
+      out = out.filter(function(x) { return x.caminho || x.fill !== v; });
+      if (livre && achados.length) { out = out.slice(0, out.length ? 5 : 0).concat(_cortaAchados(achados, out.length ? 3 : 5, out.length ? 1 : 3)); }
+      _digitandoArq = marcaDigitando;
+      out = out.slice(0, 9);
+      if (arq && arq.mais && achados.length) out.push(itemVerMais(qq));
+      if (!busy) render(out); else render([]);
+    }).catch(function() { clearTimeout(cargaT); if (n === seq) { carregando(false); render([]); } });
   }
 
   // ↑ ↓ na barra vazia: lista os comandos recentes
@@ -1024,6 +1612,21 @@
         askSug();
         return;
       }
+      /* lista de arquivos: atalhos dos lançadores (Enter, Ctrl+Enter, Ctrl+C, Ctrl+K, Ctrl+Y) */
+      var arqSel = (sel >= 0 && items[sel] && items[sel].caminho) ? items[sel] : null;
+      if (arqSel && e.key === 'ArrowRight' && arqSel.ehPasta && !arqSel.semAbrir && !arqSel.aberta) { e.preventDefault(); expandir(arqSel); return; }
+      if (arqSel && e.key === 'ArrowLeft' && (arqSel.aberta || arqSel.pai)) {
+        e.preventDefault();
+        if (arqSel.aberta) recolher(arqSel); else { sel = items.indexOf(arqSel.pai); recolher(arqSel.pai); }
+        render(items, true);
+        return;
+      }
+      var temArqs = items.some(function(x) { return x.caminho; });
+      if (temArqs && e.ctrlKey && (e.key === 'y' || e.key === 'Y')) { e.preventDefault(); prevOn = !prevOn; if (prevOn && sel < 0) { sel = 0; marcar(); } else prevAtualiza(); return; }
+      if (temArqs && e.ctrlKey && (e.key === 'k' || e.key === 'K')) { e.preventDefault(); if (sel < 0) { sel = 0; marcar(); } abreAcoes(); return; }
+      if (arqSel && e.ctrlKey && (e.key === 'c' || e.key === 'C') && q.selectionStart === q.selectionEnd) { e.preventDefault(); abreArquivo(arqSel, 'copiar'); return; }
+      if (e.key === 'Escape' && (acEl || prevOn)) { e.preventDefault(); if (acEl) fechaAcoes(); else { prevOn = false; prevAtualiza(); } return; }
+      if (e.key === 'Enter' && arqSel) { e.preventDefault(); abreArquivo(arqSel, (e.shiftKey || e.ctrlKey) ? 'pasta' : 'abrir'); return; }
       if (e.key === 'Enter') {
         e.preventDefault();
         somGlitch(false);
@@ -1032,7 +1635,9 @@
         if (!cmd) return;
         busy = true;
         hist.push(cmd);
+        var ehBuscaArq = !!pedidoArquivo(cmd) || (_textoLista === cmd && items.some(function(x) { return x.caminho; }));   // sem "acha", com arquivos já na lista
         cancelarSug();
+        if (ehBuscaArq) { _textoLista = cmd; carregando(true); mostraEsqueleto(); }   // busca de arquivo: barrinha + linhas "fantasma"
         q.value = '';
         say('...', false, true);
         
@@ -1052,6 +1657,15 @@
             
             // Exibe a resposta usando sistema de personagem (balão) ou linha
             // ✓ TTS agora é disparado dentro de say() automaticamente
+            var temArquivos = !!(res && res.arquivos && res.arquivos.length);
+            if (ehBuscaArq) carregando(false);
+            if (temArquivos) {
+              var lst = itensArquivo(res.arquivos);
+              if (res.talvezMais) lst.push(itemVerMais(cmd));
+              _animarChegada = true;
+              render(lst);   // a lista fica embaixo para escolher
+            } else if (res && res.vazio) { _animarChegada = true; render(itensVazio(res.vazio)); temArquivos = true; }   // "não achei" com saídas
+            else if (ehBuscaArq) render([]);
             if (res && (res.msg || res.error)) {
               var texto = res.msg || res.error;
               // Vermelho só quando res.ok === false; ações/status normais ficam na cor normal
@@ -1063,7 +1677,7 @@
             // Volta para idle após 2s
             setTimeout(function() {
               pose('idle');
-              if (!isPinned && isOk) {
+              if (!isPinned && isOk && !temArquivos) {
                 setTimeout(function() {
                   if (wrap) wrap.classList.add('hidden');   // o balão #bubble some sozinho após o áudio terminar
                 }, 1000);
@@ -1131,6 +1745,35 @@
           if (r && (r.msg || r.error)) say(r.msg || r.error, !!(r && r.ok === false));
         }).catch(function() {});
       }
+    });
+  }
+
+  /* "Tentar" de uma lição (aprender.html): o comando aparece escrito na barra; a pessoa aperta Enter */
+  if (window.api && window.api.onCmdPreencher) window.api.onCmdPreencher(function(t) {
+    if (!q) return;
+    q.value = String(t || '');
+    try { q.focus(); q.setSelectionRange(q.value.length, q.value.length); } catch (_) {}
+    askSug();
+  });
+
+  /* botão de mudo: sem voz e sem comentários automáticos (features/mudo.js); acompanha "cala a boca"/"pode falar" */
+  var mudob = document.getElementById('mudob');
+  if (mudob && window.api && window.api.mudoGet) {
+    var poeMudo = function(on) {
+      mudob.setAttribute('aria-pressed', on ? 'true' : 'false');
+      mudob.title = on ? 'Du-Du quieto — clique para ele voltar a falar' : 'Deixar o Du-Du quieto (sem voz e sem comentários sozinho)';
+    };
+    window.api.mudoGet().then(poeMudo).catch(function() {});
+    if (window.api.onMudo) window.api.onMudo(poeMudo);
+    mudob.addEventListener('click', function(e) {
+      e.stopPropagation();
+      window.api.mudoAlterna().then(function(r) {
+        if (!r) return;
+        poeMudo(r.mudo);
+        say(r.mudo ? 'Quieto.' : 'Voltei a falar.', false, true);
+        var id = sayId; setTimeout(function() { if (id === sayId) say(''); }, 1500);
+      }).catch(function() {});
+      somGlitch(false);
     });
   }
 

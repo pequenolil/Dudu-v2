@@ -280,8 +280,10 @@ function refreshPatterns() { _buildPatterns(); }
 function _lembraExterna(fg, agora) {
   const p = _proc(fg && fg.processName);
   if (!p || PROPRIOS.has(p)) return;
-  _ultExterna = { processName: fg.processName, title: fg.title || '', exePath: fg.exePath || '', fullscreen: !!fg.fullscreen, exclusive: !!fg.exclusive, pid: fg.pid || 0, t: agora || Date.now() };
+  _ultExterna = { processName: fg.processName, title: fg.title || '', exePath: fg.exePath || '', fullscreen: !!fg.fullscreen, exclusive: !!fg.exclusive, pid: fg.pid || 0, rect: fg.rect || null, monitor: fg.monitor || null, t: agora || Date.now() };
 }
+/** a última janela de fora (sem o Du-Du) vista pelo poll de 5 s, sem consultar de novo (modo desenho "quieto") */
+function ultimaJanela() { return _ultExterna || null; }
 
 /**
  * A janela que a pessoa está usando, ignorando o próprio Du-Du (a barra aberta para digitar o comando).
@@ -305,4 +307,4 @@ function encerrarSe(processName) {
   return false;
 }
 
-module.exports = { start, stop, on, currentGame, isGameActive, isGameFocused, refreshPatterns, status, _detecta, janelaDoUsuario, ehExcluido, encerrarSe };
+module.exports = { start, stop, on, currentGame, isGameActive, isGameFocused, refreshPatterns, status, _detecta, janelaDoUsuario, ultimaJanela, ehExcluido, encerrarSe };

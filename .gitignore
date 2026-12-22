@@ -1,5 +1,6 @@
 node_modules/
 dist/
+dist-galeria/
 .env
 *.log
 stderr.txt
@@ -11,3 +12,5 @@ run-stderr.txt
 run-stdout.txt
 # backups .zip do codigo feitos antes de mudancas grandes (ficam so no PC, nao vao pro GitHub)
 backups-codigo/
+# avisos do Claude para o Du-Du ("terminei X"): o Du-Du lê e apaga
+.avisos-claude/

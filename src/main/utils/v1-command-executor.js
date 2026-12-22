@@ -532,7 +532,7 @@ async function abrirSite(d) {
 }
 /* Atalho instantâneo: frase curta e exata que a barra resolve sozinha, sem gastar uma chamada de IA.
  * Só TESTA (não executa nada). O resto vai para o cérebro, que entende o contexto. */
-const ATALHO_RE = /^(?:du ?du )?(?:spotify|mixer|leitor|diario|abrir diario|comandos|todos os comandos|ajuda|tour|status ia|vram|youtube music|mutar|desmutar|captura de tela|print|volume \d{1,3}|calar|cala a boca|pode falar|pomodoro|sair do modo foco)$/;
+const ATALHO_RE = /^(?:du ?du )?(?:spotify|mixer|leitor|diario|abrir diario|comandos|todos os comandos|ajuda|tour|status ia|status (?:do |de )?(?:machine learning|aprendizado de maquina|ml)|vram|youtube music|mutar|desmutar|captura de tela|print|volume \d{1,3}|calar|cala a boca|pode falar|pomodoro|sair do modo foco)$/;
 /* "quero desenhar um samurai na chuva" / "refs pra desenhar…" / "me ajuda a desenhar…": refs de cada parte direto no Board */
 const RE_DESENHAR = /^(?:du ?du[,:]? )?(?:eu )?(?:(?:quero|queria|preciso) desenhar|me ajuda(?:r)? a desenhar|(?:refs?|referencias?) (?:pra|para) desenhar) \S.{2,}/;
 /* "uso de memória" / "quanto de ram você está usando" (só "memória" ou "ram" sozinho não conta) */

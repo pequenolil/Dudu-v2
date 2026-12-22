@@ -1,0 +1,23 @@
+'use strict';
+/* Du-Du avisa quando o Claude termina algo (src/main/features/avisos-claude.js): lê o .json da pasta, mostra e apaga. */
+const path = require('path');
+const fs = require('fs');
+const os = require('os');
+const RAIZ = path.join(__dirname, '..');
+let ok = 0, falhas = 0;
+const checa = (nome, c, extra) => { if (c) { ok++; console.log('  ok   ' + nome); } else { falhas++; console.log('  FALHA ' + nome + (extra ? ' — ' + extra : '')); } };
+const A = require(path.join(RAIZ, 'src/main/features/avisos-claude.js'));
+const p = fs.mkdtempSync(path.join(os.tmpdir(), 'avisos-'));
+const mostrados = [];
+A._teste.setPasta(p); A._teste.mostra((m, t) => mostrados.push([m, t]));
+fs.writeFileSync(path.join(p, '1.json'), JSON.stringify({ msg: 'Terminei o item 1. Quer continuar?' }));
+fs.writeFileSync(path.join(p, 'lixo.txt'), 'não é aviso');
+fs.writeFileSync(path.join(p, '2.json'), '{quebrado');
+A._teste.varre();
+checa('mostra o aviso do .json e apaga o arquivo', mostrados.length === 1 && mostrados[0][0] === 'Terminei o item 1. Quer continuar?' && !fs.existsSync(path.join(p, '1.json')), JSON.stringify(mostrados));
+checa('ignora o que não é aviso (sem apagar outros arquivos)', fs.existsSync(path.join(p, 'lixo.txt')));
+A._teste.varre();
+checa('não mostra duas vezes', mostrados.length === 1);
+checa('não roda no Du-Du instalado e fica fora do git e do instalador', /app\.isPackaged\) return false/.test(fs.readFileSync(path.join(RAIZ, 'src/main/features/avisos-claude.js'), 'utf8')) && /\.avisos-claude\//.test(fs.readFileSync(path.join(RAIZ, '.gitignore'), 'utf8')) && /avisos-claude'\)\.iniciar\(\)/.test(fs.readFileSync(path.join(RAIZ, 'src/main/index.js'), 'utf8')));
+console.log('\n' + ok + ' ok, ' + falhas + ' falha(s)');
+process.exit(falhas ? 1 : 0);

@@ -27,7 +27,7 @@ class Linha {
   _armaOcioso() {
     if (!this.ociosoMs || this.pend.size || !this.w) return;
     clearTimeout(this._tOcioso);
-    this._tOcioso = setTimeout(() => { if (!this.pend.size && this.w) { _nota('linha de IA "' + this.nome + '" fechada depois de ' + Math.round(this.ociosoMs / 60000) + ' min parada (libera a memória)'); this.encerrar(); } }, this.ociosoMs);
+    this._tOcioso = setTimeout(() => { if (!this.pend.size && this.w) { _nota('linha de IA "' + this.nome + '" fechada depois de ' + Math.round(this.ociosoMs / 60000) + ' min parada (libera a memória)'); this.encerrar(); this.dormiu = true; } }, this.ociosoMs);
     if (this._tOcioso.unref) this._tOcioso.unref();
   }
   _abre() {
@@ -83,8 +83,10 @@ class Linha {
 }
 
 /* a busca por imagem (CLIP de visão e de texto, uns 300–400 MB) só fica na memória enquanto é usada: 3 min parada
- * e a linha fecha. Preparando a Galeria em segundo plano ela não para, porque cada imagem é um pedido. */
-const OCIOSO = { img: 3 * 60 * 1000 };
+ * e a linha fecha. Preparando a Galeria em segundo plano ela não para, porque cada imagem é um pedido.
+ * O modelo de sentido ('ml', ~150–250 MB com a biblioteca) fecha depois de 15 min sem uso e carrega de novo sozinho
+ * no próximo pedido (~1–2 s; quem chamou nem percebe). */
+const OCIOSO = { img: 3 * 60 * 1000, ml: 15 * 60 * 1000 };
 const _linhas = new Map();
 function linha(nome) { if (!_linhas.has(nome)) _linhas.set(nome, new Linha(nome, OCIOSO[nome])); return _linhas.get(nome); }
 
@@ -124,10 +126,18 @@ function ort(nome) {
   };
 }
 
+let _mlOpc = null, _mlAcordando = null;   // última carga do modelo de sentido: para recarregar depois que a linha dormiu
 const ml = {
-  carregar: (opc, prog) => linha('ml').pedir({ tipo: 'mlCarregar', modelo: opc.modelo, cacheDir: opc.cacheDir }, [], prog),
-  embed: (texto) => linha('ml').pedir({ tipo: 'mlEmbed', texto }),
-  soltar: () => (linha('ml').vivo() ? linha('ml').pedir({ tipo: 'mlSoltar' }).catch(() => {}) : Promise.resolve())
+  carregar: (opc, prog) => { _mlOpc = { modelo: opc.modelo, cacheDir: opc.cacheDir }; linha('ml').dormiu = false; return linha('ml').pedir({ tipo: 'mlCarregar', modelo: opc.modelo, cacheDir: opc.cacheDir }, [], prog); },
+  embed: async (texto) => {
+    const L = linha('ml');
+    if (!L.vivo() && L.dormiu && _mlOpc) {   // fechou por estar parada: carrega de novo e segue
+      if (!_mlAcordando) _mlAcordando = L.pedir({ tipo: 'mlCarregar', modelo: _mlOpc.modelo, cacheDir: _mlOpc.cacheDir }).then(() => { L.dormiu = false; _nota('modelo de sentido: carregado de novo depois de dormir'); }).finally(() => { _mlAcordando = null; });
+      await _mlAcordando;
+    }
+    return L.pedir({ tipo: 'mlEmbed', texto });
+  },
+  soltar: () => { _mlOpc = null; linha('ml').dormiu = false; return linha('ml').vivo() ? linha('ml').pedir({ tipo: 'mlSoltar' }).catch(() => {}) : Promise.resolve(); }   // desligou ou economia: não recarrega sozinho
 };
 
 const img = {

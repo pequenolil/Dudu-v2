@@ -212,6 +212,14 @@ function register(windows) {
     if (o.acao === 'ligar' && (o.qual === 'gemini' || o.qual === 'nvidia')) return aj.ligar(o.qual, o.on === true);
     if (o.acao === 'chaveNvidia') return aj.salvarChaveNvidia(typeof o.chave === 'string' ? o.chave : '');
     if (o.acao === 'chaveGemini') return aj.salvarChaveGemini(typeof o.chave === 'string' ? o.chave : '');
+    if (o.acao === 'chaveOpenrouter') {   // lote pago: na Galeria sozinha não existe a tela de Configurações do Du-Du
+      const k = String(o.chave || '').trim();
+      if (!/^sk-or-[\w-]{20,200}$/.test(k)) return { ok: false, msg: 'Essa chave não parece do OpenRouter (começa com "sk-or-").' };
+      const cfg = require('../../config-store');
+      if (String(cfg.get('ai.openrouter.key', '') || '').trim()) return { ok: false, msg: 'Já tem uma chave do OpenRouter guardada.' };
+      cfg.set('ai.openrouter.key', k);
+      return { ok: true, msg: 'Chave do OpenRouter guardada.' };
+    }
     return { ok: true, estado: aj.estado() };
   });
   h('galeria:leveOpcoes', (o) => marcador.opcoesLeve(o && typeof o === 'object' && typeof o.ligado === 'boolean' ? { ligado: o.ligado } : {}));

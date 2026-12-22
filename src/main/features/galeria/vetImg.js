@@ -24,6 +24,7 @@ const config = _lazy(() => require('../../config-store'));
 const rem = _lazy(() => require('../../utils/ia-remoto'));
 const gal = _lazy(() => require('./index'));
 const _emJogo = () => { try { return require('../../game/game-overlay').isGameMode(); } catch (_) { return false; } };
+const _economia = () => { try { return require('../hardware').esperarParado(); } catch (_) { return false; } };   // economizando ou PC em uso (vetor de imagem roda no PC: só com o PC parado)
 const _nota = (t) => { try { require('./lentidao').nota(t); } catch (_) {} };
 
 let _vets = null, _dirVets = null;            // Map id -> base64 (Int8)
@@ -179,10 +180,13 @@ async function iniciar() {
   try {
     _carrega();
     if (!_proxima()) return;
-    if (!(await carregar())) return;
+    /* espera a vez (jogo, economia, PC em uso) ANTES de carregar o modelo: antes carregava os 300–400 MB logo ao abrir
+     * o Du-Du e ficava esperando com ele na memória */
+    while (!_parar && (_emJogo() || _economia())) await _dorme(15000);
+    if (_parar || !(await carregar())) return;
     let desdeSalvar = 0;
     while (!_parar) {
-      if (_emJogo()) { await _dorme(15000); continue; }
+      if (_emJogo() || _economia()) { await _dorme(15000); continue; }   // jogo aberto, economizando ou PC em uso
       const i = _proxima();
       if (!i) break;
       let arq = null;

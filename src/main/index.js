@@ -16,6 +16,9 @@
  *  10. Init auto-updater (silent background check)
  */
 
+/* ---- "Galeria do Du-Du" sozinha (npm run galeria): o programa é outro, só a Galeria — ver src/galeria-app/main.js ---- */
+if (process.argv.includes('--galeria')) { require('../galeria-app/main'); return; }   // eslint-disable-line no-unreachable
+
 /* ---- Force IPv4 first to avoid IPv6 timeout on Windows ---- */
 require('dns').setDefaultResultOrder('ipv4first');
 
@@ -400,6 +403,9 @@ app.whenReady().then(async () => {
   _passo('mlBrain.init', () => mlBrain.init());
   _passo('galeria.init', () => require('./features/galeria').init());
   _passo('arrastar.init', () => { if (config.get('arrastar.ligado', true) !== false) require('./features/arrastar-universal').iniciar(); });
+  _passo('hardware.init', () => require('./features/hardware').iniciar());
+  _passo('avisosClaude.init', () => require('./features/avisos-claude').iniciar());   // rodando pelo código: avisa quando o Claude termina algo   // olha o PC e vigia o teto de RAM (modo economia)
+  _passo('arquivos.init', () => require('./features/busca-arquivos').iniciar());   // achar arquivos em todos os discos (o índice começa ~1 min depois)
   _passo('gameLauncher.warm', () => gameLauncher.warm());
 
   /* 5c. Jogos: o detector identifica o jogo, o coach pergunta e guarda a sessão,
@@ -558,6 +564,9 @@ app.on('before-quit', () => {
   _para(() => mlBrain.shutdown());
   _para(() => require('./features/galeria').shutdown());
   _para(() => require('./features/arrastar-universal').parar());
+  _para(() => require('./features/busca-arquivos').parar());
+  _para(() => require('./features/hardware').parar());
+  _para(() => require('./features/avisos-claude').parar());
   _para(() => require('./features/tarefas').parar());
   for (const m of [lolModule, genericGame, rocketModule, balatroModule, olheiro, gameCoach, gameDetector]) _para(() => m.stop());
   _para(() => spotify.shutdown());

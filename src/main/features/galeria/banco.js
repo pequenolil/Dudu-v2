@@ -25,7 +25,7 @@ function dir() {
   if (_dir) return _dir;
   const { app } = require('electron');
   let base;
-  try { base = path.join(app.getPath('appData'), 'dudu-v2'); } catch (_) { base = app.getPath('userData'); }
+  try { base = process.env.DUDU_DADOS || path.join(app.getPath('appData'), 'dudu-v2'); } catch (_) { base = app.getPath('userData'); }   // DUDU_DADOS: Galeria sozinha (galeria-app)
   _dir = path.join(base, 'galeria');
   try { fs.mkdirSync(path.join(_dir, 'miniaturas'), { recursive: true }); } catch (_) {}
   return _dir;

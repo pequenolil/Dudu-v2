@@ -241,5 +241,33 @@
       "Ajudantes grátis da Galeria mais espertos: uma imagem recusada pelo filtro do Google não trava mais a fila, e a NVIDIA troca sozinha de modelo quando um sai do ar",
       "Botão Testar das chaves de IA voltou a funcionar"
     ]
+  },
+  "2.3.5": {
+    "titulo": "Du-Du 2.3.5",
+    "resumo": "Agora eu acho qualquer arquivo, pasta ou programa do PC pela barra, só digitando o nome ou o que ele faz, com árvore de pastas, ícones no estilo da barra e arrastar direto da lista. Ganhei também botão de mudo, lições passo a passo, Configurações mais simples e um teto de RAM que se ajusta ao seu PC.",
+    "novidades": [
+      "Busca em todos os discos: escreva só o nome na barra (nem precisa de \"acha\") e aperte Enter. Entendo tipo e data (\"acha pdf dessa semana\"), erro de digitação, palavras parecidas em inglês e o texto de dentro dos documentos",
+      "Lista nova: miniatura ou ícone no estilo da barra, botões de tipo (Pastas, Imagens, Desenhos, Vídeos, Documentos), títulos por grupo, a parte que bate em negrito e um rodapé com o que o Enter faz",
+      "Pastas que abrem na própria lista: pare o mouse numa pasta e o que tem dentro aparece em árvore; tire o mouse e ela fecha sozinha",
+      "Arraste arquivos da lista direto para o Discord, o Clip Studio ou uma pasta. Passando o mouse: mostrar na pasta, copiar o caminho, ver maior e mais opções",
+      "\"marcar tudo\": a IA dá tags para os seus programas (pelo que fazem) e para as pastas pessoais (pelo que tem dentro), com teto de gasto. Os arquivos herdam as tags da pasta. Depois \"gravar tela\" acha o OBS e \"refs de armadura\" traz a pasta e o que tem dentro",
+      "Com o Machine Learning Local ligado, a busca entende o sentido: \"gravação da tela\" acha o programa marcado como \"gravar tela\". Roda no PC, de graça",
+      "\"quantos arquivos\" conta o que tem no PC por tipo; \"não achei\" agora mostra saídas (sem a data, qualquer tipo, Galeria, internet)",
+      "Pasta duplicada noutro disco: o mesmo arquivo aparece uma vez só, e o do C: vem na frente",
+      "A busca aprende com o que você abre: arquivos, pastas e programas que você abre mais sobem na lista",
+      "Lista da barra: resultados grandes rolam com a roda do mouse (antes o fim ficava cortado) e, logo depois de abrir o Du-Du, a busca fica pronta em segundos",
+      "Botão de mudo na barra: sem voz e sem comentários sozinho; \"cala a boca\" e \"pode falar\" fazem o mesmo",
+      "Lições passo a passo: escreva \"aprender\" na barra (ou abra pelas Configurações), com botão \"Tentar\" que já escreve o comando na barra",
+      "Configurações mais simples: tudo separado por assunto em grupos que abrem e fecham, com as lições no topo e o site para pegar cada chave de API",
+      "Desempenho: o Du-Du reconhece o PC (processador, RAM, placa de vídeo) e se ajusta sozinho. Com jogo aberto, PC sem memória livre, processador ocupado, na bateria ou passando do teto de RAM (que dá para aumentar), ele pausa o trabalho em segundo plano e, se faltar memória, solta o machine learning; tudo volta depois (\"desempenho\" na barra mostra)",
+      "Tarefas pesadas que rodam no PC (ler documentos, vetores das imagens e do sentido) só quando você fica 2 min sem mexer; janelas escondidas sem uso (chaves, Galeria e Leitor na bandeja) fecham sozinhas depois de 10 min e devolvem a RAM. Menos memória: o modelo de sentido dorme depois de 15 min sem uso (acorda sozinho em 1–2 s), a busca por imagem só carrega quando é a vez dela e, se faltar memória, o painel de arrastar e as janelas escondidas fecham na hora",
+      "Quieto enquanto desenha: com Clip Studio, Krita, Photoshop etc. em tela cheia ou maximizado, os comentários automáticos esperam (lembretes continuam)",
+      "Mini animações na lista: o ícone afunda ao clicar, treme ao segurar para arrastar e quica ao abrir; e os programas mostram o ícone certo",
+      "\"status ml\" agora responde de verdade se o machine learning local está pronto",
+      "Arrastar imagens para a Galeria ganhou efeitos sonoros (dá para desligar em Configurações)",
+      "Galeria do Du-Du sozinha: dá para gerar um programa só da Galeria, para mandar a um amigo sem instalar o Du-Du",
+      "Galeria: campo para colar a chave do OpenRouter nos ajudantes",
+      "Por dentro: o código dos comandos da barra foi separado em partes menores e 45 registros duplicados foram removidos (nada muda no uso, mas fica mais seguro para as próximas versões)"
+    ]
   }
 }

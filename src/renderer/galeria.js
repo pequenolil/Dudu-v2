@@ -1593,7 +1593,13 @@
         linhas.push(el('div', { class: 'iaBox' },
           el('b', { text: 'Marcar com um modelo pago do OpenRouter' }),
           el('div', { class: 'dica', text: 'Marca as imagens sem tags com um modelo da nuvem (padrão: Gemini 2.5 Flash-Lite, bem mais preciso que o Ollama), várias ao mesmo tempo, e para sozinho no teto de gasto. Não pesa no PC. O WD continua junto, pelas mais novas.' + (pg.gastoTotal ? ' Gasto total até hoje: ' + fmt(pg.gastoTotal) + '.' : '') }),
-          !pg.temChave ? el('div', { class: 'dica er', text: 'Falta a chave do OpenRouter nas configurações do Du-Du.' }) : null,
+          !pg.temChave ? (() => {
+            const inO = el('input', { type: 'password', placeholder: 'sk-or-…', style: 'width:300px', spellcheck: 'false', autocomplete: 'off' });
+            return el('div', {},
+              el('div', { class: 'dica er', text: 'Falta a chave do OpenRouter (crie em openrouter.ai → Keys e coloque crédito).' }),
+              el('div', { class: 'lin', style: 'display:flex;gap:8px;align-items:center;flex-wrap:wrap' }, 'Chave do OpenRouter:', inO,
+                el('button', { class: 'sm', text: 'Guardar', onclick: async () => { const r = await G.ajudantes({ acao: 'chaveOpenrouter', chave: inO.value }); if (resp(r)) { inO.value = ''; await atualizaEstado(); monta(); } } })));
+          })() : null,
           el('div', { class: 'lin', style: 'display:flex;gap:8px;align-items:center;flex-wrap:wrap' }, 'Teto: US$', inLim, 'Modelo:', inMod),
           linhaSt,
           pg.rodando && pg.msg ? el('div', { class: 'dica', text: pg.msg }) : null,

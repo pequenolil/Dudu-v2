@@ -17,10 +17,14 @@
   var aiProv  = $('ai-provider');
   var ttsProv = $('tts-provider');
 
+  /* site para pegar a chave de cada provedor (o main só abre páginas conhecidas) */
+  var LINK_CHAVE = { claude: 'Pegar a chave do Claude (Anthropic) ↗', gemini: 'Pegar a chave do Gemini (Google AI Studio) ↗', openrouter: 'Pegar a chave do OpenRouter ↗' };
   function onAiChange() {
     var noKey = aiProv.value === 'ollama';
     $('ai-key-wrap').style.display = noKey ? 'none' : '';
+    if (LINK_CHAVE[aiProv.value]) $('ai-abrir-chave').textContent = LINK_CHAVE[aiProv.value];
   }
+  $('ai-abrir-chave').addEventListener('click', function () { api.invoke('link:abrir', aiProv.value).catch(function () {}); });
   function onTtsChange() {
     var noKey = ttsProv.value === 'xtts';
     $('tts-key-wrap').style.display = noKey ? 'none' : '';

@@ -2,100 +2,24 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<title>Du-Du — Configurações</title>
+<title>Du-Du — IA, voz e chaves</title>
+<link rel="stylesheet" href="../estilos.css">
 <link rel="stylesheet" href="styles.css">
+<script src="../estilos.js"></script>
 </head>
 <body>
 <div id="app">
   <header>
-    <h1>⚙️ Configurações</h1>
+    <h1>🔑 IA, voz e chaves</h1>
     <button type="button" id="btn-close" title="Fechar">×</button>
   </header>
 
   <main>
-    <!-- Seção: Visão de tela -->
+    <!-- IA que conversa: provedor, chave (com o site para pegar) e modelo -->
     <section>
-      <h2>Visão de Tela</h2>
+      <h2>IA que conversa</h2>
       <div class="field">
-        <label for="screen-freq">Comentários de tela: intervalo mínimo (minutos)</label>
-        <div class="row-input">
-          <input type="range" id="screen-freq" min="5" max="120" step="5" value="30">
-          <output id="screen-freq-val">30 min</output>
-        </div>
-      </div>
-    </section>
-
-    <!-- Seção: Fala -->
-    <section>
-      <h2>Fala</h2>
-      <div class="field">
-        <label for="cooldown">"Veja comigo": intervalo mínimo entre comentários (segundos)</label>
-        <div class="row-input">
-          <input type="range" id="cooldown" min="30" max="300" step="10" value="100">
-          <output id="cooldown-val">100s</output>
-        </div>
-      </div>
-      <div class="field">
-        <label for="volume">Volume TTS (%)</label>
-        <div class="row-input">
-          <input type="range" id="volume" min="0" max="100" step="5" value="80">
-          <output id="volume-val">80%</output>
-        </div>
-      </div>
-    </section>
-
-    <!-- Seção: TTS -->
-    <section>
-      <h2>Provedor TTS</h2>
-      <div class="field">
-        <label for="tts-provider">Provedor</label>
-        <select id="tts-provider">
-          <option value="fish">Fish Audio (padrão)</option>
-          <option value="elevenlabs">ElevenLabs</option>
-          <option value="xtts">XTTS (local)</option>
-        </select>
-      </div>
-      <div class="field" id="fish-key-field">
-        <label for="fish-key">Chave Fish Audio</label>
-        <div class="row-input">
-          <input type="password" id="fish-key" placeholder="Chave API Fish Audio…" autocomplete="off">
-          <button type="button" class="btn-secondary" id="fish-save">Salvar</button>
-          <button type="button" class="btn-secondary" id="fish-test" title="Testa a chave salva">Testar</button>
-        </div>
-        <span class="field-hint">Não tem chave? Crie uma conta grátis no Fish Audio, abra a página de chaves (API Keys), crie uma chave nova e cole aqui. Ela só aparece uma vez.</span>
-        <button type="button" class="btn-link" id="fish-abrir-chave">Abrir a página de chaves do Fish ↗</button>
-      </div>
-      <div class="field" id="fish-voice-field">
-        <label for="fish-voice-id">Fish Audio Voice ID</label>
-        <div class="row-input">
-          <input type="text" id="fish-voice-id" placeholder="ex: f8f4f6ebba814970998f60c7f78503f2" autocomplete="off">
-          <button type="button" class="btn-secondary" id="fish-voice-save">Salvar</button>
-        </div>
-        <span class="field-hint">Opcional: sem isso eu uso a voz padrão. Para trocar, abra uma voz na biblioteca do Fish e copie o endereço da página (ou use "Copy Model Id" no menu ⋯). Pode colar o endereço inteiro que eu pego o ID. Deixe vazio e salve para voltar à voz padrão.</span>
-        <button type="button" class="btn-link" id="fish-abrir-vozes">Abrir a biblioteca de vozes ↗</button>
-      </div>
-      <div class="field hidden" id="eleven-key-field">
-        <label for="eleven-key">Chave ElevenLabs</label>
-        <div class="row-input">
-          <input type="password" id="eleven-key" placeholder="Chave API ElevenLabs…" autocomplete="off">
-          <button type="button" class="btn-secondary" id="eleven-save">Salvar</button>
-          <button type="button" class="btn-secondary" id="eleven-test" title="Testa a chave salva">Testar</button>
-        </div>
-      </div>
-      <div class="field hidden" id="eleven-voice-field">
-        <label for="eleven-voice-id">ElevenLabs Voice ID</label>
-        <div class="row-input">
-          <input type="text" id="eleven-voice-id" placeholder="ex: 21m00Tcm4TlvDq8ikWAM" autocomplete="off">
-          <button type="button" class="btn-secondary" id="eleven-voice-save">Salvar</button>
-        </div>
-      </div>
-    </section>
-
-    <!-- Seção: IA -->
-    <section>
-      <h2>Modelos de IA</h2>
-      <div class="field">
-        <label for="ai-provider">Provedor IA</label>
+        <label for="ai-provider">Provedor</label>
         <select id="ai-provider">
           <option value="auto">Automático (Du-Du escolhe o melhor modelo)</option>
           <option value="claude">Claude (Anthropic)</option>
@@ -111,13 +35,15 @@
           <button type="button" class="btn-secondary" id="ai-save">Salvar</button>
           <button type="button" class="btn-secondary" id="ai-test" title="Testa a chave salva do provedor selecionado">Testar</button>
         </div>
+        <button type="button" class="btn-link" id="ai-abrir-chave" data-link="">Pegar a chave no site ↗</button>
       </div>
       <div class="field">
         <label for="ai-model">Modelo</label>
         <input type="text" id="ai-model" placeholder="vazio = modelo padrão do provedor">
       </div>
     </section>
-    <!-- Seção: IAs grátis -->
+
+    <!-- IAs grátis -->
     <section>
       <h2>IAs grátis (vão primeiro)</h2>
       <div class="field">
@@ -126,32 +52,111 @@
       <div class="field">
         <label for="livre-groq-key">Groq <span class="field-hint" id="livre-groq-st"></span></label>
         <div class="row-input">
-          <input type="password" id="livre-groq-key" placeholder="chave grátis (console.groq.com → API Keys)" autocomplete="off">
+          <input type="password" id="livre-groq-key" placeholder="chave grátis da Groq" autocomplete="off">
           <button type="button" class="btn-secondary" id="livre-groq-save">Salvar</button>
           <button type="button" class="btn-secondary" id="livre-groq-test" title="Testa a chave salva">Testar</button>
         </div>
+        <button type="button" class="btn-link" data-link="groq">Pegar a chave grátis da Groq ↗</button>
       </div>
       <div class="field">
         <label for="livre-cerebras-key">Cerebras <span class="field-hint" id="livre-cerebras-st"></span></label>
         <div class="row-input">
-          <input type="password" id="livre-cerebras-key" placeholder="chave grátis (cloud.cerebras.ai → API Keys)" autocomplete="off">
+          <input type="password" id="livre-cerebras-key" placeholder="chave grátis da Cerebras" autocomplete="off">
           <button type="button" class="btn-secondary" id="livre-cerebras-save">Salvar</button>
           <button type="button" class="btn-secondary" id="livre-cerebras-test" title="Testa a chave salva">Testar</button>
         </div>
+        <button type="button" class="btn-link" data-link="cerebras">Pegar a chave grátis da Cerebras ↗</button>
       </div>
       <div class="field">
         <label for="livre-nvidia-key">NVIDIA <span class="field-hint" id="livre-nvidia-st"></span></label>
         <div class="row-input">
-          <input type="password" id="livre-nvidia-key" placeholder="chave grátis (build.nvidia.com → Get API Key)" autocomplete="off">
+          <input type="password" id="livre-nvidia-key" placeholder="chave grátis da NVIDIA" autocomplete="off">
           <button type="button" class="btn-secondary" id="livre-nvidia-save">Salvar</button>
           <button type="button" class="btn-secondary" id="livre-nvidia-test" title="Testa a chave salva">Testar</button>
         </div>
+        <button type="button" class="btn-link" data-link="nvidia">Pegar a chave grátis da NVIDIA ↗</button>
       </div>
       <div class="field">
         <label><input type="checkbox" id="voz-nuvem"> Com a chave da Groq, ouvir minha voz pela Groq (o Whisper não carrega no PC: ~1 GB de RAM a menos; o áudio da frase vai para a Groq)</label>
       </div>
       <p class="field-hint">Cada uma tem a sua cota grátis por dia ou por minuto; com mais de uma, quando uma acaba eu passo para a próxima. O que você escreve vai para o provedor da vez.</p>
     </section>
+
+    <!-- Voz do Du-Du: provedor, chave, voz e volume -->
+    <section>
+      <h2>Voz do Du-Du</h2>
+      <div class="field">
+        <label for="tts-provider">Provedor</label>
+        <select id="tts-provider">
+          <option value="fish">Fish Audio (padrão)</option>
+          <option value="elevenlabs">ElevenLabs</option>
+          <option value="xtts">XTTS (local)</option>
+        </select>
+      </div>
+      <div class="field" id="fish-key-field">
+        <label for="fish-key">Chave Fish Audio</label>
+        <div class="row-input">
+          <input type="password" id="fish-key" placeholder="Chave API Fish Audio…" autocomplete="off">
+          <button type="button" class="btn-secondary" id="fish-save">Salvar</button>
+          <button type="button" class="btn-secondary" id="fish-test" title="Testa a chave salva">Testar</button>
+        </div>
+        <span class="field-hint">Crie uma conta grátis no Fish Audio, abra a página de chaves (API Keys), crie uma chave nova e cole aqui. Ela só aparece uma vez.</span>
+        <button type="button" class="btn-link" id="fish-abrir-chave">Pegar a chave no Fish Audio ↗</button>
+      </div>
+      <div class="field" id="fish-voice-field">
+        <label for="fish-voice-id">Voz (Voice ID do Fish)</label>
+        <div class="row-input">
+          <input type="text" id="fish-voice-id" placeholder="ex: f8f4f6ebba814970998f60c7f78503f2" autocomplete="off">
+          <button type="button" class="btn-secondary" id="fish-voice-save">Salvar</button>
+        </div>
+        <span class="field-hint">Opcional: vazio = voz padrão. Abra uma voz na biblioteca e cole o endereço da página (eu pego o ID).</span>
+        <button type="button" class="btn-link" id="fish-abrir-vozes">Abrir a biblioteca de vozes ↗</button>
+      </div>
+      <div class="field hidden" id="eleven-key-field">
+        <label for="eleven-key">Chave ElevenLabs</label>
+        <div class="row-input">
+          <input type="password" id="eleven-key" placeholder="Chave API ElevenLabs…" autocomplete="off">
+          <button type="button" class="btn-secondary" id="eleven-save">Salvar</button>
+          <button type="button" class="btn-secondary" id="eleven-test" title="Testa a chave salva">Testar</button>
+        </div>
+        <button type="button" class="btn-link" data-link="eleven">Pegar a chave no ElevenLabs ↗</button>
+      </div>
+      <div class="field hidden" id="eleven-voice-field">
+        <label for="eleven-voice-id">Voz (Voice ID do ElevenLabs)</label>
+        <div class="row-input">
+          <input type="text" id="eleven-voice-id" placeholder="ex: 21m00Tcm4TlvDq8ikWAM" autocomplete="off">
+          <button type="button" class="btn-secondary" id="eleven-voice-save">Salvar</button>
+        </div>
+        <button type="button" class="btn-link" data-link="eleven-vozes">Abrir as vozes do ElevenLabs ↗</button>
+      </div>
+      <div class="field">
+        <label for="volume">Volume da voz</label>
+        <div class="row-input">
+          <input type="range" id="volume" min="0" max="100" step="5" value="80">
+          <output id="volume-val">80%</output>
+        </div>
+      </div>
+    </section>
+
+    <!-- Comentários: de vez em quando sobre a tela e no "veja comigo" -->
+    <section>
+      <h2>Comentários</h2>
+      <div class="field">
+        <label for="screen-freq">Sobre a tela: no mínimo a cada (minutos)</label>
+        <div class="row-input">
+          <input type="range" id="screen-freq" min="5" max="120" step="5" value="30">
+          <output id="screen-freq-val">30 min</output>
+        </div>
+      </div>
+      <div class="field">
+        <label for="cooldown">"Veja comigo": no mínimo a cada (segundos)</label>
+        <div class="row-input">
+          <input type="range" id="cooldown" min="30" max="300" step="10" value="100">
+          <output id="cooldown-val">100s</output>
+        </div>
+      </div>
+    </section>
+
     <section>
       <h2>Arrastar imagens para a Galeria</h2>
       <div class="field">
@@ -166,6 +171,9 @@
         <label><input type="checkbox" id="arr-mascote"> Abrir as pastas também quando eu arrastar uma imagem por cima do mascote</label>
       </div>
       <div class="field">
+        <label><input type="checkbox" id="arr-sons"> Sons no painel de arrastar (abrir, passar pelas pastas, salvar)</label>
+      </div>
+      <div class="field">
         <label for="arr-nav">No navegador, quem mostra as pastas (com a extensão "Du-Du: arrastar" instalada)</label>
         <select id="arr-nav">
           <option value="dudu">O painel do Du-Du (a extensão só passa o artista e o post)</option>
@@ -174,27 +182,21 @@
       </div>
       <p class="field-hint">Funciona com o Explorer, Discord, WhatsApp, Telegram, o navegador… Durante jogos fica desligado.</p>
     </section>
-     <!-- Seção: Feedback e Bugs -->
-     <section>
-       <h2>Reporte de Bugs e Feedback</h2>
-       <div class="field">
-         <label for="discord-webhook">Discord Webhook (para reporte de bugs)</label>
-         <div class="row-input">
-           <input type="password" id="discord-webhook" placeholder="https://discord.com/api/webhooks/..." autocomplete="off">
-           <button type="button" class="btn-secondary" id="webhook-save">Salvar</button>
-         </div>
-       </div>
-       <p style="font-size: 0.9em; color: #888; margin-top: 8px;">Use os comandos: "bug [mensagem]", "reportar bug [mensagem]", "reclamar [mensagem]" ou "feedback [mensagem]" para enviar relatórios.</p>
-     </section>
 
-
-
-    <!-- Seção: Utilitários -->
+    <!-- Bugs e atualizações -->
     <section>
-      <h2>Utilitários</h2>
+      <h2>Bugs e atualizações</h2>
+      <div class="field">
+        <label for="discord-webhook">Discord Webhook (para onde vão os "bug …" e "feedback …")</label>
+        <div class="row-input">
+          <input type="password" id="discord-webhook" placeholder="https://discord.com/api/webhooks/..." autocomplete="off">
+          <button type="button" class="btn-secondary" id="webhook-save">Salvar</button>
+        </div>
+        <button type="button" class="btn-link" data-link="discord-webhook">Como criar um webhook no Discord ↗</button>
+      </div>
       <div class="btn-row">
-        <button type="button" class="btn-util" id="btn-import-env">📂 Importar .env</button>
         <button type="button" class="btn-util" id="btn-check-update">🔄 Verificar atualizações</button>
+        <button type="button" class="btn-util" id="btn-import-env">📂 Importar .env</button>
       </div>
     </section>
   </main>

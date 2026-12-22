@@ -15,6 +15,7 @@
  *   start() / stop()
  *   ehArte(processo, titulo) → boolean
  *   dentroDoTrabalho(data?)  → boolean
+ *   concentrado()            → boolean  (programa de desenho em foco ocupando a tela: comentários automáticos esperam)
  *   handleCommand(texto)     → { msg, humor } | null
  */
 const state = require('../state-store');
@@ -48,6 +49,23 @@ function dentroDoTrabalho(d) {
   return !pausas.some((p) => p && typeof p.a === 'number' && typeof p.b === 'number' && m >= p.a && m < p.b);
 }
 const _chaveDia = (d) => d.toLocaleDateString('sv-SE');
+
+/* Desenhando concentrado = programa de desenho em foco em tela cheia ou maximizado (cobre 85% do monitor). Aí os
+ * comentários automáticos (tela, música, ambiente) esperam; os de desenho, se ligados, e os lembretes/alertas não.
+ * Usa a janela que o poll de 5 s do modo jogo já viu (sem consultar o Windows de novo). state desenho.quieto. */
+function _cobre(r, m) {
+  if (!r || !m || !(m.w > 0) || !(m.h > 0)) return 0;
+  const w = Math.max(0, Math.min(r.x + r.w, m.x + m.w) - Math.max(r.x, m.x)), h = Math.max(0, Math.min(r.y + r.h, m.y + m.h) - Math.max(r.y, m.y));
+  return (w * h) / (m.w * m.h);
+}
+function concentrado(janela) {
+  if (state.get('desenho.quieto', true) === false) return false;
+  let j = janela;
+  if (!j) { try { j = require('../scheduler/game-throttle').ultimaJanela(); } catch (_) { j = null; } }
+  if (!j || (j.t && Date.now() - j.t > 20000)) return false;   // a barra aberta há mais de 20 s: já não sabe
+  if (!ehArte(j.processName, j.title)) return false;
+  return !!j.fullscreen || _cobre(j.rect, j.monitor) >= 0.85;
+}
 
 let _timer = null, _rodando = false;
 
@@ -113,4 +131,4 @@ function handleCommand(texto) {
   return null;
 }
 
-module.exports = { start, stop, ehArte, dentroDoTrabalho, handleCommand };
+module.exports = { start, stop, ehArte, dentroDoTrabalho, handleCommand, concentrado };

@@ -55,7 +55,7 @@ const _timers = new Map();   // debounce de gravação por arquivo
 
 function dataDir() {
   let d;
-  try { d = path.join(app.getPath('appData'), 'dudu-v2'); } catch (_) { d = app.getPath('userData'); }
+  try { d = process.env.DUDU_DADOS || path.join(app.getPath('appData'), 'dudu-v2'); } catch (_) { d = app.getPath('userData'); }   // DUDU_DADOS: Galeria sozinha (galeria-app)
   try { fs.mkdirSync(d, { recursive: true }); } catch (_) {}
   return d;
 }
@@ -110,6 +110,7 @@ const status = () => _ultimoStatus;
 /** Carrega o modelo em segundo plano. Nunca rejeita: devolve true/false. Chamar de novo = "tentar de novo". */
 function load() {
   if (_extractor) return Promise.resolve(true);
+  if (_pausaMem) return Promise.resolve(false);   // passou do teto de RAM: volta sozinho quando a memória baixar
   if (_loading) return _loading;
   _loading = (async () => {
     const arquivos = new Map();   // arquivo -> { loaded, total }
@@ -177,6 +178,16 @@ async function unload() {
   _extractor = null; _baseVecs = null; _baseP = null;
   try { if (ex && typeof ex.dispose === 'function') await ex.dispose(); } catch (_) {}
 }
+
+/* Teto de RAM (features/hardware.js): solta o modelo sem desligar a opção; quando a memória baixa, carrega de novo */
+let _pausaMem = false;
+async function pausaMemoria(on) {
+  on = !!on;
+  if (on === _pausaMem) return;
+  _pausaMem = on;
+  if (on) await unload(); else if (isEnabled()) load().catch(() => {});
+}
+const pausadoMemoria = () => _pausaMem;
 
 /** Liga/desliga (grava mlEnabled; o onChange carrega ou libera o modelo). */
 function setEnabled(on) {
@@ -612,5 +623,5 @@ module.exports = {
   visualSignature, shouldAnalyzeScreen, rememberVisualHint,
   rememberEvent, recallMemories, lembrancaCitavel, lembrancaTexto, escolheLembranca, ultimaLembranca, marcaEsquecida, ehRuim,
   _testeLembrancas: { sorte: (f) => { _sorte = f || Math.random; }, memorias: () => memories() },
-  unloadOllama
+  unloadOllama, pausaMemoria, pausadoMemoria
 };

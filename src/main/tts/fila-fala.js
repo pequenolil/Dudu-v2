@@ -98,6 +98,15 @@ function falar(texto, opts = {}) {
   const t = String(texto || '').trim();
   if (!t) return Promise.resolve({ falou: false, motivo: 'vazio' });
   const prio = PRIO[opts.prioridade] != null ? PRIO[opts.prioridade] : PRIO.comentario;
+  /* mudo (botão da barra / "cala a boca"): comentário automático nem aparece; o que você pediu sai só escrito */
+  let mudo = false; try { mudo = require('../features/mudo').get(); } catch (_) {}
+  if (mudo && prio !== PRIO.resposta) return Promise.resolve({ falou: false, motivo: 'mudo' });
+  /* desenhando concentrado (programa de desenho em tela cheia/maximizado): comentário automático espera; o que você
+   * pediu, alertas/lembretes e os comentários do próprio desenho continuam */
+  if (prio >= PRIO.comentario && opts.origem !== 'desenho') {
+    let q = false; try { q = require('../features/modo-desenho').concentrado(); } catch (_) {}
+    if (q) return Promise.resolve({ falou: false, motivo: 'desenhando' });
+  }
   // a mesma frase já está na fila ou tocando: não repete
   const igual = (_atual && _atual.texto === t ? _atual : null) || _fila.find((x) => x.texto === t);
   if (igual) return igual.promessa;
@@ -164,7 +173,8 @@ async function _toca(item) {
     else d.balao(item.texto, item.humor, Math.max(dur, 4000));
   };
   // voz desligada: só o balão
-  if (d.config.get('tts.enabled', true) === false) { mostraBalao(); return { falou: true, motivo: 'sem-voz' }; }
+  let mudo = false; try { mudo = require('../features/mudo').get(); } catch (_) {}
+  if (d.config.get('tts.enabled', true) === false || mudo) { mostraBalao(); return { falou: true, motivo: mudo ? 'mudo' : 'sem-voz' }; }
   _gera(item);
   const tBalao = setTimeout(mostraBalao, BALAO_ANTES_MS);
   try {

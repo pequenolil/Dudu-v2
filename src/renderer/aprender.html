@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Aprender o Du-Du</title>
+<style>
+:root{--bg:#faf9f5;--tx:#1f1e1d;--mu:#7a7770;--bd:#d9d6cc;--ac:#d97757;--sel:#efe9df}
+@media (prefers-color-scheme:dark){:root{--bg:#2b2927;--tx:#ecebe6;--mu:#9a978f;--bd:#45423e;--sel:#36332f}}
+html,body{margin:0;height:100%}
+body{box-sizing:border-box;background:var(--bg);color:var(--tx);font-family:system-ui,"Segoe UI",sans-serif;display:flex;height:100%}
+nav{flex:none;width:230px;border-right:1px solid var(--bd);padding:18px 10px;overflow-y:auto;display:flex;flex-direction:column;gap:2px}
+nav h2{margin:0 8px 10px;font-size:.78rem;letter-spacing:.06em;text-transform:uppercase;color:var(--mu)}
+nav button{all:unset;display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:8px;cursor:pointer;font-size:.9rem;line-height:1.25}
+nav button:hover{background:var(--sel)}
+nav button.on{background:var(--sel);font-weight:600}
+nav button:focus-visible{outline:2px solid var(--ac);outline-offset:1px}
+nav .lic{flex:none;width:22px;text-align:center;font-size:1.05rem}
+nav .ok{margin-left:auto;color:var(--ac);font-weight:700;visibility:hidden}
+nav button.feito .ok{visibility:visible}
+nav .prog{margin:auto 8px 0;padding-top:14px;font-size:.78rem;color:var(--mu)}
+nav .barra{height:4px;border-radius:2px;background:var(--bd);margin-top:6px;overflow:hidden}
+nav .barra i{display:block;height:100%;background:var(--ac);width:0;transition:width .3s}
+main{flex:1;display:flex;flex-direction:column;padding:22px 28px 18px;min-width:0}
+.top{display:flex;justify-content:space-between;align-items:center;font-size:.8rem;color:var(--mu)}
+.dots{display:flex;gap:6px}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--bd);transition:background .2s}
+.dot.on{background:var(--ac)}
+.passo{flex:1;display:flex;flex-direction:column;gap:12px;margin-top:16px;animation:entra .22s ease-out both}
+@keyframes entra{from{opacity:0;transform:translateX(8px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.passo{animation:none}}
+.licao{font-size:.8rem;color:var(--ac);font-weight:700;letter-spacing:.03em}
+h1{margin:0;font-size:1.3rem}
+p{margin:0;line-height:1.55;font-size:.95rem}
+ul{margin:0;padding-left:20px;line-height:1.65;font-size:.93rem}
+code,kbd{font-family:inherit;font-size:.88rem;padding:1px 6px;border:1px solid var(--bd);border-radius:6px;white-space:nowrap}
+kbd{font-weight:600}
+.dica{display:flex;gap:8px;padding:10px 12px;border-radius:10px;background:var(--sel);font-size:.88rem;line-height:1.5}
+.dica b{flex:none}
+.acoes{display:flex;gap:8px;flex-wrap:wrap;margin-top:2px}
+.r{display:flex;justify-content:space-between;align-items:center;margin-top:12px}
+.r div{display:flex;gap:8px}
+button.b{font:inherit;font-size:.86rem;color:var(--tx);background:transparent;border:1px solid var(--bd);border-radius:8px;padding:7px 14px;cursor:pointer}
+button.b:hover{border-color:var(--tx)}
+button.b:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+button.b.pri{background:var(--ac);border-color:var(--ac);color:#fff}
+button.b.tenta{display:inline-flex;align-items:center;gap:8px}
+button.b.tenta::before{content:"▶";font-size:.7rem}
+.feito-msg{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;animation:entra .25s ease-out both}
+.feito-msg .big{font-size:2.6rem}
+/* no estilo da barra (html.wsty vem de estilos.css) */
+html.wsty{--sel:color-mix(in srgb,var(--ac) 16%,var(--npaper))}
+html.wsty nav{background:var(--nbarbg);color:var(--nbarink);border-right:var(--nbd,1px solid var(--nline))}
+html.wsty nav h2,html.wsty nav .prog{color:var(--nbarink);opacity:.8}
+html.wsty nav button:hover,html.wsty nav button.on{background:color-mix(in srgb,var(--nbarink) 18%,transparent)}
+html.wsty nav .ok{color:var(--nbarink)}
+html.wsty .dica{background:color-mix(in srgb,var(--ac) 12%,var(--npaper))}
+</style>
+<link rel="stylesheet" href="estilos.css">
+<script src="estilos.js"></script>
+</head>
+<body>
+<nav aria-label="Lições">
+  <h2>Aprender</h2>
+  <div id="lista"></div>
+  <div class="prog"><span id="progTxt"></span><div class="barra"><i id="progBar"></i></div></div>
+</nav>
+<main id="main" aria-live="polite"></main>
+<script>
+/* Lições passo a passo das funções do Du-Du. "Tentar" põe o comando na barra (você aperta Enter). Progresso fica neste PC. */
+var LICOES = [
+  { id: 'busca', ic: '🔎', nome: 'Achar qualquer arquivo', passos: [
+    { t: 'Só o nome, sem decorar nada', p: 'Abra a barra (<kbd>Ctrl + Alt + L</kbd>) e escreva <b>só o nome</b>, ou um pedaço dele, e aperte <kbd>Enter</kbd>. Eu procuro em todos os discos em milésimos de segundo.', dica: 'Enquanto você digita, os arquivos já aparecem embaixo dos comandos.', tenta: 'downloads' },
+    { t: 'Tipo e data', p: 'Dá para dizer o tipo e quando:', ul: ['<code>acha pdf dessa semana</code>', '<code>acha vídeo de ontem</code>', '<code>acha planilha do mês passado</code>'], tenta: 'acha pdf dessa semana' },
+    { t: 'Esqueceu o nome?', p: 'Eu também acho pelo <b>texto de dentro</b> dos documentos (Word, PDF, planilhas…), com erro de digitação e com palavras parecidas em inglês (<code>desenho</code> acha <i>sketch</i>).', dica: 'Com Enter, se eu achar pouco, peço ajuda à IA para entender o pedido.', tenta: 'procura o arquivo que fala de aluguel' },
+    { t: 'Filtrar com um clique', p: 'Em cima da lista aparecem botões: <b>Tudo · Pastas · Imagens · Desenhos · Vídeos · Documentos</b>, com a quantidade de cada. Clique para ver só aquele tipo.' },
+    { t: 'Abrir pastas ali mesmo', p: '<b>Pare o mouse</b> em cima de uma pasta: a setinha <b>›</b> gira e o que tem dentro aparece logo embaixo, com linhas ligando à pasta. Dá para descer pasta por pasta.', ul: ['Tirou o mouse: ela fecha sozinha.', 'Clique na setinha para abrir/fechar.', 'No teclado: <kbd>→</kbd> abre, <kbd>←</kbd> fecha.'] },
+    { t: 'Arrastar para outro programa', p: '<b>Segure</b> um arquivo da lista e arraste para o Discord, o Clip Studio, uma pasta ou a área de trabalho. Só clicar abre o arquivo.' },
+    { t: 'Ações sem decorar atalho', p: 'Passe o mouse num arquivo: aparecem os botões <b>mostrar na pasta</b>, <b>copiar caminho</b>, <b>ver maior</b> e <b>mais opções</b>. Embaixo da lista, o rodapé mostra o que o <kbd>Enter</kbd> faz.', dica: 'Atalhos existem para quem quiser: Ctrl+Enter (pasta), Ctrl+C (caminho), Ctrl+K (ações), Ctrl+Y (prévia).' },
+    { t: 'Não achou?', p: 'Eu mostro saídas: tirar a data, qualquer tipo, procurar na Galeria ou na internet. É só clicar numa delas.' }
+  ] },
+  { id: 'marcar', ic: '🏷️', nome: 'Pastas e programas pela IA', passos: [
+    { t: 'Quanto tem no seu PC', p: 'Escreva <code>quantos arquivos</code>: eu conto por tipo e digo quanto custaria marcar com IA.', tenta: 'quantos arquivos' },
+    { t: 'Marcar pastas e programas', p: '<code>marcar tudo</code> faz a IA (OpenRouter) dar tags para os seus <b>programas</b> (pelo que eles fazem) e para as <b>pastas pessoais</b> (pelo que tem dentro). Para no teto de gasto (padrão US$ 1; <code>marcar tudo até 2 dólares</code> muda).', ul: ['<code>status marcação</code> mostra o andamento.', '<code>parar marcação</code> para no meio.', 'Rodar de novo só gasta com o que é novo.'], tenta: 'status marcação' },
+    { t: 'Achar pelo que faz', p: 'Depois de marcado, procure pela função:', ul: ['<code>gravar tela</code> → o OBS', '<code>abre o programa de editar foto</code> → abre direto', '<code>refs de armadura</code> → a pasta certa'], tenta: 'abre o programa de gravar tela' },
+    { t: 'Pelo sentido (de graça)', p: 'Com o <b>Machine Learning Local</b> ligado, eu entendo frases parecidas: <code>gravação da tela</code> também acha o OBS. Roda no seu PC, sem gastar nada.', tenta: 'status ml' }
+  ] },
+  { id: 'arrastar', ic: '🖐️', nome: 'Arrastar imagens para a Galeria', passos: [
+    { t: 'De qualquer programa', p: 'Arraste uma imagem (do Discord, do navegador, do Explorer, do WhatsApp…) até a <b>borda direita da tela</b> ou até o <b>mascote</b>: abre um painel com as suas pastas.' },
+    { t: 'Soltar na pasta', p: 'As pastas aparecem com capa e as usadas por último ficam no topo. <b>Segure em cima</b> de uma pasta para abrir as subpastas. Dá para soltar no Eagle também.', dica: 'Eu salvo a versão maior da imagem, com o link do post e o @ de quem postou.' },
+    { t: 'Ajustes', p: 'Em <b>Configurações → Arrastar imagens para a Galeria</b>: a borda (direita ou esquerda), se o mascote abre as pastas, os sons e quem mostra as pastas no navegador.', abrir: 'config' }
+  ] },
+  { id: 'galeria', ic: '🖼️', nome: 'Galeria: Explorar e atalhos', passos: [
+    { t: 'Explorar como no Pinterest', p: 'Abra uma imagem e clique em <b>Explorar</b> (ou clique com o <b>botão do meio</b> num card): aparecem as parecidas, uma levando à outra, sem repetir.', ul: ['<kbd>Alt + ←</kbd> ou <kbd>Backspace</kbd> volta.'], abrir: 'galeria' },
+    { t: 'Botão direito', p: 'Clique com o botão direito numa imagem para <b>copiar a imagem</b>, <b>mostrar na pasta</b> ou <b>copiar o nome</b>.' },
+    { t: 'Buscar do seu jeito', p: 'Na busca da Galeria:', ul: ['<code>mão segurando espada</code> (pelo sentido)', '<code>#pose</code> tag exata, <code>-#nsfw</code> sem essa tag', '<code>@artista</code> só desse artista'], dica: 'Tags e Artistas da barra lateral ficam fechados: clique no título para abrir.' },
+    { t: 'Quero desenhar', p: 'Na barra: <code>quero desenhar um samurai na chuva</code>. Eu separo o pedido em partes e ponho as melhores refs no Board.', tenta: 'quero desenhar um samurai na chuva' }
+  ] },
+  { id: 'quieto', ic: '🔇', nome: 'Voz e deixar o Du-Du quieto', passos: [
+    { t: 'Botão de mudo', p: 'Na barra, o botão do <b>alto-falante</b> deixa o Du-Du quieto: sem voz e sem comentários sozinho. O que você pedir continua aparecendo escrito. Clique de novo para ele voltar.' },
+    { t: 'Pelo comando', p: '<code>cala a boca</code> ou <code>fica quieto</code> liga o mudo; <code>pode falar</code> desliga.', tenta: 'pode falar' },
+    { t: 'Falar com o Du-Du', p: 'Segure <kbd>F1</kbd> com a barra aberta e fale (ou clique no microfone). Com a chave da Groq, a voz é entendida pela nuvem e quase não pesa no PC.' }
+  ] }
+];
+
+(function () {
+  if (window.estiloJanela) window.estiloJanela();
+  var feitos = {};
+  try { feitos = JSON.parse(localStorage.getItem('aprender.feitos') || '{}') || {}; } catch (e) {}
+  var salva = function () { try { localStorage.setItem('aprender.feitos', JSON.stringify(feitos)); } catch (e) {} };
+  var lista = document.getElementById('lista'), main = document.getElementById('main');
+  var atual = 0, passo = 0;
+
+  function progresso() {
+    var n = LICOES.filter(function (l) { return feitos[l.id]; }).length;
+    document.getElementById('progTxt').textContent = n + ' de ' + LICOES.length + ' lições';
+    document.getElementById('progBar').style.width = (100 * n / LICOES.length) + '%';
+  }
+  function menu() {
+    lista.textContent = '';
+    LICOES.forEach(function (l, i) {
+      var b = document.createElement('button');
+      b.type = 'button'; b.className = (i === atual ? 'on ' : '') + (feitos[l.id] ? 'feito' : '');
+      var ic = document.createElement('span'); ic.className = 'lic'; ic.textContent = l.ic;
+      var nm = document.createElement('span'); nm.textContent = l.nome;
+      var ok = document.createElement('span'); ok.className = 'ok'; ok.textContent = '✓'; ok.setAttribute('aria-label', 'feita');
+      b.appendChild(ic); b.appendChild(nm); b.appendChild(ok);
+      b.onclick = function () { atual = i; passo = 0; menu(); mostra(); };
+      lista.appendChild(b);
+    });
+    progresso();
+  }
+  function botao(txt, cls, fn) { var b = document.createElement('button'); b.type = 'button'; b.className = 'b ' + (cls || ''); b.textContent = txt; b.onclick = fn; return b; }
+  function mostra() {
+    var L = LICOES[atual], P = L.passos[passo];
+    main.textContent = '';
+    var top = document.createElement('div'); top.className = 'top';
+    var cont = document.createElement('span'); cont.textContent = 'Passo ' + (passo + 1) + ' de ' + L.passos.length;
+    var dots = document.createElement('div'); dots.className = 'dots'; dots.setAttribute('aria-hidden', 'true');
+    L.passos.forEach(function (_, k) { var d = document.createElement('span'); d.className = 'dot' + (k <= passo ? ' on' : ''); dots.appendChild(d); });
+    top.appendChild(cont); top.appendChild(dots); main.appendChild(top);
+    var s = document.createElement('section'); s.className = 'passo';
+    var li = document.createElement('div'); li.className = 'licao'; li.textContent = L.ic + ' ' + L.nome; s.appendChild(li);
+    var h = document.createElement('h1'); h.textContent = P.t; s.appendChild(h);
+    var p = document.createElement('p'); p.innerHTML = P.p; s.appendChild(p);   // texto fixo daqui mesmo
+    if (P.ul) { var ul = document.createElement('ul'); P.ul.forEach(function (x) { var it = document.createElement('li'); it.innerHTML = x; ul.appendChild(it); }); s.appendChild(ul); }
+    if (P.dica) { var dc = document.createElement('div'); dc.className = 'dica'; var bb = document.createElement('b'); bb.textContent = '💡'; var tx = document.createElement('span'); tx.innerHTML = P.dica; dc.appendChild(bb); dc.appendChild(tx); s.appendChild(dc); }
+    var ac = document.createElement('div'); ac.className = 'acoes';
+    if (P.tenta) ac.appendChild(botao('Tentar: ' + P.tenta, 'tenta', function () { try { window.api.tutorialAbrir('tentar:' + P.tenta); } catch (e) {} }));
+    if (P.abrir) ac.appendChild(botao({ galeria: 'Abrir a Galeria', config: 'Abrir Configurações' }[P.abrir] || 'Abrir', '', function () { try { window.api.tutorialAbrir(P.abrir); } catch (e) {} }));
+    if (ac.children.length) s.appendChild(ac);
+    main.appendChild(s);
+    var r = document.createElement('div'); r.className = 'r';
+    var esq = botao('Voltar', '', function () { if (passo > 0) { passo--; mostra(); } });
+    esq.style.visibility = passo === 0 ? 'hidden' : 'visible';
+    var dir = document.createElement('div');
+    var prox = botao(passo === L.passos.length - 1 ? 'Concluir lição' : 'Próximo', 'pri', function () {
+      if (passo < L.passos.length - 1) { passo++; mostra(); return; }
+      feitos[L.id] = Date.now(); salva(); menu(); concluiu();
+    });
+    dir.appendChild(prox); r.appendChild(esq); r.appendChild(dir); main.appendChild(r);
+    prox.focus();
+  }
+  function concluiu() {
+    main.textContent = '';
+    var f = document.createElement('div'); f.className = 'feito-msg';
+    var big = document.createElement('div'); big.className = 'big'; big.textContent = '🎉';
+    var h = document.createElement('h1'); h.textContent = 'Lição concluída!';
+    var prox = LICOES.findIndex(function (l) { return !feitos[l.id]; });
+    var p = document.createElement('p'); p.textContent = prox >= 0 ? 'Próxima: ' + LICOES[prox].nome + '.' : 'Você viu todas as lições. Pode voltar quando quiser: escreva "aprender" na barra.';
+    f.appendChild(big); f.appendChild(h); f.appendChild(p);
+    if (prox >= 0) f.appendChild(botao('Continuar', 'pri', function () { atual = prox; passo = 0; menu(); mostra(); }));
+    main.appendChild(f);
+  }
+  document.addEventListener('keydown', function (ev) {
+    if (ev.key === 'ArrowRight') { var b = main.querySelector('.r .pri'); if (b) b.click(); }
+    else if (ev.key === 'ArrowLeft' && passo > 0) { passo--; mostra(); }
+    else if (ev.key === 'Escape') window.close();
+  });
+  /* aberto num assunto ("aprender busca"): ?licao=busca */
+  try { var q = new URLSearchParams(location.search).get('licao'); var k = LICOES.findIndex(function (l) { return l.id === q; }); if (k >= 0) atual = k; } catch (e) {}
+  menu(); mostra();
+})();
+</script>
+</body>
+</html>

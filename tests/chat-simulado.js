@@ -106,7 +106,7 @@ const checa = (nome, cond, det) => { if (cond) { ok++; console.log('  ok   ' + n
 
   console.log('\nuniverso-dudu.txt ausente (o chat não pode quebrar e a persona continua)');
   universoModo = 'ausente';
-  for (const k of Object.keys(require.cache)) if (/ipc-registry\.js$/.test(k)) delete require.cache[k];
+  for (const k of Object.keys(require.cache)) if (/ipc-registry\.js$|ipc[\\/]barra\.js$/.test(k)) delete require.cache[k];   // o chat (CMD_RUN) mora em ipc/barra.js
   for (const k of Object.keys(ipcHandlers)) delete ipcHandlers[k];
   const reg2 = require(path.join(RAIZ, 'src/main/ipc-registry'));
   try { reg2.register(windows); } catch (_) {}

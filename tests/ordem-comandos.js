@@ -1,6 +1,6 @@
 'use strict';
 /**
- * Ordem dos comandos da barra (CMD_RUN em src/main/ipc-registry.js) — sem Electron, sem rede.
+ * Ordem dos comandos da barra (CMD_RUN em src/main/ipc/barra.js, registrado pelo ipc-registry.js) — sem Electron, sem rede.
  * Prova QUEM responde cada tipo de frase, para que um comando novo não "roube" frases de outro sem ninguém perceber.
  *
  * Ordem atual (de cima para baixo; o primeiro que aceita a frase responde):

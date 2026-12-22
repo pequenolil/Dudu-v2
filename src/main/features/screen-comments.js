@@ -142,7 +142,7 @@ async function _doCapture(force, opts) {
     state.set('espiar.ult', ult);
 
     // 5. Balão na hora + voz em paralelo (antes o áudio era gerado e descartado, e o balão esperava a síntese)
-    falar(comment.trim(), 'animado', { ms: 8000 });
+    falar(comment.trim(), 'animado', { ms: 8000, origem: arte ? 'desenho' : 'tela' });   // desenho: passa pelo "quieto enquanto desenho"
 
   } catch (err) {
     // Non-fatal — just skip this cycle

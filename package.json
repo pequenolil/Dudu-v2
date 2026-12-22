@@ -1,6 +1,6 @@
 {
   "name": "dudu-v2",
-  "version": "2.3.4",
+  "version": "2.3.5",
   "description": "Du-Du v2 — Desktop companion overlay for gamers",
   "main": "src/main/index.js",
   "scripts": {
@@ -8,6 +8,8 @@
     "dev": "electron . --dev",
     "dist": "electron-builder --win",
     "dist:portable": "electron-builder --win portable",
+    "galeria": "electron . --galeria",
+    "dist:galeria": "electron-builder --win --config electron-builder-galeria.yml",
     "test": "node tests/run-checks.js"
   },
   "dependencies": {

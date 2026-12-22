@@ -92,13 +92,20 @@ function _criaAlvo() {
   _alvo = new BrowserWindow({
     width: PW, height: PH, transparent: true, frame: false, resizable: false, movable: false, minimizable: false, maximizable: false,
     skipTaskbar: true, alwaysOnTop: true, hasShadow: false, focusable: false, show: false,
-    webPreferences: { preload: _preload(), contextIsolation: true, nodeIntegration: false, sandbox: false }
+    webPreferences: { preload: _preload(), contextIsolation: true, nodeIntegration: false, sandbox: false, autoplayPolicy: 'no-user-gesture-required' }   // sons sem precisar de clique antes
   });
   _alvo.setAlwaysOnTop(true, 'screen-saver');
   _alvo.setMenu(null);
   _alvo.loadFile(_p().rendererHtml('arrastar', 'alvo.html')).catch((e) => console.error('[arrastar] alvo:', e && e.message));
   _alvo.on('closed', () => { _alvo = null; });
   return _alvo;
+}
+/** PC sem memória (features/hardware): o painel pré-carregado (~100 MB) fecha se estiver escondido; volta no próximo arrastar */
+function soltaPainel() {
+  if (!_ok(_alvo) || _alvo.isVisible()) return false;
+  try { _alvo.destroy(); } catch (_) {}
+  _alvo = null;
+  return true;
 }
 function _mostra(de, sender) {
   const a = _criaAlvo();
@@ -174,7 +181,7 @@ function destinos() {
     return Object.assign({}, d, s ? { n: s.n, capa: s.capa } : { n: 0, capa: '' });
   });
   const porId = new Map(todas.map((d) => [d.id, d]));
-  return { pastas: todas, recentes: _recentes().map((id) => porId.get(id)).filter(Boolean) };
+  return { pastas: todas, recentes: _recentes().map((id) => porId.get(id)).filter(Boolean), sons: config.get('arrastar.sons', true) !== false };
 }
 
 /* versão maior (como a extensão): tenta as maiores primeiro, com o Referer da página; null se nenhuma deu */
@@ -272,4 +279,4 @@ function iniciar() {
 function parar() { if (_ok(_faixa)) _faixa.destroy(); if (_ok(_alvo)) _alvo.destroy(); if (_timer) clearInterval(_timer); _timer = null; }
 function refazBorda() { if (_ligado) _criaFaixa(); }
 
-module.exports = { iniciar, parar, refazBorda, destinos, salvar, salvarUma, contexto, painelNoNavegador, _teste: { posFaixa: _posFaixa } };
+module.exports = { soltaPainel, iniciar, parar, refazBorda, destinos, salvar, salvarUma, contexto, painelNoNavegador, _teste: { posFaixa: _posFaixa } };

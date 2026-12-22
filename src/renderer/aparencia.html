@@ -69,12 +69,12 @@ input[type=checkbox]{accent-color:var(--ac)}input[type=range]{accent-color:var(-
 </div>
 <div id="fishbox" style="display:none">
 <label class="r">ID da voz do Fish Audio <input id="fishid" size="34" maxlength="40" placeholder="ex.: f8f4f6ebba814970998f60c7f78503f2"></label>
-<label class="r">Chave do Fish Audio <input id="fishkey" type="password" size="22" maxlength="200" placeholder="cole a chave aqui" autocomplete="off" spellcheck="false"> <button class="auto" id="fishkeysave">Salvar chave</button></label>
+<label class="r">Chave do Fish Audio <input id="fishkey" type="password" size="22" maxlength="200" placeholder="cole a chave aqui" autocomplete="off" spellcheck="false"> <button class="auto" id="fishkeysave">Salvar chave</button> <button class="auto" data-link="fish-chave" title="Abre a página de chaves do Fish Audio no navegador">Pegar chave ↗</button></label>
 <p class="s" id="fishinfo"></p>
 </div>
 <div id="elvbox" style="display:none">
 <label class="r">Voz do ElevenLabs <select id="elvsel"></select> ou ID <input id="elvid" size="22" maxlength="40" placeholder="ID da voz"></label>
-<label class="r">Chave do ElevenLabs <input id="elvkey" type="password" size="22" maxlength="200" placeholder="cole a chave aqui" autocomplete="off" spellcheck="false"> <button class="auto" id="elvkeysave">Salvar chave</button></label>
+<label class="r">Chave do ElevenLabs <input id="elvkey" type="password" size="22" maxlength="200" placeholder="cole a chave aqui" autocomplete="off" spellcheck="false"> <button class="auto" id="elvkeysave">Salvar chave</button> <button class="auto" data-link="eleven" title="Abre a página de chaves do ElevenLabs no navegador">Pegar chave ↗</button></label>
 <div id="elvcred" style="margin:6px 0;padding:12px 14px;border-radius:8px;background:var(--wp,linear-gradient(135deg,#6aa7d8,#d98aa7)) center/cover;max-width:380px"><div class="cred big on" id="elvcg"><b><span id="elvcn"></span><em id="elvcp"></em></b><span class="tk"><i class="fl"></i></span></div></div>
 <p class="s" id="elvinfo"></p>
 </div>
@@ -210,6 +210,8 @@ if(window.api&&window.api.onNoteTheme)window.api.onNoteTheme(function(){
     })
   };
   document.getElementById("elvid").onchange=function(){vozSet({elevenId:this.value})};
+  /* sites para pegar as chaves (o main só abre páginas conhecidas) */
+  Array.prototype.forEach.call(document.querySelectorAll("[data-link]"),function(b){b.onclick=function(e){e.preventDefault();window.api.invoke("link:abrir",b.getAttribute("data-link")).catch(function(){})}});
   try{speechSynthesis.onvoiceschanged=function(){if(S)vozRender()}}catch(e){}
   document.getElementById("vozon").onchange=function(){vozSet({on:this.checked})};
   document.getElementById("vozlang").onchange=function(){vozSet({lang:this.value})};

@@ -216,8 +216,6 @@ function _registerSend(windows) {
     ]).popup({ window: c && !c.isDestroyed() ? c : undefined });
   });
   on(SEND.COMP_SOLTA,     () => {});
-  on(SEND.SP_OPEN,        () => windows.openSpotify());
-  on(SEND.SP_CLOSE,       () => { const c = windows.getCommand(); if (c) c.webContents.send('sp:close'); });
   on(SEND.SP_CAPA,        (url) => windows.broadcast('sp:capa', url));
   on(SEND.SHORTCUT_CLOSE, () => windows.openSettings());
   on(SEND.FAB_CLICK,      () => {});

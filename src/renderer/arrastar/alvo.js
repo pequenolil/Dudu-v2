@@ -9,6 +9,47 @@
   var arvore = [];   // [{ d, filhos: [...] }]
   var MINI = function (id) { return 'dudu-asset://gal/t/' + encodeURIComponent(id); };
 
+  /* ---------- sons (os mesmos da extensão; sintetizados, nenhum arquivo) ---------- */
+  var sons = true, _ac = null;
+  function ac() {
+    if (!sons) return null;
+    try { if (!_ac) _ac = new (window.AudioContext || window.webkitAudioContext)(); if (_ac.state === 'suspended') _ac.resume(); return _ac; } catch (_) { return null; }
+  }
+  function nota(c, freq, ini, dur, vol, tipo, freqFim) {
+    var o = c.createOscillator(), g = c.createGain();
+    o.type = tipo || 'sine';
+    o.frequency.setValueAtTime(freq, ini);
+    if (freqFim) o.frequency.exponentialRampToValueAtTime(freqFim, ini + dur);
+    g.gain.setValueAtTime(0.0001, ini);
+    g.gain.exponentialRampToValueAtTime(vol, ini + 0.008);
+    g.gain.exponentialRampToValueAtTime(0.0001, ini + dur);
+    o.connect(g).connect(c.destination);
+    o.start(ini); o.stop(ini + dur + 0.02);
+  }
+  function ruido(c, ini, dur, vol, de, ate) {
+    var n = Math.floor(c.sampleRate * dur), b = c.createBuffer(1, n, c.sampleRate), d = b.getChannelData(0);
+    for (var i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n);
+    var s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
+    s.buffer = b; f.type = 'bandpass'; f.Q.value = 0.9;
+    f.frequency.setValueAtTime(de, ini); f.frequency.exponentialRampToValueAtTime(ate, ini + dur);
+    g.gain.setValueAtTime(vol, ini); g.gain.exponentialRampToValueAtTime(0.0001, ini + dur);
+    s.connect(f).connect(g).connect(c.destination);
+    s.start(ini);
+  }
+  var SOM = {
+    abre: function () { var c = ac(); if (c) ruido(c, c.currentTime, 0.22, 0.05, 500, 2400); },          // painel entrando
+    tic: function () { var c = ac(); if (c) nota(c, 2100, c.currentTime, 0.035, 0.025, 'sine'); },       // passou por cima de uma pasta
+    abrePasta: function () { var c = ac(); if (c) { nota(c, 1400, c.currentTime, 0.05, 0.03, 'sine'); nota(c, 1870, c.currentTime + 0.05, 0.06, 0.03, 'sine'); } },
+    ok: function () {                                                                                    // salvou: pop + duas notas subindo
+      var c = ac(); if (!c) return; var t = c.currentTime;
+      nota(c, 300, t, 0.09, 0.09, 'sine', 140);
+      nota(c, 880, t + 0.02, 0.22, 0.10, 'triangle');
+      nota(c, 1318.5, t + 0.10, 0.34, 0.09, 'triangle');
+      nota(c, 2637, t + 0.10, 0.20, 0.015, 'sine');
+    },
+    erro: function () { var c = ac(); if (!c) return; var t = c.currentTime; nota(c, 220, t, 0.16, 0.07, 'triangle', 170); nota(c, 165, t + 0.12, 0.2, 0.06, 'triangle', 130); }
+  };
+
   function el(tag, cls, txt) { var e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
   function fmt(n) { return n >= 1000 ? (n / 1000).toFixed(n >= 10000 ? 0 : 1).replace('.', ',') + ' mil' : String(n); }
 
@@ -52,6 +93,7 @@
   function carrega() {
     return api.destinos().then(function (r) {
       r = r || { pastas: [], recentes: [] };
+      sons = r.sons !== false;
       lista.replaceChildren();
       arvore = montaArvore(r.pastas);
       if (!r.pastas.length) { lista.append(el('div', 'vazio', 'Adicione uma pasta na Galeria primeiro (Galeria → Minhas pastas → ＋).')); }
@@ -74,7 +116,7 @@
     o = o || {};
     msg.className = ''; salvando = false;
     document.documentElement.style.setProperty('--de', o.lado === 'esquerda' ? '-24px' : '24px');
-    if (o.novo) { document.body.classList.remove('on'); rolagem.scrollTop = 0; }
+    if (o.novo) { document.body.classList.remove('on'); rolagem.scrollTop = 0; SOM.abre(); }
     carrega().then(function () { requestAnimationFrame(function () { document.body.classList.add('on'); }); });
   });
   carrega();
@@ -83,7 +125,7 @@
   function paraRolar() { rolar = 0; if (rolarT) { clearInterval(rolarT); rolarT = null; } }
   function paraAbrir() { if (abrirT) { clearTimeout(abrirT); abrirT = null; } if (abrirEl) abrirEl.classList.remove('abrindo'); abrirEl = null; }
   function vivo() { if (Date.now() - ultVivo > 300) { ultVivo = Date.now(); api.vivo(); } }
-  function marca(alvo) { var a = document.querySelectorAll('.alvo'); for (var i = 0; i < a.length; i++) if (a[i] !== alvo) a[i].classList.remove('alvo'); if (alvo) alvo.classList.add('alvo'); }
+  function marca(alvo) { var a = document.querySelectorAll('.alvo'); for (var i = 0; i < a.length; i++) if (a[i] !== alvo) a[i].classList.remove('alvo'); if (alvo && !alvo.classList.contains('alvo')) { alvo.classList.add('alvo'); SOM.tic(); } }
   function alvoDe(t) { return t && t.closest ? t.closest('.p, .tile, .zona') : null; }
 
   document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('.p'); if (b) abre(b); });
@@ -96,7 +138,7 @@
     marca(a && a.dataset.id ? a : null);
     /* segurou em cima de uma pasta com subpastas: abre (como no Explorer) */
     if (a && a.classList.contains('p') && a._no && a._no.filhos.length && !a.classList.contains('aberta')) {
-      if (abrirEl !== a) { paraAbrir(); abrirEl = a; a.classList.add('abrindo'); abrirT = setTimeout(function () { abre(a, true); paraAbrir(); }, 550); }
+      if (abrirEl !== a) { paraAbrir(); abrirEl = a; a.classList.add('abrindo'); abrirT = setTimeout(function () { abre(a, true); SOM.abrePasta(); paraAbrir(); }, 550); }
     } else if (abrirEl && abrirEl !== a) paraAbrir();
     var r = rolagem.getBoundingClientRect(), y = e.clientY, dentroLista = e.clientX >= r.left && e.clientX <= r.right && y >= r.top - 10 && y <= r.bottom + 10;
     var v = dentroLista ? (y < r.top + 30 ? -1 : y > r.bottom - 30 ? 1 : 0) : 0;
@@ -142,7 +184,7 @@
       return api.salvar({ destino: a.dataset.id, itens: itens, meta: meta, nomeDestino: nomeDestino });
     }).then(function (r) {
       salvando = false;
-      if (r && r.ok) mostra(r.msg, 'ok', 1200); else mostra((r && r.msg) || 'Não consegui salvar.', 'er', 2600);
-    }).catch(function () { salvando = false; mostra('Não consegui salvar.', 'er', 2600); });
+      if (r && r.ok) { SOM.ok(); mostra(r.msg, 'ok', 1200); } else { SOM.erro(); mostra((r && r.msg) || 'Não consegui salvar.', 'er', 2600); }
+    }).catch(function () { salvando = false; SOM.erro(); mostra('Não consegui salvar.', 'er', 2600); });
   });
 })();
