@@ -9,8 +9,44 @@
 :root{--bg:#faf9f5;--tx:#1f1e1d;--mu:#7a776f;--bd:#dedbd2;--ac:#d97757;--cd:rgba(128,128,128,.08)}
 @media (prefers-color-scheme:dark){:root{--bg:#262523;--tx:#ecebe6;--mu:#9a968d;--bd:#3d3b37}}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--tx);font:14px "Segoe UI",system-ui,sans-serif;padding:20px 24px 30px}
-h1{font-size:20px;margin:0 0 2px}p.s{margin:0 0 6px;color:var(--mu)}
+[hidden]{display:none!important}
+html{scroll-padding-top:150px}
+body{margin:0;background:var(--bg);color:var(--tx);font:14px "Segoe UI",system-ui,sans-serif;padding:0 0 64px}
+h1{font-size:20px;margin:0}p.s{margin:2px 0 0;color:var(--mu);font-size:12.5px}
+/* fase E: mesma estrutura das outras janelas — cabeçalho com título e busca, conteúdo, ações no rodapé */
+#topo{position:sticky;top:0;z-index:5;background:var(--bg);padding:16px 24px 12px;border-bottom:1px solid var(--bd)}
+html.wsty #topo{background:var(--nbarbg,var(--bg));color:var(--nbarink,var(--tx));border-bottom:var(--nbd,1px solid var(--nline))}
+html.wsty #topo p.s{color:var(--nbarink,var(--mu));opacity:.8}
+.tl{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+.busca{position:relative;margin-top:10px}
+.busca svg{position:absolute;left:11px;top:50%;width:16px;height:16px;transform:translateY(-50%);opacity:.6;pointer-events:none}
+#q{width:100%;font:inherit;font-size:14px;color:var(--tx);background:var(--bg);border:1px solid var(--bd);border-radius:10px;padding:9px 34px 9px 34px;outline:0}
+#q:focus{border-color:var(--ac);box-shadow:0 0 0 3px color-mix(in srgb,var(--ac) 22%,transparent)}
+html.wsty #q{background:color-mix(in srgb,var(--npaper) 92%,transparent);color:var(--nink)}
+#limpa{position:absolute;right:6px;top:50%;transform:translateY(-50%);border:0;padding:2px 8px;font-size:16px;line-height:1;opacity:.6;background:transparent}
+#limpa:hover{opacity:1;color:inherit}
+main{padding:12px 24px 0}
+.ico{display:inline-grid;place-items:center;width:24px;flex:none}
+.ico svg,.busca svg,.top svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.ico svg{width:20px;height:20px}
+.sec{font-size:11.5px;margin:16px 2px 8px;text-transform:uppercase;letter-spacing:.06em;color:var(--mu);font-weight:600}
+.sec:first-child{margin-top:4px}
+/* mais usados: o básico à mostra, em duas colunas */
+.rap{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.rap .row{margin:0;padding:8px 10px}
+.rap .row span{font-size:11.5px}
+@media (max-width:480px){.rap{grid-template-columns:1fr}}
+/* avançadas: escondidas em cada grupo até pedir */
+.adv{display:block;margin:2px 0 6px auto;border:0;padding:4px 6px;font-size:12px;color:var(--mu);background:transparent}
+.adv:hover{color:var(--ac)}
+.row.av{border-left:3px solid color-mix(in srgb,var(--ac) 45%,transparent)}
+/* resultados da busca */
+.rt{font-size:11px;color:var(--mu);margin:12px 2px 4px}
+.nada{color:var(--mu);padding:20px 4px;text-align:center}
+#pe{position:fixed;left:0;right:0;bottom:0;z-index:5;display:flex;align-items:center;gap:8px;padding:10px 24px;background:var(--bg);border-top:1px solid var(--bd)}
+html.wsty #pe{background:var(--npaper)}
+#pe .esp{flex:1;color:var(--mu);font-size:12px}
+@media (prefers-reduced-motion:reduce){#q{transition:none}}
 h2{font-size:12px;margin:22px 0 8px;text-transform:uppercase;letter-spacing:.06em;color:var(--mu);border-bottom:1px solid var(--bd);padding-bottom:4px}
 .row{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:10px;background:var(--cd);margin-bottom:8px}
 .row .t{flex:1}.row b{display:block;font-weight:600}.row span{color:var(--mu);font-size:12px}
@@ -38,7 +74,7 @@ button:hover{border-color:var(--ac);color:var(--ac)}
 /* grupos por tema: fechados mostram só o nome e um resumo (poucos botões na tela) */
 .top{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0 6px}
 .top button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:10px 12px;text-align:left;border-radius:10px;background:var(--cd)}
-.top button b{font-weight:600}.top button span{color:var(--mu);font-size:12px}
+.top button b{font-weight:600;display:flex;align-items:center;gap:6px}.top button span{color:var(--mu);font-size:12px}
 .top .lic{display:flex;flex-wrap:wrap;gap:6px;grid-column:1/-1;margin-top:-2px}
 .top .lic button{flex-direction:row;padding:4px 10px;border-radius:999px;font-size:12px;background:transparent}
 details.g{border:1px solid var(--bd);border-radius:12px;margin:8px 0;background:var(--bg)}
@@ -62,11 +98,18 @@ select{font:inherit;color:var(--tx);background:var(--bg);border:1px solid var(--
 </style>
 </head>
 <body>
-<h1>Configurações</h1>
-<p class="s">Tudo do Du-Du num lugar só, separado por assunto. Também dá para falar “configurações” na barra.</p>
-<div class="top">
-  <button id="aprender" type="button"><b>📚 Aprender o Du-Du</b><span>Lições curtas, passo a passo</span></button>
-  <button id="chaves" type="button"><b>🔑 IA, voz e chaves</b><span>Provedores, chaves de API e voz</span></button>
+<header id="topo">
+  <div class="tl"><h1>Configurações</h1></div>
+  <p class="s">Tudo do Du-Du num lugar só. Também dá para falar “configurações” na barra.</p>
+  <div class="busca"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+    <input id="q" type="search" placeholder="Procurar uma configuração (Ctrl+F)" aria-label="Procurar uma configuração" autocomplete="off" spellcheck="false">
+    <button id="limpa" type="button" aria-label="Limpar a busca" hidden>×</button></div>
+</header>
+<main>
+<div id="rapidos"></div>
+<div class="top" id="topBtns">
+  <button id="aprender" type="button"><b><span class="ico" data-ico="aprender"></span>Aprender o Du-Du</b><span>Lições curtas, passo a passo</span></button>
+  <button id="chaves" type="button"><b><span class="ico" data-ico="chaves"></span>IA, voz e chaves</b><span>Provedores, chaves de API e voz</span></button>
   <div class="lic">
     <button type="button" data-aprender="busca">🔎 Achar arquivos</button>
     <button type="button" data-aprender="marcar">🏷️ Pastas e programas</button>
@@ -77,44 +120,50 @@ select{font:inherit;color:var(--tx);background:var(--bg);border:1px solid var(--
   </div>
 </div>
 <div id="app"></div>
+</main>
+<footer id="pe">
+  <span class="esp">Mudou algo? Já vale na hora.</span>
+  <button type="button" data-pe="backupExportar">Fazer backup</button>
+  <button type="button" data-pe="reiniciar" class="rst">Reiniciar o Du-Du</button>
+</footer>
 <script>
 if(window.estiloJanela)window.estiloJanela();   // segue o visual da barra ("Menus no estilo da barra")
 (function(){
-  /* [emoji, nome, resumo, itens]. Itens: [tipo, id, título, explicação, texto do botão]
+  /* [ícone, nome, resumo, itens] (ícone: chave de ICO, desenhado em linha e na cor do texto). Itens: [tipo, id, título, explicação, texto do botão]
    * tipo: o = abre janela/ação, t = liga/desliga, s = estilo do cursor, c = automático/sempre/nunca, d = Desempenho */
   var SEC=[
-    ["🎨","Aparência","Visual da barra, cursor e cores",[
+    ["apar","Aparência","Visual da barra, cursor e cores",[
       ["o","apar","Aparência da barra","Estilo, cor, transparência e voz da Du-Du"],
       ["t","cursor","Cursores personalizados","O cursor do Windows acompanha o estilo da barra (ou o escolhido abaixo)"],
       ["s","cursorEstilo","Estilo do cursor","Igual à barra, ou um estilo só pro cursor. Escolher um já liga os cursores personalizados"],
       ["t","capa","Cor da música","A barra usa a cor da capa do que toca no Spotify"],
       ["t","nota","Estilo da barra nas notas","As notas ficam com a cara da barra"],
       ["t","menus","Menus no estilo da barra","Configurações, modos, mixer, atalho e player"]]],
-    ["🗣️","Voz e inteligência","Chamar por voz, IA e machine learning",[
+    ["voz","Voz e inteligência","Chamar por voz, IA e machine learning",[
       ["o","chaves","IA, voz e chaves","Provedores de IA, IAs grátis, voz (Fish/ElevenLabs) e as chaves de API","Abrir"],
       ["t","marcarAuto","Marcar pastas novas sozinho","Uma vez por dia, com o PC parado, a IA marca só as pastas e programas novos (para achar pelo assunto). Teto de US$ 0,05 por dia, pela chave do OpenRouter. Por comando: “marcar pastas”"],
       ["t","wake","Ouvir quando eu chamo “Dudu”","Diga “Dudu” e o comando (fica tudo no seu PC). F1: aperte uma vez e fale. Por voz: “ativar/desativar wake word”"],
       ["t","ml","Machine learning local","Baixa um modelo pequeno (~120 MB) e roda no seu PC: comandos sem gastar tokens, busca pelo sentido e memória das partidas. Por voz: “ativar/desativar machine learning”"],
       ["t","mlCache","Reaproveitar respostas parecidas","Pergunta quase igual a uma recente (até 7 dias) recebe a mesma resposta, sem gastar tokens. Nunca vale para hora, data, clima ou tela. Precisa do machine learning ligado"]]],
-    ["🖥️","Tela e desenho","Comentários sobre a tela e os desenhos",[
+    ["tela","Tela e desenho","Comentários sobre a tela e os desenhos",[
       ["t","espiar","Comentar minha tela de vez em quando","Uma olhada a cada 30–60 min, com um comentário curto. Por voz: “assistir tela” / “parar de assistir tela”"],
       ["t","desenho","Comentar meus desenhos","Com Clip Studio, Krita, Photoshop, SAI etc. em foco, comenta a arte; no horário de trabalho, a cada ~10 min"],
       ["t","desenhoAviso","Avisar quando não estou desenhando","No horário de trabalho, avisa uma vez por dia se nenhum programa de desenho estiver aberto"],
       ["t","desenhoQuieto","Quieto enquanto desenho","Com Clip Studio, Krita, Photoshop etc. em tela cheia ou maximizado, os comentários automáticos esperam (lembretes e os comentários do desenho continuam)"]]],
-    ["📅","Rotina","Tarefas, horários, modos e diário",[
+    ["rotina","Rotina","Tarefas, horários, modos e diário",[
       ["o","tarefas","Tarefas","Listas de tarefas; com horário, o Du-Du liga um modo na hora (ex.: modo desenho às 14h)"],
       ["o","folga","Horário de trabalho e folga","Começo do trabalho, pausas e folga (o modo do trabalho usa esse horário)"],
       ["o","modos","Modos","Seus modos salvos"],
       ["o","diario","Diário","Escreva seu dia; o Du-Du também anota o que você fez"],
       ["t","diarioAuto","Diário: registro automático","Anota apps abertos, músicas, focos e jogos (fica só neste computador)"]]],
-    ["🎮","Jogos","Companheiro e comentários nas partidas",[
+    ["jogos","Jogos","Companheiro e comentários nas partidas",[
       ["t","compJogos","Companheiro aparece sozinho nos jogos","Ao abrir um jogo, o mascote liga sozinho só para aquele jogo"],
       ["t","jogoCoach","Acompanhar partidas","Pergunta ao entrar numa partida se o Du-Du deve acompanhar pela tela. Responda “sempre” ou “nunca” para ele lembrar daquele jogo"],
       ["t","jogoCompanion","Dicas em outros jogos","Dicas gerais durante partidas de jogos que não são LoL (sem IA e sem print)"],
       ["t","lolCartas","Cartas do Mayhem automáticas","No LoL ARAM Mayhem, comenta as cartas nos níveis 3, 7, 11 e 15 (tira um print da tela)"],
       ["t","rocket","Rocket League pela tela","Comenta momentos do jogo com um print da tela, nas partidas acompanhadas"],
       ["t","modo100","Modo 100% (teste)","O Du-Du comenta tudo o que puder nos jogos, sem limites. Gasta mais tokens"]]],
-    ["🪟","Janelas e atalhos","Mixer, players, leitor e a barra",[
+    ["janelas","Janelas e atalhos","Mixer, players, leitor e a barra",[
       ["o","ligadesliga","Liga/Desliga modos","Todos os modos e recursos que dá para ligar e desligar, numa tela só"],
       ["o","atalho","Atalho da barra","Trocar a tecla que abre o Du-Du"],
       ["o","mixer","Mixer de sons","Volume de cada som e presets"],
@@ -124,8 +173,8 @@ if(window.estiloJanela)window.estiloJanela();   // segue o visual da barra ("Men
       ["t","comp","Modo companheiro","O Du-Du vira um mascotinho na tela; clique nele para conversar"],
       ["t","compVivo","Du-Du vivo na tela","Arraste e jogue: ele cai e quica. De vez em quando anda pela barra de tarefas, dorme com o PC parado e gosta de carinho (passe o mouse nele)"],
       ["t","pin","Sempre por cima","Notas ficam acima das outras janelas"]]],
-    ["⚡","Desempenho","O PC, o teto de RAM e o modo economia",[["d"]]],
-    ["🛠️","Sistema","Iniciar com o Windows, backup e ajuda",[
+    ["desempenho","Desempenho","O PC, o teto de RAM e o modo economia",[["d"]]],
+    ["sistema","Sistema","Iniciar com o Windows, backup e ajuda",[
       ["t","login","Iniciar com o Windows","Abre o Du-Du ao ligar o computador"],
       ["c","fechar","Confirmar antes de fechar programas","Automático: só pergunta se o Du-Du não abriu o programa. Clique pra trocar (automático, sempre, nunca)"],
       ["o","backupExportar","Fazer backup","Salva tudo do Du-Du num .zip (configurações, chaves, diário, lembretes, tarefas, modos, Galeria…). Guarde fora do PC","Salvar…"],
@@ -134,6 +183,29 @@ if(window.estiloJanela)window.estiloJanela();   // segue o visual da barra ("Men
       ["t","dev","Modo desenvolvedor","Reinicia sozinho quando o código muda (só rodando pelo Node)"],
       ["o","reiniciar","Reiniciar o Du-Du","Fecha e abre de novo (pede confirmação no balão)","Reiniciar"]]]
   ];
+  /* ícones de linha (cor do texto: acompanham o estilo da barra) */
+  var ICO={
+    apar:'<path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.6-.9 1.2-1.8-.4-.9.2-1.9 1.2-1.9H17a4 4 0 0 0 4-4c0-5-4-10.3-9-10.3z"/><circle cx="7.5" cy="11" r="1.1"/><circle cx="10" cy="7" r="1.1"/><circle cx="14.5" cy="7" r="1.1"/>',
+    voz:'<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',
+    tela:'<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4M9 12l5-5"/>',
+    rotina:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+    jogos:'<path d="M6 9h12a4 4 0 0 1 3.9 4.9l-.6 2.6a2.5 2.5 0 0 1-4.3 1L15 15H9l-2 2.5a2.5 2.5 0 0 1-4.3-1l-.6-2.6A4 4 0 0 1 6 9z"/><path d="M8 11v3M6.5 12.5h3"/>',
+    janelas:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M7 6.5h.01M10 6.5h.01"/>',
+    desempenho:'<path d="M4 18a8 8 0 1 1 16 0"/><path d="M12 18l4-6"/>',
+    sistema:'<path d="M14.7 6.3a4 4 0 0 0-5.4 5.2L4 16.8V20h3.2l5.3-5.3a4 4 0 0 0 5.2-5.4l-2.4 2.4-2.8-.6-.6-2.8z"/>',
+    aprender:'<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5M8 7h7"/>',
+    chaves:'<circle cx="8" cy="14" r="4"/><path d="M11 11l8-8M16 6l3 3"/>'
+  };
+  function icone(el,k){el.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+(ICO[k]||"")+'</svg>'}
+  Array.prototype.forEach.call(document.querySelectorAll("[data-ico]"),function(e){icone(e,e.getAttribute("data-ico"))});
+  /* o básico à mostra: o que mais se usa, sempre visível em cima (o resto fica nos grupos) */
+  var RAP=[["o","apar","Aparência da barra","Estilo, cor e voz"],["t","comp","Modo companheiro","O mascote na tela"],["t","wake","Ouvir “Dudu”","Chamar o Du-Du pela voz"],
+    ["t","desenhoQuieto","Quieto enquanto desenho","Sem comentários na hora de desenhar"],["t","login","Iniciar com o Windows","Abre ao ligar o PC"],["o","tarefas","Tarefas","Listas e horários"]];
+  /* avançadas: ficam escondidas dentro do grupo até clicar em "Mostrar avançadas" (a busca acha todas) */
+  var ADV={mlCache:1,modo100:1,lolCartas:1,spin:1,dev:1,diagnostico:1};
+  var AVA={};try{AVA=JSON.parse(localStorage.getItem("cfg.avancadas")||"{}")||{}}catch(_){}
+  var tira=function(x){return String(x||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"")};
+  var Q=document.getElementById("q"),LIMPA=document.getElementById("limpa");
   var A=document.getElementById("app"),S={},gradeAberta=false;
   /* Os 4 switches de Aparência gravam em appearance.* no config-store (o main aplica o efeito na hora). */
   var APAR={cursor:"appearance.cursor",capa:"appearance.capa",nota:"appearance.nota",menus:"appearance.menus",jogoCoach:"games.gameCoachEnabled",jogoCompanion:"games.companionInGame",lolCartas:"games.lol.autoCards",rocket:"games.rocketLeague.on",ml:"mlEnabled",mlCache:"mlCacheRespostas"};
@@ -161,7 +233,7 @@ if(window.estiloJanela)window.estiloJanela();   // segue o visual da barra ("Men
   var ABERTOS={};try{ABERTOS=JSON.parse(localStorage.getItem("cfg.abertos")||"{}")||{}}catch(_){}
   function guardaAbertos(){try{localStorage.setItem("cfg.abertos",JSON.stringify(ABERTOS))}catch(_){}}
   function linha(box,it){
-    var r=document.createElement("div");r.className="row";
+    var r=document.createElement("div");r.className="row"+(ADV[it[1]]?" av":"");
     var t=document.createElement("div");t.className="t";var b=document.createElement("b");b.textContent=it[2];var s=document.createElement("span");s.textContent=it[3];t.appendChild(b);t.appendChild(s);r.appendChild(t);
     var c;
     if(it[0]==="o"){c=document.createElement("button");c.textContent=it[4]||"Abrir";if(it[1]==="reiniciar")c.className="rst";c.onclick=function(){window.api.cfgOpen(it[1])}}
@@ -180,19 +252,54 @@ if(window.estiloJanela)window.estiloJanela();   // segue o visual da barra ("Men
     else{c=document.createElement("button");c.className="sw"+(S[it[1]]?" on":"");c.setAttribute("role","switch");c.setAttribute("aria-checked",!!S[it[1]]);c.title=it[2];
       c.onclick=function(){alterna(it[1],!S[it[1]])}}
     r.appendChild(c);box.appendChild(r)}
+  function rapidos(){
+    var R=document.getElementById("rapidos");R.textContent="";
+    var h=document.createElement("div");h.className="sec";h.textContent="Mais usados";R.appendChild(h);
+    var g=document.createElement("div");g.className="rap";RAP.forEach(function(it){linha(g,it)});R.appendChild(g);
+    var h2=document.createElement("div");h2.className="sec";h2.textContent="Tudo, por assunto";
+    var top=document.getElementById("topBtns");top.parentNode.insertBefore(h2,A)}
+  /* busca: procura em todos os grupos (avançadas também) pelo nome e pela explicação */
+  function busca(q){
+    var qq=tira(q).trim(),tem=0;
+    SEC.forEach(function(sec){
+      var achou=sec[3].filter(function(it){
+        if(it[0]==="d")return /desempenho|ram|memoria|economia|bateria|teto|processador|perfil/.test(qq)||tira(sec[1]).indexOf(qq)>=0;
+        return (tira(it[2])+" "+tira(it[3])+" "+tira(sec[1])).indexOf(qq)>=0});
+      if(!achou.length)return;
+      var h=document.createElement("div");h.className="rt";h.textContent=sec[1];A.appendChild(h);
+      achou.forEach(function(it){if(it[0]==="d")desempenho(A);else linha(A,it)});tem+=achou.length});
+    if(!tem){var n=document.createElement("div");n.className="nada";n.textContent="Nada com “"+q.trim()+"”. Tenta outra palavra (ex.: voz, cursor, RAM, backup).";A.appendChild(n)}
+  }
   function build(){
     A.textContent="";
+    var q=Q.value,buscando=!!q.trim();
+    document.getElementById("rapidos").hidden=buscando;document.getElementById("topBtns").hidden=buscando;
+    var h2=A.previousElementSibling;if(h2&&h2.className==="sec")h2.hidden=buscando;
+    LIMPA.hidden=!buscando;
+    if(!buscando){var R=document.getElementById("rapidos");if(!R.firstChild)rapidos();else{var g=R.querySelector(".rap");g.textContent="";RAP.forEach(function(it){linha(g,it)})}}
+    if(buscando){busca(q);return}
     SEC.forEach(function(sec){
       var d=document.createElement("details");d.className="g";if(ABERTOS[sec[1]])d.open=true;
       var sm=document.createElement("summary");
-      var e=document.createElement("span");e.className="e";e.textContent=sec[0];e.setAttribute("aria-hidden","true");
+      var e=document.createElement("span");e.className="e ico";icone(e,sec[0]);
       var t=document.createElement("div");t.className="t";var b=document.createElement("b");b.textContent=sec[1];var s=document.createElement("span");s.textContent=sec[2];t.appendChild(b);t.appendChild(s);
       var se=document.createElement("span");se.className="seta";se.textContent="›";se.setAttribute("aria-hidden","true");
       sm.appendChild(e);sm.appendChild(t);sm.appendChild(se);d.appendChild(sm);
       var box=document.createElement("div");box.className="corpo";d.appendChild(box);
       d.addEventListener("toggle",function(){if(!!ABERTOS[sec[1]]===d.open)return;ABERTOS[sec[1]]=d.open;guardaAbertos();if(sec[3][0][0]==="d"&&d.open)carrega()});   // (abrir pelo build também dispara "toggle": só a pessoa conta)
-      sec[3].forEach(function(it){if(it[0]==="d")desempenho(box);else linha(box,it)});
+      var nAdv=0;
+      sec[3].forEach(function(it){if(it[0]==="d")desempenho(box);else if(ADV[it[1]]&&!AVA[sec[1]])nAdv++;else linha(box,it)});
+      var temAdv=sec[3].some(function(it){return ADV[it[1]]});
+      if(temAdv){var ab=document.createElement("button");ab.type="button";ab.className="adv";ab.textContent=AVA[sec[1]]?"Esconder avançadas":"Mostrar avançadas ("+nAdv+")";
+        ab.onclick=function(){AVA[sec[1]]=!AVA[sec[1]];try{localStorage.setItem("cfg.avancadas",JSON.stringify(AVA))}catch(_){}build()};box.appendChild(ab)}
       A.appendChild(d)})}
+  Q.addEventListener("input",build);
+  Q.addEventListener("keydown",function(e){if(e.key==="Escape"&&Q.value){e.preventDefault();Q.value="";build()}});
+  LIMPA.onclick=function(){Q.value="";build();Q.focus()};
+  document.addEventListener("keydown",function(e){
+    var ae=document.activeElement,emCampo=ae&&(ae.tagName==="INPUT"||ae.tagName==="SELECT"||ae.tagName==="TEXTAREA");
+    if((e.ctrlKey&&(e.key==="f"||e.key==="F"))||(e.key==="/"&&!emCampo)){e.preventDefault();Q.focus();Q.select()}});
+  Array.prototype.forEach.call(document.querySelectorAll("[data-pe]"),function(b){b.onclick=function(){window.api.cfgOpen(b.getAttribute("data-pe"))}});
   /* Desempenho: o que o Du-Du achou do PC, quanto está usando, o teto de RAM (dá para aumentar) e o perfil */
   var MB=function(n){return n>=1024?(n/1024).toFixed(1).replace(".",",")+" GB":n+" MB"};
   function desempenho(box){
@@ -239,7 +346,7 @@ if(window.estiloJanela)window.estiloJanela();   // segue o visual da barra ("Men
     sel.onchange=function(){grava(sel.value).then(carrega)};
     r.appendChild(sel);box.appendChild(r)}
   /* uso de RAM ao vivo enquanto o Desempenho está aberto */
-  setInterval(function(){var ae=document.activeElement;if(ABERTOS["Desempenho"]&&!document.hidden&&!gradeAberta&&!(ae&&ae.tagName==="SELECT"))carrega()},8000);
+  setInterval(function(){var ae=document.activeElement;if(ABERTOS["Desempenho"]&&!document.hidden&&!gradeAberta&&!Q.value.trim()&&!(ae&&ae.tagName==="SELECT"))carrega()},8000);
   /* lições e guia rápido (lá em cima) */
   function abreLicao(alvo){try{window.api.tutorialAbrir(alvo)}catch(_){window.api.cfgOpen("tutorial")}}
   document.getElementById("aprender").onclick=function(){abreLicao("aprender")};

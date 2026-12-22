@@ -20,6 +20,14 @@ header.hot{background:var(--hot);color:var(--hot-ink);animation:wiggle .5s 3}
 .ib{-webkit-app-region:no-drag;background:none;border:0;color:inherit;font-size:1.1rem;width:30px;height:30px;border-radius:6px;cursor:var(--cur-p,pointer);opacity:.75}
 .ib:hover{background:var(--hov,rgba(0,0,0,.08));opacity:1}
 .ib.on{background:var(--hov2,rgba(0,0,0,.15));opacity:1}
+.ib svg{width:17px;height:17px;display:block;margin:auto;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ib.on svg path:first-child{fill:currentColor}
+/* fase E: campo rápido no rodapé — escreve do seu jeito e Enter (a IA ou o analisador local entende) */
+#qa{position:relative;z-index:1;padding:6px 10px 8px;border-top:1px solid var(--line)}
+#qai{width:100%;font:inherit;font-size:13px;padding:7px 9px;border:1px solid var(--line);border-radius:8px;background:var(--field,rgba(255,255,255,.7));color:var(--ink)}
+#qai::placeholder{color:var(--muted)}
+#qai:disabled{opacity:.6}
+#f.open~#qa,#sp.open~#qa{display:none}
 #list{flex:1;overflow:auto;padding:6px 10px}
 .t{display:flex;gap:8px;align-items:flex-start;padding:6px 0;border-bottom:1px dashed var(--line)}
 .box{flex:none;width:calc(var(--nm,23px)*.95);height:calc(var(--nm,23px)*.95);margin-top:3px;border:2px solid var(--ink);border-radius:5px;background:transparent;color:var(--ink);font-size:calc(var(--nm,23px)*.6);line-height:1;cursor:var(--cur-p,pointer);padding:0}
@@ -81,6 +89,7 @@ label{display:block;font-size:.7rem;color:var(--muted)}
 @media (prefers-reduced-motion:reduce){header.hot{animation:none}}
 /* quadro pequeno: cabeçalho e espaçamentos mais enxutos para caber em janelas estreitas/baixas */
 @media (max-width:280px),(max-height:240px){
+  #qa{display:none}
   header{padding:2px 4px;gap:0}
   header b{font-size:1.05rem;padding-left:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
   .ib{width:24px;height:24px;font-size:.9rem}
@@ -98,10 +107,10 @@ label{display:block;font-size:.7rem;color:var(--muted)}
   <i class="jp"></i><i class="jv"></i>
   <header id="hd">
     <b>Lembretes</b><span id="obc"></span>
-    <button class="ib" id="pin" title="Sempre por cima" aria-label="Sempre por cima">📌</button>
-    <button class="ib" id="snd" title="Ajustes (aparência e som)" aria-label="Ajustes">⚙</button>
-    <button class="ib" id="add" title="Nova tarefa" aria-label="Nova tarefa">＋</button>
-    <button class="ib" id="hide" title="Minimizar" aria-label="Minimizar">–</button>
+    <button class="ib" id="pin" title="Sempre por cima" aria-label="Sempre por cima"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6l-1 6 3 3H7l3-3z"/><path d="M12 12v9"/></svg></button>
+    <button class="ib" id="snd" title="Ajustes (aparência e som)" aria-label="Ajustes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button>
+    <button class="ib" id="add" title="Nova tarefa (com todas as opções)" aria-label="Nova tarefa"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+    <button class="ib" id="hide" title="Minimizar" aria-label="Minimizar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12"/></svg></button>
   </header>
   <div id="list"></div>
   <div id="sp">
@@ -132,6 +141,7 @@ label{display:block;font-size:.7rem;color:var(--muted)}
     <div class="full hid" id="tw"><label for="tmin">Duração do timer (min)</label><input id="tmin" type="number" min="1" max="600" value="25"></div>
     <button type="submit">Adicionar</button>
   </form>
+  <div id="qa"><input id="qai" maxlength="200" autocomplete="off" placeholder="Novo: tomar remédio às 15h (Enter)" aria-label="Novo lembrete, escrito do seu jeito"></div>
 </div>
 <script>
 (function(){
@@ -195,7 +205,7 @@ label{display:block;font-size:.7rem;color:var(--muted)}
     hd.className=any?"hot":"";
     var vis=tasks.filter(function(t){return !t.hidden});
     var tk=tarHtml();
-    if(!vis.length){list.innerHTML=(tk?'':'<div class="empty">Toque em ＋ para criar sua primeira tarefa</div>')+tk;return}
+    if(!vis.length){list.innerHTML=(tk?'':'<div class="empty">Nada por aqui ainda.<br>Escreva embaixo o que quer lembrar.</div>')+tk;return}
     list.innerHTML=vis.map(function(t){
       if(t.kind==="dur")return durRow(t);
       var d=isDone(t),hot=!d&&pending[t.id];
@@ -543,20 +553,23 @@ label{display:block;font-size:.7rem;color:var(--muted)}
   };
   var aiIn=document.getElementById("ai");
   if(!(window.api&&window.api.aiParse))document.getElementById("aiw").hidden=true;
-  aiIn.addEventListener("keydown",async function(ev){
-    if(ev.key!=="Enter")return;ev.preventDefault();
-    var q=aiIn.value.trim();if(!q)return;
-    aiIn.disabled=true;
+  async function criaDoTexto(campo){
+    var q=campo.value.trim();if(!q)return;
+    if(!(window.api&&window.api.aiParse)){f.classList.add("open");n.value=q.slice(0,60);campo.value="";n.focus();return}   // sem a IA: abre o formulário com o nome
+    campo.disabled=true;
     try{
       var r=await window.api.aiParse(q);
       if(r&&typeof r==="object"&&"ok" in r)r=r.ok?r.data:{error:r.error||"Não entendi."};
       if(!r||r.error){alert((r&&r.error)||"Não entendi esse lembrete. Tente algo como “beber água a cada 1h das 9 às 18”.");return}
       var cr=window.lembAdd(r);
-      if(!cr||!cr.ok){fillForm(r);return}   // não deu para criar direto: deixa o formulário preenchido para conferir
-      aiIn.value="";f.classList.remove("open");
+      if(!cr||!cr.ok){f.classList.add("open");fillForm(r);return}   // não deu para criar direto: deixa o formulário preenchido para conferir
+      campo.value="";f.classList.remove("open");
     }catch(x){alert("Não foi possível usar a IA agora.")}
-    finally{aiIn.disabled=false;aiIn.focus()}
-  });
+    finally{campo.disabled=false;campo.focus()}
+  }
+  aiIn.addEventListener("keydown",function(ev){if(ev.key!=="Enter")return;ev.preventDefault();criaDoTexto(aiIn)});
+  var qai=document.getElementById("qai");
+  qai.addEventListener("keydown",function(ev){if(ev.key==="Enter"){ev.preventDefault();criaDoTexto(qai)}else if(ev.key==="Escape"){qai.value="";qai.blur()}});
   syncSnd();
   load();render();tick();tarPull();setInterval(tarPull,20000);setInterval(tick,15000);setInterval(tickDur,1000);setInterval(tickTm,1000);
 })();

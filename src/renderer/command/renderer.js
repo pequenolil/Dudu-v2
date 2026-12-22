@@ -209,7 +209,7 @@
   // Auto-ocultar: ~5,5s de inatividade (cancela ao digitar, clicar na barra ou enquanto o TTS toca)
   var AUTOHIDE_MS = 5500;
   var autoHideT = null;
-  var ttsBusy = false;
+  var ttsBusy = false, falandoTexto = '';
   function cancelarAutoOcultar() { clearTimeout(autoHideT); autoHideT = null; }
   function armarAutoOcultar() {
     cancelarAutoOcultar();
@@ -283,7 +283,7 @@
        * O áudio toca no player único abaixo ('tts:play'); a promessa resolve quando a fala terminou. */
       var msg = String(t).trim();
       if (msg) {
-        ttsBusy = true;
+        ttsBusy = true; falandoTexto = msg;
         cancelarAutoOcultar();
         talk(true);
         window.api.vozFalar(msg, { prioridade: 'resposta' }).then(function(r) {
@@ -1307,6 +1307,7 @@
 
   /* Texto reconhecido -> vai para a barra e roda como qualquer comando (CMD_RUN; a resposta sai em voz via say/TTS) */
   function rodaTextoVoz(texto) {
+    vozPedido = true;
     if (wrap) wrap.classList.remove('hidden');
     if (q) {
       q.value = texto;
@@ -1388,7 +1389,7 @@
       o.onended = function() { try { c.close(); } catch (e) {} };
     } catch (e) {}
   }
-  /* F1 aperta uma vez: grava até você parar de falar (~1,3 s de silêncio depois da fala).
+  /* F1 aperta uma vez: grava até você parar de falar (~0,85 s de silêncio depois da fala).
    * Sem fala nenhuma em 7 s, desiste. F1 de novo (ou o mic) envia na hora; Esc cancela. */
   var vigiaCtx = null, vigiaT = null;
   function paraVigia() {
@@ -1414,7 +1415,7 @@
         var lim = Math.max(0.018, ruido * 3);
         if (rms >= lim) { falou = true; ultVoz = agora; }
         else if (!falou && agora - t0 > 7000) { stopMicRecording(); }        // não falou nada
-        else if (falou && agora - ultVoz > 1300) { stopMicRecording(); }     // terminou a frase
+        else if (falou && agora - ultVoz > 850) { stopMicRecording(); }      // terminou a frase (era 1,3 s: respondia devagar)
       }, 100);
     } catch (e) {}
   }
@@ -1427,7 +1428,28 @@
 
   // F1 = aperta UMA vez e fala: para sozinho quando você termina (F1 de novo envia já; Esc cancela).
   // O F1 é um atalho global (index.js → 'cmd:ptt'): funciona com a barra escondida e dentro do jogo.
-  function alternaPtt() { if (isMicRecording) stopMicRecording(); else startMicRecording(); }
+  var vozPedido = false, enchT = null, enchLista = null, enchUlt = '';
+  function enche() {
+    if (!window.api || !window.api.vozFalar) return;
+    var vai = function(l) {
+      l = (l || []).filter(function(x) { return x && x !== enchUlt; }); if (!l.length) return;
+      enchUlt = l[Math.floor(Math.random() * l.length)];
+      window.api.vozFalar(enchUlt, { prioridade: 'resposta', origem: 'enchimento' }).catch(function() {});
+    };
+    if (enchLista) vai(enchLista);
+    else if (window.api.vozEnchimentos) window.api.vozEnchimentos().then(function(l) { enchLista = l || []; vai(enchLista); }).catch(function() {});
+  }
+  /* interromper: F1 (ou "Dudu…") enquanto ele fala corta a voz na hora e já começa a ouvir */
+  function interrompeVoz() {
+    pararVoz();
+    try { if (window.api && window.api.vozParar) window.api.vozParar(); } catch (e) {}
+    ttsBusy = false; falandoTexto = '';
+  }
+  function alternaPtt() {
+    if (isMicRecording) { stopMicRecording(); return; }
+    if (ttsBusy || vozAtual) interrompeVoz();
+    startMicRecording();
+  }
   if (window.api && window.api.onCmdPtt) window.api.onCmdPtt(alternaPtt);
   document.addEventListener('keydown', function(e) {
     if (e.key === 'F1') {   // só chega aqui se o atalho global não pôde ser registrado
@@ -1456,12 +1478,14 @@
       function reseta() { pre = []; seg = null; sil = 0; dur = 0; }
       proc.onaudioprocess = function(ev) {
         var c = new Float32Array(ev.inputBuffer.getChannelData(0));
-        if (isMicRecording || ttsBusy || busy || wakePend) { reseta(); return; }
+        if (isMicRecording || busy || wakePend) { reseta(); return; }
         var s = 0; for (var i = 0; i < c.length; i++) s += c[i] * c[i];
         var rms = Math.sqrt(s / c.length), dt = c.length / sr;
-        var lim = Math.max(0.02, noise * 3);
+        /* falando: continua ouvindo para dar para interromper ("Dudu, para"), mas só voz bem mais alta que o fundo
+           (o cancelamento de eco do microfone tira quase toda a voz dele; o resto não passa desse limiar) */
+        var lim = Math.max(0.02, noise * 3) * (ttsBusy ? 2.2 : 1);
         if (!seg) {
-          if (rms < lim) noise = noise * 0.95 + rms * 0.05;
+          if (rms < lim && !ttsBusy) noise = noise * 0.95 + rms * 0.05;
           pre.push(c); if (pre.length > 3) pre.shift();   // ~0,75 s antes da fala, para não cortar o "Du"
           if (rms >= lim) { seg = pre.slice(); sil = 0; dur = seg.length * dt; }
         } else {
@@ -1498,6 +1522,13 @@
     window.api.transcribeAudio(pcm.buffer, { modo: armado ? 'ptt' : 'wake' }).then(function(res) {
       wakePend = false;
       if (!res || !res.ok) { if (res && res.erro) estadoVoz(res.erro, 6000); return; }
+      if ((res.text || res.wake) && (ttsBusy || vozAtual)) {
+        /* ouviu "Dudu…" enquanto falava: se não for a própria voz dele vazando no microfone, interrompe e atende */
+        var sem = function(x) { return String(x || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim(); };
+        var ouvido = sem(res.text || '').slice(0, 18);
+        if (ouvido && sem(falandoTexto).indexOf(ouvido) >= 0) return;
+        interrompeVoz();
+      }
       if (res.text) {
         wakeArmadoAte = 0;
         somVoz('ok');
@@ -1670,12 +1701,15 @@
         q.value = '';
         say('...', false, true);
         
-        // Mostrar estado "pensando" enquanto processa
+ // Mostrar estado "pensando" enquanto processa
         pose('pensando', 'idle');
+        /* pedido por voz que demora: fala um "Hmm, deixa eu ver…" (já gerado no cache) em vez de ficar mudo */
+        clearTimeout(enchT); enchT = null;
+        if (vozPedido) { vozPedido = false; enchT = setTimeout(function() { enchT = null; if (busy) enche(); }, 900); }
         
         if (window.api && window.api.cmdExec) {
           window.api.cmdExec(cmd).then(function(res) {
-            busy = false;
+            busy = false; clearTimeout(enchT); enchT = null;
             document.documentElement.removeAttribute('aria-busy');
             if (micb) micb.classList.remove('listening');
             var isOk = !!(res && !res.error && res.ok !== false);
@@ -1715,7 +1749,7 @@
             }, 2000);
             
           }).catch(function(err) {
-            busy = false;
+            busy = false; clearTimeout(enchT); enchT = null;
             document.documentElement.removeAttribute('aria-busy');
             if (micb) micb.classList.remove('listening');
             somGlitch(false);
@@ -1756,6 +1790,7 @@
       }
       if (wrap) wrap.classList.remove('hidden');
       if (micb) micb.classList.add('listening');
+      vozPedido = true;
       if (q) {
         q.value = texto;
         if (!busy) q.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));

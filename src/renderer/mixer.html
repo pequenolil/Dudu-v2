@@ -7,6 +7,7 @@
 :root{--bg:#faf9f5;--pn:#fff;--bd:rgba(0,0,0,.12);--tx:#1f1e1d;--mu:#7d7a73;--ac:#d97757;--er:#b3261e}
 @media (prefers-color-scheme:dark){:root{--bg:#262523;--pn:#2f2d2b;--bd:rgba(255,255,255,.13);--tx:#ecebe6;--mu:#98958e;--er:#ee7b72}}
 *{box-sizing:border-box}
+[hidden]{display:none!important}
 html,body{height:100%;margin:0}
 body{background:var(--bg);color:var(--tx);font:14px system-ui,"Segoe UI",sans-serif;display:flex;flex-direction:column;overflow:hidden}
 header{padding:16px 20px 10px;display:flex;align-items:center;gap:10px}
@@ -30,23 +31,38 @@ input[type=range]{width:100%;margin:4px 0 0;accent-color:var(--ac);cursor:var(--
 .mestre .l{display:flex;justify-content:space-between;align-items:center}
 .vazio{color:var(--mu);font-size:13px;padding:10px 2px;line-height:1.5}
 footer{padding:8px 20px 14px;font-size:12px;color:var(--mu);overflow-wrap:anywhere}
+/* fase E: ícones de linha, busca quando tem muitos sons, glitches recolhidos (era muito espaço para um ajuste raro) */
+.c .b svg,#parar svg,.gp svg{width:14px;height:14px;fill:currentColor;display:block}
+#parar{display:inline-flex;align-items:center;gap:6px}
+#filtro{margin:0 20px 8px;width:calc(100% - 40px);font:inherit;padding:7px 10px;border:1px solid var(--bd);border-radius:8px;background:var(--pn);color:var(--tx)}
+#filtro:focus{outline:0;border-color:var(--ac)}
+details#gl{padding:0}
+details#gl>summary{list-style:none;cursor:var(--cur-p,pointer);padding:10px 14px;display:flex;align-items:center;gap:8px}
+details#gl>summary::-webkit-details-marker{display:none}
+details#gl>summary::after{content:"›";margin-left:auto;color:var(--mu);transition:transform .15s}
+details#gl[open]>summary::after{transform:rotate(90deg)}
+details#gl #glista{padding:0 14px 12px}
+details#gl>summary span{color:var(--mu);font-size:12px}
+@media (prefers-reduced-motion:reduce){details#gl>summary::after{transition:none}}
 </style>
 <link rel="stylesheet" href="estilos.css">
 <script src="estilos.js"></script>
 </head>
 <body>
-<header><h1>Mixer de sons</h1><button id="parar" title="Parar todos os sons">■ Parar tudo</button></header>
+<header><h1>Mixer de sons</h1><button id="parar" title="Parar todos os sons"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>Parar tudo</button></header>
 <div class="mestre"><div class="l"><b>Volume geral</b><span id="mp" style="color:var(--mu);font-size:13px"></span></div><input id="mv" type="range" min="0" max="100" step="1" aria-label="Volume geral"></div>
+<input id="filtro" type="search" placeholder="Procurar um som" aria-label="Procurar um som" autocomplete="off" hidden>
 <div id="lista" role="list"></div>
-<div class="mestre" id="gl" style="margin-top:0"><div class="l"><b>Glitches da barra</b></div><div id="glista"></div></div>
+<details class="mestre" id="gl" style="margin-top:0"><summary><b>Glitches da barra</b><span>volume dos sons de glitch</span></summary><div id="glista"></div></details>
 <footer id="ft"></footer>
 <script>
 (function(){
   if(window.estiloJanela)window.estiloJanela();
   var $=function(i){return document.getElementById(i)},lista=$("lista"),arrasto=0,tm={};
+  var PLAY='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>',STOP='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>';
   function linha(s){
     var c=document.createElement("div");c.className="c"+(s.tocando?" on":"");c.setAttribute("role","listitem");c.dataset.n=s.nome;
-    var b=document.createElement("button");b.className="b";b.textContent=s.tocando?"■":"▶";b.title=s.tocando?"Parar":"Tocar";
+    var b=document.createElement("button");b.className="b";b.innerHTML=s.tocando?STOP:PLAY;b.title=s.tocando?"Parar":"Tocar";b.setAttribute("aria-label",(s.tocando?"Parar ":"Tocar ")+s.nome);
     b.addEventListener("click",function(){window.api.mixToggle(s.nome).then(atualiza)});
     var n=document.createElement("div");n.className="n";n.textContent=s.nome;if(s.faixas>1){var f=document.createElement("small");f.textContent=s.faixas+" faixas";n.appendChild(f)}
     var p=document.createElement("div");p.className="p";p.textContent=s.vol+"%";
@@ -59,14 +75,18 @@ footer{padding:8px 20px 14px;font-size:12px;color:var(--mu);overflow-wrap:anywhe
     if(!d.sons.length){lista.innerHTML="";var v=document.createElement("div");v.className="vazio";v.textContent="Nenhum som encontrado. Coloque arquivos (mp3, wav, ogg…) ou pastas de músicas na pasta dos sons.";lista.appendChild(v);return}
     var ex={};[].forEach.call(lista.querySelectorAll(".c"),function(c){ex[c.dataset.n]=c});
     var igual=Object.keys(ex).length===d.sons.length&&d.sons.every(function(s){return ex[s.nome]});
-    if(!igual){lista.innerHTML="";d.sons.forEach(function(s){lista.appendChild(linha(s))});return}
+    $("filtro").hidden=d.sons.length<=6;
+    if(!igual){lista.innerHTML="";d.sons.forEach(function(s){lista.appendChild(linha(s))});filtra();return}
     d.sons.forEach(function(s){var c=ex[s.nome],b=c.querySelector(".b");
-      c.className="c"+(s.tocando?" on":"");b.textContent=s.tocando?"■":"▶";b.title=s.tocando?"Parar":"Tocar";
+      c.className="c"+(s.tocando?" on":"");b.innerHTML=s.tocando?STOP:PLAY;b.title=s.tocando?"Parar":"Tocar";b.setAttribute("aria-label",(s.tocando?"Parar ":"Tocar ")+s.nome);
       if(Date.now()-arrasto>1200){c.querySelector(".s").value=s.vol;c.querySelector(".p").textContent=s.vol+"%"}})}
   function atualiza(){return window.api.mixGet().then(desenha).catch(function(){})}
   var mt=0;$("mv").addEventListener("input",function(){arrasto=Date.now();$("mp").textContent=this.value+"%";var v=+this.value;
     clearTimeout(mt);mt=setTimeout(function(){window.api.mixVol(null,v)},40)});
   $("parar").addEventListener("click",function(){window.api.mixStop().then(atualiza)});
+  function filtra(){var q=$("filtro").value.trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
+    [].forEach.call(lista.querySelectorAll(".c"),function(c){c.hidden=!!q&&c.dataset.n.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").indexOf(q)<0})}
+  $("filtro").addEventListener("input",filtra);
   var gt={};
   function glitches(){window.api.mixGlitchGet().then(function(a){var g=$("glista");g.textContent="";a.forEach(function(x){
     var w=document.createElement("div");w.style.cssText="display:grid;grid-template-columns:110px 1fr 44px;gap:10px;align-items:center;margin-top:6px";
@@ -75,7 +95,7 @@ footer{padding:8px 20px 14px;font-size:12px;color:var(--mu);overflow-wrap:anywhe
     var p=document.createElement("span");p.textContent=x.vol+"%";p.style.cssText="text-align:right;color:var(--mu);font-size:13px";
     r.addEventListener("input",function(){p.textContent=r.value+"%";clearTimeout(gt[x.k]);gt[x.k]=setTimeout(function(){window.api.mixGlitchSet(x.k,+r.value)},60)});
     r.addEventListener("change",function(){previa(x.k,+r.value)});   // solta o controle: toca o glitch nesse volume
-    var t=document.createElement("button");t.textContent="▶";t.title="Ouvir o glitch "+x.nome;t.style.cssText="padding:2px 8px;font-size:11px";
+    var t=document.createElement("button");t.className="gp";t.innerHTML=PLAY;t.title="Ouvir o glitch "+x.nome;t.setAttribute("aria-label","Ouvir o glitch "+x.nome);t.style.cssText="padding:4px 8px";
     t.addEventListener("click",function(){previa(x.k,+r.value)});
     w.style.gridTemplateColumns="110px 1fr 44px 34px";
     w.appendChild(n);w.appendChild(r);w.appendChild(p);w.appendChild(t);g.appendChild(w)})}).catch(function(){})}

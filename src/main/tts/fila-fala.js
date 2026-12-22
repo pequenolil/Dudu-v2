@@ -58,11 +58,11 @@ const _duracaoMs = (t) => Math.min(40_000, 1500 + String(t || '').length * 72);
 /** Divide em frases: a 1ª parte curta sai rápido; o resto vem em seguida. Texto curto fica inteiro. */
 function _partes(texto) {
   const t = String(texto || '').replace(/\s+/g, ' ').trim();
-  if (t.length <= 140) return [t];
+  if (t.length <= 90) return [t];
   const frases = t.match(/[^.!?…]+[.!?…]+["”')\]]*|[^.!?…]+$/g) || [t];
   const out = []; let cur = '';
   for (const f of frases.map((x) => x.trim()).filter(Boolean)) {
-    const lim = out.length === 0 ? 140 : 260;   // 1ª parte pequena: começa a falar mais cedo
+    const lim = out.length === 0 ? 90 : 260;   // 1ª parte = a 1ª frase (curta): a voz começa enquanto o resto é gerado
     if (cur && (cur + ' ' + f).length > lim) { out.push(cur); cur = f; } else cur = cur ? cur + ' ' + f : f;
   }
   if (cur) out.push(cur);
@@ -74,7 +74,7 @@ function _partes(texto) {
 function _gera(item) {
   if (item.audios) return;
   const { tts } = _d();
-  item.audios = item.partes.map((p) => tts.speak(p, 'pt').then((r) => r || {}).catch(() => ({ falhou: true })));
+  item.audios = item.partes.map((p, i) => tts.speak(p, 'pt', i === 0 && item.prio === PRIO.resposta ? { timeoutMs: 8000 } : {}).then((r) => r || {}).catch(() => ({ falhou: true })));   // 1º pedaço da resposta: no máximo 8 s de silêncio
 }
 function _preGera() {
   if (_atual) _gera(_atual);

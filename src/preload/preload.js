@@ -102,6 +102,8 @@ contextBridge.exposeInMainWorld('api', {
   /* command/renderer.js invoke compat */
   cmdFala:        (t, l)   => ipcRenderer.invoke('cmd:fala', t, l),
   vozFalar:       (t, o)   => ipcRenderer.invoke('voz:falar', t, o || {}),   // fila única de falas (tts/fila-fala.js)
+  vozParar:       ()       => ipcRenderer.invoke('voz:parar'),               // interrompe a fala (F1 ou "Dudu…" no meio)
+  vozEnchimentos: ()       => ipcRenderer.invoke('voz:enchimentos'),         // "Hmm, deixa eu ver…" quando um pedido por voz demora
   mudoGet:        ()       => ipcRenderer.invoke('mudo:get'),                  // botão de mudo (features/mudo.js)
   mudoAlterna:    ()       => ipcRenderer.invoke('mudo:alterna'),
   onMudo:         (fn)     => { const h = (_e, v) => fn(!!v); ipcRenderer.on('dudu:mudo', h); return () => ipcRenderer.removeListener('dudu:mudo', h); },

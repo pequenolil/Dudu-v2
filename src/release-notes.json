@@ -309,5 +309,18 @@
       "Pastas e programas novos são marcados com IA sozinhos, uma vez por dia com o PC parado (teto de US$ 0,05 por dia; desliga nas Configurações)",
       "Barra: a coluna de programas não cobre mais o orbe, e os textos de exemplo (“Peça ao Du-Du…”) voltam em japonês quando ele está ligado"
     ]
+  },
+  "2.3.8": {
+    "titulo": "Du-Du 2.3.8",
+    "resumo": "As janelas ficaram mais fáceis de usar: as Configurações ganharam busca e uma área de “Mais usados”, a tela de boas-vindas ficou mais curta e ensina o atalho, os Lembretes têm um campo rápido para escrever do seu jeito e o Mixer ficou mais enxuto.",
+    "novidades": [
+      "Configurações: busca no topo (Ctrl+F) que acha qualquer opção, “Mais usados” sempre à mostra, opções avançadas recolhidas em cada grupo e ícones que seguem o estilo da barra",
+      "Boas-vindas: barrinha de progresso, Enter avança, e o último passo mostra o atalho (Ctrl+Alt+L) e o que experimentar — antes o botão “Começar a usar” ficava fora da tela",
+      "Lembretes: campo rápido embaixo (“tomar remédio às 15h” + Enter) e ícones novos no topo",
+      "Mixer: botões novos, busca quando tem muitos sons e os glitches da barra recolhidos",
+      "Diário: lupa nova na busca",
+      "Mascote: com “companheiro nos jogos” desligado, ele voltou a aparecer com o balão quando fala fora dos jogos (só a voz saía)",
+      "Voz mais rápida: ele começa a falar a primeira frase enquanto prepara o resto, percebe mais cedo que você terminou de falar no F1, e dá para interromper no meio (F1 ou “Dudu…”). Se um pedido por voz demora, ele avisa com um “Hmm, deixa eu ver…”"
+    ]
   }
 }

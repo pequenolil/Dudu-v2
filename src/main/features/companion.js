@@ -282,9 +282,9 @@ function close() {
 function say(msg, humor, err, ms) {
   // ✓ Com compOn desligado, nada é mostrado: a resposta fica só na barra (#bubble)
   if (!_ativo()) return;
-  if (!config.get('games.companionInGame', true)) {
-    return;
-  }
+  /* "companheiro nos jogos" desligado vale só EM JOGO (antes calava o mascote sempre: com essa opção desligada, a
+   * voz falava mas o mascote e o balão não apareciam — o mesmo bug do Ctrl+Alt+L) */
+  if (_gameMode && !config.get('games.companionInGame', true)) return;
   if (_gameMode) {
     // In game mode: flash visible for the duration of the speech, minimum 1.5 s
     const dur = Math.max(ms || 0, 1500);

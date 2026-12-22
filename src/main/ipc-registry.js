@@ -170,8 +170,13 @@ function register(windows) {
     } catch (_e) { _avisaErro('ipc:170', _e); }
     return require('./tts/fila-fala').falar(String(t || ''), { prioridade: o.prioridade || 'resposta', balao, humor: o.humor, origem: o.origem || 'janela' });
   });
+  /* interromper: F1 ou "Dudu…" no meio da fala para a voz na hora (tts/fila-fala.parar) */
+  try { ipcMain.removeHandler('voz:parar'); } catch (_) {}
+  ipcMain.handle('voz:parar', () => { try { require('./tts/fila-fala').parar(); } catch (_e) { _avisaErro('ipc:175', _e); } return true; });
+  try { ipcMain.removeHandler('voz:enchimentos'); } catch (_) {}
+  ipcMain.handle('voz:enchimentos', () => { try { return require('./tts/tts-manager').ENCHIMENTOS || []; } catch (_) { return []; } });
   ipcMain.removeAllListeners('tts:fim');
-  ipcMain.on('tts:fim', (_event, id, erro) => { try { require('./tts/fila-fala').terminou(id, !!erro); } catch (_e) { _avisaErro('ipc:174', _e); } });
+  ipcMain.on('tts:fim', (_event, id, erro) => { try { require('./tts/fila-fala').terminou(id, !!erro); } catch (_e) { _avisaErro('ipc:179', _e); } });
   h(INVOKE.ELEVEN_CREDITOS, async ()     => cloud.elevenCredits());
    h(INVOKE.CMD_SFX,         ()           => config.get('sounds', { enabled: true }));
 
@@ -209,7 +214,7 @@ function register(windows) {
   h(INVOKE.PIN_TOGGLE, (val) => {
     const next = val !== undefined ? !!val : !state.get('pinned', false);
     state.set('pinned', next); windows.broadcast('pin:changed', next);
-    try { const nw = windows.getNotes(); if (nw && !nw.isDestroyed()) nw.setAlwaysOnTop(next, 'screen-saver'); } catch (_e) { _avisaErro('ipc:212', _e); }
+    try { const nw = windows.getNotes(); if (nw && !nw.isDestroyed()) nw.setAlwaysOnTop(next, 'screen-saver'); } catch (_e) { _avisaErro('ipc:217', _e); }
     return next;
   });
   /* Onboarding */

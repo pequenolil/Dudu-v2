@@ -25,10 +25,33 @@ html, body {
 #app {
   height: 100vh;
   display: flex;
-  align-items: center;
+  align-items: safe center;
   justify-content: center;
-  padding: 24px;
+  padding: 30px 24px 24px;
+  overflow-y: auto;   /* rede de segurança: se um passo crescer, rola em vez de esconder o botão */
 }
+/* fase E: barrinha de progresso (boas-vindas, IA, voz, pronto) */
+#prog { position: fixed; top: 14px; left: 50%; transform: translateX(-50%); display: flex; gap: 6px; z-index: 2; }
+#prog i { width: 26px; height: 4px; border-radius: 2px; background: var(--border); transition: background .25s, width .25s; }
+#prog i.feito { background: color-mix(in srgb, var(--neon) 55%, transparent); }
+#prog i.agora { background: var(--neon); width: 38px; }
+/* passo final */
+.atalho { display: flex; align-items: center; gap: 6px; justify-content: center; margin-top: -4px; }
+.atalho span { color: var(--muted); }
+kbd { font: 700 15px var(--font); color: var(--text); background: var(--surface); border: 1px solid var(--border); border-bottom-width: 3px; border-radius: 7px; padding: 5px 11px; }
+.tente { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); font-size: 12px; }
+.tente ul { list-style: none; display: flex; flex-wrap: wrap; gap: 6px; }
+.tente li { padding: 4px 10px; border-radius: 999px; border: 1px solid var(--border); color: var(--text); }
+.tente strong { color: var(--text); }
+.beta { font-size: 12px; color: var(--muted); }
+.beta summary { cursor: var(--cur-p,pointer); color: #ff9f1c; width: max-content; }
+.beta p { margin-top: 6px; line-height: 1.5; }
+.beta code { background: var(--surface); padding: 1px 6px; border-radius: 4px; color: var(--neon); }
+#step-done { gap: 14px; }
+#step-done .hero { gap: 8px; padding: 0; }
+#step-done .orb-wrap { width: 56px; height: 56px; }
+#step-done .orb { width: 42px; height: 42px; }
+@media (prefers-reduced-motion: reduce) { #prog i { transition: none; } }
 
 /* ---- Steps ---- */
 .step {

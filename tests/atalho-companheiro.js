@@ -32,6 +32,8 @@ const C = require(path.join(RAIZ, 'src/main/features/companion'));
 C.init(janelaFalsa());
 const r1 = C.openChat();
 checa('fora do jogo, com "companheiro nos jogos" desligado: o atalho abre o chat do mascote', r1 === true && enviados.includes('comp:chat'), JSON.stringify({ r1, enviados }));
+enviados.length = 0; C.say('oi, tô aqui', 'feliz');
+checa('fora do jogo, com "companheiro nos jogos" desligado: quando fala, o mascote e o balão aparecem (antes só a voz)', enviados.includes('comp:say'), JSON.stringify(enviados));
 CFG.compOn = false;
 checa('modo companheiro desligado: openChat diz que não abriu (aí a barra normal abre)', C.openChat() === false);
 const fonte = require('fs').readFileSync(path.join(RAIZ, 'src/main/windows.js'), 'utf8');

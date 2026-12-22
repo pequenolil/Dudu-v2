@@ -90,21 +90,23 @@ async function speak(text, lang = 'pt', opts = {}) {
   
   try {
     await anterior;
-    // Timeout rígido de 12000ms para evitar que Fish Audio gratuito trave a fila
+    // Tempo-limite rígido (12 s por padrão) para o Fish Audio não travar a fila. opts.timeoutMs: o 1º pedaço de uma
+    // resposta usa menos (fila-fala), para a voz do Windows entrar antes de um silêncio longo.
+    const lim = Math.max(3000, Math.min(20000, +opts.timeoutMs || 12000));
     let tm = null;
     try {
       return await Promise.race([
         _speakInterno(text, lang, opts),
         new Promise((_, reject) => { tm = setTimeout(() => reject(Object.assign(
-          new Error('Timeout na síntese de voz (12s)'),
+          new Error('Timeout na síntese de voz (' + Math.round(lim / 1000) + 's)'),
           { timeout: true }
-        )), 12000); })
+        )), lim); })
       ]);
     } catch (e) {
       /* Demorou demais: em vez de rejeitar (e deixar cada chamador decidir, às vezes sem voz nenhuma),
        * devolve o mesmo resultado de fallback do resto do app: voz do Windows. */
       if (e && e.timeout && !opts.prewarm) {
-        _ultimoFallbackMotivo = { motivo: 'Timeout (12s)', provider: currentProvider() + '→sapi', t: Date.now(), explicacao: cloud.explicaErro(e) };
+        _ultimoFallbackMotivo = { motivo: 'Timeout (' + Math.round(lim / 1000) + 's)', provider: currentProvider() + '→sapi', t: Date.now(), explicacao: cloud.explicaErro(e) };
         _avisaFalhaVoz(e);
         return { audio: null, local: false, tom: 1.0, cache: false, provider: 'sapi', fallback: true };
       }
@@ -264,8 +266,13 @@ const FALAS_FIXAS = [
   'Oi! Tudo bem?',
   'Pois não? Pode falar…',
   'Pronto, feito!',
-  'Beleza, já estou fazendo isso.'
+  'Beleza, já estou fazendo isso.',
+  /* "enchimentos": quando um pedido por voz demora, a barra fala um destes na hora (já vêm do cache) */
+  'Hmm, deixa eu ver…',
+  'Peraí…',
+  'Só um instante…'
 ];
+const ENCHIMENTOS = FALAS_FIXAS.slice(-3);
 
 /**
  * Gera as falas fixas em segundo plano, uma de cada vez. Só roda com provedor pago configurado,
@@ -299,4 +306,4 @@ function status() {
   return st;
 }
 
-module.exports = { init, shutdown, speak, status, currentProvider, prewarm, resetAvisos, FALAS_FIXAS };
+module.exports = { init, shutdown, speak, status, currentProvider, prewarm, resetAvisos, FALAS_FIXAS, ENCHIMENTOS };

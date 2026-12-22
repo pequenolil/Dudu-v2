@@ -7,11 +7,28 @@
   /* ---- helpers ---- */
   function $(id) { return document.getElementById(id); }
 
+  var PASSOS = ['step-welcome', 'step-ai', 'step-tts', 'step-done'];
+  function progresso(id) {
+    var k = PASSOS.indexOf(id), is = document.querySelectorAll('#prog i');
+    for (var i = 0; i < is.length; i++) { is[i].className = i < k ? 'feito' : i === k ? 'agora' : ''; }
+  }
   function goTo(id) {
     document.querySelectorAll('.step').forEach(function (s) { s.classList.remove('active'); });
     var el = $(id);
-    if (el) { el.classList.add('active'); }
+    if (el) {
+      el.classList.add('active');
+      progresso(id);
+      /* foco no primeiro campo (ou no botão principal): dá para ir só no teclado */
+      setTimeout(function () { var f = el.querySelector('input:not([type=hidden]), .btn-primary'); if (f && f.offsetParent) { try { f.focus(); } catch (_) {} } }, 60);
+    }
   }
+  progresso('step-welcome');
+  /* Enter num campo = botão principal do passo */
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 'Enter' || !e.target || e.target.tagName !== 'INPUT') return;
+    var passo = e.target.closest('.step'), b = passo && passo.querySelector('.btn-primary');
+    if (b && !b.disabled) { e.preventDefault(); b.click(); }
+  });
 
   /* ---- mostrar/ocultar campo de chave por provedor ---- */
   var aiProv  = $('ai-provider');
