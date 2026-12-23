@@ -114,12 +114,7 @@ function isOpen() {
  * @returns {{ pagina: number, total: number, ultimo: number }|null}
  */
 function getProgress(titulo) {
-  try {
-    const raw = fs.readFileSync(_progressPath(titulo), 'utf8');
-    return JSON.parse(raw);
-  } catch (_) {
-    return null;
-  }
+  return require('../dados').ler(_progressPath(titulo), null);
 }
 
 /**
@@ -131,7 +126,7 @@ function getProgress(titulo) {
 function setProgress(titulo, pagina, total) {
   _ensureDir();
   const data = { titulo, pagina, total, ultimo: Date.now() };
-  try { fs.writeFileSync(_progressPath(titulo), JSON.stringify(data, null, 2), 'utf8'); } catch (_) {}
+  require('../dados').gravar(_progressPath(titulo), data, { espaco: 2 });
 }
 
 /**
@@ -158,7 +153,7 @@ function listBooks() {
  * @param {string} titulo
  */
 function removeBook(titulo) {
-  try { fs.unlinkSync(_progressPath(titulo)); } catch (_) {}
+  require('../dados').apagar(_progressPath(titulo));   // e o .bak (senão o progresso apagado voltaria)
 }
 
 module.exports = { init, open, close, isOpen, getProgress, setProgress, listBooks, removeBook };

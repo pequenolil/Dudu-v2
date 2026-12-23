@@ -48,7 +48,7 @@ function _arq() { try { return path.join(require('electron').app.getPath('userDa
 function _carrega() {
   if (_cache) return _cache;
   _cache = {};
-  try { const a = _arq(); if (a) { const j = JSON.parse(fs.readFileSync(a, 'utf8')); if (j && typeof j === 'object') _cache = j; } } catch (_e) { _avisaErro('intencao:51', _e); }
+  try { const a = _arq(); if (a) { const j = require('../dados').ler(a, null); if (j && typeof j === 'object') _cache = j; } } catch (_e) { _avisaErro('intencao:51', _e); }
   return _cache;
 }
 function _grava() {
@@ -56,7 +56,7 @@ function _grava() {
     const a = _arq(); if (!a) return;
     const ks = Object.keys(_cache);
     if (ks.length > MAX) ks.sort((x, y) => (_cache[x].t || 0) - (_cache[y].t || 0)).slice(0, ks.length - MAX).forEach((k) => delete _cache[k]);
-    fs.writeFileSync(a, JSON.stringify(_cache));
+    require('../dados').gravar(a, _cache);
   } catch (_e) { _avisaErro('intencao:60', _e); }
 }
 const _chave = (texto) => X.norm(texto).replace(/^(?:du ?du )/, '').slice(0, 160);

@@ -242,7 +242,7 @@ function _arq() { try { return path.join(require('electron').app.getPath('userDa
 function _carrega() {
   if (_frases) return _frases;
   _frases = {};
-  try { const a = _arq(); if (a && fs.existsSync(a)) { const j = JSON.parse(fs.readFileSync(a, 'utf8')); if (j && typeof j === 'object') _frases = j; } } catch (_e) { _avisaErro('cerebro:245', _e); }
+  try { const a = _arq(); if (a) { const j = require('../dados').ler(a, null); if (j && typeof j === 'object') _frases = j; } } catch (_e) { _avisaErro('cerebro:245', _e); }
   return _frases;
 }
 function _grava() {
@@ -250,7 +250,7 @@ function _grava() {
     const a = _arq(); if (!a) return;
     const ks = Object.keys(_frases);
     if (ks.length > MAX_FRASES) ks.sort((x, y) => (_frases[x].t || 0) - (_frases[y].t || 0)).slice(0, ks.length - MAX_FRASES).forEach((k) => delete _frases[k]);
-    fs.writeFileSync(a, JSON.stringify(_frases));
+    require('../dados').gravar(a, _frases);
   } catch (_e) { _avisaErro('cerebro:254', _e); }
 }
 const _chave = (t) => X.norm(t).replace(/^(?:du ?du[, ]+)/, '').replace(/[.!?]+$/, '').trim().slice(0, 160);

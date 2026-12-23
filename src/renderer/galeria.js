@@ -697,7 +697,12 @@
       return el('div', { class: 'expC', 'data-id': x.id, title: x.nome || '', style: 'aspect-ratio:1/' + ar.toFixed(3) }, el('img', { src: MINI(x.id), loading: 'lazy', alt: '', draggable: 'false' }));
     }));
   }
-  const fechaLb = () => { alternaShow(false); $('#lb').classList.remove('on'); $('#lbI').removeAttribute('src'); S.lbIdx = -1; corJanela(); };
+  const fechaLb = () => {
+    const it = S.itens[S.lbIdx];   // ao fechar, a escolhida passa a ser a última vista (as setas continuam dali)
+    alternaShow(false); $('#lb').classList.remove('on'); $('#lbI').removeAttribute('src');
+    if (it && S.sel.size <= 1 && !S.sel.has(it.id)) { S.sel.clear(); S.sel.add(it.id); S.ancora = S.lbIdx; S.ancoraTecla = it.id; marcaSel(); mostraNaTela(S.lbIdx); }
+    S.lbIdx = -1; corJanela();
+  };
 
   function ligaVisualizador() {
     const vw = $('#lbV');
@@ -742,6 +747,52 @@
     $('#lbN').onclick = () => (V.show ? proxShow(1) : abreLb(S.lbIdx + 1));
     window.addEventListener('resize', () => { if ($('#lb').classList.contains('on')) { V.z = 1; V.tx = 0; V.ty = 0; aplicaV(); } });
   }
+  /** Setas do teclado na grade: ← → anterior/próxima; ↑ ↓ a imagem de cima/de baixo (pela posição na tela, vale para
+      cascata, grade, justificado e lista). Shift estende a seleção. Sem nada escolhido, começa pela primeira que aparece. */
+  function andaSetas(tecla, shift) {
+    const n = S.itens.length; if (!n || !S.pos || !S.pos.length) return;
+    const g = $('#grade'), off = $('#trilho').offsetTop;
+    let k = S.sel.size ? S.itens.findIndex((i) => i.id === (S.ancoraTecla && S.sel.has(S.ancoraTecla) ? S.ancoraTecla : [...S.sel][S.sel.size - 1])) : -1;
+    let alvo;
+    if (k < 0) {
+      const topo = g.scrollTop - off;
+      alvo = S.pos.findIndex((p) => p && p.y + p.h > topo);
+      if (alvo < 0) alvo = 0;
+    } else if (tecla === 'ArrowLeft') alvo = Math.max(0, k - 1);
+    else if (tecla === 'ArrowRight') alvo = Math.min(n - 1, k + 1);
+    else alvo = vizinhoVertical(k, tecla === 'ArrowUp' ? -1 : 1);
+    if (alvo == null || alvo < 0 || alvo === k) return;
+    const id = S.itens[alvo].id;
+    clica({ shiftKey: !!shift && k >= 0, ctrlKey: false, metaKey: false }, id);
+    S.ancoraTecla = id;
+    if (shift && k >= 0) { /* a âncora do Shift fica onde começou */ } else S.ancora = alvo;
+    mostraNaTela(alvo);
+  }
+  function vizinhoVertical(k, dir) {
+    const a = S.pos[k]; if (!a) return null;
+    const cx = a.x + a.w / 2, cy = a.y + a.h / 2;
+    let melhor = null, nota = Infinity;
+    for (let i = 0; i < S.pos.length; i++) {
+      const p = S.pos[i]; if (!p || i === k) continue;
+      const py = p.y + p.h / 2;
+      if (dir < 0 ? py >= cy - 1 : py <= cy + 1) continue;               // só para o lado pedido
+      if (dir < 0 ? p.y >= a.y : p.y <= a.y) continue;
+      const sobrepoe = p.x < a.x + a.w && p.x + p.w > a.x;                 // mesma coluna
+      const dx = Math.abs(p.x + p.w / 2 - cx), dy = Math.abs(py - cy);
+      const v = (sobrepoe ? 0 : 1e6) + dy + dx * 0.5;
+      if (v < nota) { nota = v; melhor = i; }
+    }
+    return melhor;
+  }
+  /** Rola a grade só o necessário para a imagem k aparecer inteira. */
+  function mostraNaTela(k) {
+    const p = S.pos[k]; if (!p) return;
+    const g = $('#grade'), off = $('#trilho').offsetTop, folga = 12;
+    const ini = p.y + off - folga, fim = p.y + off + p.h + folga;
+    if (ini < g.scrollTop) g.scrollTop = ini;
+    else if (fim > g.scrollTop + g.clientHeight) g.scrollTop = Math.min(ini, fim - g.clientHeight);
+  }
+
   /** Teclas dentro do visualizador. Devolve true se tratou. */
   function teclaVisualizador(e) {
     const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
@@ -1820,11 +1871,13 @@
     $('#tam').addEventListener('input', () => { layout(); desenha(); });
 
     const tr = $('#trilho');
-    /* 1 clique abre a imagem (pedido do Lucas); Ctrl/Shift+clique só escolhe, sem abrir. Depois de arrastar (PureRef…) não abre */
+    /* 1º clique escolhe a imagem (o painel mostra os detalhes); clicar de novo na que já está escolhida abre em tela
+       cheia (pedido do Lucas, 23/12). Ctrl/Shift+clique só escolhe. Depois de arrastar (PureRef…) não abre */
     tr.addEventListener('click', (e) => {
       const c = e.target.closest('.card'); if (!c) return;
+      const jaEscolhida = S.sel.size === 1 && S.sel.has(c.dataset.id);
       clica(e, c.dataset.id);
-      if (S.arrastou || e.ctrlKey || e.metaKey || e.shiftKey) return;
+      if (!jaEscolhida || S.arrastou || e.ctrlKey || e.metaKey || e.shiftKey) return;
       abreLb(S.itens.findIndex((i) => i.id === c.dataset.id));
     });
     tr.addEventListener('auxclick', (e) => { const c = e.target.closest('.card'); if (c && e.button === 1) { e.preventDefault(); explorar(c.dataset.id); } });   // botão do meio: Explorar
@@ -2077,7 +2130,8 @@
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'f') { e.preventDefault(); $('#q').focus(); $('#q').select(); return; }
       if (e.altKey && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) { e.preventDefault(); anda(e.key === 'ArrowLeft' ? -1 : 1); return; }
       if (digitando) { if (e.key === 'Escape') document.activeElement.blur(); return; }
-      if (e.key === ' ' && S.sel.size) { e.preventDefault(); abreLb(S.itens.findIndex((i) => i.id === [...S.sel][0])); }
+      if (/^Arrow(?:Left|Right|Up|Down)$/.test(e.key) && !e.ctrlKey && !e.metaKey) { e.preventDefault(); andaSetas(e.key, e.shiftKey); }
+      else if ((e.key === ' ' || e.key === 'Enter') && S.sel.size) { e.preventDefault(); abreLb(S.itens.findIndex((i) => i.id === [...S.sel][0])); }
       else if (e.key === 'Escape') { S.sel.clear(); marcaSel(); }
       else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'a') { e.preventDefault(); S.itens.forEach((i) => S.sel.add(i.id)); marcaSel(); }
       else if (e.key.toLowerCase() === 'b' && !e.ctrlKey && !e.metaKey && !e.altKey && S.sel.size) { e.preventDefault(); alternaBoard([...S.sel]); }

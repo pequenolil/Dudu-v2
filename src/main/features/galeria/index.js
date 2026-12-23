@@ -178,13 +178,13 @@ async function* _anda(raiz, antes, agora) {
 const _arqDatas = () => path.join(banco.dir(), 'pastas.json');
 let _datas = null;
 function _datasDe(raiz) {
-  if (!_datas) { try { _datas = JSON.parse(fs.readFileSync(_arqDatas(), 'utf8')) || {}; } catch (_) { _datas = {}; } }
+  if (!_datas) { const o = require('../../dados').ler(_arqDatas(), null); _datas = o && typeof o === 'object' ? o : {}; }
   return _datas[raiz.toLowerCase()] || null;
 }
 function _guardaDatas(raiz, d) {
   if (!_datas) _datasDe(raiz);
   if (d) _datas[raiz.toLowerCase()] = d; else delete _datas[raiz.toLowerCase()];
-  try { fs.writeFileSync(_arqDatas(), JSON.stringify(_datas)); } catch (_) {}
+  require('../../dados').gravar(_arqDatas(), _datas);
 }
 
 /* Pastas baixadas pela extensão do Pinterest trazem _pins-001.json... com título, descrição e link de cada pin

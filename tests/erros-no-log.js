@@ -2,7 +2,8 @@
 /**
  * Erros que antes sumiam vão para o log de verdade (utils/logger + utils/aviso-erro), um em cada parte do bloco 1:
  *   voz           → tts-cache: apagar um áudio que não existe
- *   cérebro       → intencao: intencoes.json estragado (com texto de conversa e uma chave falsa dentro)
+ *   cérebro       → intencao: intencoes.json estragado (com texto de conversa e uma chave falsa dentro); desde a
+ *                   Fase 0 quem lê é a camada de dados (dados.js), que avisa com o nome do arquivo
  *   atualização   → auto-updater: a fala da narração quebra
  * Confere também: repetição grava uma vez e conta; o log não leva chave, conversa nem conteúdo de arquivo.
  *   node tests/erros-no-log.js        (usa uma pasta temporária; não toca no log do Du-Du)
@@ -54,7 +55,7 @@ const fala = () => { process.stdout.write = _tela; process.stderr.write = _telaE
   const linhas = log.split('\n').filter((l) => /\[erro (?:ignorado|repetido)\]/.test(l));
   checa('o teste rodou sem quebrar', !erroTeste, erroTeste && erroTeste.message);
   checa('voz: tts-cache aparece no log com arquivo, linha e mensagem', linhas.some((l) => /WARN\s+\[erro ignorado\] tts-cache:\d+: ENOENT/.test(l)), linhas.join(' | '));
-  checa('cérebro: intencao aparece no log', linhas.some((l) => /\[erro ignorado\] intencao:\d+: .*JSON/.test(l)), linhas.join(' | '));
+  checa('cérebro: intencao aparece no log', linhas.some((l) => /\[erro ignorado\] (?:intencao|dados):\d+: (?:intencoes\.json ilegível: )?.*JSON/.test(l)), linhas.join(' | '));
   checa('atualização: auto-updater aparece no log', linhas.some((l) => /\[erro ignorado\] atualizacao:\d+: falha provocada na fala/.test(l)), linhas.join(' | '));
   const voz = linhas.filter((l) => /tts-cache/.test(l));
   checa('repetido: grava uma vez e conta (1ª, 10 vezes, resumo com 25)', voz.length === 3 && /\(10 vezes\)/.test(voz[1]) && /\(25 vezes\)/.test(voz[2]), voz.join(' | '));

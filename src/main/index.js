@@ -392,6 +392,7 @@ app.whenReady().then(async () => {
   const _passo = (nome, fn) => { try { const r = fn(); if (r && typeof r.catch === 'function') r.catch((e) => console.error('[index] ' + nome + ':', e && e.message)); } catch (e) { console.error('[index] ' + nome + ':', e && e.message); } };
   try { await tts.init(); } catch (e) { console.error('[index] tts.init:', e && e.message); }
   _passo('companion.init', () => companion.init(windows.getCompanion()));
+  _passo('calendario', () => require('./features/calendario').iniciar());   // datas especiais (Feliz Natal na véspera…)
   try { await spotify.init(); } catch (e) { console.error('[index] spotify.init:', e && e.message); }
   _passo('tarefas.iniciar', () => require('./features/tarefas').iniciar());
   _passo('gatilhos.iniciar', () => require('./features/gatilhos').iniciar());
@@ -588,6 +589,7 @@ app.on('before-quit', () => {
   _para(() => spotify.shutdown());
   _para(() => tts.shutdown());
   _para(() => windows.destroyAll());
+  _para(() => require('./dados').gravarTudo());   // Fase 0: o que estiver na fila da camada de dados
   _para(() => state.flush());
 });
 

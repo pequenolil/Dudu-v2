@@ -63,26 +63,23 @@ function dataDir() {
 const _file = (n) => path.join(dataDir(), n);
 
 function _readJson(name, def) {
-  try { return Object.assign({}, def, JSON.parse(fs.readFileSync(_file(name), 'utf8').replace(/^\uFEFF/, ''))); }
-  catch (_) { return def; }
+  const o = require('../dados').ler(_file(name), null);   // arquivo estragado: tenta o .bak e guarda uma cópia (não começa do zero por cima)
+  return o && typeof o === 'object' ? Object.assign({}, def, o) : def;
 }
 
-/* Grava com debounce (1,5 s) e de forma atômica (tmp + rename). */
+/* Grava com debounce (1,5 s) e de forma atômica (dados.js: tmp + .bak + troca). */
 function _save(name, getObj) {
   clearTimeout(_timers.get(name));
   _timers.set(name, setTimeout(() => {
-    try {
-      const f = _file(name), tmp = f + '.tmp';
-      fs.writeFileSync(tmp, JSON.stringify(getObj()), 'utf8');
-      fs.renameSync(tmp, f);
-    } catch (e) { console.error('[ml-brain] gravar ' + name + ':', e.message); }
+    try { require('../dados').gravar(_file(name), getObj()); }
+    catch (e) { console.error('[ml-brain] gravar ' + name + ':', e.message); }
   }, 1500));
 }
 
 function _flushAll() {
   for (const t of _timers.values()) clearTimeout(t);
   _timers.clear();
-  const w = (n, o) => { try { if (o) fs.writeFileSync(_file(n), JSON.stringify(o), 'utf8'); } catch (_e) { _avisaErro('ml-brain:85', _e); } };
+  const w = (n, o) => { try { if (o) require('../dados').gravar(_file(n), o); } catch (_e) { _avisaErro('ml-brain:82', _e); } };
   w('learned-intents.json', _learned); w('visual-cache.json', _visual); w('game-memories.json', _mem);
   w('learned-negatives.json', _neg); w('resp-cache.json', _resp);
 }
@@ -104,7 +101,7 @@ const isReady = () => !!_extractor;
 
 /** fn({ tipo: 'carregando'|'progresso'|'pronto'|'erro', pct?, msg? }) -> unsubscribe */
 function onStatus(fn) { _ouvintes.add(fn); return () => _ouvintes.delete(fn); }
-function _status(ev) { for (const fn of _ouvintes) { try { fn(ev); } catch (_e) { _avisaErro('ml-brain:107', _e); } } }
+function _status(ev) { for (const fn of _ouvintes) { try { fn(ev); } catch (_e) { _avisaErro('ml-brain:104', _e); } } }
 let _ultimoStatus = { tipo: 'parado' };
 const status = () => _ultimoStatus;
 
@@ -139,16 +136,16 @@ function load() {
             try { return { data: await rem.ml.embed(t) }; }
             catch (e) {
               /* a linha caiu (ou abriu outra sem o modelo): carrega de novo; este cálculo devolve null */
-              if ((e && e.morto) || /não carregado/.test(String(e && e.message))) { if (_extractor === ex) { _extractor = null; setTimeout(() => load().catch((e) => _avisaErro('ml-brain:142', e)), 1000); } }
+              if ((e && e.morto) || /não carregado/.test(String(e && e.message))) { if (_extractor === ex) { _extractor = null; setTimeout(() => load().catch((e) => _avisaErro('ml-brain:139', e)), 1000); } }
               throw e;
             }
           }, { dispose: () => rem.ml.soltar(), remoto: true });
-          try { require('../features/galeria/lentidao').nota('modelo de sentido: pronto na linha separada'); } catch (_e) { _avisaErro('ml-brain:146', _e); }
+          try { require('../features/galeria/lentidao').nota('modelo de sentido: pronto na linha separada'); } catch (_e) { _avisaErro('ml-brain:143', _e); }
         } catch (e) {
           console.error('[ml-brain] a linha separada falhou, rodando no processo principal:', e && e.message);
-          try { require('../features/galeria/lentidao').nota('modelo de sentido: a linha separada FALHOU, vai rodar no principal (trava) — ' + ((e && (e.stack || e.message)) || e)); } catch (_e) { _avisaErro('ml-brain:149', _e); }
+          try { require('../features/galeria/lentidao').nota('modelo de sentido: a linha separada FALHOU, vai rodar no principal (trava) — ' + ((e && (e.stack || e.message)) || e)); } catch (_e) { _avisaErro('ml-brain:146', _e); }
           _mlLocal = true;
-          try { require('../utils/ia-remoto').linha('ml').encerrar(); } catch (_e) { _avisaErro('ml-brain:151', _e); }
+          try { require('../utils/ia-remoto').linha('ml').encerrar(); } catch (_e) { _avisaErro('ml-brain:148', _e); }
         }
       }
       if (!ex) {
@@ -157,7 +154,7 @@ function load() {
         _tf.env.allowLocalModels = false;
         ex = await _tf.pipeline('feature-extraction', MODEL_ID, { dtype: 'q8', progress_callback: progresso });
       }
-      if (!isEnabled()) { try { if (ex && ex.dispose) await ex.dispose(); } catch (_e) { _avisaErro('ml-brain:160', _e); } emite({ tipo: 'parado' }); return false; }   // desligado durante o download
+      if (!isEnabled()) { try { if (ex && ex.dispose) await ex.dispose(); } catch (_e) { _avisaErro('ml-brain:157', _e); } emite({ tipo: 'parado' }); return false; }   // desligado durante o download
       _extractor = ex;
       _baseP = null; _baseVecs = null;
       emite({ tipo: 'pronto', pct: 100 });
@@ -177,7 +174,7 @@ function load() {
 async function unload() {
   const ex = _extractor;
   _extractor = null; _baseVecs = null; _baseP = null;
-  try { if (ex && typeof ex.dispose === 'function') await ex.dispose(); } catch (_e) { _avisaErro('ml-brain:180', _e); }
+  try { if (ex && typeof ex.dispose === 'function') await ex.dispose(); } catch (_e) { _avisaErro('ml-brain:177', _e); }
 }
 
 /* Teto de RAM (features/hardware.js): solta o modelo sem desligar a opção; quando a memória baixa, carrega de novo */
@@ -186,32 +183,32 @@ async function pausaMemoria(on) {
   on = !!on;
   if (on === _pausaMem) return;
   _pausaMem = on;
-  if (on) await unload(); else if (isEnabled()) load().catch((e) => _avisaErro('ml-brain:189', e));
+  if (on) await unload(); else if (isEnabled()) load().catch((e) => _avisaErro('ml-brain:186', e));
 }
 const pausadoMemoria = () => _pausaMem;
 
 /** Liga/desliga (grava mlEnabled; o onChange carrega ou libera o modelo). */
 function setEnabled(on) {
   config.set('mlEnabled', !!on);
-  if (on) load().catch((e) => _avisaErro('ml-brain:196', e)); else unload().catch((e) => _avisaErro('ml-brain:196', e));
+  if (on) load().catch((e) => _avisaErro('ml-brain:193', e)); else unload().catch((e) => _avisaErro('ml-brain:193', e));
   return !!on;
 }
 
 function init() {
   if (_unsubCfg) return;
   try {
-    _unsubCfg = config.onChange('mlEnabled', (v) => { if (v) load().catch((e) => _avisaErro('ml-brain:203', e)); else unload().catch((e) => _avisaErro('ml-brain:203', e)); });
-  } catch (_e) { _avisaErro('ml-brain:204', _e); }
+    _unsubCfg = config.onChange('mlEnabled', (v) => { if (v) load().catch((e) => _avisaErro('ml-brain:200', e)); else unload().catch((e) => _avisaErro('ml-brain:200', e)); });
+  } catch (_e) { _avisaErro('ml-brain:201', _e); }
   if (isEnabled()) {
     // Inicialização assíncrona com delay de 3s para não travar a abertura da barra
-    setTimeout(() => { load().catch((e) => _avisaErro('ml-brain:207', e)); }, 3000);
+    setTimeout(() => { load().catch((e) => _avisaErro('ml-brain:204', e)); }, 3000);
   }
 }
 
 function shutdown() {
-  try { if (_unsubCfg) { _unsubCfg(); _unsubCfg = null; } } catch (_e) { _avisaErro('ml-brain:212', _e); }
+  try { if (_unsubCfg) { _unsubCfg(); _unsubCfg = null; } } catch (_e) { _avisaErro('ml-brain:209', _e); }
   _flushAll();
-  unload().catch((e) => _avisaErro('ml-brain:214', e));
+  unload().catch((e) => _avisaErro('ml-brain:211', e));
 }
 
 /* ------------------------------------------------------------------ */
@@ -223,7 +220,7 @@ async function embed(text) {
   const t = String(text || '').trim().slice(0, 300);
   if (!t || !_extractor) return null;
   let fim = null;
-  try { fim = require('../features/galeria/lentidao').medir('sentido: calcular (' + (_extractor.remoto ? 'linha separada' : 'NO PRINCIPAL') + ')'); } catch (_e) { _avisaErro('ml-brain:226', _e); }
+  try { fim = require('../features/galeria/lentidao').medir('sentido: calcular (' + (_extractor.remoto ? 'linha separada' : 'NO PRINCIPAL') + ')'); } catch (_e) { _avisaErro('ml-brain:223', _e); }
   try {
     const out = await _extractor(t, { pooling: 'mean', normalize: true });
     return Float32Array.from(out.data);
@@ -610,7 +607,7 @@ async function unloadOllama() {
       fetch(OLLAMA_URL + '/api/generate', {
         method: 'POST', headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ model, keep_alive: 0 }), signal: AbortSignal.timeout(15000)
-      }).catch((e) => _avisaErro('ml-brain:613', e))));
+      }).catch((e) => _avisaErro('ml-brain:610', e))));
     return modelos;
   } catch (_) { return []; }
 }

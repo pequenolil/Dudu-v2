@@ -24,6 +24,7 @@ A pessoa trabalha no impulso e mistura assuntos. Organize por ela, sem cobrar.
 - Não renomeie o `Animatrix.exe`: o Godot exige o mesmo nome do arquivo `.pck`.
 - Depois de mudar código, rode `npm test`. Se não der para rodar ou testar no PC real, diga isso.
 - Se duas correções do mesmo problema falharem, pare e diga que informação falta.
+- Dados do usuário (.json em %AppData%\dudu-v2) são lidos e gravados pela camada única `src/main/dados.js` (`ler`, `gravar`, `gravarDepois`, `apagar`): gravação atômica com `.bak`, e arquivo estragado nunca é sobrescrito sem guardar uma cópia. Não grave JSON direto com `fs.writeFileSync`: o `npm test` conta essas gravações (`tests/dados.js`) e falha se subirem.
 - Erro nunca some em silêncio. Todo `catch` registra com a função única `_avisaErro('arquivo:linha', e)` (`src/main/utils/aviso-erro.js`), ou, se falhar for normal e não mudar nada, fica marcado assim: `catch (_) { /* esperado: motivo curto */ }`. O `npm test` conta os catches vazios e falha se o total passar do limite em `tests/catches-silenciosos.js`. Ao limpar um bloco, baixe o limite. Depois de mexer em linhas com `_avisaErro`, rode `node tests/renumera-avisos.js`.
 
 ## Onde procurar

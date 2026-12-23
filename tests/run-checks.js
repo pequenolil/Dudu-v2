@@ -37,7 +37,7 @@
  *      + partida de vôlei, dupla contra dupla: tests/volei.js
  *      + marcar pastas novas sozinho (1x por dia, PC parado, teto pequeno): tests/marcar-sozinho.js
  *      + Animatrix: "abrir animatrix" acha o .exe e a coluna ao lado da barra tem o ícone: tests/animatrix-coluna.js
- *      + Galeria: 1 clique abre a imagem; a imagem aberta vai inteira para o PureRef: tests/galeria-1clique.js
+ *      + Galeria: 1º clique escolhe, 2º abre; setas do teclado; a imagem aberta vai inteira para o PureRef: tests/galeria-1clique.js
  *      + animações dos arrastes (Galeria, lista da barra, painel do arrastar universal): tests/animacoes-arraste.js
  *      + avisos dos lembretes (quadro fechado, barra + notificação, aviso único repete e some): tests/avisos-lembretes.js
  *      + fase E: Configurações, boas-vindas, Lembretes, Mixer e Diário na mesma estrutura: tests/faseE-janelas.js
@@ -303,6 +303,18 @@ console.log('5) Chat aberto da barra (simulado)');
   const saida = (r.stdout || '') + (r.stderr || '');
   if (r.status === 0) passa('partida de tênis: dois Du-Dus, bola em arco exato até a raquete — tests/tenis.js');
   else falha('tenis.js', saida.split('\n').filter((l) => /FALHA|ERRO/.test(l)).slice(0, 3).join(' | '));
+}
+{
+  const r = spawnSync(process.execPath, [path.join(__dirname, 'calendario.js')], { encoding: 'utf8', cwd: RAIZ, timeout: 30000 });
+  const saida = (r.stdout || '') + (r.stderr || '');
+  if (r.status === 0) passa('calendário: datas especiais (Feliz Natal na véspera), uma vez por dia — tests/calendario.js');
+  else falha('calendario.js', saida.split('\n').filter((l) => /FALHA|Error/.test(l)).slice(0, 3).join(' | '));
+}
+{
+  const r = spawnSync(process.execPath, [path.join(__dirname, 'dados.js')], { encoding: 'utf8', cwd: RAIZ, timeout: 60000 });
+  const saida = (r.stdout || '') + (r.stderr || '');
+  if (r.status === 0) passa('camada de dados (Fase 0): gravação atômica com .bak, arquivo estragado não apaga nada — tests/dados.js');
+  else falha('dados.js', saida.split('\n').filter((l) => /FALHA|Error/.test(l)).slice(0, 3).join(' | '));
 }
 {
   const r = spawnSync(process.execPath, [path.join(__dirname, 'galeria-duplicadas.js')], { encoding: 'utf8', cwd: RAIZ, timeout: 120000 });

@@ -18,7 +18,7 @@
 const fs = require('fs');
 const path = require('path');
 
-const LIMITE = 935;   // 23/12/2026: 1016 antes; 935 depois do bloco 1 (voz, cérebro, atualização automática). Baixe a cada bloco.
+const LIMITE = 927;   // 23/12/2026: 1016 antes; 935 depois do bloco 1 (voz, cérebro, atualização); 927 com a camada de dados. Baixe a cada bloco.
 
 const RAIZ = path.resolve(__dirname, '..');
 /* código de terceiros, empacotado: não é nosso para mexer */

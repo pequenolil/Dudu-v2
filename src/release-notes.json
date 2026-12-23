@@ -339,5 +339,17 @@
       "Galeria: abrir Duplicadas com muitas fotos travava o Du-Du inteiro (com 20 mil imagens, uns 3 minutos parado, parecendo que tinha fechado). Agora os mesmos grupos aparecem na hora",
       "Mais erros que antes passavam em silêncio agora ficam anotados no registro do Du-Du (sem guardar conversas nem chaves), para achar problemas mais rápido"
     ]
+  },
+  "2.3.10": {
+    "titulo": "Du-Du 2.3.10",
+    "resumo": "A Galeria ficou mais fácil de usar pelo teclado, seus dados ficaram mais protegidos e o Du-Du ganhou um calendário de datas especiais. A próxima atualização sai só na semana que vem. Feliz Natal!",
+    "novidades": [
+      "Calendário do Du-Du: em datas especiais (Natal, Ano Novo, Páscoa, Halloween, Dia do Gamer, Dia Mundial da Arte…) ele deseja alguma coisa uma vez no dia. Na véspera de Natal ele deseja Feliz Natal a todos! Digite \"calendário\" na barra para ver as próximas datas",
+      "Galeria: o primeiro clique só escolhe a imagem (os detalhes aparecem no painel); clique de novo nela para abrir em tela cheia",
+      "Galeria: as setas do teclado andam pelas imagens (Shift + setas escolhe várias, Enter abre). Ao fechar a tela cheia, a imagem escolhida é a última que você viu",
+      "Galeria: os ícones da barra da esquerda agora acompanham a cor de cada tema",
+      "Tarefas, listas, gatilhos, frases aprendidas e memórias agora são gravados com uma cópia de segurança: se o PC desligar no meio, nada se perde",
+      "Aviso: o Du-Du só volta a ter atualizações na semana que vem. Boas festas!"
+    ]
   }
 }

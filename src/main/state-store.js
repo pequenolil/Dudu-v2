@@ -11,6 +11,7 @@
 const fs = require('fs');
 const path = require('path');
 const paths = require('./utils/paths');
+const dados = require('./dados');   // Fase 0: gravação atômica com .bak e leitura que não perde o arquivo estragado
 
 /* ---- Defaults ---- */
 
@@ -89,11 +90,7 @@ function persist() {
   if (_saveTimer) return;
   _saveTimer = setTimeout(() => {
     _saveTimer = null;
-    try {
-      const filePath = paths.statePath();
-      fs.mkdirSync(path.dirname(filePath), { recursive: true });
-      fs.writeFileSync(filePath, JSON.stringify(_data, null, 2), 'utf8');
-    } catch (_) { /* disk error — non-fatal */ }
+    dados.gravar(paths.statePath(), _data, { espaco: 2 });
   }, 500);
 }
 
@@ -106,7 +103,8 @@ function persist() {
 function init() {
   if (_data) return _data;
   let disk = {};
-  try { disk = JSON.parse(fs.readFileSync(paths.statePath(), 'utf8')); } catch (_) {}
+  disk = dados.ler(paths.statePath(), {});
+  if (!disk || typeof disk !== 'object' || Array.isArray(disk)) disk = {};
   _data = Object.assign(deepClone(DEFAULTS), disk);
   return _data;
 }
@@ -165,11 +163,7 @@ function onChange(keyPath, fn) {
 function flush() {
   if (_saveTimer) { clearTimeout(_saveTimer); _saveTimer = null; }
   if (!_data) return;
-  try {
-    const filePath = paths.statePath();
-    fs.mkdirSync(path.dirname(filePath), { recursive: true });
-    fs.writeFileSync(filePath, JSON.stringify(_data, null, 2), 'utf8');
-  } catch (_) {}
+  dados.gravar(paths.statePath(), _data, { espaco: 2 });
 }
 
 /** Reset to defaults (testing) */

@@ -33,16 +33,11 @@ const libFile  = () => path.join(app.getPath('userData'), 'biblioteca.json');
 const temaFile = () => path.join(app.getPath('appData'), 'DuDu', 'tema.json');
 
 function loadLib() {
-  try {
-    const j = JSON.parse(fs.readFileSync(libFile(), 'utf8'));
-    if (j && typeof j.path === 'string') _libRoot = j.path;
-  } catch (_) {}
+  const j = require('../dados').ler(libFile(), null);
+  if (j && typeof j.path === 'string') _libRoot = j.path;
 }
 function saveLib() {
-  try {
-    fs.mkdirSync(path.dirname(libFile()), { recursive: true });
-    fs.writeFileSync(libFile(), JSON.stringify({ path: _libRoot }));
-  } catch (_) {}
+  require('../dados').gravar(libFile(), { path: _libRoot });
 }
 /* Migra a pasta do app antigo (Leitor de Manga) na primeira vez. */
 function migra() {
