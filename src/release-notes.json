@@ -351,5 +351,18 @@
       "Tarefas, listas, gatilhos, frases aprendidas e memórias agora são gravados com uma cópia de segurança: se o PC desligar no meio, nada se perde",
       "Aviso: o Du-Du só volta a ter atualizações na semana que vem. Boas festas!"
     ]
+  },
+  "2.3.11": {
+    "titulo": "Du-Du 2.3.11",
+    "resumo": "Lembra quando eu disse que a 2.3.10 era a última até a semana que vem? Pois é. O Du-Du ouviu \"boas festas\" e entendeu \"bora consertar mais umas coisas\". Agora é de verdade (juraria de dedinho, mas o Du-Du não tem dedo, então fica jurado de pé junto): microfone à sua escolha, Galeria leve com pastas pesadas, relatório de bug que se monta sozinho e a bolinha que parou de aparecer do nada.",
+    "novidades": [
+      "Dá para escolher o microfone que o Du-Du usa para te ouvir (Configurações → Voz do Du-Du → Microfone). Vale para o F1 e para a escuta por \"Dudu\"; antes era sempre o padrão do Windows",
+      "Galeria: a primeira leitura de pastas pesadas (fotos 8K…) não deixa mais o PC travando. Ela lê em ritmo mais leve, vai bem devagar em jogo, e mostra uma faixa \"Lendo suas pastas…\" com botão de pausar. A marcação pela IA não fica mais lenta",
+      "A bolinha de tênis aparecia do nada com o modo companheiro desligado (era o Du-Du tenista sacando escondido). Agora ele só saca quando está aparecendo na tela",
+      "Ao reportar um bug pelo Du-Du, vai junto um diagnóstico (Galeria, travadas, placa de vídeo, memória e últimos avisos), sem buscas, nomes de arquivo nem chaves. Você vê tudo antes de enviar",
+      "Quando algo dá errado (uma janela trava ou fecha sozinha, a Galeria travando, um erro repetindo), o Du-Du avisa e deixa o relatório pronto na barra: é só apertar Enter. No máximo uma vez a cada 20 minutos; \"não sugerir relatórios\" desliga",
+      "Extensão de arrastar 1.4: no X/Twitter, a foto aberta em tela cheia arrasta direto (para o PureRef, o Explorer, a Galeria…), sem precisar do Alt. Depois de atualizar, recarregue a extensão em chrome://extensions",
+      "Promessa renovada: esta sim é a última até a semana que vem. Se aparecer outra, a culpa é dos amigos que acharam bugs. Feliz Natal!"
+    ]
   }
 }

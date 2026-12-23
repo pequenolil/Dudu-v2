@@ -41,7 +41,21 @@ const _indexando = new Map();   // raiz -> Promise
 const _deNovo = new Set();      // raiz que mudou durante a indexação
 const _timersPasta = new Map();
 let _timerPins = null;
-let _progresso = null;          // { raiz, feitos, achados } durante a indexação
+let _progresso = null;          // { raiz, feitos, novos, pausado } durante a indexação
+/* Leitura das pastas em ritmo leve (23/12: 10 GB de fotos 8K do Otaene deixavam o PC inteiro a 4 fps): depois de cada
+ * imagem NOVA enorme (> 20 MP) uma pausa do mesmo tamanho do tempo que ela levou (60 ms a 1 s: metade do PC fica livre); em jogo ou com o Du-Du economizando, bem mais devagar; e dá para pausar
+ * pela faixa da Galeria. A marcação pela IA não fica mais lenta: ela depende da cota da nuvem, bem mais lenta que isto. */
+let _pausado = false, _pausaAte = 0;   // pausa vale 30 min (se a pessoa esquecer, a leitura volta sozinha)
+const _dorme = (ms) => new Promise((r) => setTimeout(r, ms));
+function pausarLeitura(on) { _pausado = !!on; _pausaAte = _pausado ? Date.now() + 30 * 60 * 1000 : 0; if (_progresso) { _progresso = Object.assign({}, _progresso, { pausado: _pausado }); _avisa('progresso'); } return { ok: true, pausado: _pausado }; }
+async function _ritmo(mp, gasto) {
+  while (_pausado && Date.now() < _pausaAte) await _dorme(500);
+  if (_pausado) pausarLeitura(false);
+  let ocupado = false;
+  try { ocupado = require('../../game/game-overlay').isGameMode() || require('../hardware').economizando(); } catch (_) { /* esperado: sem esses módulos (Galeria sozinha), ritmo normal */ }
+  if (ocupado) await _dorme(mp > 20 ? 800 : 250);
+  else if (mp > 20) await _dorme(Math.max(60, Math.min(1000, +gasto || 0)));   // descansa o mesmo tempo que gastou: metade do PC fica livre
+}
 let _eagleSync = null, _eagleUlt = null, _eagleTimer = null, _vetTimer = null, _iniciado = false;
 let _tokCache = new Map();      // id -> { k, toks, str }
 let _eaglePastas = [];          // árvore achatada das pastas do Eagle: { id, nome, caminho, pai, nivel }
@@ -300,6 +314,7 @@ function _tagsDaPasta(arq, raiz) {
 }
 
 async function _processa(arq, raiz) {
+  _processa.novo = false; _processa.mp = 0;   // quem chamou sabe se foi lida de verdade (e o tamanho) para o ritmo
   let st;
   try { st = await fs.promises.stat(arq); } catch (_) { return null; }
   if (!st.size) return null;
@@ -312,6 +327,7 @@ async function _processa(arq, raiz) {
     return id;
   }
   const dim = img.dimensoes(arq);
+  _processa.novo = true; _processa.mp = dim ? (dim.w * dim.h) / 1e6 : 0;
   const mini = await img.miniatura(arq, 320);
   let an = { hash: null, cores: [] };
   if (mini) {
@@ -342,13 +358,13 @@ function indexarPasta(raiz, opc = {}) {
   if (_indexando.has(raiz)) { _deNovo.add(raiz); return _indexando.get(raiz); }
   const pr = (async () => {
     const vistos = new Set();
-    let feitos = 0, completo = true;
+    let feitos = 0, novos = 0, completo = true;
     const v0 = banco.versao();
     /* rápido (padrão): subpastas que não mudaram desde a última vez são puladas. Completo: "Reindexar" */
     const antes = opc.completo ? null : _datasDe(raiz);
     const agora = {};
     let porPasta = null;
-    _progresso = { raiz, feitos: 0 };
+    _progresso = { raiz, feitos: 0, novos: 0, pausado: _pausado };
     _avisa('progresso');
     try {
       if (!fs.existsSync(raiz)) { completo = false; return { ok: false, msg: 'A pasta não existe mais: ' + raiz }; }
@@ -358,9 +374,11 @@ function indexarPasta(raiz, opc = {}) {
           for (const id of porPasta.get(arq.pulou.toLowerCase()) || []) vistos.add(id);
           continue;
         }
+        const t0 = Date.now();
         const id = await _processa(arq, raiz);
         if (id) vistos.add(id);
-        if (++feitos % 20 === 0) { _progresso = { raiz, feitos }; _avisa('progresso'); await new Promise((r) => setImmediate(r)); }
+        if (_processa.novo) { novos++; await _ritmo(_processa.mp, Date.now() - t0); }
+        if (++feitos % 20 === 0) { _progresso = { raiz, feitos, novos, pausado: _pausado }; _avisa('progresso'); await new Promise((r) => setImmediate(r)); }
       }
     } catch (e) { completo = false; console.error('[galeria] indexar', raiz, e && e.message); }
     finally {
@@ -1649,7 +1667,7 @@ module.exports = {
   _nomePin, _renomeiaPins, _recuperaPins, _tagsDaPasta, _memoLimpa,
   init, shutdown, estado, buscar, item, salvar, parecidas, explorar, duplicadas, _gruposIguais, colecoes, tagsMaisUsadas,
   adicionarPasta, removerPasta, mudarPasta, pastaOrfaParecida, reindexar, indexarPasta, sincronizarEagle, vetorizar, mandarProEagle,
-  arquivo, miniaturaArquivo, miniaturaDoItem, onMudou, textoDe, textoSentido,
+  arquivo, miniaturaArquivo, miniaturaDoItem, onMudou, pausarLeitura, _ritmo, textoDe, textoSentido,
   aposMarcar: () => { _agendaVetores(); _avisa('ia'); },
   adicionarArquivo,
   contextoIa,

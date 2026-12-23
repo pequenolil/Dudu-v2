@@ -1338,7 +1338,7 @@
     micUI(true);
     estadoVoz('Ouvindo… pode falar (para sozinho quando você termina; F1 de novo envia já)');
     bipe(true);
-    navigator.mediaDevices.getUserMedia({ audio: true }).then(function(stream) {
+    pegaMic(true).then(function(stream) {
       micStream = stream; audioChunks = [];
       vigiaSilencio(stream);
       var rec = new MediaRecorder(stream);
@@ -1461,11 +1461,39 @@
     }
   }, true);
 
+  /* ---- microfone escolhido em Configurações → Voz (voz.microfone = { id, nome }); vazio = padrão do Windows.
+        Lido a cada vez (trocar não precisa reiniciar). O id pode mudar: acha também pelo nome. Se sumiu ou falhar,
+        usa o padrão (pedido do Otaene, 23/12: o padrão dele é o NVIDIA Broadcast). ---- */
+  function audioDoMic(base) {
+    var api = window.api;
+    var ler = (api && api.invoke) ? Promise.resolve(api.invoke('cfg:get', 'voz.microfone')).catch(function() { return null; }) : Promise.resolve(null);
+    return ler.then(function(r) {
+      var m = (r && typeof r === 'object' && 'ok' in r && 'data' in r) ? r.data : r;
+      if (!m || (!m.id && !m.nome) || !navigator.mediaDevices.enumerateDevices) return base;
+      return navigator.mediaDevices.enumerateDevices().then(function(ds) {
+        var ins = ds.filter(function(d) { return d.kind === 'audioinput'; });
+        var d = ins.filter(function(x) { return m.id && x.deviceId === m.id; })[0] || ins.filter(function(x) { return m.nome && x.label === m.nome; })[0];
+        if (!d) return base;
+        var a = (base && typeof base === 'object') ? Object.assign({}, base) : {};
+        a.deviceId = { exact: d.deviceId };
+        return a;
+      }).catch(function() { return base; });
+    });
+  }
+  function pegaMic(base) {
+    return audioDoMic(base).then(function(a) {
+      return navigator.mediaDevices.getUserMedia({ audio: a }).catch(function(e) {
+        if (a !== base) return navigator.mediaDevices.getUserMedia({ audio: base });   // o escolhido falhou: padrão
+        throw e;
+      });
+    });
+  }
+
   /* ---- Escuta contínua (wake word "Dudu"): detecta fala por energia, manda cada trecho ao Whisper local;
         o main descarta tudo que não começa com "dudu". Nada é gravado em disco. ---- */
   function ligarWake() {
     if (wakeCtx || !navigator.mediaDevices) return;
-    navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } }).then(function(stream) {
+    pegaMic({ echoCancellation: true, noiseSuppression: true, autoGainControl: true }).then(function(stream) {
       if (!wakeOn) { stream.getTracks().forEach(function(t) { t.stop(); }); return; }
       var AC = window.AudioContext || window.webkitAudioContext;
       var ctx;

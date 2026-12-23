@@ -466,6 +466,48 @@
     escolhe(d);
   }, true);
 
+  /* ---------- X/Twitter: arrastar a foto aberta em tela cheia (23/12) ----------
+   * Na foto aberta, o X segura o mousedown (é o gesto de passar de foto com o mouse) e o arraste normal nem começa:
+   * só com Alt + a extensão. Ali, o mousedown na foto não chega ao X e a foto vira arrastável de verdade: dá para
+   * soltar no PureRef, no Explorer, na Galeria… Passar de foto continua pelas setas do teclado e pelos botões < >. */
+  const _noX = /^(?:www\.|mobile\.)?(?:x|twitter)\.com$/.test(location.hostname);
+  const _fotoAberta = (e) => {
+    if (!_noX || !ligado || e.button !== 0 || e.altKey) return null;
+    const t = e.target;
+    if (!t || !t.closest || !t.closest('[aria-modal="true"]')) return null;   // só a foto aberta (na timeline já arrasta)
+    const im = imagemDe(t, null) || imagemNoPonto(e.clientX, e.clientY);
+    if (!im || !/pbs\.twimg\.com\/media\//.test(im.url || '')) return null;
+    return im;
+  };
+  const _orig = (u) => { try { const x = new URL(u); if (x.searchParams.has('name')) x.searchParams.set('name', 'orig'); return x.href; } catch (_) { return u; } };
+  let _xArr = null;
+  const _seguraX = (e) => {
+    const im = _fotoAberta(e); if (!im) return;
+    e.stopPropagation();   // o X não vê o mousedown (não bloqueia o arraste); o nosso dragstart e os da página seguem
+    const t = e.target;
+    if (t.draggable !== true) { try { t.draggable = true; t.style.webkitUserDrag = 'element'; } catch (_) {} }
+    _xArr = { el: t, url: _orig(im.url), mini: im.mini };
+  };
+  window.addEventListener('pointerdown', _seguraX, true);
+  window.addEventListener('mousedown', _seguraX, true);
+  window.addEventListener('dragstart', (e) => {
+    if (!_xArr || e.target !== _xArr.el) return;
+    const a = _xArr; _xArr = null;
+    e.stopPropagation();   // os dragstart do X (que cancelam) não rodam; o nosso, na janela, já rodou
+    if (e.target.tagName === 'IMG' || !e.dataTransfer) return;   // <img>: o navegador já leva a imagem
+    /* camada por cima da foto: monta o que o navegador mandaria para uma <img> (o arquivo inteiro, em tamanho original) */
+    try {
+      const nome = (new URL(a.url).pathname.split('/').pop() || 'imagem') + '.' + ((new URL(a.url).searchParams.get('format')) || 'jpg');
+      e.dataTransfer.effectAllowed = 'copy';
+      e.dataTransfer.setData('text/uri-list', a.url);
+      e.dataTransfer.setData('text/plain', a.url);
+      e.dataTransfer.setData('text/html', '<img src="' + a.url.replace(/"/g, '&quot;') + '">');
+      e.dataTransfer.setData('DownloadURL', 'image/' + (/png$/.test(nome) ? 'png' : 'jpeg') + ':' + nome + ':' + a.url);
+      const fant = new Image(); fant.src = a.mini; e.dataTransfer.setDragImage(fant, 20, 20);
+    } catch (_) {}
+  }, true);
+  window.addEventListener('mouseup', () => { _xArr = null; }, true);
+
   /* ---------- Alt + arrastar: o arrasto é nosso (funciona onde o site não deixa arrastar a imagem) ---------- */
   let _pd = null, _suprimeClique = 0;
   window.addEventListener('mousedown', (e) => {

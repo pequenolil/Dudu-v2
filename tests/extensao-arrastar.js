@@ -102,6 +102,13 @@ global.chrome = {
   const ctx = enviados.find((x) => /\/dudu\/contexto$/.test(x.u));
   checa('contexto vai para /dudu/contexto com o artista e o post', ctx && ctx.corpo.artista === '@a' && ctx.corpo.pagina === 'https://x.com/a/status/1', JSON.stringify(ctx));
 
+  /* X: a foto aberta em tela cheia arrasta sem Alt (o X segurava o mousedown) — conferido no Chrome com uma página
+     igual à do X: sem a correção o arraste não começa; com ela sai o arquivo (Files) */
+  const fs = require('fs');
+  const ext14 = fs.readFileSync(path.join(RAIZ, 'extensao-arrastar/arrastar.js'), 'utf8');
+  checa('X: a foto aberta arrasta sem Alt (mousedown não chega ao X; camada por cima vira arrastável com a imagem original)',
+    /const _noX = /.test(ext14) && /closest\('\[aria-modal="true"\]'\)/.test(ext14) && /window\.addEventListener\('mousedown', _seguraX, true\)/.test(ext14) && /setData\('DownloadURL'/.test(ext14) && /searchParams\.set\('name', 'orig'\)/.test(ext14) && /"version": "1\.4\.0"/.test(fs.readFileSync(path.join(RAIZ, 'extensao-arrastar/manifest.json'), 'utf8')));
+
   console.log('\n' + ok + ' ok, ' + falhas + ' falha(s)');
   process.exit(falhas ? 1 : 0);
 })().catch((e) => { console.error('ERRO NO TESTE:', e); process.exit(2); });

@@ -1173,8 +1173,24 @@
       el('span', { class: 'tr' }, el('i', { style: 'width:' + pct + '%' })),
       el('span', { text: grande ? _n(feitas) + ' de ' + _n(tot) + ' marcadas (' + String(pct).replace('.', ',') + '%) · ' + _n(faltam) + ' sem marcação' : String(pct).replace('.', ',') + '% marcadas' }));
   }
+  /* faixa da primeira leitura: aparece só quando há imagens NOVAS sendo lidas (pasta nova, primeira vez) */
+  function faixaLeitura() {
+    const f = $('#faixaLeitura'); if (!f) return;
+    const ix = (S.est || {}).indexando;
+    if (!ix || !(ix.novos > 0)) { f.hidden = true; return; }
+    f.hidden = false;
+    f.classList.toggle('pausada', !!ix.pausado);
+    const n = (ix.novos || 0).toLocaleString('pt-BR');
+    f.querySelector('.txt').textContent = ix.pausado
+      ? 'Leitura das pastas pausada por até 30 min (' + n + ' imagens novas lidas até agora).'
+      : 'Lendo suas pastas: ' + n + ' imagens novas até agora. O PC pode ficar um pouco mais lento até terminar.';
+    const b = $('#btPausaLeitura');
+    b.textContent = ix.pausado ? 'Continuar' : 'Pausar';
+    b.onclick = async () => { b.disabled = true; try { await G.pausarLeitura(!ix.pausado); await atualizaEstado(); } finally { b.disabled = false; } };
+  }
   function rodape() {
     const e = S.est || {};
+    faixaLeitura();
     const fi = $('#fIdx');
     fi.textContent = e.indexando ? 'Indexando ' + nomePasta(e.indexando.raiz) + '… ' + (e.indexando.feitos || 0) : (e.total || 0) + (e.total === 1 ? ' imagem' : ' imagens');
     if (!e.indexando && e.total) fi.append(barraMarcadas(e));

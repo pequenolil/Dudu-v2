@@ -27,7 +27,7 @@ const CFG_TOGGLE_PERMITIDAS = new Set([
   'pin', 'spin', 'login', 'comp', 'guarda', 'diarioAuto', 'fechar', 'dev',
   // settings / onboarding
   'ai.provider', 'ai.gemini.key', 'ai.claude.key', 'ai.openrouter.key',
-  'ai.groq.key', 'ai.cerebras.key', 'ai.nvidia.key', 'ai.livres', 'voz.nuvem', 'arrastar.borda', 'arrastar.mascote', 'arrastar.noNavegador', 'arrastar.sons',   // IAs grátis (vão na frente da cadeia); voz pela Groq
+  'ai.groq.key', 'ai.cerebras.key', 'ai.nvidia.key', 'ai.livres', 'voz.nuvem', 'voz.microfone', 'arrastar.borda', 'arrastar.mascote', 'arrastar.noNavegador', 'arrastar.sons',   // IAs grátis (vão na frente da cadeia); voz pela Groq
   'ai.gemini.model', 'ai.claude.model', 'ai.openrouter.model', 'ai.ollama.modelLarge',
   'tts.fish.voiceId', 'tts.eleven.voiceId', 'feedback.discordWebhook',
   'screenFreq', 'screenPct', 'talkCooldown', 'ttsVolume', 'ttsProvider', 'aiProvider', 'aiModel',
@@ -96,7 +96,8 @@ function _cfgGetSeguro(key, fb) {
 function _efeitoCfg(k, v) {
   if (k === 'appearance.cursor') { try { require('../features/cursores').ligar(!!v).catch(() => {}); } catch (_e) { _avisaErro('ipc-config:97', _e); } }
   if (k === 'arrastar.borda') { try { require('../features/arrastar-universal').refazBorda(); } catch (_e) { _avisaErro('ipc-config:98', _e); } }
-  if (k === 'appearance.cursorEstilo') { try { require('../features/cursores').escolher(v).catch(() => {}); } catch (_e) { _avisaErro('ipc-config:99', _e); } }
+  if (k === 'voz.microfone' && config.get('voz.wakeWord', false) === true) { setWakeWord(false); setWakeWord(true); }   // escuta ligada: reabre já com o microfone novo
+  if (k === 'appearance.cursorEstilo') { try { require('../features/cursores').escolher(v).catch(() => {}); } catch (_e) { _avisaErro('ipc-config:100', _e); } }
 }
 
 /** Mapa de chaves flat legadas (renderer) para dot-paths corretos (config-store). */
@@ -123,6 +124,11 @@ function _cfgTransform(flatKey, val) {
   if (flatKey === 'desempenho.tetoRamMB') { const n = Math.round(+val || 0); return n >= 300 ? Math.min(16000, n) : 0; }   // 0 = automático
   if (flatKey === 'desempenho.perfil') return ['leve', 'normal', 'forte'].includes(String(val)) ? String(val) : 'auto';
   if (['desempenho.economizarNaBateria', 'desempenho.fecharEscondidas', 'desempenho.pesadoSoParado', 'desempenho.olharCPU'].includes(flatKey)) return !!val;
+  if (flatKey === 'voz.microfone') {   // { id, nome } do microfone escolhido; vazio = padrão do Windows
+    if (!val || typeof val !== 'object') return null;
+    const id = String(val.id || '').slice(0, 200), nome = String(val.nome || '').slice(0, 120);
+    return id || nome ? { id, nome } : null;
+  }
   if (flatKey === 'appearance.cursorEstilo') return /^[a-z0-9]{1,24}$/.test(String(val || '')) ? String(val) : '';   // '' = igual à barra
   return val;
 }
@@ -130,7 +136,7 @@ function _cfgTransform(flatKey, val) {
 /* Depois de gravar: o intervalo de comentários de tela é um sorteio entre min e max (max = 2x o mínimo). */
 function _depoisDeGravar(mapped, v) {
   if (mapped === 'screenCapture.intervalMinutes.min') config.set('screenCapture.intervalMinutes.max', Math.min(480, v * 2));
-  if (mapped === 'ai.nvidia.key' && v) { try { require('../ai/nvidia-sonda').agendar(5000); } catch (_e) { _avisaErro('ipc-config:133', _e); } }
+  if (mapped === 'ai.nvidia.key' && v) { try { require('../ai/nvidia-sonda').agendar(5000); } catch (_e) { _avisaErro('ipc-config:139', _e); } }
 }
 
 /** Voice ID do Fish: vazio = volta para a voz padrão; URL da voz vira o ID; o resto é recusado com explicação. */
@@ -143,7 +149,7 @@ function _confereFishVoz(v) {
   }
   return id;
 }
-function _voiceIdMudou(k) { if (k === 'tts.fish.voiceId' || k === 'tts.eleven.voiceId') { try { tts.resetAvisos(); } catch (_e) { _avisaErro('ipc-config:146', _e); } } }
+function _voiceIdMudou(k) { if (k === 'tts.fish.voiceId' || k === 'tts.eleven.voiceId') { try { tts.resetAvisos(); } catch (_e) { _avisaErro('ipc-config:152', _e); } } }
 
 /** cfg:toggle — só chaves da lista; aceita (chave, valor) ou ({ chave: valor, ... }). Nunca devolve segredo. */
 function _cfgToggleSeguro(key, val) {

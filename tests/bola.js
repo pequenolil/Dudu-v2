@@ -55,5 +55,7 @@ checa('modelo da bola no app', fs.existsSync(path.join(RAIZ, 'assets/personagens
 B.fechar(); B.abrir({ x: 300, y: 500, vx: 1450, vy: 120 });
 const s3 = B._estado();
 checa('saque do tenista: a bola sai da raquete já voando para a direita', s3.x === 300 && s3.y === 500 && s3.vx === 1450);
+const ipc = fs.readFileSync(path.join(RAIZ, 'src/main/ipc-registry.js'), 'utf8');
+checa('o tenista só saca com o mascote aparecendo (modo companheiro desligado: nada de bola do nada)', /comp:preparaBola', \(\) => \{ if \(!_mascoteNaTela\(\)\) return;/.test(ipc) && /comp:lancaBola', \(_e, p\) => \{ if \(!_mascoteNaTela\(\)\) return;/.test(ipc) && /require\('\.\/features\/companion'\)\.isOpen\(\)/.test(ipc));
 console.log('\n' + ok + ' ok, ' + falhas + ' falha(s)');
 process.exit(falhas ? 1 : 0);

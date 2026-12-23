@@ -392,7 +392,8 @@ app.whenReady().then(async () => {
   const _passo = (nome, fn) => { try { const r = fn(); if (r && typeof r.catch === 'function') r.catch((e) => console.error('[index] ' + nome + ':', e && e.message)); } catch (e) { console.error('[index] ' + nome + ':', e && e.message); } };
   try { await tts.init(); } catch (e) { console.error('[index] tts.init:', e && e.message); }
   _passo('companion.init', () => companion.init(windows.getCompanion()));
-  _passo('calendario', () => require('./features/calendario').iniciar());   // datas especiais (Feliz Natal na véspera…)
+  _passo('calendario', () => require('./features/calendario').iniciar());
+  _passo('vigia', () => require('./features/vigia-problemas').iniciar());   // algo deu errado: sugere o relatório   // datas especiais (Feliz Natal na véspera…)
   try { await spotify.init(); } catch (e) { console.error('[index] spotify.init:', e && e.message); }
   _passo('tarefas.iniciar', () => require('./features/tarefas').iniciar());
   _passo('gatilhos.iniciar', () => require('./features/gatilhos').iniciar());

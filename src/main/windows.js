@@ -1104,6 +1104,8 @@ function showCommand(opts) {
   if (manter) return;
   c.webContents.send('cmd:reset');
   _greetDaily(c);   // saudação só na primeira abertura do dia
+  /* o Du-Du notou um problema e sugeriu o relatório (features/vigia-problemas): já vem escrito, é só apertar Enter */
+  try { const t = require('./features/vigia-problemas').pegaPendente(); if (t) setTimeout(() => { if (!c.isDestroyed()) c.webContents.send('cmd:preencher', t); }, 150); } catch (_e) { console.warn('[windows] relatório pendente:', _e && _e.message); }
 }
 
 const _MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];

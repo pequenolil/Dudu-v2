@@ -130,6 +130,14 @@
         <button type="button" class="btn-link" data-link="eleven-vozes">Abrir as vozes do ElevenLabs ↗</button>
       </div>
       <div class="field">
+        <label for="mic">Microfone (para o Du-Du te ouvir)</label>
+        <div class="row-input">
+          <select id="mic"><option value="">Padrão do Windows</option></select>
+          <button type="button" class="btn-secondary" id="mic-atualiza" title="Procurar os microfones de novo (ligou um agora?)">Atualizar</button>
+        </div>
+        <p class="field-hint">Vale para o F1 e para a escuta por “Dudu”. Se o escolhido for desconectado, ele usa o padrão do Windows.</p>
+      </div>
+      <div class="field">
         <label for="volume">Volume da voz</label>
         <div class="row-input">
           <input type="range" id="volume" min="0" max="100" step="5" value="80">

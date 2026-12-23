@@ -3,6 +3,8 @@
  * @module feedback-webhook
  * @description Send bug reports and feedback to Discord via webhook.
  * - Coleta: mensagem, versão do app, Windows, IA ativa, jogo em foco, últimos erros
+ * - Bug e reclamação levam também o diagnóstico (features/diagnostico-relatorio.js): Galeria, travadas, placa de vídeo,
+ *   memória por parte e últimos avisos, tudo limpo de buscas, nomes de arquivo, chaves e nome do usuário
  * - Envia um Embed formatado ao Discord
  * - Cooldown de 15s entre reportes
  * - Sem expor chaves de API
@@ -170,6 +172,13 @@ async function sendFeedback(message, type = 'bug') {
     const recentErrors = getRecentErrors();
     const memoria = getMemoria();
     const recursos = getRecursos();
+    /* bug/reclamação: o diagnóstico vai junto, sem ninguém precisar caçar arquivo (no máximo 5 s para juntar) */
+    let diag = [];
+    if (/^(bug|reclam|complain|reportar)/i.test(String(type || ''))) {
+      try {
+        diag = await Promise.race([require('./diagnostico-relatorio').coletar(), new Promise((r) => setTimeout(() => r([]), 5000))]);
+      } catch (_e) { console.warn('[feedback-webhook] diagnóstico:', _e && _e.message); diag = []; }
+    }
 
     // Mostrar ao usuário exatamente o que vai sair, e só seguir se ele confirmar
     const info = infoTipo(type);
@@ -183,7 +192,7 @@ async function sendFeedback(message, type = 'bug') {
       ['Memória', memoria],
       ['Recursos', recursos],
       ['Erros recentes', recentErrors]
-    ]);
+    ].concat(diag));
     if (!confirmou) return { ok: false, msg: 'Envio cancelado. Nada foi enviado.' };
     _lastReportTime = Date.now();
 
@@ -202,7 +211,7 @@ async function sendFeedback(message, type = 'bug') {
         { name: 'Memória', value: memoria, inline: true },
         { name: 'Recursos', value: recursos, inline: false },
         { name: 'Erros recentes', value: '```\n' + recentErrors + '\n```', inline: false }
-      ],
+      ].concat(diag.map(([k, v]) => ({ name: k, value: '```\n' + String(v).replace(/```/g, "'''") + '\n```', inline: false }))),
       timestamp: new Date().toISOString(),
       footer: { text: 'Sistema de relatórios do Du-Du v2' }
     };

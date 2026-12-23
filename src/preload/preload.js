@@ -353,6 +353,7 @@ contextBridge.exposeInMainWorld('api', {
     consultaInicial: () => ipcRenderer.invoke('galeria:consultaInicial'),
     extraInicial: () => ipcRenderer.invoke('galeria:extraInicial'),
     reindexar: () => ipcRenderer.invoke('galeria:reindexar'),
+    pausarLeitura: (on) => ipcRenderer.invoke('galeria:pausarLeitura', !!on),
     adicionarPasta: () => ipcRenderer.invoke('galeria:adicionarPasta'),
     removerPasta: (p) => ipcRenderer.invoke('galeria:removerPasta', p),
     mudarPasta: (p) => ipcRenderer.invoke('galeria:mudarPasta', p),   // "mudou de lugar": leva as tags para o caminho novo

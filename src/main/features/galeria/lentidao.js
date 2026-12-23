@@ -17,6 +17,9 @@ let _arq = null, _timer = null, _ult = 0, _buf = [], _gravaT = null;
 const _recentes = [];   // { nome, ini, fim, ms }
 const _abertas = new Map();
 let _seq = 0;
+let _aoTravar = null;   // features/vigia-problemas: sugere o relatório quando trava demais
+function aoTravar(fn) { _aoTravar = typeof fn === 'function' ? fn : null; }
+const _avisaTrava = (ms, onde) => { if (_aoTravar) { try { _aoTravar(ms, onde); } catch (_) { /* esperado: a vigia nunca pode derrubar o registro */ } } };
 
 const _agora = () => Number(process.hrtime.bigint() / 1000000n);
 const _hora = () => new Date().toTimeString().slice(0, 8);
@@ -61,6 +64,7 @@ function _tique() {
   const quem = _recentes.filter((r) => r.fim >= ini).map((r) => r.nome + ' ' + r.ms + 'ms');
   const rodando = [..._abertas.values()].map((a) => a.nome + ' (' + (t - a.ini) + 'ms, ainda)');
   _escreve('TRAVOU ' + atraso + 'ms · ' + ([...quem, ...rodando].join(' | ') || 'sem tarefa marcada'));
+  _avisaTrava(atraso, 'principal');
 }
 
 function ligar(pasta) {
@@ -78,10 +82,10 @@ function daJanela(o) {
   if (!o || typeof o !== 'object') return;
   const ms = Math.round(+o.ms || 0);
   if (o.tipo === 'busca') _escreve('janela: busca "' + String(o.texto || '').slice(0, 40) + '" → ' + ms + 'ms até aparecer (' + (+o.n || 0) + ' resultados; principal ' + Math.round(+o.principal || 0) + 'ms)');
-  else if (o.tipo === 'longtask' && ms >= 100) _escreve('janela TRAVOU ' + ms + 'ms' + (o.onde ? ' · ' + String(o.onde).slice(0, 80) : ''));
+  else if (o.tipo === 'longtask' && ms >= 100) { _escreve('janela TRAVOU ' + ms + 'ms' + (o.onde ? ' · ' + String(o.onde).slice(0, 80) : '')); _avisaTrava(ms, 'janela'); }
 }
 
 /** Anota um fato no registro (ex.: a linha separada da IA abriu ou falhou, e por quê). */
 function nota(texto) { _escreve(String(texto).replace(/\s+/g, ' ').slice(0, 400)); }
 
-module.exports = { ligar, desligar, medir, sinc, daJanela, nota, _teste: { tique: _tique, recentes: _recentes, setUlt: (v) => { _ult = v; }, buf: () => _buf } };
+module.exports = { ligar, desligar, medir, sinc, daJanela, nota, aoTravar, _teste: { tique: _tique, recentes: _recentes, setUlt: (v) => { _ult = v; }, buf: () => _buf } };

@@ -31,6 +31,7 @@ function register(windows) {
   h('galeria:consultaInicial', () => windows.galeriaConsultaInicial());
   h('galeria:extraInicial', () => (windows.galeriaExtraInicial ? windows.galeriaExtraInicial() : null));
   h('galeria:reindexar', () => gal.reindexar());
+  h('galeria:pausarLeitura', (_e, on) => gal.pausarLeitura(!!on));   // faixa "Lendo suas pastas…": pausar/continuar
   h('galeria:removerPasta', (p) => gal.removerPasta(p));
   h('galeria:mudarPasta', async (antiga) => {   // botão "mudou de lugar" da pasta: escolhe onde ela está agora
     const win = BrowserWindow.getFocusedWindow() || windows.getGaleria();

@@ -204,13 +204,17 @@ function register(windows) {
   ipcMain.on('bola:larga', () => { try { require('./features/bola').larga(); } catch (_e) { _avisaErro('ipc:204', _e); } });
   ipcMain.on('bola:hit', (_e, v) => { try { require('./features/bola').hit(!!v); } catch (_e2) { _avisaErro('ipc:205', _e2); } });
   ipcMain.removeAllListeners('comp:lancaBola'); ipcMain.removeAllListeners('comp:preparaBola');
-  ipcMain.on('comp:preparaBola', () => { try { require('./features/bola').preparar(); } catch (_e) { _avisaErro('ipc:207', _e); } });
-  ipcMain.on('comp:lancaBola', (_e, p) => { try { require('./features/bola').abrir(p || {}); } catch (_e2) { _avisaErro('ipc:208', _e2); } });   // Du-Du tenista saca: a bola dele vira a bolinha solta
-  ipcMain.on('bola:fechar', () => { try { require('./features/bola').fechar(); } catch (_e) { _avisaErro('ipc:209', _e); } });
+  /* o saque de brincadeira do Du-Du tenista só vale com o mascote aparecendo: com o modo companheiro desligado a janela
+     dele continua viva, escondida, e (backgroundThrottling: false) o renderer não sabe que está escondido — a bola
+     aparecia do nada (relato do Lucas, 23/12) */
+  const _mascoteNaTela = () => { try { return require('./features/companion').isOpen(); } catch (_e) { _avisaErro('ipc:210', _e); return false; } };
+  ipcMain.on('comp:preparaBola', () => { if (!_mascoteNaTela()) return; try { require('./features/bola').preparar(); } catch (_e) { _avisaErro('ipc:211', _e); } });
+  ipcMain.on('comp:lancaBola', (_e, p) => { if (!_mascoteNaTela()) return; try { require('./features/bola').abrir(p || {}); } catch (_e2) { _avisaErro('ipc:212', _e2); } });   // Du-Du tenista saca: a bola dele vira a bolinha solta
+  ipcMain.on('bola:fechar', () => { try { require('./features/bola').fechar(); } catch (_e) { _avisaErro('ipc:213', _e); } });
   try { ipcMain.removeHandler('voz:enchimentos'); } catch (_) {}
   ipcMain.handle('voz:enchimentos', () => { try { return require('./tts/tts-manager').ENCHIMENTOS || []; } catch (_) { return []; } });
   ipcMain.removeAllListeners('tts:fim');
-  ipcMain.on('tts:fim', (_event, id, erro) => { try { require('./tts/fila-fala').terminou(id, !!erro); } catch (_e) { _avisaErro('ipc:213', _e); } });
+  ipcMain.on('tts:fim', (_event, id, erro) => { try { require('./tts/fila-fala').terminou(id, !!erro); } catch (_e) { _avisaErro('ipc:217', _e); } });
   h(INVOKE.ELEVEN_CREDITOS, async ()     => cloud.elevenCredits());
    h(INVOKE.CMD_SFX,         ()           => config.get('sounds', { enabled: true }));
 
@@ -248,7 +252,7 @@ function register(windows) {
   h(INVOKE.PIN_TOGGLE, (val) => {
     const next = val !== undefined ? !!val : !state.get('pinned', false);
     state.set('pinned', next); windows.broadcast('pin:changed', next);
-    try { const nw = windows.getNotes(); if (nw && !nw.isDestroyed()) nw.setAlwaysOnTop(next, 'screen-saver'); } catch (_e) { _avisaErro('ipc:251', _e); }
+    try { const nw = windows.getNotes(); if (nw && !nw.isDestroyed()) nw.setAlwaysOnTop(next, 'screen-saver'); } catch (_e) { _avisaErro('ipc:255', _e); }
     return next;
   });
   /* Onboarding */

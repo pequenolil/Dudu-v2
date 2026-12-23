@@ -305,6 +305,30 @@ console.log('5) Chat aberto da barra (simulado)');
   else falha('tenis.js', saida.split('\n').filter((l) => /FALHA|ERRO/.test(l)).slice(0, 3).join(' | '));
 }
 {
+  const r = spawnSync(process.execPath, [path.join(__dirname, 'galeria-leitura-leve.js')], { encoding: 'utf8', cwd: RAIZ, timeout: 60000 });
+  const saida = (r.stdout || '') + (r.stderr || '');
+  if (r.status === 0) passa('Galeria lê as pastas em ritmo leve, com faixa e pausa — tests/galeria-leitura-leve.js');
+  else falha('galeria-leitura-leve.js', saida.split('\n').filter((l) => /FALHA|Error/.test(l)).slice(0, 3).join(' | '));
+}
+{
+  const r = spawnSync(process.execPath, [path.join(__dirname, 'vigia-problemas.js')], { encoding: 'utf8', cwd: RAIZ, timeout: 30000 });
+  const saida = (r.stdout || '') + (r.stderr || '');
+  if (r.status === 0) passa('algo deu errado: o Du-Du sugere o relatório (com limites) — tests/vigia-problemas.js');
+  else falha('vigia-problemas.js', saida.split('\n').filter((l) => /FALHA|Error/.test(l)).slice(0, 3).join(' | '));
+}
+{
+  const r = spawnSync(process.execPath, [path.join(__dirname, 'diagnostico-relatorio.js')], { encoding: 'utf8', cwd: RAIZ, timeout: 30000 });
+  const saida = (r.stdout || '') + (r.stderr || '');
+  if (r.status === 0) passa('bug reportado leva o diagnóstico (Galeria, travadas, placa, memória), limpo — tests/diagnostico-relatorio.js');
+  else falha('diagnostico-relatorio.js', saida.split('\n').filter((l) => /FALHA|Error/.test(l)).slice(0, 3).join(' | '));
+}
+{
+  const r = spawnSync(process.execPath, [path.join(__dirname, 'microfone.js')], { encoding: 'utf8', cwd: RAIZ, timeout: 30000 });
+  const saida = (r.stdout || '') + (r.stderr || '');
+  if (r.status === 0) passa('microfone escolhido nas Configurações vale no F1 e na escuta — tests/microfone.js');
+  else falha('microfone.js', saida.split('\n').filter((l) => /FALHA|Error/.test(l)).slice(0, 3).join(' | '));
+}
+{
   const r = spawnSync(process.execPath, [path.join(__dirname, 'calendario.js')], { encoding: 'utf8', cwd: RAIZ, timeout: 30000 });
   const saida = (r.stdout || '') + (r.stderr || '');
   if (r.status === 0) passa('calendário: datas especiais (Feliz Natal na véspera), uma vez por dia — tests/calendario.js');

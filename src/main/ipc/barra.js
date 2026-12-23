@@ -175,6 +175,10 @@ function _registerCmdRun(windows) {
           if (/^(?:(?:jogar|joga|come[cç]a|comecar|iniciar|inicia|bora|quero|abre|abrir) )?(?:(?:uma )?partida de )?t[eê]nis$/.test(ns)) return Object.assign({ humor: 'animado', semUso: true, semFala: true }, require('../features/tenis').iniciar());
           if (/^(?:parar|para|pare|acabar|acaba|terminar|termina|fim d[oa]|fechar|fecha) (?:o |a )?(?:t[eê]nis|partida(?: de t[eê]nis)?)$/.test(ns)) return Object.assign({ humor: 'ok', semUso: true, semFala: true }, require('../features/tenis').parar());
         }
+        { /* "não sugerir relatórios" / "sugerir relatórios" (features/vigia-problemas.js) */
+          const rv = require('../features/vigia-problemas').comando(ns);
+          if (rv) return Object.assign({ humor: 'ok', semUso: true, semFala: true }, rv);
+        }
         { /* "calendário", "próximas datas": datas especiais em que o Du-Du fala algo (features/calendario.js) */
           const rc = require('../features/calendario').comando(ns);
           if (rc) return Object.assign({ humor: 'feliz', semUso: true, semFala: true }, rc);
@@ -290,7 +294,7 @@ function _registerCmdRun(windows) {
       //      (atalhos e skills têm prioridade; sem arquivo com esse nome, segue para a conversa normal)
       {
         let _ehAtalho = false;
-        try { _ehAtalho = !!skillEngine.findByTrigger(t) || !!v1CommandExecutor.atalhoRapido(t); } catch (_e) { _avisaErro('ipc-barra:293', _e); }
+        try { _ehAtalho = !!skillEngine.findByTrigger(t) || !!v1CommandExecutor.atalhoRapido(t); } catch (_e) { _avisaErro('ipc-barra:297', _e); }
         if (!_ehAtalho) {   // "abre o programa de gravar tela" (também por voz)
           let rp = null;
           try { rp = await require('../features/busca-arquivos').comandoPrograma(t); } catch (e) { console.error('[arquivos] programa:', e && e.message); }
@@ -307,7 +311,7 @@ function _registerCmdRun(windows) {
             return Object.assign({ humor: ab && ab.ok ? 'ok' : 'erro', semUso: true }, ab);
           }
           if (ns) {
-            let comIA = false; try { comIA = require('../ai/cerebro').disponivel(); } catch (_e) { _avisaErro('ipc-barra:310', _e); }
+            let comIA = false; try { comIA = require('../ai/cerebro').disponivel(); } catch (_e) { _avisaErro('ipc-barra:314', _e); }
             if (!comIA) { console.log('[arquivos] livre "' + String(t).slice(0, 60) + '" → ' + ns.lista.arquivos.length); return Object.assign({ semUso: true }, ns.lista); }
             console.log('[arquivos] nome solto "' + String(t).slice(0, 60) + '" → abrir');
             t = 'abrir ' + String(t).trim();
@@ -322,7 +326,7 @@ function _registerCmdRun(windows) {
         const cer = (() => { try { return require('../ai/cerebro'); } catch (e) { console.error('[cerebro] carregar:', e && e.message); return null; } })();
         const nei = cer && cer.naoEraIsso(t);
         if (nei) { await _falaResp(nei, windows, _event); return nei; }
-        let _ehSkill = false; try { _ehSkill = !!skillEngine.findByTrigger(t); } catch (_e) { _avisaErro('ipc-barra:325', _e); }
+        let _ehSkill = false; try { _ehSkill = !!skillEngine.findByTrigger(t); } catch (_e) { _avisaErro('ipc-barra:329', _e); }
         if (cer && cer.disponivel() && !_ehSkill && !v1CommandExecutor.atalhoRapido(t)) {
           let rc = null;
           try { rc = await cer.pensar(t, { persona: _personaDudu(), hist: _historico() }); }
@@ -351,7 +355,7 @@ function _registerCmdRun(windows) {
           const app = L.findVoz(t);
           if (app) {
             const r = (await L.run(app)) || { msg: 'Abrindo ' + app.nome + '…' };
-            try { require('../features/diary').autoLog('app', 'Abriu ' + app.nome); } catch (_e) { _avisaErro('ipc-barra:354', _e); }
+            try { require('../features/diary').autoLog('app', 'Abriu ' + app.nome); } catch (_e) { _avisaErro('ipc-barra:358', _e); }
             if (r.msg || r.error) await _falaResp(r, windows, _event);
             return r;
           }
@@ -366,7 +370,7 @@ function _registerCmdRun(windows) {
       const _aberta = ehPerguntaAberta(t);   // conversa aberta: nem consulta o roteador local, vai direto para a IA
       if (!_aberta && _ml && _ml.isEnabled() && _ml.isReady()) {
         let av = null;
-        try { av = await _ml.avaliaIntent(t); } catch (_e) { _avisaErro('ipc-barra:369', _e); }
+        try { av = await _ml.avaliaIntent(t); } catch (_e) { _avisaErro('ipc-barra:373', _e); }
         if (av && av.tipo === 'executar' && av.score >= ML_EXECUTA_MIN) {   // limiar alto: na dúvida, conversa com a IA
           const r = await _execInterno(av.cmd);
           if (r) {
@@ -422,7 +426,7 @@ function _registerCmdRun(windows) {
 
       // D6: cache semântico (opcional; só sem conversa em andamento, nunca para hora/data/tela)
       let msg = '';
-      if (!hist.length && _ml) { try { msg = (await _ml.cacheBusca(pergunta)) || ''; } catch (_e) { _avisaErro('ipc-barra:425', _e); } }
+      if (!hist.length && _ml) { try { msg = (await _ml.cacheBusca(pergunta)) || ''; } catch (_e) { _avisaErro('ipc-barra:429', _e); } }
       if (!msg) {
         let reply;
         try {
@@ -430,7 +434,7 @@ function _registerCmdRun(windows) {
         } catch (e) {
           // F5: nenhuma IA configurada -> aviso claro + atalho para as Configurações
           if (!aiRouter.hasCloudProvider()) {
-            try { windows.openSettings(); } catch (_e) { _avisaErro('ipc-barra:433', _e); }
+            try { windows.openSettings(); } catch (_e) { _avisaErro('ipc-barra:437', _e); }
             const out = { error: 'Ainda não tenho nenhuma IA configurada para conversar. Abri as Configurações: cole uma chave (o Gemini tem plano grátis) ou ligue o Ollama.', humor: 'confuso' };
             await _falaResp(out, windows, _event);
             return out;

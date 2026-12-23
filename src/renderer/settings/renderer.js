@@ -48,6 +48,45 @@
   ttsSel.addEventListener('change', onTtsChange);
   onTtsChange();
 
+  /* ---- microfone: lista os microfones do PC; o escolhido vai para voz.microfone = { id, nome } (vazio = padrão) ---- */
+  var micSel = $('mic');
+  function listaMics(pedirPermissao) {
+    if (!micSel || !navigator.mediaDevices) return;
+    var lista = function () { return navigator.mediaDevices.enumerateDevices().then(function (ds) { return ds.filter(function (d) { return d.kind === 'audioinput' && d.deviceId !== 'default' && d.deviceId !== 'communications'; }); }); };
+    lista().then(function (mics) {
+      /* sem permissão o Windows/Chromium esconde os nomes: abre o microfone um instante só para ler os nomes */
+      if (pedirPermissao && mics.length && !mics[0].label) {
+        return navigator.mediaDevices.getUserMedia({ audio: true }).then(function (s) { s.getTracks().forEach(function (t) { t.stop(); }); return lista(); }).catch(function () { return mics; });
+      }
+      return mics;
+    }).then(function (mics) {
+      return Promise.resolve(api && api.invoke ? api.invoke('cfg:get', 'voz.microfone') : null).catch(function () { return null; }).then(function (r) {
+        var atual = unwrap(r) || null;
+        while (micSel.options.length > 1) micSel.remove(1);
+        var achou = false;
+        mics.forEach(function (d, i) {
+          var o = document.createElement('option');
+          o.value = d.deviceId; o.textContent = d.label || ('Microfone ' + (i + 1));
+          if (atual && (atual.id === d.deviceId || (atual.nome && atual.nome === d.label))) { o.selected = true; achou = true; }
+          micSel.appendChild(o);
+        });
+        if (atual && !achou && atual.nome) {   // escolhido, mas desconectado agora
+          var o = document.createElement('option'); o.value = atual.id || ''; o.textContent = atual.nome + ' (desconectado: usando o padrão)'; o.selected = true; o.dataset.fora = '1';
+          micSel.appendChild(o);
+        }
+      });
+    }).catch(function () { /* esperado: sem acesso ao microfone a lista fica só com "Padrão do Windows" */ });
+  }
+  if (micSel) {
+    micSel.addEventListener('change', function () {
+      var o = micSel.options[micSel.selectedIndex];
+      var v = micSel.value ? { id: micSel.value, nome: o.dataset.fora ? o.textContent.replace(/ \(desconectado.*$/, '') : o.textContent } : null;
+      salva({ 'voz.microfone': v }, v ? 'Microfone: ' + v.nome + ' ✓' : 'Microfone: padrão do Windows ✓');
+    });
+    $('mic-atualiza').addEventListener('click', function () { listaMics(true); });
+    listaMics(true);
+  }
+
   /* ---- carregar config atual ---- */
   function loadConfig() {
     if (!api || !api.invoke) return;

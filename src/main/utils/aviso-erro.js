@@ -26,6 +26,8 @@
 const _vistos = new Map();   // chave -> { onde, msg, vezes, gravadas }
 const MAX_CHAVES = 500;
 const RESUMO_MS = 30 * 60 * 1000;
+let _aoRepetir = null;   // features/vigia-problemas: com 10, 100, 1.000… repetições
+function aoRepetir(fn) { _aoRepetir = typeof fn === 'function' ? fn : null; }
 
 /** Tira da mensagem do erro o que pode ser conteúdo do usuário ou segredo. */
 function limpa(bruto) {
@@ -79,7 +81,7 @@ function avisa(onde, e) {
     }
     r.vezes++;
     if (r.vezes === 1) _grava('[erro ignorado]', r);
-    else if (_potenciaDe10(r.vezes)) _grava('[erro repetido]', r);
+    else if (_potenciaDe10(r.vezes)) { _grava('[erro repetido]', r); if (_aoRepetir) { try { _aoRepetir({ onde: r.onde, msg: r.msg, vezes: r.vezes }); } catch (_) { /* esperado: quem escuta nunca derruba o aviso */ } } }
     _agendaResumo();
   } catch (_) { /* esperado: o aviso nunca pode derrubar quem chamou */ }
 }
@@ -100,4 +102,4 @@ function resumo() {
   return [..._vistos.values()].map((r) => ({ onde: r.onde, msg: r.msg, vezes: r.vezes })).sort((a, b) => b.vezes - a.vezes);
 }
 
-module.exports = { avisa, resumo, limpa, gravaResumo, _teste: { limpa: () => { _vistos.clear(); } } };
+module.exports = { avisa, resumo, limpa, gravaResumo, aoRepetir, _teste: { limpa: () => { _vistos.clear(); } } };

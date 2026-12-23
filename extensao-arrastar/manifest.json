@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Du-Du: arrastar para a Galeria",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "description": "Arraste uma imagem de qualquer site e solte numa pasta da Galeria do Du-Du ou do Eagle. Também pelo botão direito: Salvar no Du-Du.",
   "permissions": ["storage", "contextMenus", "declarativeNetRequestWithHostAccess"],
   "host_permissions": ["<all_urls>"],
