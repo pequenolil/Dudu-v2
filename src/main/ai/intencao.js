@@ -1,4 +1,5 @@
 'use strict';
+const { avisa: _avisaErro } = require('../utils/aviso-erro');   // erros que antes sumiam em silêncio vão para o log
 /**
  * @module ai/intencao
  * @description "Entender o pedido" com IA: quando a frase parece um pedido de ação mas nenhuma regra fixa
@@ -47,7 +48,7 @@ function _arq() { try { return path.join(require('electron').app.getPath('userDa
 function _carrega() {
   if (_cache) return _cache;
   _cache = {};
-  try { const a = _arq(); if (a) { const j = JSON.parse(fs.readFileSync(a, 'utf8')); if (j && typeof j === 'object') _cache = j; } } catch (_) {}
+  try { const a = _arq(); if (a) { const j = JSON.parse(fs.readFileSync(a, 'utf8')); if (j && typeof j === 'object') _cache = j; } } catch (_e) { _avisaErro('intencao:51', _e); }
   return _cache;
 }
 function _grava() {
@@ -56,7 +57,7 @@ function _grava() {
     const ks = Object.keys(_cache);
     if (ks.length > MAX) ks.sort((x, y) => (_cache[x].t || 0) - (_cache[y].t || 0)).slice(0, ks.length - MAX).forEach((k) => delete _cache[k]);
     fs.writeFileSync(a, JSON.stringify(_cache));
-  } catch (_) {}
+  } catch (_e) { _avisaErro('intencao:60', _e); }
 }
 const _chave = (texto) => X.norm(texto).replace(/^(?:du ?du )/, '').slice(0, 160);
 function lembrar(texto, dec) {
@@ -79,9 +80,9 @@ function _ctx() {
     const idx = require('../features/game-launcher').appsIndex().slice().sort((a, b) => (b.rank || 0) - (a.rank || 0));
     ctx.jogos = idx.filter((a) => a.steam || a.epic).map((a) => a.nome).slice(0, 40);
     ctx.programas = idx.filter((a) => !(a.steam || a.epic)).map((a) => a.nome).slice(0, 30);
-  } catch (_) {}
-  try { ctx.modos = Object.keys(require('../features/modos').ler()).slice(0, 20); } catch (_) {}
-  try { const s = require('../features/sound-mixer').getState(); ctx.sons = (s.sons || []).map((x) => (typeof x === 'string' ? x : x && (x.nome || x.name))).filter(Boolean).slice(0, 30); } catch (_) {}
+  } catch (_e) { _avisaErro('intencao:83', _e); }
+  try { ctx.modos = Object.keys(require('../features/modos').ler()).slice(0, 20); } catch (_e) { _avisaErro('intencao:84', _e); }
+  try { const s = require('../features/sound-mixer').getState(); ctx.sons = (s.sons || []).map((x) => (typeof x === 'string' ? x : x && (x.nome || x.name))).filter(Boolean).slice(0, 30); } catch (_e) { _avisaErro('intencao:85', _e); }
   return ctx;
 }
 
@@ -136,7 +137,7 @@ async function decidir(texto, extra) {
   if (!extra) { const c = _carrega()[k]; if (c && c.d) { c.t = Date.now(); return Object.assign({ guardada: true }, c.d); } }
   let ai; try { ai = require('./ai-router'); } catch (_) { return null; }
   /* sem chave de IA na nuvem só usa o Ollama se ele foi escolhido de propósito (no automático ele pode nem estar rodando) */
-  try { if (!ai.hasCloudProvider() && require('../config-store').get('ai.provider', 'auto') !== 'ollama') return null; } catch (_) {}
+  try { if (!ai.hasCloudProvider() && require('../config-store').get('ai.provider', 'auto') !== 'ollama') return null; } catch (_e) { _avisaErro('intencao:140', _e); }
   const pedido = String(texto).trim().slice(0, 300) + (extra ? '\n' + String(extra).slice(0, 300) : '');
   let j = null;
   try {

@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Vôlei do Du-Du</title>
+<style>
+html,body{margin:0;height:100%;background:transparent;overflow:hidden;user-select:none;-webkit-user-select:none;font-family:"Segoe UI",system-ui,sans-serif}
+#palco{position:absolute;inset:0}
+#palco canvas{position:absolute;display:block;pointer-events:auto}
+#palco canvas.jog{filter:drop-shadow(0 3px 4px rgba(0,0,0,.28))}
+#palco canvas.bola{filter:drop-shadow(0 2px 2px rgba(0,0,0,.25));pointer-events:none}
+#palco canvas.rede{pointer-events:none;z-index:100}
+#placar{position:absolute;top:2px;left:50%;transform:translateX(-50%);display:flex;gap:8px;align-items:center;z-index:999;
+  font:800 20px/1 system-ui;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.75),0 0 2px #000;letter-spacing:.5px;padding:3px 10px}
+#placar b{display:inline-block;min-width:22px;text-align:center}
+#placar b.t0{color:#ff8a80}#placar b.t1{color:#82b1ff}
+#placar i{font-style:normal;opacity:.75;font-size:15px}
+#placar b.ponto{animation:ponto .6s ease-out}
+@keyframes ponto{0%{transform:scale(1)}40%{transform:scale(1.5);color:#ffe066}100%{transform:scale(1)}}
+@media (prefers-reduced-motion:reduce){#placar b.ponto{animation:none}}
+</style>
+</head>
+<body>
+<div id="palco" title="Botão direito: parar a partida"><div id="placar" title="Placar">0 × 0</div></div>
+<script src="../companion/dudu3d.js"></script>
+<script src="../companion/sons3d.js"></script>
+<script src="volei.js"></script>
+</body>
+</html>

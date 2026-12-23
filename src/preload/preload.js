@@ -162,6 +162,46 @@ contextBridge.exposeInMainWorld('api', {
   onCompCfg:   (fn) => { const h = (_e,...a)=>fn(...a); ipcRenderer.on('comp:cfg',  h); return ()=>ipcRenderer.removeListener('comp:cfg',  h); },
   onCompSay:   (fn) => { const h = (_e,...a)=>fn(...a); ipcRenderer.on('comp:say',  h); return ()=>ipcRenderer.removeListener('comp:say',  h); },
   onCompAnim:  (fn) => { const h = (_e,...a)=>fn(...a); ipcRenderer.on('comp:anim', h); return ()=>ipcRenderer.removeListener('comp:anim', h); },
+  /* partida de tênis (features/tenis.js + renderer/tenis) */
+  tenis: {
+    parar:   ()   => ipcRenderer.send('tenis:parar'),
+    onToca:  (fn) => { const h = (_e, p) => fn(p); ipcRenderer.on('tenis:toca', h); return () => ipcRenderer.removeListener('tenis:toca', h); },
+    onPlacar: (fn) => { const h = (_e, p) => fn(p); ipcRenderer.on('tenis:placar', h); return () => ipcRenderer.removeListener('tenis:placar', h); }
+  },
+  /* partida de vôlei (features/volei.js + renderer/volei): o jogo roda no renderer */
+  volei: {
+    parar: ()   => ipcRenderer.send('volei:parar'),
+    hit:   (on) => ipcRenderer.send('volei:hit', !!on)
+  },
+  /* dado D20 (features/dado.js + renderer/dado): mesmos avisos da bolinha + rolar e o resultado */
+  dado: {
+    pega:    ()  => ipcRenderer.send('dado:pega'),
+    larga:   (o) => ipcRenderer.send('dado:larga', o || {}),
+    hit:     (v) => ipcRenderer.send('dado:hit', !!v),
+    fechar:  ()  => ipcRenderer.send('dado:fechar'),
+    resultado: (n) => ipcRenderer.send('dado:resultado', n),
+    pronto:  ()  => ipcRenderer.invoke('dado:pronto'),
+    onEstado: (fn) => { const h = (_e, p) => fn(p); ipcRenderer.on('dado:estado', h); return () => ipcRenderer.removeListener('dado:estado', h); },
+    onBate:   (fn) => { const h = (_e, p) => fn(p); ipcRenderer.on('dado:bate', h); return () => ipcRenderer.removeListener('dado:bate', h); },
+    onLarga:  (fn) => { const h = (_e, p) => fn(p); ipcRenderer.on('dado:larga', h); return () => ipcRenderer.removeListener('dado:larga', h); },
+    onRola:   (fn) => { const h = () => fn(); ipcRenderer.on('dado:rola', h); return () => ipcRenderer.removeListener('dado:rola', h); },
+    onSai:    (fn) => { const h = () => fn(); ipcRenderer.on('dado:sai', h); return () => ipcRenderer.removeListener('dado:sai', h); }
+  },
+  /* bolinha de tênis anti-estresse (features/bola.js + renderer/bola) */
+  bola: {
+    pega:    ()  => ipcRenderer.send('bola:pega'),
+    larga:   ()  => ipcRenderer.send('bola:larga'),
+    hit:     (v) => ipcRenderer.send('bola:hit', !!v),
+    fechar:  ()  => ipcRenderer.send('bola:fechar'),
+    onEstado: (fn) => { const h = (_e, p) => fn(p); ipcRenderer.on('bola:estado', h); return () => ipcRenderer.removeListener('bola:estado', h); },
+    onBate:   (fn) => { const h = (_e, p) => fn(p); ipcRenderer.on('bola:bate', h); return () => ipcRenderer.removeListener('bola:bate', h); },
+    onSolta:  (fn) => { const h = () => fn(); ipcRenderer.on('bola:solta', h); return () => ipcRenderer.removeListener('bola:solta', h); },
+    onSai:    (fn) => { const h = () => fn(); ipcRenderer.on('bola:sai', h); return () => ipcRenderer.removeListener('bola:sai', h); }
+  },
+  compPreparaBola: () => ipcRenderer.send('comp:preparaBola'),
+  compLancaBola: (p) => ipcRenderer.send('comp:lancaBola', p),   // Du-Du tenista: a bola sai da raquete e vira a bolinha solta
+  compAbreBarra: () => ipcRenderer.invoke('comp:abreBarra'),   // clique no mascote: barra de verdade colada nele (fora do jogo)
+  onCompMouse: (fn) => { const h = (_e,...a)=>fn(...a); ipcRenderer.on('comp:mouse', h); return ()=>ipcRenderer.removeListener('comp:mouse', h); },   // Du-Du 3D segue o mouse com o olho
   onCompChat:  (fn) => { const h = (_e,...a)=>fn(...a); ipcRenderer.on('comp:chat', h); return ()=>ipcRenderer.removeListener('comp:chat', h); },
   onCompTheme: (fn) => { const h = (_e,...a)=>fn(...a); ipcRenderer.on('comp:theme',h); return ()=>ipcRenderer.removeListener('comp:theme',h); },
 

@@ -23,6 +23,7 @@ html.nobar .pill,html.nobar #onom{display:none!important}
 @keyframes micglow{0%,100%{box-shadow:0 0 4px 1px rgba(34,197,94,.5)}50%{box-shadow:0 0 12px 4px rgba(34,197,94,.95)}}
 /* personagem espiando por trás da barra + balão de fala */
 #stage{position:relative;z-index:0;display:flex;align-items:flex-end;justify-content:flex-end;gap:12px;padding-right:22px;margin-bottom:-5px}
+#stage.cab3d{margin-bottom:6px}   /* cabeça do Du-Du 3D não encosta na barra (o desenho de sempre continua encostado) */
 #peek{flex:none;width:var(--cw,120px);display:flex;align-items:flex-end;-webkit-app-region:drag}
 #peek img{display:block;width:100%;height:auto;user-select:none;pointer-events:none;-webkit-user-drag:none;filter:drop-shadow(0 2px 5px rgba(0,0,0,.25))}
 #bubble{position:relative;max-width:min(400px,calc(100vw - var(--cw,120px) - 70px));max-height:110px;margin-bottom:12px;padding:9px 13px;font-size:12.5px;line-height:1.35;overflow-wrap:anywhere;box-sizing:border-box}

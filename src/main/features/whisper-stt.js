@@ -1,4 +1,5 @@
 'use strict';
+const { avisa: _avisaErro } = require('../utils/aviso-erro');   // erros que antes sumiam em silêncio vão para o log
 /**
  * @module features/whisper-stt
  * @description Transcrição de voz LOCAL com Whisper (Xenova/whisper-small: codificador fp32 + decodificador q8) via @huggingface/transformers.
@@ -43,7 +44,7 @@ function _prompt() {
   try {
     const nomes = require('./game-launcher').appsIndex().filter((a) => a.steam || a.epic).map((a) => a.nome);
     extra = [...new Set(nomes)].slice(0, 25).join(', ');
-  } catch (_) {}
+  } catch (_e) { _avisaErro('whisper:47', _e); }
   _promptCache = (INITIAL_PROMPT + (extra ? ' Jogos: ' + extra + '.' : '')).slice(0, 600);
   _promptAt = Date.now();
   return _promptCache;
@@ -128,7 +129,7 @@ function _normaliza(f) {
 let _curto = false;   // ouviu "Dudu": o próximo fechamento é em 10 s, não 30 s
 function _agendaLiberar() {
   clearTimeout(_idleT);
-  _idleT = setTimeout(() => { liberar().catch(() => {}); }, _curto ? IDLE_DUDU_MS : IDLE_MS);
+  _idleT = setTimeout(() => { liberar().catch((e) => _avisaErro('whisper:132', e)); }, _curto ? IDLE_DUDU_MS : IDLE_MS);
   if (_idleT.unref) _idleT.unref();
 }
 
@@ -138,7 +139,7 @@ let _filho = null, _filhoP = null, _semFilho = false, _quedas = 0;
 const _fechados = new WeakSet();
 /* fechando o Du-Du: o processo de voz sai junto (código 0), não é queda (antes ia para os erros do relatório) */
 let _saindo = false;
-try { app.on('before-quit', () => { _saindo = true; }); } catch (_) {}   // processos que o próprio Du-Du fechou (não contam como queda)
+try { app.on('before-quit', () => { _saindo = true; }); } catch (_) { /* esperado: fora do Electron (testes) não há app */ }   // processos que o próprio Du-Du fechou (não contam como queda)
 let _carregado = false, _seq = 0;
 const _pend = new Map();   // id -> { resolve, reject, onProgress }
 
@@ -159,7 +160,7 @@ function _garanteFilho() {
       if (ok) return;
       console.error('[whisper] o processo de voz não respondeu: usando o processo principal');
       _semFilho = true;
-      try { f.kill(); } catch (_) {}
+      try { f.kill(); } catch (_) { /* esperado: o processo já tinha saído */ }
     }, 15000);
     if (f.stdout) f.stdout.on('data', (d) => console.log('[whisper-proc]', String(d).trim()));
     if (f.stderr) f.stderr.on('data', (d) => console.error('[whisper-proc]', String(d).trim()));
@@ -173,7 +174,7 @@ function _garanteFilho() {
       }
       const p = _pend.get(m.id);
       if (!p) return;
-      if (m.tipo === 'progresso') { if (p.onProgress) { try { p.onProgress(m.pct); } catch (_) {} } return; }
+      if (m.tipo === 'progresso') { if (p.onProgress) { try { p.onProgress(m.pct); } catch (_e) { _avisaErro('whisper:177', _e); } } return; }
       if (m.tipo !== 'resultado') return;
       _pend.delete(m.id);
       if (m.ok) { _carregado = true; _quedas = 0; _ultMs = +m.ms || 0; _promptIgnorado = !!m.promptIgnorado; _ultErro = ''; p.resolve(String(m.texto || '')); }
@@ -204,7 +205,7 @@ function _transcreveLocal(amostras, prompt, onProgress) {
     return r.texto;
   };
   const p = _filaLocal.then(run, run);
-  _filaLocal = p.catch(() => {});
+  _filaLocal = p.catch(() => { /* esperado: o erro já chega a quem pediu; aqui só mantém a fila andando */ });
   return p;
 }
 
@@ -261,7 +262,7 @@ async function liberar() {
     const f = _filho;
     _fechados.add(f);
     _filho = null; _carregado = false;
-    try { f.kill(); } catch (_) {}
+    try { f.kill(); } catch (_) { /* esperado: o processo já tinha saído */ }
     console.log('[whisper] processo de voz fechado (modelo liberado da RAM)');
   }
   if (_local) { await _local.liberar(); console.log('[whisper] modelo liberado da RAM'); }

@@ -4,7 +4,7 @@
  * @description Protocolo próprio "dudu-asset://" para as janelas carregarem imagens locais
  * (sprites de personagens/) sem file:// e sem desligar o webSecurity.
  *
- *   dudu-asset://personagens/<arquivo>   → paths.personagensDir()/<arquivo>
+ *   dudu-asset://personagens/<arquivo>   → paths.personagensDir()/<arquivo>   (também 3d/<roupa>.glb e 3d/sprites/<roupa>/<estado>.webp)
  *
  * Só serve arquivos de dentro das pastas da lista (nada de ../), e só os tipos de imagem.
  * Uso (index.js):
@@ -23,7 +23,7 @@ const PASTAS = {
   personagens: () => paths.personagensDir()
 };
 
-const EXT_OK = /\.(png|jpe?g|gif|webp|svg)$/i;
+const EXT_OK = /\.(png|jpe?g|gif|webp|svg|glb)$/i;   // glb: o Du-Du 3D (personagens/3d)
 
 /* Hosts resolvidos por função (a Galeria): dudu-asset://gal/t/<id> (miniatura) e dudu-asset://gal/o/<id> (original).
  * A função só devolve caminhos de imagens que estão no índice da galeria — nunca um caminho vindo da URL. */

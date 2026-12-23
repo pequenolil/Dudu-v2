@@ -223,7 +223,7 @@ function _registerSend(windows) {
    * sensação de "arrastado". Aqui o boneco gruda no mouse e a velocidade do arremesso sai das mesmas leituras. */
   on(SEND.COMP_PEGA,      () => {
     const c = windows.getCompanion(); if (!c || c.isDestroyed()) return;
-    try { require('../features/companion-vivo').parar(); } catch (_) { /* agarrou no ar: para de cair/andar */ }
+    try { const vv = require('../features/companion-vivo'); vv.parar(); vv.segurando(true); } catch (_) { /* agarrou no ar: para de cair/andar */ }
     _soltaArraste();
     const { screen } = require('electron');
     const p = screen.getCursorScreenPoint(), [x, y] = c.getPosition(), t0 = Date.now();
@@ -242,6 +242,7 @@ function _registerSend(windows) {
     // renderer signals drag ended — persist current position
     const v = _soltaArraste();
     if (v) { vx = v[0]; vy = v[1]; }   // velocidade medida pelo main (mais leituras que o renderer)
+    try { require('../features/companion-vivo').segurando(false); } catch (_) { /* ok */ }
     const c = windows.getCompanion(); if (!c || c.isDestroyed()) return;
     /* Du-Du vivo: cai com gravidade e quica (companion-vivo chama aoSoltar quando para) */
     try { if (require('../features/companion-vivo').jogar(vx, vy)) return; } catch (e) { console.error('[comp] jogar:', e && e.message); }

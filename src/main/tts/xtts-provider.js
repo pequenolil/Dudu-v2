@@ -1,4 +1,5 @@
 'use strict';
+const { avisa: _avisaErro } = require('../utils/aviso-erro');   // erros que antes sumiam em silêncio vão para o log
 /**
  * @module xtts-provider
  * @description Local XTTS-API-Server provider for Du-Du v2.
@@ -74,7 +75,7 @@ async function _applySettings() {
       body: JSON.stringify({ stream_chunk_size: 100, temperature: 0.75, speed, enable_text_splitting: true })
     });
     _lastSettings = Date.now();
-  } catch (_) {}
+  } catch (_e) { _avisaErro('xtts:78', _e); }
 }
 
 function _startPolling(resolve, reject) {
@@ -135,14 +136,14 @@ function _tryAutoRestart() {
   _restarts = _restarts.filter(t => now - t < 3600000);
   if (_restarts.length >= RESTART_LIMIT) return;
   _restarts.push(now);
-  setTimeout(() => start().catch(() => {}), 5000);
+  setTimeout(() => start().catch((e) => _avisaErro('xtts:139', e)), 5000);
 }
 
 /** Stop the XTTS server. */
 function stop() {
   if (_pollTimer) { clearInterval(_pollTimer); _pollTimer = null; }
   if (_settingsTimer) { clearInterval(_settingsTimer); _settingsTimer = null; }
-  if (_proc) { try { _proc.kill(); } catch (_) {} _proc = null; }
+  if (_proc) { try { _proc.kill(); } catch (_) { /* esperado: o processo já tinha saído */ } _proc = null; }
   _status = 'off';
 }
 
@@ -170,9 +171,9 @@ async function vramCheck() {
       // Resume — VRAM freed
       state.set('xttsVramPausa', null);
       _status = 'off';
-      start().catch(() => {});
+      start().catch((e) => _avisaErro('xtts:174', e));
     }
-  } catch (_) {}
+  } catch (_e) { _avisaErro('xtts:176', _e); }
 }
 
 /* ---- TTS generation ---- */

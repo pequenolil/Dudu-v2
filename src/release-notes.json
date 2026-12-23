@@ -322,5 +322,22 @@
       "Mascote: com “companheiro nos jogos” desligado, ele voltou a aparecer com o balão quando fala fora dos jogos (só a voz saía)",
       "Voz mais rápida: ele começa a falar a primeira frase enquanto prepara o resto, percebe mais cedo que você terminou de falar no F1, e dá para interromper no meio (F1 ou “Dudu…”). Se um pedido por voz demora, ele avisa com um “Hmm, deixa eu ver…”"
     ]
+  },
+  "2.3.9": {
+    "titulo": "Du-Du 2.3.9",
+    "resumo": "O Du-Du ganhou um corpo em 3D (opcional), com roupas, sons e olhinho que segue o mouse, e agora pousa em cima das janelas. Chegaram brinquedos (bolinha, dado D20) e partidas de tênis e vôlei entre Du-Dus. E a seção Duplicadas da Galeria não trava mais com muitas fotos.",
+    "novidades": [
+      "Du-Du 3D: o mascote agora pode ser o Du-Du em 3D, com 40 animações de verdade (anda, cai, dorme, espia da borda, fala, se entedia e olha em volta) e quatro roupas. Ele segue o mouse com o olho e as animações têm efeitos sonoros (pega, quica, pousa, passinhos, tonto…), que respeitam o mudo e os efeitos da barra. Escolha em Personagem > Du-Du 3D na bandeja; a roupa fica logo abaixo",
+      "Modo companheiro: clicar no mascote ou usar Ctrl+Alt+L abre a barra de verdade, no lugar de sempre, com busca, arquivos e tudo mais (antes era um chat que só aceitava Enter). Em jogo continua o balão. Com o Du-Du 3D, a barra mostra só a cabeça dele",
+      "Du-Du tenista: roupa nova com raquete. À toa ele joga a bola para cima, quica, faz embaixadinha e às vezes saca: a bola sai da raquete e vira a bolinha solta pela tela",
+      "Personagens: o Du-Du 3D vem desligado (o padrão continua o Du-Du de sempre; ele só aparece se você escolher) e a Lily saiu do app",
+      "Mascote em cima das janelas: jogado, ele pousa no topo da janela que estiver embaixo e anda por cima dela. Se a janela andar, ele vai junto; se ela fechar ou minimizar, ele cai",
+      "Bolinha de tênis anti-estresse: digite \"bola\" na barra (ou use a bandeja) e aparece uma bolinha 3D para apertar, arrastar e jogar pela tela. Ela amassa ao bater, estica no voo, rola no chão e faz um \"pok\". Botão direito nela guarda",
+      "Dado D20: digite \"dado\" ou \"rola um d20\" na barra (ou use a bandeja) e aparece um D20 vermelho e dourado que já rola. Dá para arrastar e jogar ou clicar duas vezes para rolar de novo; ele para no número sorteado, comemora no 20 e murcha no 1. Com o modo companheiro, o Du-Du fala o resultado",
+      "Partida de tênis: digite \"tênis\" na barra (ou use a bandeja) e dois Du-Dus tenistas jogam um contra o outro nos cantos da tela, com a bolinha de verdade indo e voltando, placar em cima de cada um, bolada na testa quando um erra e comemoração de quem fez o ponto. Botão direito num deles para",
+      "Partida de vôlei: digite \"vôlei\" (ou \"vôlei de praia\") na barra, ou use a bandeja, e quatro Du-Dus jogam dupla contra dupla no pé da tela, com rede, saque, manchete, levantada, cortada, bloqueio, peixinho, placar e comemoração. Botão direito num deles para",
+      "Galeria: abrir Duplicadas com muitas fotos travava o Du-Du inteiro (com 20 mil imagens, uns 3 minutos parado, parecendo que tinha fechado). Agora os mesmos grupos aparecem na hora",
+      "Mais erros que antes passavam em silêncio agora ficam anotados no registro do Du-Du (sem guardar conversas nem chaves), para achar problemas mais rápido"
+    ]
   }
 }

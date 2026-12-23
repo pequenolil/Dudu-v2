@@ -1,4 +1,5 @@
 'use strict';
+const { avisa: _avisaErro } = require('../utils/aviso-erro');   // erros que antes sumiam em silêncio vão para o log
 /**
  * @module features/voz-entrada
  * @description Comando por voz e wake word "Dudu" (portado do main.js antigo: watchVoz + vozAmigosStart).
@@ -61,7 +62,7 @@ function _ler() {
     // só a wake word ("dudu"): chama o callback com texto vazio, a barra apenas abre e fica ouvindo
     if ((t || w.wake) && _onComando) _onComando(t.slice(0, 200), personagem);
   } catch (_) {
-    /* arquivo em uso ou ausente: tenta de novo no próximo ciclo */
+    /* esperado: arquivo em uso ou ausente: tenta de novo no próximo ciclo */
   } finally { _lendo = false; }
 }
 
@@ -71,8 +72,8 @@ function start(onComando) {
   try {
     fs.mkdirSync(dataDir(), { recursive: true });
     fs.writeFileSync(entradaFile(), '');   // descarta comando velho que ficou parado no arquivo
-  } catch (_) {}
-  try { _watcher = fs.watch(entradaFile(), () => setTimeout(_ler, 30)); } catch (_) {}   // reage na hora
+  } catch (_e) { _avisaErro('voz-entrada:75', _e); }
+  try { _watcher = fs.watch(entradaFile(), () => setTimeout(_ler, 30)); } catch (_e) { _avisaErro('voz-entrada:76', _e); }   // reage na hora
   _timer = setInterval(_ler, 2500);                                                       // rede de segurança
   _subirPython();
 }
@@ -93,7 +94,7 @@ function _subirPython() {
     try {
       for (const v of fs.readdirSync(path.join(la, 'Programs', 'Python')))
         if (/^Python3/i.test(v)) cands.push(path.join(la, 'Programs', 'Python', v, 'pythonw.exe'));
-    } catch (_) {}
+    } catch (_) { /* esperado: sem Python instalado nessa pasta (normal) */ }
     const run = (i) => {
       if (i >= cands.length) return null;
       const p = spawn(cands[i], [py], { env, windowsHide: true, stdio: 'ignore' });
@@ -101,15 +102,15 @@ function _subirPython() {
       return p;
     };
     _proc = run(0);
-  } catch (_) {}
+  } catch (_e) { _avisaErro('voz-entrada:105', _e); }
 }
 
 /** Para a vigilância e fecha o processo do voz-amigos.py. */
 function stop() {
   if (_timer) { clearInterval(_timer); _timer = null; }
-  if (_watcher) { try { _watcher.close(); } catch (_) {} _watcher = null; }
+  if (_watcher) { try { _watcher.close(); } catch (_) { /* esperado: o vigia já estava fechado */ } _watcher = null; }
   if (_proc && _proc.pid) {
-    try { spawn('taskkill', ['/pid', String(_proc.pid), '/T', '/F'], { windowsHide: true, stdio: 'ignore' }); } catch (_) {}
+    try { spawn('taskkill', ['/pid', String(_proc.pid), '/T', '/F'], { windowsHide: true, stdio: 'ignore' }); } catch (_e) { _avisaErro('voz-entrada:113', _e); }
   }
   _proc = null;
 }

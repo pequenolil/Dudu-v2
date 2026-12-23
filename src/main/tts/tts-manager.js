@@ -1,4 +1,5 @@
 'use strict';
+const { avisa: _avisaErro } = require('../utils/aviso-erro');   // erros que antes sumiam em silêncio vão para o log
 /**
  * @module tts-manager
  * @description Unified TTS orchestrator for Du-Du v2.
@@ -240,11 +241,11 @@ function _voiceOf(provider, useXtts) {
 const _avisados = new Set();   // um aviso por tipo de erro (chave, creditos, voz…) por execução
 
 function _avisa(msg) {
-  try { require('../features/companion').say(msg, 'timido', false, 9000); } catch (_) {}
+  try { require('../features/companion').say(msg, 'timido', false, 9000); } catch (_e) { _avisaErro('tts:244', _e); }
   try {
     const c = require('../windows').getCommand();
     if (c && !c.isDestroyed()) c.webContents.send('cmd:voz-status', msg);
-  } catch (_) {}
+  } catch (_e) { _avisaErro('tts:248', _e); }
 }
 
 function _avisaFalhaVoz(e) {
@@ -284,7 +285,7 @@ async function prewarm() {
     if (!cloud.hasProvider() || currentProvider() === 'off') return 0;
     let n = 0;
     for (const f of FALAS_FIXAS) {
-      try { if (require('../game/game-detector').isActive()) break; } catch (_) {}
+      try { if (require('../game/game-detector').isActive()) break; } catch (_e) { _avisaErro('tts:288', _e); }
       try { await speak(f, 'pt', { prewarm: true }); n++; } catch (_) { break; }   // falhou: não insiste
     }
     return n;
@@ -302,7 +303,7 @@ function status() {
     cacheCount: cache.count()
   };
   if (_ultimoFallbackMotivo) st.ultimoFallback = _ultimoFallbackMotivo;
-  try { st.fish = cloud.fishInfo(); } catch (_) {}
+  try { st.fish = cloud.fishInfo(); } catch (_e) { _avisaErro('tts:306', _e); }
   return st;
 }
 

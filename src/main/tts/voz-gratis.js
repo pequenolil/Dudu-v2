@@ -1,4 +1,5 @@
 'use strict';
+const { avisa: _avisaErro } = require('../utils/aviso-erro');   // erros que antes sumiam em silêncio vão para o log
 /**
  * @module voz-gratis
  * @description Voz gratuita de reserva (voz em português do Windows, via PowerShell). Sem chave, sem internet, sem dependência.
@@ -44,7 +45,7 @@ function _avisaSemVoz() {
   try {
     const { Notification } = require('electron');
     if (Notification && Notification.isSupported()) new Notification({ title: 'Du-Du: falta a voz em português', body: msg }).show();
-  } catch (_) {}
+  } catch (_e) { _avisaErro('voz-gratis:48', _e); }
 }
 
 /**
@@ -59,7 +60,7 @@ function falar(msg) {
       const texto = String(msg || '').replace(/'/g, "''").replace(/[\r\n]+/g, ' ').slice(0, 400);
       if (!texto.trim()) return pronto();
       if (_semVozPt) { _avisaSemVoz(); return pronto(); }
-      try { if (_atual) _atual.kill(); } catch (_) {}
+      try { if (_atual) _atual.kill(); } catch (_) { /* esperado: o processo já tinha saído */ }
       const p = execFile('powershell', ['-NoProfile', '-NoLogo', '-Command', "$t='" + texto + "';" + PS], { windowsHide: true }, (e) => {
         if (e && e.code === 3) { _semVozPt = true; _avisaSemVoz(); }
         else if (e && e.code === 4) console.warn('[voz-gratis] a voz em português do Windows moderno falhou');

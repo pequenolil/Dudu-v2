@@ -168,6 +168,7 @@ function _buildTrayMenu() {
           const nome = base.trim().toLowerCase();
           if (nome && !hidden.includes(nome)) out.push(nome);
         }
+        if (companionFeat.roupas3d().length && !hidden.includes('dudu3d')) out.unshift('dudu3d');   // Du-Du 3D (personagens/3d)
       } catch (_) {}
       return [...new Set(out)];
     }
@@ -204,12 +205,18 @@ function _buildTrayMenu() {
       const cur = curChar();
       const items = [
         { label: 'Aleatório',              type: 'radio', checked: cur === 'aleatorio', click: () => setChar('aleatorio') },
-        { label: 'Alternar entre o grupo', type: 'radio', checked: cur === 'lily*',     click: () => setChar('lily*') },
         { label: 'Nenhum',                 type: 'radio', checked: cur === 'nenhum',    click: () => setChar('nenhum') }
       ];
       if (charNames.length) {
         items.push({ type: 'separator' });
-        for (const n of charNames) items.push({ label: cap(n), type: 'radio', checked: cur === n, click: () => setChar(n) });
+        for (const n of charNames) items.push({ label: n === 'dudu3d' ? 'Du-Du 3D' : cap(n), type: 'radio', checked: cur === n, click: () => setChar(n) });
+        /* roupa do Du-Du 3D (troca só o arquivo: mesmo esqueleto e mesmas animações) */
+        const rs = companionFeat.roupas3d();
+        if (charNames.includes('dudu3d') && rs.length > 1) {
+          const rAtual = String(config.get('appearance.roupa3d', 'marinheiro'));
+          items.push({ label: 'Roupa do Du-Du 3D', submenu: rs.map((r) => ({ label: companionFeat.NOMES_ROUPA[r] || r, type: 'radio', checked: rAtual === r,
+            click: () => { config.set('appearance.roupa3d', r); if (curChar() !== 'dudu3d') setChar('dudu3d'); else { companionFeat.syncChar(); companionFeat.pushCharToCommand(windows); _buildTrayMenu(); } } })) });
+        }
       } else {
         items.push({ label: 'Coloque imagens na pasta "personagens"', enabled: false });
       }
@@ -220,6 +227,10 @@ function _buildTrayMenu() {
       { label: 'Mostrar / ocultar', click: toggleCmd },
       { type: 'separator' },
       { label: 'Modo companheiro', type: 'checkbox', checked: compOn(), click: (mi) => setComp(mi.checked) },
+      { label: 'Partida de tênis (Du-Du × Du-Du)', type: 'checkbox', checked: require('./features/tenis').ativo(), click: () => { require('./features/tenis').alterna(); setTimeout(_buildTrayMenu, 500); } },
+      { label: 'Partida de vôlei (2 × 2)', type: 'checkbox', checked: require('./features/volei').ativo(), click: () => { require('./features/volei').alterna(); setTimeout(_buildTrayMenu, 500); } },
+      { label: 'Dado D20', type: 'checkbox', checked: require('./features/dado').aberta(), click: () => { const D = require('./features/dado'); if (D.aberta()) D.fechar(); else D.rolar(); setTimeout(_buildTrayMenu, 500); } },
+      { label: 'Bolinha de tênis', type: 'checkbox', checked: require('./features/bola').aberta(), click: () => { require('./features/bola').alterna(); setTimeout(_buildTrayMenu, 500); } },
       { label: 'Assistir tela (comentar)', type: 'checkbox', checked: screenComments.status().on, click: (mi) => { screenComments.setOn(mi.checked); windows.emitChange(); } },
       _itemPausa(),
       { type: 'separator' },

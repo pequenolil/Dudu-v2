@@ -14,7 +14,7 @@
  */
 const os = require('os');
 
-try { os.setPriority(0, os.constants.priority.PRIORITY_BELOW_NORMAL); } catch (_) {}
+try { os.setPriority(0, os.constants.priority.PRIORITY_BELOW_NORMAL); } catch (_) { /* esperado: o Windows pode negar baixar a prioridade; segue normal */ }
 
 const port = process.parentPort;
 let nucleo = null, cfg = {};
@@ -33,7 +33,7 @@ port.on('message', (e) => {
     try {
       const pcm = m.pcm instanceof Float32Array ? m.pcm : new Float32Array(m.pcm);
       const n = _nucleo();
-      const r = await n.transcrever(pcm, m.prompt, (pct) => { try { port.postMessage({ tipo: 'progresso', id: m.id, pct }); } catch (_) {} });
+      const r = await n.transcrever(pcm, m.prompt, (pct) => { try { port.postMessage({ tipo: 'progresso', id: m.id, pct }); } catch (_) { /* esperado: quem pediu já fechou; o progresso não importa mais */ } });
       port.postMessage({ tipo: 'resultado', id: m.id, ok: true, texto: r.texto, ms: r.ms, promptIgnorado: n.promptIgnorado() });
     } catch (err) {
       port.postMessage({ tipo: 'resultado', id: m.id, ok: false, erro: String((err && err.message) || err) });

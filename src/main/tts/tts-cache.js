@@ -1,4 +1,5 @@
 'use strict';
+const { avisa: _avisaErro } = require('../utils/aviso-erro');   // erros que antes sumiam em silêncio vão para o log
 /**
  * @module tts-cache
  * @description Disk-backed audio cache for TTS responses.
@@ -63,7 +64,7 @@ function lookup(provider, voiceId, lang, text, ext = 'mp3') {
     hits[h] = (hits[h] || 0) + 1;
     state.set('vozHits', hits);
     // touch atime for LRU pruning
-    try { const now = new Date(); fs.utimesSync(filePath, now, now); } catch (_) {}
+    try { const now = new Date(); fs.utimesSync(filePath, now, now); } catch (_e) { _avisaErro('tts-cache:67', _e); }
   }
   return { hit, filePath, hash: h };
 }
@@ -104,7 +105,7 @@ function readBase64(filePath) {
  * @param {string} filePath
  */
 function remove(filePath) {
-  try { fs.unlinkSync(filePath); } catch (_) {}
+  try { fs.unlinkSync(filePath); } catch (_e) { _avisaErro('tts-cache:108', _e); }
 }
 
 /**
@@ -128,9 +129,9 @@ function _pruneIfNeeded() {
     files.sort((a, b) => a.atime - b.atime);
     const toRemove = files.length - MAX_FILES;
     for (let i = 0; i < toRemove; i++) {
-      try { fs.unlinkSync(files[i].path); } catch (_) {}
+      try { fs.unlinkSync(files[i].path); } catch (_e) { _avisaErro('tts-cache:132', _e); }
     }
-  } catch (_) {}
+  } catch (_e) { _avisaErro('tts-cache:134', _e); }
 }
 
 /**
@@ -142,10 +143,10 @@ function clearAll() {
   try {
     const dir = paths.voiceCacheDir();
     for (const f of fs.readdirSync(dir)) {
-      try { fs.unlinkSync(path.join(dir, f)); n++; } catch (_) {}
+      try { fs.unlinkSync(path.join(dir, f)); n++; } catch (_e) { _avisaErro('tts-cache:146', _e); }
     }
     state.set('vozHits', {});
-  } catch (_) {}
+  } catch (_e) { _avisaErro('tts-cache:149', _e); }
   return n;
 }
 

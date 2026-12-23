@@ -80,14 +80,51 @@ function _listChars() {
   for (const k of Object.keys(out)) {
     if (!out[k].idle) delete out[k];
   }
+  const c3 = char3d();
+  if (c3) out.dudu3d = c3.imgs;
   return out;
 }
 
+/* ---- Du-Du 3D (personagens/3d): um .glb por roupa + figurinhas tiradas do próprio modelo para a barra ----
+ *   3d/dudu_<roupa>.glb            mascote (o companheiro desenha em WebGL: renderer/companion/dudu3d.js)
+ *   3d/sprites/<roupa>/<estado>.webp  rostos da barra (e reserva do mascote se o WebGL falhar)
+ * A roupa fica em appearance.roupa3d. */
+const ROUPAS_3D = ['marinheiro', 'beisebol', 'praia', 'praia_camisa', 'tenista'];
+const NOMES_ROUPA = { marinheiro: 'Marinheiro', beisebol: 'Beisebol', praia: 'Praia', praia_camisa: 'Praia com camisa', tenista: 'Tenista (com raquete)' };
+const _dir3d = () => path.join(paths.personagensDir(), '3d');
+function roupas3d() {
+  try { return ROUPAS_3D.filter((r) => fs.existsSync(path.join(_dir3d(), 'dudu_' + r + '.glb'))); } catch (_) { return []; }
+}
+function char3d() {
+  const rs = roupas3d();
+  if (!rs.length) return null;
+  let r = String(config.get('appearance.roupa3d', 'marinheiro'));
+  if (!rs.includes(r)) r = rs[0];
+  const imgs = {};
+  try {
+    for (const f of fs.readdirSync(path.join(_dir3d(), 'sprites', r))) {
+      const m = /^([a-z_]+)\.webp$/i.exec(f);
+      if (m) imgs[m[1].toLowerCase()] = assetProtocol.url('personagens', '3d/sprites/' + r + '/' + f);
+    }
+  } catch (_) {}
+  if (!imgs.idle) return null;
+  const imgsCabeca = {};   // só a cabeça, para a barra (sprites/<roupa>/cabeca)
+  try {
+    for (const f of fs.readdirSync(path.join(_dir3d(), 'sprites', r, 'cabeca'))) {
+      const m = /^([a-z_]+)\.webp$/i.exec(f);
+      if (m) imgsCabeca[m[1].toLowerCase()] = assetProtocol.url('personagens', '3d/sprites/' + r + '/cabeca/' + f);
+    }
+  } catch (_) {}
+  return { imgs, imgsCabeca, modelo: assetProtocol.url('personagens', '3d/dudu_' + r + '.glb'), roupa: r, roupas: rs };
+}
+
 let _lastChar = null;
+let _nomeAtual = '';   // personagem mostrado agora (o 3D anda mais devagar: velAndar)
 
 /** Pick a character according to the config setting. */
 function _pickChar(all, names, mode) {
   if (all[mode]) return mode;
+  names = names.filter((n) => n !== 'dudu3d');   // o Du-Du 3D vem desligado: só aparece se for escolhido pelo nome (nunca no sorteio)
   let pool = [];
   if (/[*,]/.test(mode)) {
     const pats = mode.split(',').map(s => s.trim()).filter(Boolean);
@@ -111,6 +148,11 @@ function _charPayload() {
   const nome = _pickChar(all, names, mode);
   const cw   = config.get('appearance.characterSize', 120);
   const w    = (cw >= 60 && cw <= 260) ? cw : 120;
+  _nomeAtual = nome;
+  if (nome === 'dudu3d') {
+    const c3 = char3d();
+    if (c3) return { nome, imgs: c3.imgs, width: w, dx: 0, modelo: c3.modelo, roupa: c3.roupa };
+  }
   return { nome, imgs: all[nome], width: w, dx: 0 };
 }
 
@@ -140,6 +182,8 @@ function _send(channel, payload) {
 function init(win) { 
   _win = win; 
   console.log("[companion] init() chamado");
+  _ligaOlhar();
+  { const tv = setTimeout(() => { try { require('./companion-vivo').vigiar(); } catch (_) {} }, 8000); if (tv.unref) tv.unref(); }   // abriu em cima de uma janela (posição salva): confere se ela ainda está lá
 
   if (!win || win.isDestroyed()) return;
   try { require('../game/game-overlay').register('companion', win, { visivelEmJogo: true }); } catch (_) {}   // janela criada sob demanda também
@@ -424,6 +468,33 @@ function showBriefly(ms = 3000) {
  * When called without arguments, re-builds the payload from config.
  * @param {{ nome: string, imgs: object, width: number, dx: number } | undefined} [payload]
  */
+/* Du-Du 3D segue o mouse com o olho: a janela do mascote não recebe o mouse fora dela (o clique passa direto),
+ * então o main lê a posição do cursor 10x por segundo e manda para o renderer (só quando mudou, só com o 3D
+ * na tela e fora de jogo). Custa uma leitura de cursor; nada de gancho de mouse no sistema. */
+let _olharT = null, _olharUlt = '';
+function _ligaOlhar() {
+  if (_olharT) return;
+  _olharT = setInterval(() => {
+    try {
+      if (_nomeAtual !== 'dudu3d' || _gameMode || !_win || _win.isDestroyed() || !_win.isVisible()) return;
+      const { screen } = require('electron');
+      const p = screen.getCursorScreenPoint(), b = _win.getBounds();
+      const x = p.x - b.x, y = p.y - b.y, k = x + ',' + y;
+      if (k === _olharUlt) return;
+      _olharUlt = k;
+      _win.webContents.send('comp:mouse', { x, y });
+    } catch (_) {}
+  }, 100);
+  if (_olharT.unref) _olharT.unref();
+}
+
+/* passo do mascote andando, em px a cada 16 ms. O Du-Du 3D anda no lugar: a janela anda a ~0,42 unidade/s
+ * (1 unidade = largura do boneco / 1,5) para o pé não escorregar. Os desenhos 2D continuam no 1,3 de sempre. */
+function velAndar() {
+  if (_nomeAtual !== 'dudu3d') return 1.3;
+  return Math.max(0.3, (_cw() / 1.5) * 0.42 / 62.5);
+}
+
 function syncChar(payload) {
   _send(PUSH.COMP_CHAR, payload !== undefined ? payload : _charPayload());
 }
@@ -443,7 +514,13 @@ function pushChar() {
  */
 function pushCharToCommand(windows) {
   try {
-    const payload = _charPayload();
+    /* a barra mostra o personagem também no modo companheiro (ela abre no lugar de sempre, longe do mascote).
+     * Du-Du 3D: na barra vai só a cabeça (como o desenho de sempre do Du-Du); o mascote é que tem o corpo. */
+    let payload = _charPayload();
+    if (payload && payload.nome === 'dudu3d') {
+      const c3 = char3d();
+      if (c3 && c3.imgsCabeca.idle) payload = { nome: payload.nome, imgs: c3.imgsCabeca, width: payload.width, dx: 0, roupa: c3.roupa };
+    }
     const cmd = windows.getCommand();
     if (cmd && !cmd.isDestroyed()) {
       cmd.webContents.send(PUSH.CMD_CHAR, payload);
@@ -481,6 +558,17 @@ function savePosition(pos) {
  * que é o que o atalho abre no modo companheiro). Agora o lado sai do meio do BONECO, e a janela anda para o boneco
  * ficar exatamente onde estava, sempre inteiro dentro da tela. */
 function _bonecoX(x, W, lado) { return lado === 'left' ? x : x + W - _cw(); }
+/** Onde o boneco está na tela ({x, y = topo da cabeça, w, h}), para a barra abrir colada nele. */
+function caixaBoneco() {
+  let cx = null;
+  _safe(w => {
+    if (!w.isVisible()) return;
+    const [x, y] = w.getPosition(); const [W, H] = w.getSize(); const cw = _cw();
+    const h = Math.round(cw * (_nomeAtual === 'dudu3d' ? 1.13 : 1.25));
+    cx = { x: _bonecoX(x, W, _side()), y: y + H - h, w: cw, h };
+  });
+  return cx;
+}
 function aoSoltar() {
   _safe(w => {
     const { screen } = require('electron');
@@ -569,6 +657,10 @@ module.exports = {
   syncChar,
   pushChar,
   pushCharToCommand,
+  caixaBoneco,
+  velAndar,
+  roupas3d,
+  NOMES_ROUPA,
   syncTheme,
   savePosition,
   aoSoltar,

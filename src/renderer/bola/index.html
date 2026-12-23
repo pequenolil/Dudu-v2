@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Bolinha</title>
+<style>
+html,body{margin:0;height:100%;background:transparent;overflow:hidden;user-select:none;-webkit-user-select:none}
+#c{position:absolute;inset:0;width:100%;height:100%;cursor:var(--cur-grab,grab);filter:drop-shadow(0 3px 3px rgba(0,0,0,.28))}
+body.pega #c{cursor:var(--cur-grabbing,grabbing)}
+</style>
+</head>
+<body>
+<canvas id="c" aria-label="Bolinha de tênis"></canvas>
+<script src="../companion/dudu3d.js"></script>
+<script src="../companion/sons3d.js"></script>
+<script src="bola.js"></script>
+</body>
+</html>

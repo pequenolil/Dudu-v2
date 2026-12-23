@@ -1,4 +1,5 @@
 'use strict';
+const { avisa: _avisaErro } = require('./aviso-erro');   // erros que antes sumiam em silêncio vão para o log
 /**
  * @module auto-updater
  * @description GitHub Releases auto-updater for Du-Du v2.
@@ -42,7 +43,7 @@ function init(wins) {
   _windows = wins;
   // Em dev (npm start) não há app-update.yml e a checagem só geraria erro no console.
   let packaged = false;
-  try { packaged = require('electron').app.isPackaged === true; } catch (_) {}
+  try { packaged = require('electron').app.isPackaged === true; } catch (_) { /* esperado: fora do Electron (testes) não há app */ }
   if (!packaged) return;
   const au = _getUpdater();
   if (!au) return; // electron-updater not available
@@ -90,7 +91,7 @@ async function _perguntaReiniciar(version) {
     if (require('../scheduler/game-throttle').isGameActive()) {
       if (!_aguardaJogo) {
         _aguardaJogo = setInterval(() => {
-          let ainda = false; try { ainda = require('../scheduler/game-throttle').isGameActive(); } catch (_) {}
+          let ainda = false; try { ainda = require('../scheduler/game-throttle').isGameActive(); } catch (_e) { _avisaErro('atualizacao:94', _e); }
           if (ainda) return;
           clearInterval(_aguardaJogo); _aguardaJogo = null;
           _perguntaReiniciar(version);
@@ -99,7 +100,7 @@ async function _perguntaReiniciar(version) {
       }
       return;
     }
-  } catch (_) {}
+  } catch (_e) { _avisaErro('atualizacao:103', _e); }
   _perguntou = true;
   try {
     const { dialog } = require('electron');
@@ -175,10 +176,10 @@ function ehComandoAtualizar(texto) {
  * @returns {Promise<void>} nunca rejeita
  */
 async function atualizarComNarracao(dizer) {
-  const diz = (m, h) => { try { dizer(m, h || 'animado'); } catch (_) {} };
+  const diz = (m, h) => { try { dizer(m, h || 'animado'); } catch (_e) { _avisaErro('atualizacao:179', _e); } };
   if (_manualEmAndamento) { diz('Já estou verificando as atualizações, só um instante.'); return; }
   let packaged = false;
-  try { packaged = require('electron').app.isPackaged === true; } catch (_) {}
+  try { packaged = require('electron').app.isPackaged === true; } catch (_) { /* esperado: fora do Electron (testes) não há app */ }
   if (!packaged) { diz('Só consigo me atualizar na versão instalada (o .exe). Aqui no modo de desenvolvimento não tem atualização.', 'ok'); return; }
   const au = _getUpdater();
   if (!au) { diz('Não encontrei o módulo de atualização. Rode npm install e tente de novo.', 'timido'); return; }

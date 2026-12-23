@@ -3,9 +3,9 @@
  * leitura: Object.assign(e, { message }) lançava "Cannot set property message ... which has only a getter" e
  * escondia o erro de verdade. Nesse caso cria um Error novo com a mensagem e os campos que o resto do código lê. */
 function _comMensagem(e, msg) {
-  try { if (e && typeof e === 'object') { e.message = msg; if (e.message === msg) return e; } } catch (_) {}
+  try { if (e && typeof e === 'object') { e.message = msg; if (e.message === msg) return e; } } catch (_) { /* esperado: erro congelado não aceita mudar a mensagem */ }
   const n = new Error(msg);
-  for (const k of ['name', 'status', 'code']) { try { if (e && e[k] != null) n[k] = e[k]; } catch (_) {} }
+  for (const k of ['name', 'status', 'code']) { try { if (e && e[k] != null) n[k] = e[k]; } catch (_) { /* esperado: propriedade só de leitura; copia o que der */ } }
   n.cause = e;
   return n;
 }

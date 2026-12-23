@@ -1,4 +1,5 @@
 'use strict';
+const { avisa: _avisaErro } = require('../utils/aviso-erro');   // erros que antes sumiam em silêncio vão para o log
 /**
  * @module features/whisper-nucleo
  * @description Núcleo do Whisper local (Xenova/whisper-small, q8) via @huggingface/transformers, sem Electron.
@@ -42,7 +43,7 @@ function criar(cfg) {
             let l = 0, t = 0;
             for (const a of arquivos.values()) { l += a.l; t += a.t; }
             const pct = t ? Math.floor((l / t) * 100) : 0;
-            if (pct >= ult + 10 || pct === 100) { ult = pct; try { onProgress(pct); } catch (_) {} }
+            if (pct >= ult + 10 || pct === 100) { ult = pct; try { onProgress(pct); } catch (_e) { _avisaErro('whisper-nucleo:46', _e); } }
           }
         });
         return _asr;
@@ -68,7 +69,7 @@ function criar(cfg) {
   async function liberar() {
     if (_loading) return;   // carregando agora: libera depois do próximo uso
     const a = _asr; _asr = null;
-    try { if (a && a.dispose) await a.dispose(); } catch (_) {}
+    try { if (a && a.dispose) await a.dispose(); } catch (_e) { _avisaErro('whisper-nucleo:72', _e); }
   }
 
   return { transcrever, liberar, carregado: () => !!_asr, carregando: () => !!_loading, promptIgnorado: () => _promptIgnorado };

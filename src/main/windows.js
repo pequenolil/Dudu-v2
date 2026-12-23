@@ -1075,7 +1075,24 @@ function showCommand(opts) {
   c.setAlwaysOnTop(true, 'screen-saver', 1);   // nível 1: acima do LoL Borderless no Windows 11
   c.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
   c.show();
-  try {   // abre no monitor onde está o cursor, no mesmo ponto do main.js antigo
+  let junto = false;
+  if (opts && opts.junto) {   // modo companheiro: a barra de verdade abre colada no mascote (em cima dele)
+    try {
+      const bx = require('./features/companion').caixaBoneco();
+      if (bx) {
+        const wa = screen.getDisplayNearestPoint({ x: Math.round(bx.x + bx.w / 2), y: Math.round(bx.y) }).workArea;
+        const [w] = c.getSize();
+        const p = Object.assign({ x: DOCK_M, y: DOCK_M, w: w - DOCK_M * 2, h: 58 }, _barPill || {});
+        let x = Math.round(bx.x + bx.w / 2 - (p.x + p.w / 2));
+        let y = Math.round(bx.y - 8 - (p.y + p.h));   // painel da barra logo acima da cabeça
+        x = Math.max(wa.x - p.x, Math.min(x, wa.x + wa.width - p.x - p.w));
+        y = Math.max(wa.y - p.y, Math.min(y, wa.y + wa.height - p.y - p.h));
+        c.setPosition(x, y);
+        junto = true;
+      }
+    } catch (_) {}
+  }
+  if (!junto) try {   // abre no monitor onde está o cursor, no mesmo ponto do main.js antigo
     const wa = screen.getDisplayNearestPoint(screen.getCursorScreenPoint()).workArea;
     const w = c.getSize()[0];
     c.setPosition(Math.round(wa.x + (wa.width - w) / 2), Math.round(wa.y + wa.height * 0.22));
@@ -1167,10 +1184,17 @@ function greetOnBoot(c) {
 }
 
 function toggleCommand() {
-  /* Igual ao toggleCmd() antigo: com o modo companheiro ligado (ou em jogo), o atalho / clique no
-   * mascote abre o CHAT do companheiro (balão por cima do jogo) em vez da barra no meio da tela. */
+  /* Modo companheiro FORA do jogo: o atalho abre a barra de verdade, no lugar de sempre (com busca, arquivos, lista…;
+   * o chat do balão só tinha o Enter). Em jogo continua o chat do companheiro (balão por cima do jogo). */
   try {
     const emJogo = require('./game/game-overlay').isGameMode();
+    const comp = require('./features/companion');
+    if (!emJogo && comp.ativo() && _companion && !_companion.isDestroyed() && _command && !_command.isDestroyed()) {
+      try { comp.garantirVisivel(); } catch (_) {}
+      if (_command.isVisible() && _command.isFocused()) { _command.hide(); return; }   // atalho de novo: fecha
+      showCommand();   // no lugar de sempre (pedido do Lucas); showCommand({ junto: true }) abre colada no mascote
+      return;
+    }
     if (require('./features/companion').ativo() && _companion && !_companion.isDestroyed()) {   // inclui o companheiro automático do jogo
       try { require('./features/companion').garantirVisivel(); } catch (_) {}   // o chat abre no boneco: se ele sumiu da tela, volta antes
       raiseOverlay(_companion);

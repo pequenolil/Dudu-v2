@@ -1,4 +1,5 @@
 'use strict';
+const { avisa: _avisaErro } = require('../utils/aviso-erro');   // erros que antes sumiam em silêncio vão para o log
 /**
  * @module ml-brain
  * @description Camada OPCIONAL de Machine Learning local do Du-Du (desligada por padrão: mlEnabled=false).
@@ -56,7 +57,7 @@ const _timers = new Map();   // debounce de gravação por arquivo
 function dataDir() {
   let d;
   try { d = process.env.DUDU_DADOS || path.join(app.getPath('appData'), 'dudu-v2'); } catch (_) { d = app.getPath('userData'); }   // DUDU_DADOS: Galeria sozinha (galeria-app)
-  try { fs.mkdirSync(d, { recursive: true }); } catch (_) {}
+  try { fs.mkdirSync(d, { recursive: true }); } catch (_e) { _avisaErro('ml-brain:60', _e); }
   return d;
 }
 const _file = (n) => path.join(dataDir(), n);
@@ -81,7 +82,7 @@ function _save(name, getObj) {
 function _flushAll() {
   for (const t of _timers.values()) clearTimeout(t);
   _timers.clear();
-  const w = (n, o) => { try { if (o) fs.writeFileSync(_file(n), JSON.stringify(o), 'utf8'); } catch (_) {} };
+  const w = (n, o) => { try { if (o) fs.writeFileSync(_file(n), JSON.stringify(o), 'utf8'); } catch (_e) { _avisaErro('ml-brain:85', _e); } };
   w('learned-intents.json', _learned); w('visual-cache.json', _visual); w('game-memories.json', _mem);
   w('learned-negatives.json', _neg); w('resp-cache.json', _resp);
 }
@@ -103,7 +104,7 @@ const isReady = () => !!_extractor;
 
 /** fn({ tipo: 'carregando'|'progresso'|'pronto'|'erro', pct?, msg? }) -> unsubscribe */
 function onStatus(fn) { _ouvintes.add(fn); return () => _ouvintes.delete(fn); }
-function _status(ev) { for (const fn of _ouvintes) { try { fn(ev); } catch (_) {} } }
+function _status(ev) { for (const fn of _ouvintes) { try { fn(ev); } catch (_e) { _avisaErro('ml-brain:107', _e); } } }
 let _ultimoStatus = { tipo: 'parado' };
 const status = () => _ultimoStatus;
 
@@ -138,16 +139,16 @@ function load() {
             try { return { data: await rem.ml.embed(t) }; }
             catch (e) {
               /* a linha caiu (ou abriu outra sem o modelo): carrega de novo; este cálculo devolve null */
-              if ((e && e.morto) || /não carregado/.test(String(e && e.message))) { if (_extractor === ex) { _extractor = null; setTimeout(() => load().catch(() => {}), 1000); } }
+              if ((e && e.morto) || /não carregado/.test(String(e && e.message))) { if (_extractor === ex) { _extractor = null; setTimeout(() => load().catch((e) => _avisaErro('ml-brain:142', e)), 1000); } }
               throw e;
             }
           }, { dispose: () => rem.ml.soltar(), remoto: true });
-          try { require('../features/galeria/lentidao').nota('modelo de sentido: pronto na linha separada'); } catch (_) {}
+          try { require('../features/galeria/lentidao').nota('modelo de sentido: pronto na linha separada'); } catch (_e) { _avisaErro('ml-brain:146', _e); }
         } catch (e) {
           console.error('[ml-brain] a linha separada falhou, rodando no processo principal:', e && e.message);
-          try { require('../features/galeria/lentidao').nota('modelo de sentido: a linha separada FALHOU, vai rodar no principal (trava) — ' + ((e && (e.stack || e.message)) || e)); } catch (_) {}
+          try { require('../features/galeria/lentidao').nota('modelo de sentido: a linha separada FALHOU, vai rodar no principal (trava) — ' + ((e && (e.stack || e.message)) || e)); } catch (_e) { _avisaErro('ml-brain:149', _e); }
           _mlLocal = true;
-          try { require('../utils/ia-remoto').linha('ml').encerrar(); } catch (_) {}
+          try { require('../utils/ia-remoto').linha('ml').encerrar(); } catch (_e) { _avisaErro('ml-brain:151', _e); }
         }
       }
       if (!ex) {
@@ -156,7 +157,7 @@ function load() {
         _tf.env.allowLocalModels = false;
         ex = await _tf.pipeline('feature-extraction', MODEL_ID, { dtype: 'q8', progress_callback: progresso });
       }
-      if (!isEnabled()) { try { if (ex && ex.dispose) await ex.dispose(); } catch (_) {} emite({ tipo: 'parado' }); return false; }   // desligado durante o download
+      if (!isEnabled()) { try { if (ex && ex.dispose) await ex.dispose(); } catch (_e) { _avisaErro('ml-brain:160', _e); } emite({ tipo: 'parado' }); return false; }   // desligado durante o download
       _extractor = ex;
       _baseP = null; _baseVecs = null;
       emite({ tipo: 'pronto', pct: 100 });
@@ -176,7 +177,7 @@ function load() {
 async function unload() {
   const ex = _extractor;
   _extractor = null; _baseVecs = null; _baseP = null;
-  try { if (ex && typeof ex.dispose === 'function') await ex.dispose(); } catch (_) {}
+  try { if (ex && typeof ex.dispose === 'function') await ex.dispose(); } catch (_e) { _avisaErro('ml-brain:180', _e); }
 }
 
 /* Teto de RAM (features/hardware.js): solta o modelo sem desligar a opção; quando a memória baixa, carrega de novo */
@@ -185,32 +186,32 @@ async function pausaMemoria(on) {
   on = !!on;
   if (on === _pausaMem) return;
   _pausaMem = on;
-  if (on) await unload(); else if (isEnabled()) load().catch(() => {});
+  if (on) await unload(); else if (isEnabled()) load().catch((e) => _avisaErro('ml-brain:189', e));
 }
 const pausadoMemoria = () => _pausaMem;
 
 /** Liga/desliga (grava mlEnabled; o onChange carrega ou libera o modelo). */
 function setEnabled(on) {
   config.set('mlEnabled', !!on);
-  if (on) load().catch(() => {}); else unload().catch(() => {});
+  if (on) load().catch((e) => _avisaErro('ml-brain:196', e)); else unload().catch((e) => _avisaErro('ml-brain:196', e));
   return !!on;
 }
 
 function init() {
   if (_unsubCfg) return;
   try {
-    _unsubCfg = config.onChange('mlEnabled', (v) => { if (v) load().catch(() => {}); else unload().catch(() => {}); });
-  } catch (_) {}
+    _unsubCfg = config.onChange('mlEnabled', (v) => { if (v) load().catch((e) => _avisaErro('ml-brain:203', e)); else unload().catch((e) => _avisaErro('ml-brain:203', e)); });
+  } catch (_e) { _avisaErro('ml-brain:204', _e); }
   if (isEnabled()) {
     // Inicialização assíncrona com delay de 3s para não travar a abertura da barra
-    setTimeout(() => { load().catch(() => {}); }, 3000);
+    setTimeout(() => { load().catch((e) => _avisaErro('ml-brain:207', e)); }, 3000);
   }
 }
 
 function shutdown() {
-  try { if (_unsubCfg) { _unsubCfg(); _unsubCfg = null; } } catch (_) {}
+  try { if (_unsubCfg) { _unsubCfg(); _unsubCfg = null; } } catch (_e) { _avisaErro('ml-brain:212', _e); }
   _flushAll();
-  unload().catch(() => {});
+  unload().catch((e) => _avisaErro('ml-brain:214', e));
 }
 
 /* ------------------------------------------------------------------ */
@@ -222,7 +223,7 @@ async function embed(text) {
   const t = String(text || '').trim().slice(0, 300);
   if (!t || !_extractor) return null;
   let fim = null;
-  try { fim = require('../features/galeria/lentidao').medir('sentido: calcular (' + (_extractor.remoto ? 'linha separada' : 'NO PRINCIPAL') + ')'); } catch (_) {}
+  try { fim = require('../features/galeria/lentidao').medir('sentido: calcular (' + (_extractor.remoto ? 'linha separada' : 'NO PRINCIPAL') + ')'); } catch (_e) { _avisaErro('ml-brain:226', _e); }
   try {
     const out = await _extractor(t, { pooling: 'mean', normalize: true });
     return Float32Array.from(out.data);
@@ -609,7 +610,7 @@ async function unloadOllama() {
       fetch(OLLAMA_URL + '/api/generate', {
         method: 'POST', headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ model, keep_alive: 0 }), signal: AbortSignal.timeout(15000)
-      }).catch(() => {})));
+      }).catch((e) => _avisaErro('ml-brain:613', e))));
     return modelos;
   } catch (_) { return []; }
 }

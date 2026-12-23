@@ -1,4 +1,5 @@
 'use strict';
+const { avisa: _avisaErro } = require('../utils/aviso-erro');   // erros que antes sumiam em silêncio vão para o log
 /**
  * @module prompt-builder
  * @description Builds system prompts with universo-dudu injection and MARCA_DIN
@@ -36,7 +37,7 @@ function _universoPath() {
     path.join(paths.srcRoot(), '..', '..', 'universo-dudu.txt')
   ];
   for (const p of candidates) {
-    try { fs.statSync(p); return p; } catch (_) {}
+    try { fs.statSync(p); return p; } catch (_) { /* esperado: só testa se o arquivo existe */ }
   }
   return candidates[0]; // default even if missing
 }
@@ -70,7 +71,7 @@ function universoDudu() {
 /* Idioma das respostas: o do usuário (user.language, padrão pt-BR), mesmo com o Windows em inglês. */
 function _regraIdioma() {
   let lang = 'pt-BR';
-  try { lang = String(require('../config-store').get('user.language', 'pt-BR') || 'pt-BR'); } catch (_) {}
+  try { lang = String(require('../config-store').get('user.language', 'pt-BR') || 'pt-BR'); } catch (_e) { _avisaErro('prompt:74', _e); }
   if (/^pt/i.test(lang)) return 'Responda sempre em português do Brasil, a não ser que o usuário peça outro idioma.';
   return '';
 }

@@ -301,6 +301,7 @@
   function setChars(p) {
     chars = p && p.imgs && p.imgs.idle ? p : null;
     stage.classList.toggle('hidden', !chars);
+    stage.classList.toggle('cab3d', !!(chars && chars.nome === 'dudu3d'));   // cabeça do Du-Du 3D: um pouco mais afastada da barra
     if (chars) {
       document.documentElement.style.setProperty('--cw', (+p.width || 120) + 'px');
       if (document.getElementById('peek')) {

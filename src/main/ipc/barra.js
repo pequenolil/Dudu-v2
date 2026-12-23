@@ -171,6 +171,23 @@ function _registerCmdRun(windows) {
         if (/^status (?:do )?(?:modo )?gamer$/.test(ns)) return { msg: await _statusGamer(), humor: 'ok', semUso: true };
         if (/^(?:status (?:do |de )?(?:pc|computador|hardware|desempenho)|meu (?:pc|computador|hardware)|desempenho|hardware|modo economia|teto de ram)$/.test(ns)) return { msg: require('../features/hardware').texto(), humor: 'ok', semUso: true, semFala: true };   // o que o Du-Du achou do PC e o teto de RAM
         if (/^status (?:da |de )?(?:voz|whisper|microfone)$/.test(ns)) return { msg: _statusVoz(), humor: 'ok', semUso: true };
+        { /* "tênis", "partida de tênis", "jogar tênis", "parar o tênis": dois Du-Dus jogando (features/tenis.js) */
+          if (/^(?:(?:jogar|joga|come[cç]a|comecar|iniciar|inicia|bora|quero|abre|abrir) )?(?:(?:uma )?partida de )?t[eê]nis$/.test(ns)) return Object.assign({ humor: 'animado', semUso: true, semFala: true }, require('../features/tenis').iniciar());
+          if (/^(?:parar|para|pare|acabar|acaba|terminar|termina|fim d[oa]|fechar|fecha) (?:o |a )?(?:t[eê]nis|partida(?: de t[eê]nis)?)$/.test(ns)) return Object.assign({ humor: 'ok', semUso: true, semFala: true }, require('../features/tenis').parar());
+        }
+        { /* "vôlei", "partida de vôlei", "vôlei de praia", "parar o vôlei": dupla contra dupla (features/volei.js) */
+          const mv = /^(?:(?:jogar|joga|come[cç]a|comecar|iniciar|inicia|bora|quero|abre|abrir) )?(?:(?:uma )?partida de )?v[oô]lei(?:bol)?( de praia)?$/.exec(ns);
+          if (mv) return Object.assign({ humor: 'animado', semUso: true, semFala: true }, require('../features/volei').iniciar({ praia: !!mv[1] }));
+          if (/^(?:parar|para|pare|acabar|acaba|terminar|termina|fim d[oa]|fechar|fecha) (?:o |a )?(?:v[oô]lei(?:bol)?|partida de v[oô]lei)$/.test(ns)) return Object.assign({ humor: 'ok', semUso: true, semFala: true }, require('../features/volei').parar());
+        }
+        { /* "dado", "d20", "rola um dado", "guarda o dado": D20 solto na tela, já rolando (features/dado.js) */
+          const md = /^(?:(rola|rolar|role|joga|jogar|lan[cç]a|lan[cç]ar|abre|abrir|mostra|quero|me d[aá]|guardar|guarda|fechar|fecha|tirar|tira|esconder|esconde) (?:o |um |uma )?)?(?:dado|d ?20|dado de 20(?: lados)?)$/.exec(ns);
+          if (md) { const D = require('../features/dado'); return Object.assign({ humor: 'animado', semUso: true, semFala: true }, /^(guard|fech|tir|escond)/.test(md[1] || '') ? D.fechar() : D.rolar()); }
+        }
+        { /* "bola", "bolinha", "bolinha de tênis", "guarda a bola": bolinha anti-estresse solta na tela (features/bola.js) */
+          const mb = /^(?:(abrir|abre|mostra|mostrar|joga|quero|me d[aá]|cad[eê]|pega|guardar|guarda|fechar|fecha|tirar|tira|esconder|esconde) (?:a |uma )?)?(?:bola|bolinha)(?: de t[eê]nis)?(?: anti ?-?(?:estresse|stress|ansiedade))?$/.exec(ns);
+          if (mb) { const B = require('../features/bola'); return Object.assign({ humor: 'animado', semUso: true, semFala: true }, /^(guard|fech|tir|escond)/.test(mb[1] || '') ? B.fechar() : B.alterna()); }
+        }
         if (/^status (?:da |de |dos )?(?:busca|arquivos|busca de arquivos)$/.test(ns)) return { msg: require('../features/busca-arquivos').textoEstado(), humor: 'ok', semUso: true };
         if (/^(?:quantos arquivos(?: (?:tem|h[aá]|eu tenho))?(?: (?:no|nesse|neste|no meu) (?:pc|computador))?|contar arquivos|conta os arquivos|status (?:da )?marca[cç][aã]o)$/.test(ns)) return Object.assign({ humor: 'ok', semUso: true }, await require('../features/busca-arquivos').contagem());
         { /* "cala a boca" / "fica quieto" / "pode falar": o mesmo mudo do botão da barra */
@@ -269,7 +286,7 @@ function _registerCmdRun(windows) {
       //      (atalhos e skills têm prioridade; sem arquivo com esse nome, segue para a conversa normal)
       {
         let _ehAtalho = false;
-        try { _ehAtalho = !!skillEngine.findByTrigger(t) || !!v1CommandExecutor.atalhoRapido(t); } catch (_e) { _avisaErro('ipc-barra:272', _e); }
+        try { _ehAtalho = !!skillEngine.findByTrigger(t) || !!v1CommandExecutor.atalhoRapido(t); } catch (_e) { _avisaErro('ipc-barra:289', _e); }
         if (!_ehAtalho) {   // "abre o programa de gravar tela" (também por voz)
           let rp = null;
           try { rp = await require('../features/busca-arquivos').comandoPrograma(t); } catch (e) { console.error('[arquivos] programa:', e && e.message); }
@@ -286,7 +303,7 @@ function _registerCmdRun(windows) {
             return Object.assign({ humor: ab && ab.ok ? 'ok' : 'erro', semUso: true }, ab);
           }
           if (ns) {
-            let comIA = false; try { comIA = require('../ai/cerebro').disponivel(); } catch (_e) { _avisaErro('ipc-barra:289', _e); }
+            let comIA = false; try { comIA = require('../ai/cerebro').disponivel(); } catch (_e) { _avisaErro('ipc-barra:306', _e); }
             if (!comIA) { console.log('[arquivos] livre "' + String(t).slice(0, 60) + '" → ' + ns.lista.arquivos.length); return Object.assign({ semUso: true }, ns.lista); }
             console.log('[arquivos] nome solto "' + String(t).slice(0, 60) + '" → abrir');
             t = 'abrir ' + String(t).trim();
@@ -301,7 +318,7 @@ function _registerCmdRun(windows) {
         const cer = (() => { try { return require('../ai/cerebro'); } catch (e) { console.error('[cerebro] carregar:', e && e.message); return null; } })();
         const nei = cer && cer.naoEraIsso(t);
         if (nei) { await _falaResp(nei, windows, _event); return nei; }
-        let _ehSkill = false; try { _ehSkill = !!skillEngine.findByTrigger(t); } catch (_e) { _avisaErro('ipc-barra:304', _e); }
+        let _ehSkill = false; try { _ehSkill = !!skillEngine.findByTrigger(t); } catch (_e) { _avisaErro('ipc-barra:321', _e); }
         if (cer && cer.disponivel() && !_ehSkill && !v1CommandExecutor.atalhoRapido(t)) {
           let rc = null;
           try { rc = await cer.pensar(t, { persona: _personaDudu(), hist: _historico() }); }
@@ -330,7 +347,7 @@ function _registerCmdRun(windows) {
           const app = L.findVoz(t);
           if (app) {
             const r = (await L.run(app)) || { msg: 'Abrindo ' + app.nome + '…' };
-            try { require('../features/diary').autoLog('app', 'Abriu ' + app.nome); } catch (_e) { _avisaErro('ipc-barra:333', _e); }
+            try { require('../features/diary').autoLog('app', 'Abriu ' + app.nome); } catch (_e) { _avisaErro('ipc-barra:350', _e); }
             if (r.msg || r.error) await _falaResp(r, windows, _event);
             return r;
           }
@@ -345,7 +362,7 @@ function _registerCmdRun(windows) {
       const _aberta = ehPerguntaAberta(t);   // conversa aberta: nem consulta o roteador local, vai direto para a IA
       if (!_aberta && _ml && _ml.isEnabled() && _ml.isReady()) {
         let av = null;
-        try { av = await _ml.avaliaIntent(t); } catch (_e) { _avisaErro('ipc-barra:348', _e); }
+        try { av = await _ml.avaliaIntent(t); } catch (_e) { _avisaErro('ipc-barra:365', _e); }
         if (av && av.tipo === 'executar' && av.score >= ML_EXECUTA_MIN) {   // limiar alto: na dúvida, conversa com a IA
           const r = await _execInterno(av.cmd);
           if (r) {
@@ -401,7 +418,7 @@ function _registerCmdRun(windows) {
 
       // D6: cache semântico (opcional; só sem conversa em andamento, nunca para hora/data/tela)
       let msg = '';
-      if (!hist.length && _ml) { try { msg = (await _ml.cacheBusca(pergunta)) || ''; } catch (_e) { _avisaErro('ipc-barra:404', _e); } }
+      if (!hist.length && _ml) { try { msg = (await _ml.cacheBusca(pergunta)) || ''; } catch (_e) { _avisaErro('ipc-barra:421', _e); } }
       if (!msg) {
         let reply;
         try {
@@ -409,7 +426,7 @@ function _registerCmdRun(windows) {
         } catch (e) {
           // F5: nenhuma IA configurada -> aviso claro + atalho para as Configurações
           if (!aiRouter.hasCloudProvider()) {
-            try { windows.openSettings(); } catch (_e) { _avisaErro('ipc-barra:412', _e); }
+            try { windows.openSettings(); } catch (_e) { _avisaErro('ipc-barra:429', _e); }
             const out = { error: 'Ainda não tenho nenhuma IA configurada para conversar. Abri as Configurações: cole uma chave (o Gemini tem plano grátis) ou ligue o Ollama.', humor: 'confuso' };
             await _falaResp(out, windows, _event);
             return out;

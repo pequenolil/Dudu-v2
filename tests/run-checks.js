@@ -28,6 +28,13 @@
  *      + barra limpa (sem enfeites empilhados; água no Aqua): tests/barra-limpa.js
  *      + atalho no modo companheiro abre o chat do mascote: tests/atalho-companheiro.js
  *      + voz mais rápida (1ª frase antes, interromper, enchimento): tests/voz-rapida.js
+ *      + Du-Du 3D (player próprio, 40 animações, figurinhas, mascote): tests/dudu3d.js
+ *      + modo companheiro abre a barra de verdade colada no mascote: tests/barra-no-mascote.js
+ *      + bolinha de tênis anti-estresse: tests/bola.js
+ *      + janelas como plataformas para o mascote: tests/janelas-plataforma.js
+ *      + dado D20 solto na tela: tests/dado.js
+ *      + partida de tênis entre dois Du-Dus: tests/tenis.js
+ *      + partida de vôlei, dupla contra dupla: tests/volei.js
  *      + marcar pastas novas sozinho (1x por dia, PC parado, teto pequeno): tests/marcar-sozinho.js
  *      + Animatrix: "abrir animatrix" acha o .exe e a coluna ao lado da barra tem o ícone: tests/animatrix-coluna.js
  *      + Galeria: 1 clique abre a imagem; a imagem aberta vai inteira para o PureRef: tests/galeria-1clique.js
@@ -41,7 +48,9 @@
  *   9. todo canal que o preload chama existe no processo principal (botão "morto" = falha)
  *  10. tests/test-release-publisher.js (comandos de publicação)
  *  11. .gitignore deixa de fora os backups de código (o publicador faz "git add .")
- *  12. utils/aviso-erro: erro antes engolido vai para o log, sem encher (3 primeiras, depois a cada 100)
+ *  12. utils/aviso-erro: erro antes engolido vai para o log (arquivo:linha: mensagem), 1 vez + contagem das repetições
+ *  13. torneira: catches silenciosos não podem passar do limite (tests/catches-silenciosos.js) + falha provocada
+ *      em voz, cérebro e atualização chega ao log de verdade (tests/erros-no-log.js)
  * É o que o "upar atualização" roda antes de publicar: se algo falhar, nada é publicado.
  * Não roda ml-calibrar.js / harness-electron.js (precisam de modelo/Electron): rode-os à mão.
  */
@@ -260,6 +269,54 @@ console.log('5) Chat aberto da barra (simulado)');
   else falha('voz-rapida.js', saida.split('\n').filter((l) => /FALHA|ERRO/.test(l)).slice(0, 3).join(' | '));
 }
 {
+  const r = spawnSync(process.execPath, [path.join(__dirname, 'dudu3d.js')], { encoding: 'utf8', cwd: RAIZ, timeout: 60000 });
+  const saida = (r.stdout || '') + (r.stderr || '');
+  if (r.status === 0) passa('Du-Du 3D: 4 roupas abrem com as 40 animações, loops fecham, figurinhas da barra, mascote ligado — tests/dudu3d.js');
+  else falha('dudu3d.js', saida.split('\n').filter((l) => /FALHA|ERRO/.test(l)).slice(0, 3).join(' | '));
+}
+{
+  const r = spawnSync(process.execPath, [path.join(__dirname, 'barra-no-mascote.js')], { encoding: 'utf8', cwd: RAIZ, timeout: 30000 });
+  const saida = (r.stdout || '') + (r.stderr || '');
+  if (r.status === 0) passa('modo companheiro: barra de verdade colada no mascote, sem Du-Du duplo — tests/barra-no-mascote.js');
+  else falha('barra-no-mascote.js', saida.split('\n').filter((l) => /FALHA|ERRO/.test(l)).slice(0, 3).join(' | '));
+}
+{
+  const r = spawnSync(process.execPath, [path.join(__dirname, 'bola.js')], { encoding: 'utf8', cwd: RAIZ, timeout: 30000 });
+  const saida = (r.stdout || '') + (r.stderr || '');
+  if (r.status === 0) passa('bolinha de tênis: cai, quica, para na barra de tarefas, pega/solta, barra e bandeja — tests/bola.js');
+  else falha('bola.js', saida.split('\n').filter((l) => /FALHA|ERRO/.test(l)).slice(0, 3).join(' | '));
+}
+{
+  const r = spawnSync(process.execPath, [path.join(__dirname, 'janelas-plataforma.js')], { encoding: 'utf8', cwd: RAIZ, timeout: 30000 });
+  const saida = (r.stdout || '') + (r.stderr || '');
+  if (r.status === 0) passa('janelas como plataformas: pousa no topo, cai fora, anda só em cima — tests/janelas-plataforma.js');
+  else falha('janelas-plataforma.js', saida.split('\n').filter((l) => /FALHA|ERRO/.test(l)).slice(0, 3).join(' | '));
+}
+{
+  const r = spawnSync(process.execPath, [path.join(__dirname, 'dado.js')], { encoding: 'utf8', cwd: RAIZ, timeout: 30000 });
+  const saida = (r.stdout || '') + (r.stderr || '');
+  if (r.status === 0) passa('dado D20: rola, cai no número sorteado, barra e bandeja — tests/dado.js');
+  else falha('dado.js', saida.split('\n').filter((l) => /FALHA|ERRO/.test(l)).slice(0, 3).join(' | '));
+}
+{
+  const r = spawnSync(process.execPath, [path.join(__dirname, 'tenis.js')], { encoding: 'utf8', cwd: RAIZ, timeout: 30000 });
+  const saida = (r.stdout || '') + (r.stderr || '');
+  if (r.status === 0) passa('partida de tênis: dois Du-Dus, bola em arco exato até a raquete — tests/tenis.js');
+  else falha('tenis.js', saida.split('\n').filter((l) => /FALHA|ERRO/.test(l)).slice(0, 3).join(' | '));
+}
+{
+  const r = spawnSync(process.execPath, [path.join(__dirname, 'galeria-duplicadas.js')], { encoding: 'utf8', cwd: RAIZ, timeout: 120000 });
+  const saida = (r.stdout || '') + (r.stderr || '');
+  if (r.status === 0) passa('Galeria → Duplicadas: mesmos grupos, sem travar com muitas fotos — tests/galeria-duplicadas.js');
+  else falha('galeria-duplicadas.js', saida.split('\n').filter((l) => /FALHA|Error/.test(l)).slice(0, 3).join(' | '));
+}
+{
+  const r = spawnSync(process.execPath, [path.join(__dirname, 'volei.js')], { encoding: 'utf8', cwd: RAIZ, timeout: 60000 });
+  const saida = (r.stdout || '') + (r.stderr || '');
+  if (r.status === 0) passa('partida de vôlei: dupla × dupla, bola na mão no contato e por cima da rede — tests/volei.js');
+  else falha('volei.js', saida.split('\n').filter((l) => /FALHA|ERRO|Error/.test(l)).slice(0, 3).join(' | '));
+}
+{
   const r = spawnSync(process.execPath, [path.join(__dirname, 'marcar-sozinho.js')], { encoding: 'utf8', cwd: RAIZ, timeout: 30000 });
   const saida = (r.stdout || '') + (r.stderr || '');
   if (r.status === 0 && !/sem gancho/.test(saida)) passa('marcar sozinho: 1x por dia, PC parado e fora de jogo, só o novo, teto de US$ 0,05 — tests/marcar-sozinho.js');
@@ -400,9 +457,10 @@ console.log('12) erros que antes sumiam vão para o log (utils/aviso-erro)');
 {
   const A = require(path.join(RAIZ, 'src', 'main', 'utils', 'aviso-erro'));
   const avisos = []; const orig = console.warn; console.warn = (m) => avisos.push(String(m));
-  try { A._teste.limpa(); for (let i = 0; i < 250; i++) A.avisa('teste:1', new Error('boom')); A.avisa('teste:2', 'outro'); A.avisa(null, undefined); }
+  try { A._teste.limpa(); for (let i = 0; i < 250; i++) A.avisa('teste:1', new Error('boom')); A.avisa('teste:2', 'outro'); A.avisa(null, undefined); A.gravaResumo(); }
   finally { console.warn = orig; A._teste.limpa(); }
-  checa('anota as 3 primeiras, depois a cada 100 (não enche o log)', avisos.length === 3 + 2 + 2 && /\(200x\)/.test(avisos[4] || ''), avisos.length + ' avisos');
+  /* teste:1 → 1ª, 10 e 100 vezes, e o resumo com 250; teste:2 e o null → 1 cada */
+  checa('grava a 1ª vez e conta as repetições (não enche o log)', avisos.length === 6 && /teste:1: boom$/.test(avisos[0]) && /\(100 vezes\)/.test(avisos[2] || '') && avisos.some((a) => /teste:1: boom \(250 vezes\)/.test(a)), avisos.length + ' avisos: ' + avisos.join(' | '));
   checa('nunca joga erro, nem com entrada estranha', true);
   const errados = [];
   for (const f of lista(path.join(RAIZ, 'src'), /\.js$/, [])) {
@@ -412,6 +470,18 @@ console.log('12) erros que antes sumiam vão para o log (utils/aviso-erro)');
     });
   }
   checa('o "arquivo:linha" de cada aviso aponta a linha certa', !errados.length, errados.slice(0, 3).join(', ') + ' (rode: node tests/renumera-avisos.js)');
+}
+
+console.log('13) torneira dos erros em silêncio');
+{
+  const C = require(path.join(__dirname, 'catches-silenciosos.js'));
+  const r = C.contar(RAIZ);
+  checa('catches silenciosos: ' + r.total + ' (limite ' + C.LIMITE + ')', r.total <= C.LIMITE,
+    'subiu ' + (r.total - C.LIMITE) + '. Registre com _avisaErro(\'arquivo:linha\', e) ou marque /* esperado: motivo */ — veja: node tests/catches-silenciosos.js --todos');
+  if (r.total < C.LIMITE) console.log('       (dá para baixar o LIMITE em tests/catches-silenciosos.js para ' + r.total + ')');
+  const s = spawnSync(process.execPath, [path.join(__dirname, 'erros-no-log.js')], { encoding: 'utf8', cwd: RAIZ, timeout: 60000 });
+  const saida = (s.stdout || '') + (s.stderr || '');
+  checa('falha provocada em voz, cérebro e atualização aparece no log — tests/erros-no-log.js', s.status === 0, saida.split('\n').filter((l) => /FALHA|Error/.test(l)).slice(0, 3).join(' | '));
 }
 
 console.log('\n' + ok + ' ok, ' + falhas + ' falha(s)');

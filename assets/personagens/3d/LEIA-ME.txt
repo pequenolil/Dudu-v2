@@ -1,0 +1,11 @@
+Du-Du 3D
+
+dudu_<roupa>.glb  — um arquivo por roupa (marinheiro, beisebol, praia, praia_camisa, tenista), mesmo esqueleto e mesmas 40 animações
+                    (o tenista tem mais 12 de tênis, com raquete e bola; LEIA-ME-TENISTA.md na pasta original).
+bola_tenis.glb    — bolinha anti-estresse (features/bola.js + src/renderer/bola).
+                    Original em C:\GodotGames\dudu (o LEIA-ME de lá explica medidas, lados e sequências).
+sprites/<roupa>/  — figurinhas para a barra, tiradas do próprio modelo. Se trocar os .glb, gere de novo:
+                    node ferramentas/dudu3d/figurinhas.js
+
+No app: bandeja > Personagem > Du-Du 3D, e "Roupa do Du-Du 3D" logo abaixo.
+O mascote desenha o .glb com src/renderer/companion/dudu3d.js (WebGL, sem biblioteca).

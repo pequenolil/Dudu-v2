@@ -969,18 +969,46 @@ function _mesmaCara(a, b) {
 
 /** Grupos de imagens praticamente iguais (hash a até 4 bits, mesma proporção e cor principal). */
 function duplicadas() {
-  const lista = banco.todos().filter((i) => i.hash);
-  const usado = new Set(), grupos = [];
-  for (let a = 0; a < lista.length; a++) {
-    if (usado.has(lista[a].id)) continue;
-    const g = [lista[a]];
-    for (let b = a + 1; b < lista.length; b++) {
-      if (usado.has(lista[b].id)) continue;
-      if (img.hamming(lista[a].hash, lista[b].hash) <= 4 && _mesmaCara(lista[a], lista[b])) { g.push(lista[b]); usado.add(lista[b].id); }
+  return { grupos: _gruposIguais(banco.todos().filter((i) => i.hash)).map((g) => g.map(_compacto)) };
+}
+/*
+ * Antes comparava cada imagem com todas as outras (n²) com o hamming de texto: 4 mil imagens = 7 s e 20 mil = 3 min
+ * com o Du-Du inteiro travado (parecia que tinha fechado; relato da めいか em 23/12/2026). Agora, mesmo resultado em
+ * milissegundos: dois hashes de 64 bits com até 4 bits diferentes têm pelo menos 1 de 5 pedaços idêntico (5 pedaços,
+ * no máximo 4 diferenças), então só se compara quem divide um pedaço. Os grupos saem iguais aos de antes: a âncora é
+ * a primeira imagem ainda livre, na mesma ordem, e entram as livres a até 4 bits dela.
+ */
+const _PEDACOS = [[0, 4], [4, 7], [7, 10], [10, 13], [13, 16]];   // fatias do hash em hex (16 + 4×12 bits)
+const _pop32 = (x) => { x -= (x >>> 1) & 0x55555555; x = (x & 0x33333333) + ((x >>> 2) & 0x33333333); return (((x + (x >>> 4)) & 0x0f0f0f0f) * 0x01010101) >>> 24; };
+function _gruposIguais(lista) {
+  const n = lista.length, hi = new Int32Array(n), lo = new Int32Array(n), ok = new Uint8Array(n);
+  const baldes = _PEDACOS.map(() => new Map());
+  for (let i = 0; i < n; i++) {
+    const h = String(lista[i].hash).toLowerCase();
+    if (!/^[0-9a-f]{16}$/.test(h)) continue;   // hash estranho: antes o hamming dava 64 (nunca igual)
+    ok[i] = 1; hi[i] = parseInt(h.slice(0, 8), 16) | 0; lo[i] = parseInt(h.slice(8), 16) | 0;
+    for (let k = 0; k < _PEDACOS.length; k++) {
+      const ch = h.slice(_PEDACOS[k][0], _PEDACOS[k][1]), m = baldes[k];
+      const b = m.get(ch); if (b) b.push(i); else m.set(ch, [i]);
     }
-    if (g.length > 1) { usado.add(lista[a].id); grupos.push(g.map(_compacto)); }
   }
-  return { grupos };
+  const usado = new Uint8Array(n), grupos = [], marca = new Int32Array(n).fill(-1);
+  for (let a = 0; a < n; a++) {
+    if (usado[a] || !ok[a]) continue;
+    const h = String(lista[a].hash).toLowerCase(), cand = [];
+    for (let k = 0; k < _PEDACOS.length; k++) {
+      for (const b of baldes[k].get(h.slice(_PEDACOS[k][0], _PEDACOS[k][1]))) {
+        if (b <= a || usado[b] || marca[b] === a) continue;
+        marca[b] = a;
+        if (_pop32(hi[a] ^ hi[b]) + _pop32(lo[a] ^ lo[b]) <= 4 && _mesmaCara(lista[a], lista[b])) cand.push(b);
+      }
+    }
+    if (!cand.length) continue;
+    cand.sort((x, y) => x - y);
+    usado[a] = 1; for (const b of cand) usado[b] = 1;
+    grupos.push([lista[a], ...cand.map((b) => lista[b])]);
+  }
+  return grupos;
 }
 
 /* ---------------- item ---------------- */
@@ -1619,7 +1647,7 @@ module.exports = {
   parecidasDeArquivo, preparaBusca,
   artistas, _artistaDe,
   _nomePin, _renomeiaPins, _recuperaPins, _tagsDaPasta, _memoLimpa,
-  init, shutdown, estado, buscar, item, salvar, parecidas, explorar, duplicadas, colecoes, tagsMaisUsadas,
+  init, shutdown, estado, buscar, item, salvar, parecidas, explorar, duplicadas, _gruposIguais, colecoes, tagsMaisUsadas,
   adicionarPasta, removerPasta, mudarPasta, pastaOrfaParecida, reindexar, indexarPasta, sincronizarEagle, vetorizar, mandarProEagle,
   arquivo, miniaturaArquivo, miniaturaDoItem, onMudou, textoDe, textoSentido,
   aposMarcar: () => { _agendaVetores(); _avisa('ia'); },

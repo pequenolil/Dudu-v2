@@ -1,4 +1,5 @@
 'use strict';
+const { avisa: _avisaErro } = require('../utils/aviso-erro');   // erros que antes sumiam em silêncio vão para o log
 /**
  * @module falar
  * @description Porta de entrada para o Du-Du "falar" (balão + voz). Tudo passa pela fila única
@@ -23,7 +24,7 @@ function falar(msg, humor, opts = {}) {
    * dos comentários de jogo. Não cala o que o usuário pediu: opts.forcar (ex.: "veja comigo") e
    * opts.balao === false (resposta narrada de comando, como o "atualize-se"). */
   if (!opts.forcar && opts.balao !== false) {
-    try { if (require('../features/companion').caladoNoJogo()) return Promise.resolve(); } catch (_) {}
+    try { if (require('../features/companion').caladoNoJogo()) return Promise.resolve(); } catch (_e) { _avisaErro('falar:27', _e); }
   }
 
   const prioridade = opts.prioridade || (opts.balao === false ? 'resposta' : 'comentario');
