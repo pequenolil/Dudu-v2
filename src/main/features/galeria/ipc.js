@@ -226,6 +226,21 @@ function register(windows) {
   h('galeria:leveOpcoes', (o) => marcador.opcoesLeve(o && typeof o === 'object' && typeof o.ligado === 'boolean' ? { ligado: o.ligado } : {}));
   h('galeria:wdOpcoes', (o) => marcador.opcoesWd(o && typeof o === 'object' && typeof o.ligado === 'boolean' ? { ligado: o.ligado } : {}));
   h('galeria:esconderAdulto', (on) => require('./index').esconderAdulto(on === true));
+  /* o que fica de fora (pedido do Otaene, 23/12): imagens ocultas, subpastas ignoradas e pastas ocultas do Windows */
+  h('galeria:ocultar', (ids, on) => gal.ocultar([].concat(ids || []).slice(0, 5000).map(String), on !== false));
+  h('galeria:ignorarOcultas', (on) => gal.ignorarOcultas(on === true));
+  h('galeria:ignorarPasta', async (o) => {
+    o = o && typeof o === 'object' ? o : {};
+    let p = typeof o.caminho === 'string' ? o.caminho : null;
+    if (!p && o.id) { const it = gal.item(String(o.id)); if (!it || it.fonte !== 'pasta' || !it.path) return { ok: false, msg: 'Essa imagem não vem de uma pasta do PC.' }; p = path.dirname(it.path); }
+    if (!p && o.escolher) {
+      const win = BrowserWindow.getFocusedWindow() || windows.getGaleria();
+      const r = await dialog.showOpenDialog(win, { title: 'Escolha a pasta que a Galeria não deve ler', properties: ['openDirectory'] });
+      if (r.canceled || !r.filePaths.length) return { ok: false, cancelado: true };
+      p = r.filePaths[0];
+    }
+    return gal.ignorarPasta(p, o.on !== false);
+  });
   h('galeria:ollamaOpcoes', (o) => marcador.opcoesOllama(o && typeof o === 'object' ? { ligado: o.ligado, refazer: o.refazer } : {}));
   h('galeria:mandarEagle', (ids) => gal.mandarProEagle([].concat(ids || []).map(String)));
   h('galeria:eagle', async (on) => {

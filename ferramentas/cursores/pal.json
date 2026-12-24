@@ -59,6 +59,11 @@
 "topo": "#841d5c",
 "base": "#160a2d"
 },
+"lamina": {
+"borda": "#ffffff",
+"topo": "#8ee04f",
+"base": "#2f8a0f"
+},
 "metro": {
 "borda": "#307fb8",
 "topo": "#ffffff",

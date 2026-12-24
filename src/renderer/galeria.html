@@ -486,6 +486,10 @@ html.gsty #lbBar button.on,html.gsty #lbRel{background:hsl(var(--hs) 54%)}
   .ib{transition:transform .1s,background-color .12s,color .12s}
   .ib:active{transform:scale(.9)}
 }
+  /* pastas que a Galeria não lê (Filtrar) */
+  .listaIgn{display:flex;flex-direction:column;gap:4px;margin:4px 0 6px;max-height:140px;overflow:auto}
+  .ignL{display:flex;align-items:center;gap:6px;font-size:12px}
+  .ignL span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 </style>
 </head>
 <body>
@@ -497,6 +501,7 @@ html.gsty #lbBar button.on,html.gsty #lbRel{background:hsl(var(--hs) 54%)}
       <button class="nav" data-vista="semtag"><svg viewBox="0 0 24 24"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><path d="M4 4l16 16"/></svg><span>Sem tags</span></button>
       <button class="nav" data-vista="estrelas"><svg viewBox="0 0 24 24"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg><span>Favoritas</span></button>
       <button class="nav" data-vista="duplicadas"><svg viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg><span>Duplicadas</span></button>
+      <button class="nav" data-vista="ocultas" id="navOcultas" hidden title="Imagens tiradas da Galeria sem apagar o arquivo (selecione e aperte H)"><svg viewBox="0 0 24 24"><path d="M3 3l18 18"/><path d="M10.6 5.1A10 10 0 0 1 12 5c6 0 9.5 7 9.5 7a17 17 0 0 1-3 3.9M6.6 6.6C4 8.4 2.5 12 2.5 12S6 19 12 19a9.6 9.6 0 0 0 5.4-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg><span>Ocultas</span></button>
       <button class="nav" data-vista="board" id="navBoard" title="Arraste imagens para cá (ou selecione e aperte B). Depois mande todas pro PureRef de uma vez."><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="14" rx="2"/><rect x="6" y="7" width="5" height="4" rx="1"/><rect x="13" y="9" width="5" height="6" rx="1"/><path d="M8 21h8"/></svg><span>Board</span><em id="nBoard"></em></button>
       <button class="nav" id="navDesenhar" title="Diga o que você quer desenhar: o Du-Du junta refs de cada parte (pose, roupa, ambiente…) direto no Board"><svg viewBox="0 0 24 24"><path d="M4 20l4-1 10-10-3-3L5 16z"/><path d="M13 7l3 3"/><path d="M15 4l1-1 4 4-1 1"/></svg><span>Quero desenhar…</span></button>
     </div>
@@ -568,6 +573,10 @@ html.gsty #lbBar button.on,html.gsty #lbRel{background:hsl(var(--hs) 54%)}
         <div class="popT">Conteúdo</div>
         <label class="popChk"><input type="checkbox" id="escAdulto"> Esconder conteúdo adulto</label>
         <div class="popDica">Vale para as imagens que o WD Tagger já classificou.</div>
+        <div class="popT">Pastas que a Galeria não lê</div>
+        <label class="popChk" title="Pastas marcadas como ocultas nas propriedades do Windows ficam de fora (bom para trabalhos com NDA)"><input type="checkbox" id="ignOcultas"> Não ler pastas ocultas do Windows</label>
+        <div id="listaIgn" class="listaIgn"></div>
+        <button class="sm" id="btIgnPasta" title="Escolha uma subpasta: as imagens dela saem da Galeria e os arquivos ficam onde estão">Ignorar uma pasta…</button>
         <div class="popBot"><button class="sm" id="btLimpaF">Limpar filtros</button><button class="sm pri" id="btSalvaInt" title="Guardar estes filtros (e as tags/busca) como uma pasta que se atualiza sozinha">Salvar como pasta inteligente</button></div>
       </div>
     </div>

@@ -1592,7 +1592,7 @@ html.wsty[data-sty=technozen]{--inrad:14px}
    o formato, o orbe, as letras em japonês, os glitches e as animações de cada estilo. Desligando, voltam todos os enfeites. ===== */
 html.limpo #fora,html.limpo #foraT{display:none}                   /* enfeites soltos: bolhas, quadradinhos, folhas, cristais */
 /* desenhos de fundo empilhados (grade, anéis, azulejos...): fora, menos as fitas do Aurora e o "pensando" que usa essa camada */
-.limpo:not([data-sty=aurora]):not([data-sty=metro]):not([data-sty=technozen]):not([data-sty=vidro]) .pill::after,
+.limpo:not([data-sty=aurora]):not([data-sty=metro]):not([data-sty=technozen]):not([data-sty=vidro]):not([data-sty=lamina]) .pill::after,
 .limpo:not(.bz):is([data-sty=metro],[data-sty=technozen],[data-sty=vidro]) .pill::after{display:none}
 /* Frutiger Aqua: água sutil dentro da barra (duas ondas devagar, em sentidos opostos, e poucas bolhas subindo), cortada na borda */
 .limpo[data-sty=aqua]{--gloss:linear-gradient(180deg,rgba(255,255,255,.3),rgba(255,255,255,.05) 42%,transparent 42.4%)}
@@ -1619,3 +1619,29 @@ html.limpo.wsty[data-sty=aqua] body::before,html.limpo.nsty[data-sty=aqua] #note
 html.limpo.wsty[data-sty=aqua] body::after,html.limpo.nsty[data-sty=aqua] #note::after{inset:0 0 auto 0;height:calc(100% + 260px);background:radial-gradient(circle 1px at 59.4px 49.6px,rgba(255,255,255,0.6) 0 .7px,transparent 1px),radial-gradient(circle 3.5px at 60.6px 50.8px,rgba(255,255,255,.04) 0 2.3px,rgba(255,255,255,.3) 2.6px 3.4px,transparent 3.5px),radial-gradient(circle 1px at 133.0px 97.2px,rgba(255,255,255,0.6) 0 .7px,transparent 1px),radial-gradient(circle 3.5px at 134.2px 98.4px,rgba(255,255,255,.04) 0 2.3px,rgba(255,255,255,.3) 2.6px 3.4px,transparent 3.5px),radial-gradient(circle 2.9px at 184.3px 20.8px,rgba(255,255,255,.04) 0 1.7px,rgba(255,255,255,.3) 2.0px 2.8px,transparent 2.9px),radial-gradient(circle 1px at 303.5px 110.9px,rgba(255,255,255,0.6) 0 .7px,transparent 1px),radial-gradient(circle 3.1px at 304.6px 112px,rgba(255,255,255,.04) 0 1.9px,rgba(255,255,255,.3) 2.2px 3.0px,transparent 3.1px),radial-gradient(circle 1px at 381.9px 117.3px,rgba(255,255,255,0.6) 0 .7px,transparent 1px),radial-gradient(circle 3.1px at 383px 118.4px,rgba(255,255,255,.04) 0 1.9px,rgba(255,255,255,.3) 2.2px 3.0px,transparent 3.1px),radial-gradient(circle 1.6px at 68.3px 88.5px,rgba(255,255,255,.04) 0 0.4px,rgba(255,255,255,.22) 0.7px 1.5px,transparent 1.6px),radial-gradient(circle 2.1px at 150px 68px,rgba(255,255,255,.04) 0 0.9px,rgba(255,255,255,.22) 1.2px 2.0px,transparent 2.1px),radial-gradient(circle 2.2px at 257.2px 40px,rgba(255,255,255,.04) 0 1.0px,rgba(255,255,255,.22) 1.3px 2.1px,transparent 2.2px);background-size:420px 260px,420px 260px,420px 260px,420px 260px,420px 260px,420px 260px,420px 260px,420px 260px,420px 260px,290px 130px,290px 130px,290px 130px;animation:aqBolhasJ 40s linear infinite}
 @keyframes aqBolhasJ{to{transform:translateY(-260px)}}
 @media (prefers-reduced-motion:reduce){.limpo[data-sty=aqua] .pill>.sw::before,.limpo[data-sty=aqua] .pill>.sw::after,.limpo[data-sty=aqua] .pill>.tn::after,.limpo[data-sty=aqua] .pill>.tn::before,html.limpo.wsty[data-sty=aqua] body::before,html.limpo.wsty[data-sty=aqua] body::after,html.limpo.nsty[data-sty=aqua] #note::before,html.limpo.nsty[data-sty=aqua] #note::after{animation:none}}
+
+/* ---------- Lâmina Verde: painel verde de console com cartões prateados (pedido do Lucas, 23/12) ----------
+   Fundo verde com brilho no alto e arcos de luz à direita; campo de texto e lista como cartões prata; orbe prata de vidro. */
+[data-sty=lamina]{--a0:.97;--tx:#fff;--mu:rgba(255,255,255,.82);
+  --pbd:1px solid hsl(calc(var(--h) + 10) 70% 72% /.9);--rad:6px;--psh:0 3px 9px rgba(0,0,0,.4);
+  --t1:hsl(calc(var(--h) + 8) 82% calc(50% - var(--dk)*20%) / var(--a));--t2:hsl(var(--h) 85% calc(26% - var(--dk)*12%) / var(--a));
+  --tn:radial-gradient(ellipse 70% 140% at 18% 0%,var(--t1),var(--t2));
+  --ring:inset 0 1px 0 rgba(255,255,255,.55),inset 0 -1px 0 rgba(0,0,0,.25);
+  --gloss:linear-gradient(180deg,rgba(255,255,255,.32),rgba(255,255,255,.06) 48%,transparent 52%);
+  --deco:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cpath d='M6 4h6l8 11.5L28 4h6L23 20l11 16h-6l-8-11.5L12 36H6l11-16z' fill='%23fff' fill-opacity='.26'/%3E%3C/svg%3E") no-repeat right 14px center/auto 78%,
+    repeating-radial-gradient(circle at calc(100% + 30px) 120%,transparent 0 34px,rgba(255,255,255,.22) 34px 35.5px,transparent 35.5px 46px) no-repeat right 0 top 0/190px 100%,
+    radial-gradient(ellipse 120px 50px at 30% -10%,rgba(255,255,255,.35),transparent 70%),
+    linear-gradient(115deg,transparent 58%,rgba(255,255,255,.18) 66%,transparent 74%);
+  --orbs:30px;--orbr:50%;--orbgl:0;--orbbd:2px solid #fff;--orbsh:0 0 0 1px rgba(0,0,0,.25),0 0 10px rgba(255,255,255,.55);
+  --orb:radial-gradient(ellipse 62% 38% at 50% 16%,#fff,rgba(255,255,255,0) 72%),radial-gradient(circle at 50% 68%,#f4f6f3,#c7ccc5 58%,#8d948a);
+  --inbg:linear-gradient(180deg,#fefefe,#e3e5e1);--inbd:1px solid rgba(255,255,255,.9);--inrad:4px;--intx:#1e1e1e;--inph:#7d7d7d;--inpr:12px;--insh:0 1px 3px rgba(0,0,0,.35);--infoc:0 0 0 2px #fff,0 0 8px rgba(255,255,255,.7);--inh:32px;
+  --sgbg:linear-gradient(180deg,#fbfbfb,#e4e6e3);--sgbd:rgba(0,0,0,.2);--ittx:#1e1e1e;--itmu:#6b6b6b;--itrad:4px;--itsel:linear-gradient(180deg,hsl(calc(var(--h) + 8) 80% 50%),hsl(var(--hs) 30%));--itbd:hsl(var(--hs) 25%);--mtx:#1e1e1e;
+  --bbg:linear-gradient(180deg,#fff,#e9ebe8);--bbd:hsl(var(--hs) 40%);--btx:#1e1e1e;--brad:6px;--bsh:0 3px 9px rgba(0,0,0,.35);
+  --jp:"ダッシュボード";--jp2:"緑の光";--jpc:rgba(255,255,255,.9);--jpo:.6;--jpi:3px 40px auto auto;--jpv:"緑"}
+[data-sty=lamina]{--nbarbg:linear-gradient(180deg,hsl(calc(var(--h) + 8) 75% 52%),hsl(var(--hs) 32%));--nbarink:#fff;--nbd:1px solid hsl(var(--hs) 24%);--npaper:#eceeeb;--nink:#1e1e1e;--nmu:#666;--nline:rgba(0,0,0,.14);--nbarc:hsl(var(--hs) 38%)}
+[data-sty=lamina]{--cgh:7px;--cgr:4px;--cgbg:linear-gradient(180deg,#d9dbd8,#f4f5f3);--cgbd:1px solid rgba(0,0,0,.2);--cgsh:inset 0 1px 2px rgba(0,0,0,.2);--cgtx:#1e1e1e;--cgf:linear-gradient(180deg,hsl(calc(var(--h) + 8) 90% 60%),hsl(var(--hs) 36%));--cgfl:#d2603a}
+[data-sty=lamina] .it.sel,[data-sty=lamina] .it:hover{color:#fff}
+[data-sty=lamina] .it.sel .tg,[data-sty=lamina] .it:hover .tg{color:rgba(255,255,255,.85)}
+html.ab[data-sty=lamina] .pill{animation:aOpenWipe .34s cubic-bezier(.7,0,.2,1)}
+html.bz[data-sty=lamina] .pill::after{background:linear-gradient(90deg,transparent,hsl(calc(var(--h) + 8) 95% 58%),transparent) 0 100%/38% 3px no-repeat;animation:thinkSlide 1s ease-in-out infinite alternate}
+html.wsty[data-sty=lamina]{--inrad:4px}

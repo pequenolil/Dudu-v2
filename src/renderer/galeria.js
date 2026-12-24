@@ -45,6 +45,7 @@
     if (S.vista === 'semtag') q.semTag = true;
     if (S.vista === 'estrelas') q.estrelas = q.estrelas || 1;
     if (S.vista === 'board') q.board = true;
+    if (S.vista === 'ocultas') q.ocultas = true;
     return q;
   }
 
@@ -300,6 +301,7 @@
         el('div', { text: 'Adicione as pastas onde você guarda referências: as imagens continuam onde estão, a galeria só cria o índice. Com o Eagle aberto, a biblioteca dele aparece aqui também.' }),
         el('div', { class: 'acoes' }, el('button', { class: 'pri', text: 'Adicionar pasta', onclick: addPasta })));
     } else if (S.vista === 'duplicadas') box = el('div', { class: 'vazio' }, el('b', { text: 'Nenhuma duplicada' }), el('div', { text: 'Não achei imagens repetidas.' }));
+    else if (S.vista === 'ocultas') box = el('div', { class: 'vazio' }, el('b', { text: 'Nenhuma imagem oculta' }), el('div', { text: 'Selecione imagens e aperte H (ou botão direito → Ocultar da Galeria) para tirar da Galeria sem apagar o arquivo.' }));
     else if (S.vista === 'board') box = el('div', { class: 'vazio' }, el('b', { text: 'Board vazio' }), el('div', { text: 'Arraste imagens da grade até "Board" na barra lateral, ou selecione e aperte B. Depois é só mandar todas pro PureRef de uma vez.' }));
     else if (S.texto) {
       box = el('div', { class: 'vazio' }, el('b', { text: 'Nada para "' + S.texto + '"' }),
@@ -441,6 +443,7 @@
       el('button', { class: 'sm', text: noBoard(it.id) ? 'Tirar do board' : 'Pôr no board', title: 'Tecla B', onclick: () => alternaBoard([it.id]) }),
       it.eid ? el('button', { class: 'sm', text: 'Abrir no Eagle', onclick: () => G.abrirEagle(it.id).then(resp) }) : null,
       it.fonte === 'pasta' && online ? el('button', { class: 'sm', text: 'Mandar pro Eagle', onclick: () => G.mandarEagle([it.id]).then(resp) }) : null,
+      el('button', { class: 'sm', text: S.vista === 'ocultas' ? 'Mostrar de novo' : 'Ocultar', title: S.vista === 'ocultas' ? 'Volta para a Galeria. Tecla H' : 'Tira da Galeria sem apagar o arquivo. Tecla H', onclick: () => ocultarIds([it.id]) }),
       el('button', { class: 'sm perigo', text: 'Excluir', title: 'Manda para a lixeira (dá para recuperar). Tecla Delete', onclick: () => excluirIds([it.id]) }));
     const secAc = el('div', { class: 'sec' }, botoes, el('div', { class: 'dica', style: 'margin-top:8px', text: 'Dica: arraste a miniatura direto para o PureRef, o Clip Studio ou uma pasta.' }));
 
@@ -455,6 +458,38 @@
     const secProps = el('div', {}, el('div', { class: 'pnlSec', text: 'Propriedades' }),
       el('dl', { class: 'props' }, ...props.flatMap(([a, b]) => [el('dt', { text: a }), el('dd', {}, b)])));
     return [prev, campoCores, nomeEl, campoNota, campoLink, secTags, secIa, secCol, secProps, secAc].filter(Boolean);
+  }
+
+  /* ocultar (pedido do Otaene, 23/12): a imagem sai da Galeria e o arquivo fica onde está. Na vista "Ocultas", mostra de novo */
+  async function ocultarIds(ids) {
+    ids = [...new Set(ids)].filter(Boolean);
+    if (!ids.length) return;
+    const r = await G.ocultar(ids, S.vista !== 'ocultas');
+    if (!resp(r)) return;
+    for (const id of ids) S.sel.delete(id);
+    if (S.atual && ids.includes(S.atual.id)) { S.atual = null; _pnlId = null; }
+    await atualizaEstado();
+    carregar(true);
+    painel();
+  }
+  /* não ler mais a pasta de uma imagem (ou uma escolhida): as imagens dela saem da Galeria, os arquivos ficam */
+  async function ignorarPastaDe(o) {
+    if (o.id) {
+      if (!confirm('Parar de ler a pasta desta imagem?\n\nTodas as imagens dessa pasta (e das subpastas) saem da Galeria, junto com as tags que você pôs nelas. Os arquivos não são mexidos.\n\nDá para voltar em Filtrar → Pastas que a Galeria não lê.')) return;
+    }
+    const r = await G.ignorarPasta(o);
+    if (!resp(r)) return;
+    await atualizaEstado();
+    carregar(true);
+  }
+  function listaIgnoradas() {
+    const box = $('#listaIgn');
+    if (!box) return;
+    const l = (S.est && S.est.pastasIgnoradas) || [];
+    box.replaceChildren(...(l.length ? l.map((p) => el('div', { class: 'ignL', title: p },
+      el('span', { text: p.split(/[\\/]/).filter(Boolean).slice(-2).join(' › ') }),
+      el('button', { class: 'sm', text: 'Voltar a ler', onclick: async () => { const r = await G.ignorarPasta({ caminho: p, on: false }); if (resp(r)) { await atualizaEstado(); carregar(true); } } })))
+      : [el('div', { class: 'popDica', text: 'Nenhuma.' })]));
   }
 
   /* excluir: pede confirmação; as das pastas vão para a Lixeira do Windows, as do Eagle para a lixeira do Eagle */
@@ -512,6 +547,7 @@
         el('button', { class: 'sm', text: 'Marcar com a IA', onclick: () => G.marcarAgora(ids).then((r) => resp(r, ids.length + ' imagens no começo da fila.')) }),
         temPasta && online ? el('button', { class: 'sm', text: 'Mandar pro Eagle', onclick: () => G.mandarEagle(ids).then(resp) }) : null,
         el('button', { class: 'sm', text: 'Limpar seleção', onclick: () => { S.sel.clear(); marcaSel(); } }),
+        el('button', { class: 'sm', text: (S.vista === 'ocultas' ? 'Mostrar ' : 'Ocultar ') + ids.length, title: S.vista === 'ocultas' ? 'Voltam para a Galeria. Tecla H' : 'Tira da Galeria sem apagar os arquivos. Tecla H', onclick: () => ocultarIds(ids) }),
         el('button', { class: 'sm perigo', text: 'Excluir ' + ids.length, title: 'Manda para a lixeira (dá para recuperar). Tecla Delete', onclick: () => excluirIds(ids) })));
   }
 
@@ -1870,6 +1906,9 @@
     S.est = await G.estado();
     sidebar(); rodape();
     const ea = $('#escAdulto'); if (ea) ea.checked = !!S.est.esconderAdulto;
+    const io = $('#ignOcultas'); if (io) io.checked = !!S.est.ignorarOcultas;
+    const no = $('#navOcultas'); if (no) { no.hidden = !(S.est.ocultas || S.vista === 'ocultas'); no.querySelector('span').textContent = 'Ocultas' + (S.est.ocultas ? ' (' + S.est.ocultas + ')' : ''); }
+    listaIgnoradas();
     $('#btFiltro').classList.toggle('ativo', filtrosAtivos());
   }
 
@@ -1933,6 +1972,8 @@
         op('Copiar imagem', () => G.copiar(id).then((r) => resp(r, 'Imagem copiada.')).catch(() => toast('Não consegui copiar essa imagem.', true))),
         op('Explorar a partir desta', () => explorar(id)),
         op('Mostrar na pasta', () => G.mostrar(id).then(resp).catch(() => {})),
+        op(S.vista === 'ocultas' ? 'Mostrar de novo na Galeria' : 'Ocultar da Galeria', () => ocultarIds(S.sel.has(id) && S.sel.size > 1 ? [...S.sel] : [id])),
+        ...(it && it.fonte === 'pasta' && S.vista !== 'ocultas' ? [op('Não ler esta pasta…', () => ignorarPastaDe({ id }))] : []),
         ...(it && it.nome ? [op('Copiar nome', () => { navigator.clipboard.writeText(it.nome + (it.ext ? '.' + it.ext : '')).then(() => toast('Nome copiado.')).catch(() => toast('Não consegui copiar.', true)); })] : []));
       document.body.append(ctx);
       const r = ctx.getBoundingClientRect();
@@ -2056,6 +2097,8 @@
     /* o arraste que saiu daqui terminou (o mouse voltou a mexer sem botão apertado) */
     document.addEventListener('mousemove', (e) => { if (!e.buttons && S.arrastando && Date.now() - S.arrastandoT > 400) S.arrastando = null; });
     $('#escAdulto').addEventListener('change', async () => { await G.esconderAdulto($('#escAdulto').checked); await atualizaEstado(); carregar(); });
+    $('#ignOcultas').addEventListener('change', async () => { const r = await G.ignorarOcultas($('#ignOcultas').checked); resp(r); await atualizaEstado(); carregar(true); });
+    $('#btIgnPasta').addEventListener('click', () => ignorarPastaDe({ escolher: true }));
     // barra de cima no estilo do Eagle
     const lembra = (k, v) => { try { localStorage.setItem(k, v ? '1' : ''); } catch (_) {} };
     const lido = (k) => { try { return !!localStorage.getItem(k); } catch (_) { return false; } };
@@ -2152,6 +2195,7 @@
       else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'a') { e.preventDefault(); S.itens.forEach((i) => S.sel.add(i.id)); marcaSel(); }
       else if (e.key.toLowerCase() === 'b' && !e.ctrlKey && !e.metaKey && !e.altKey && S.sel.size) { e.preventDefault(); alternaBoard([...S.sel]); }
       else if (e.key === 'Delete' && !e.ctrlKey && !e.metaKey && !e.altKey && S.sel.size) { e.preventDefault(); excluirIds([...S.sel]); }
+      else if (e.key.toLowerCase() === 'h' && !e.ctrlKey && !e.metaKey && !e.altKey && S.sel.size) { e.preventDefault(); ocultarIds([...S.sel]); }
       else if (e.key.toLowerCase() === 'r' && !e.ctrlKey && !e.metaKey && !e.altKey && S.ordem === 'aleatorio') { e.preventDefault(); embaralha(); }
     });
 

@@ -364,5 +364,14 @@
       "Extensão de arrastar 1.4: no X/Twitter, a foto aberta em tela cheia arrasta direto (para o PureRef, o Explorer, a Galeria…), sem precisar do Alt. Depois de atualizar, recarregue a extensão em chrome://extensions",
       "Promessa renovada: esta sim é a última até a semana que vem. Se aparecer outra, a culpa é dos amigos que acharam bugs. Feliz Natal!"
     ]
+  },
+  "2.3.12": {
+    "titulo": "Du-Du 2.3.12",
+    "resumo": "Estilo novo para a barra e mais controle sobre o que entra na Galeria.",
+    "novidades": [
+      "Estilo de barra novo: Lâmina Verde, um painel verde de console com o campo e a lista em cartões prateados, um X de marca-d’água e cursores próprios em verde. Em Aparência → Jogos, ou digite \"estilo lâmina verde\"",
+      "Galeria: dá para tirar imagens da Galeria sem apagar o arquivo (selecione e aperte H, ou botão direito → Ocultar da Galeria). Elas ficam em “Ocultas”, de onde voltam quando quiser",
+      "Galeria: pastas que ela não lê. Botão direito numa imagem → “Não ler esta pasta…”, ou em Filtrar → Ignorar uma pasta. Também dá para pular as pastas ocultas do Windows (bom para separar trabalhos com NDA). Os arquivos nunca são mexidos"
+    ]
   }
 }

@@ -24,6 +24,7 @@
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
+const { avisa: _avisaErro } = require('../../utils/aviso-erro');   // erros que antes sumiam em silêncio vão para o log
 const banco = require('./banco');
 const img = require('./imagem');
 const eagle = require('../eagle-bridge');
@@ -168,12 +169,14 @@ function miniaturaArquivo(id) {
 /**
  * Arquivos de imagem da pasta (e subpastas). Com `antes` (data de modificação de cada subpasta na última passada),
  * subpasta que não mudou não tem os arquivos conferidos um por um: devolve { pulou: pasta } (criar, apagar ou
- * renomear um arquivo muda a data da pasta no Windows). `agora` recebe as datas desta passada.
+ * renomear um arquivo muda a data da pasta no Windows). `agora` recebe as datas desta passada. `fora(pasta)` diz se a
+ * pasta fica de fora (ignorada ou oculta); as imagens dela não são vistas, então saem da Galeria no fim da passada.
  */
-async function* _anda(raiz, antes, agora) {
+async function* _anda(raiz, antes, agora, fora) {
   const pilha = [raiz];
   while (pilha.length) {
     const d = pilha.pop();
+    if (fora && fora(d)) continue;   // pasta ignorada ou oculta do Windows (com a opção ligada): nem entra
     let ents = [], mt = 0;
     try { mt = Math.round((await fs.promises.stat(d)).mtimeMs); ents = await fs.promises.readdir(d, { withFileTypes: true }); } catch (_) { continue; }
     const k = d.toLowerCase();
@@ -199,6 +202,99 @@ function _guardaDatas(raiz, d) {
   if (!_datas) _datasDe(raiz);
   if (d) _datas[raiz.toLowerCase()] = d; else delete _datas[raiz.toLowerCase()];
   require('../../dados').gravar(_arqDatas(), _datas);
+}
+
+/* ---------- o que fica de fora da Galeria (pedido do Otaene, 23/12: separar as pastas de trabalho com NDA) ----------
+ * Pastas ignoradas (config galeria.pastasIgnoradas), pastas ocultas do Windows (galeria.ignorarOcultas, desligado por
+ * padrão) e imagens ocultadas uma a uma (ocultas.json: id -> quando). Os arquivos nunca são mexidos. */
+const _ignoradas = () => { const v = config().get('galeria.pastasIgnoradas', []); return (Array.isArray(v) ? v : []).filter((p) => typeof p === 'string' && p.trim()).map((p) => path.resolve(p)); };
+const _ignoraOcultas = () => config().get('galeria.ignorarOcultas', false) === true;
+const _dentro = (p, d) => { p = String(p).toLowerCase(); d = String(d).toLowerCase(); return p === d || p.startsWith(d.endsWith(path.sep) ? d : d + path.sep); };
+let _execOcultas = null;            // testes trocam (recebe a raiz, devolve a saída do dir)
+const _ocultasCache = new Map();    // raiz -> { t, lista }: vale 2 min (a pasta vigiada reindexa a cada arquivo novo)
+/** Pastas com o atributo "oculto" do Windows dentro da raiz. Fora do Windows: nenhuma. */
+async function _ocultasDoWindows(raiz) {
+  const k = raiz.toLowerCase(), c = _ocultasCache.get(k);
+  if (c && Date.now() - c.t < 120000) return c.lista;
+  let saida = '';
+  try {
+    if (_execOcultas) saida = await _execOcultas(raiz);
+    else if (process.platform === 'win32') {
+      saida = await new Promise((res) => {
+        /* chcp 65001: nomes com acento saem certos. Sem nenhuma oculta o dir termina com erro ("não encontrado"): lista vazia */
+        require('child_process').execFile('cmd.exe', ['/d', '/s', '/c', 'chcp 65001>nul & dir /s /b /a:dh "' + raiz + '"'],
+          { windowsVerbatimArguments: true, windowsHide: true, timeout: 60000, maxBuffer: 64 * 1024 * 1024, encoding: 'utf8' },
+          (e, out) => { if (e && e.killed) _avisaErro('galeria:227', e); res(out || ''); });
+      });
+    }
+  } catch (e) { _avisaErro('galeria:230', e); }
+  const lista = String(saida).split(/\r?\n/).map((l) => l.trim()).filter((l) => l && path.isAbsolute(l)).map((l) => path.resolve(l));
+  _ocultasCache.set(k, { t: Date.now(), lista });
+  return lista;
+}
+/** fora(pasta) para o _anda, ou null se nada fica de fora nesta raiz */
+async function _filtroFora(raiz) {
+  const todas = _ignoradas().concat(_ignoraOcultas() ? await _ocultasDoWindows(raiz) : []);
+  return todas.length ? (p) => todas.some((d) => _dentro(p, d)) : null;
+}
+function _tiraDentro(dirs) {
+  let n = 0;
+  for (const i of banco.todos()) if (i.fonte === 'pasta' && i.path && dirs.some((d) => _dentro(i.path, d))) { _esquece(i.id); n++; }
+  return n;
+}
+const _raizDe = (p) => _pastas().map((r) => path.resolve(r)).find((r) => _dentro(p, r)) || null;
+const _imgs = (n) => n === 1 ? '1 imagem saiu' : n + ' imagens saíram';
+/** Para de ler uma subpasta (as imagens dela saem da Galeria agora) ou, com on=false, volta a ler. */
+function ignorarPasta(p, on = true) {
+  if (!p || typeof p !== 'string') return { ok: false, msg: 'Pasta inválida.' };
+  const d = path.resolve(p), lista = _ignoradas();
+  if (!on) {
+    const resto = lista.filter((x) => x.toLowerCase() !== d.toLowerCase());
+    if (resto.length === lista.length) return { ok: true, msg: 'Essa pasta não estava sendo ignorada.' };
+    config().set('galeria.pastasIgnoradas', resto);
+    const r = _raizDe(d); if (r) indexarPasta(r);
+    return { ok: true, msg: 'A pasta “' + (path.basename(d) || d) + '” volta a ser lida.' };
+  }
+  if (_pastas().some((r) => path.resolve(r).toLowerCase() === d.toLowerCase())) return { ok: false, msg: 'Essa é uma das pastas da Galeria. Para tirar ela inteira, use Remover na lista de pastas.' };
+  if (!_raizDe(d)) return { ok: false, msg: 'Essa pasta não está dentro de nenhuma pasta da Galeria.' };
+  if (lista.some((x) => _dentro(d, x))) return { ok: true, n: 0, msg: 'Essa pasta já está sendo ignorada.' };
+  config().set('galeria.pastasIgnoradas', lista.filter((x) => !_dentro(x, d)).concat([d]));
+  const n = _tiraDentro([d]);
+  _memoLimpa(); _avisa('itens');
+  return { ok: true, n, msg: (n ? _imgs(n) + ' da Galeria. ' : '') + 'A pasta “' + (path.basename(d) || d) + '” não será mais lida; os arquivos continuam lá.' };
+}
+/** Liga/desliga "não ler pastas ocultas do Windows". Ligando, o que estava nelas sai da Galeria agora. */
+async function ignorarOcultas(on) {
+  config().set('galeria.ignorarOcultas', !!on);
+  _ocultasCache.clear();
+  if (!on) { for (const r of _pastas()) indexarPasta(r); return { ok: true, ligado: false, msg: 'As pastas ocultas voltam a ser lidas.' }; }
+  const dirs = [];
+  for (const r of _pastas()) if (fs.existsSync(r)) dirs.push(...await _ocultasDoWindows(path.resolve(r)));
+  const n = dirs.length ? _tiraDentro(dirs) : 0;
+  _memoLimpa(); _avisa('itens');
+  return { ok: true, ligado: true, n, msg: n ? _imgs(n) + ' da Galeria (estavam em pastas ocultas).' : 'Pastas ocultas não serão lidas.' };
+}
+const _arqOcultas = () => path.join(banco.dir(), 'ocultas.json');
+let _ocultas = null;   // Map id -> quando foi ocultada
+function _ocultasMapa() {
+  if (!_ocultas) {
+    const o = require('../../dados').ler(_arqOcultas(), null);
+    _ocultas = new Map(o && typeof o === 'object' && !Array.isArray(o) ? Object.entries(o).filter(([, v]) => typeof v === 'number') : []);
+  }
+  return _ocultas;
+}
+const _naoOculta = (i) => !_ocultasMapa().has(i.id);
+/** Tira imagens da Galeria sem mexer nos arquivos (on=false: mostra de novo). Continua assim depois de reler a pasta. */
+function ocultar(ids, on = true) {
+  const m = _ocultasMapa();
+  let n = 0;
+  for (const id of [].concat(ids || []).map(String)) {
+    if (on) { if (!m.has(id) && banco.pega(id)) { m.set(id, Date.now()); n++; } }
+    else if (m.delete(id)) n++;
+  }
+  if (n) { require('../../dados').gravar(_arqOcultas(), Object.fromEntries(m)); _memoLimpa(); _avisa('itens'); }
+  const q = n === 1 ? '1 imagem' : n + ' imagens';
+  return { ok: true, n, msg: !n ? 'Nada mudou.' : on ? q + ' fora da Galeria. Os arquivos continuam na pasta; dá para ver em “Ocultas”.' : q + ' de volta na Galeria.' };
 }
 
 /* Pastas baixadas pela extensão do Pinterest trazem _pins-001.json... com título, descrição e link de cada pin
@@ -368,7 +464,8 @@ function indexarPasta(raiz, opc = {}) {
     _avisa('progresso');
     try {
       if (!fs.existsSync(raiz)) { completo = false; return { ok: false, msg: 'A pasta não existe mais: ' + raiz }; }
-      for await (const arq of _anda(raiz, antes, agora)) {
+      const fora = await _filtroFora(raiz);
+      for await (const arq of _anda(raiz, antes, agora, fora)) {
         if (arq && arq.pulou) {
           if (!porPasta) { porPasta = new Map(); for (const i of banco.todos()) if (i.fonte === 'pasta' && i.raiz === raiz && i.path) { const k = path.dirname(i.path).toLowerCase(); if (!porPasta.has(k)) porPasta.set(k, []); porPasta.get(k).push(i.id); } }
           for (const id of porPasta.get(arq.pulou.toLowerCase()) || []) vistos.add(id);
@@ -682,12 +779,14 @@ function _filtra(q) {
   const est = +q.estrelas || 0;
   const pastasE = q.pastaEagle ? _comSubpastas(q.pastaEagle) : null;   // pasta do Eagle inclui as subpastas dela
   const board = q.board ? new Set(require('./board').lista()) : null;
+  const ocultas = _ocultasMapa(), soOcultas = q.ocultas === true;   // vista "Ocultas": só elas; nas outras, nunca
   /* filtros do "Filtrar": formato, tamanho mínimo (lado maior), tipo de arquivo e de quando é */
   const formato = ['retrato', 'paisagem', 'quadrado'].includes(q.formato) ? q.formato : null;
   const minLado = Math.max(0, +q.minLado || 0);
   const exts = q.ext ? new Set([].concat(q.ext).map(_extN).filter(Boolean)) : null;
   const desde = +q.desde > 0 ? Date.now() - (+q.desde) * 86400000 : 0;
   return banco.todos().filter((i) => {
+    if (soOcultas ? !ocultas.has(i.id) : ocultas.has(i.id)) return false;
     if (adulto && _adulta(i)) return false;
     if (formato && _formatoDe(i) !== formato) return false;
     if (minLado && Math.max(i.w || 0, i.h || 0) < minLado) return false;
@@ -905,7 +1004,7 @@ async function _peloClip(promessa, lim) {
   try { r = await promessa; } catch (_) { return null; }
   if (!r || !r.ok) return null;
   const itens = [];
-  for (const x of r.lista) { const i = banco.pega(x.id); if (i) itens.push(i); if (itens.length >= lim) break; }
+  for (const x of r.lista) { const i = banco.pega(x.id); if (i && _naoOculta(i)) itens.push(i); if (itens.length >= lim) break; }
   let prep = null; try { const e = require('./vetImg').estado(); if (e.feitos != null && e.feitos < e.total) prep = { feitos: e.feitos, total: e.total }; } catch (_) {}
   return { total: itens.length, itens: itens.map(_compacto), porImagem: true, preparadas: prep };
 }
@@ -943,7 +1042,7 @@ function _parecidasHash(id, lim = 60) {
   const m = ml();
   const out = [];
   for (const i of banco.todos()) {
-    if (i.id === id) continue;
+    if (i.id === id || !_naoOculta(i)) continue;
     const d = img.hamming(base.hash, i.hash);
     let s = d <= 20 ? (1 - d / 20) * 0.6 : 0;
     if (vb) { const sv = banco.similaridade(i.id, vb); if (sv != null) s += Math.max(0, (sv - 0.45) / 0.5) * 0.5; }
@@ -966,7 +1065,7 @@ async function _parecidasDeArquivoHash(arq, lim = 120) {
   if (!a.hash) return { ok: false, msg: 'Não consegui ler essa imagem.' };
   const out = [];
   for (const i of banco.todos()) {
-    if (!i.hash) continue;
+    if (!i.hash || !_naoOculta(i)) continue;
     const d = img.hamming(a.hash, i.hash);
     let s = d <= 22 ? 1 - d / 22 : 0;
     const c1 = a.cores[0] && a.cores[0].c, c2 = i.cores && i.cores[0] && i.cores[0].c;
@@ -987,7 +1086,7 @@ function _mesmaCara(a, b) {
 
 /** Grupos de imagens praticamente iguais (hash a até 4 bits, mesma proporção e cor principal). */
 function duplicadas() {
-  return { grupos: _gruposIguais(banco.todos().filter((i) => i.hash)).map((g) => g.map(_compacto)) };
+  return { grupos: _gruposIguais(banco.todos().filter((i) => i.hash && _naoOculta(i))).map((g) => g.map(_compacto)) };
 }
 /*
  * Antes comparava cada imagem com todas as outras (n²) com o hamming de texto: 4 mil imagens = 7 s e 20 mil = 3 min
@@ -1617,6 +1716,7 @@ function _estado() {
     buscaImg: (() => { try { return require('./vetImg').estado(); } catch (_) { return null; } })(),
     marcador: marc,
     esconderAdulto: _escondeAdulto(),
+    ocultas: _ocultasMapa().size, pastasIgnoradas: _ignoradas(), ignorarOcultas: _ignoraOcultas(),
     inteligentes: (() => { try { return inteligentes(); } catch (_) { return []; } })(),
     pastaEntrada: _pastaEntrada() || '',
     escondidas: _escondeAdulto() ? _cacheado('escondidas', () => t.filter(_adulta).length) : 0,
@@ -1672,6 +1772,8 @@ module.exports = {
   adicionarArquivo,
   contextoIa,
   esconderAdulto,
+  ocultar, ignorarPasta, ignorarOcultas, _filtroFora, _naoOculta, _anda, _filtra,
+  _setExecOcultas: (f) => { _execOcultas = f; _ocultasCache.clear(); },
   inteligentes,
   salvarInteligente,
   apagarInteligente,

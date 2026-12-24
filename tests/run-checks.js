@@ -305,6 +305,18 @@ console.log('5) Chat aberto da barra (simulado)');
   else falha('tenis.js', saida.split('\n').filter((l) => /FALHA|ERRO/.test(l)).slice(0, 3).join(' | '));
 }
 {
+  const r = spawnSync(process.execPath, [path.join(__dirname, 'galeria-ocultar.js')], { encoding: 'utf8', cwd: RAIZ, timeout: 60000 });
+  const saida = (r.stdout || '') + (r.stderr || '');
+  if (r.status === 0) passa('Galeria: ocultar imagens, ignorar subpastas e pastas ocultas do Windows — tests/galeria-ocultar.js');
+  else falha('galeria-ocultar.js', saida.split('\n').filter((l) => /FALHA|Error/.test(l)).slice(0, 3).join(' | '));
+}
+{
+  const r = spawnSync(process.execPath, [path.join(__dirname, 'estilo-lamina.js')], { encoding: 'utf8', cwd: RAIZ, timeout: 30000 });
+  const saida = (r.stdout || '') + (r.stderr || '');
+  if (r.status === 0) passa('estilo de barra Lâmina Verde completo (barra, Aparência, ícones, leitor) — tests/estilo-lamina.js');
+  else falha('estilo-lamina.js', saida.split('\n').filter((l) => /FALHA|Error/.test(l)).slice(0, 3).join(' | '));
+}
+{
   const r = spawnSync(process.execPath, [path.join(__dirname, 'galeria-leitura-leve.js')], { encoding: 'utf8', cwd: RAIZ, timeout: 60000 });
   const saida = (r.stdout || '') + (r.stderr || '');
   if (r.status === 0) passa('Galeria lê as pastas em ritmo leve, com faixa e pausa — tests/galeria-leitura-leve.js');
