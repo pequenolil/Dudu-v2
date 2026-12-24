@@ -170,7 +170,7 @@ function _registerCmdRun(windows) {
         const ns = String(t || '').trim().toLowerCase().replace(/[.!?,]+$/g, '');
         if (/^status (?:do )?(?:modo )?gamer$/.test(ns)) return { msg: await _statusGamer(), humor: 'ok', semUso: true };
         if (/^(?:status (?:do |de )?(?:pc|computador|hardware|desempenho)|meu (?:pc|computador|hardware)|desempenho|hardware|modo economia|teto de ram)$/.test(ns)) return { msg: require('../features/hardware').texto(), humor: 'ok', semUso: true, semFala: true };   // o que o Du-Du achou do PC e o teto de RAM
-        if (/^status (?:da |de )?(?:voz|whisper|microfone)$/.test(ns)) return { msg: _statusVoz(), humor: 'ok', semUso: true };
+        if (/^(?:status|diagn[oó]stico|como (?:est[aá]|t[aá]) a) (?:da |de |do )?(?:voz|whisper|microfone|fish(?: audio)?)(?: do du-?du)?$|^voz status$/.test(ns)) return { msg: _statusVoz(), humor: 'ok', semUso: true };
         { /* "tênis", "partida de tênis", "jogar tênis", "parar o tênis": dois Du-Dus jogando (features/tenis.js) */
           if (/^(?:(?:jogar|joga|come[cç]a|comecar|iniciar|inicia|bora|quero|abre|abrir) )?(?:(?:uma )?partida de )?t[eê]nis$/.test(ns)) return Object.assign({ humor: 'animado', semUso: true, semFala: true }, require('../features/tenis').iniciar());
           if (/^(?:parar|para|pare|acabar|acaba|terminar|termina|fim d[oa]|fechar|fecha) (?:o |a )?(?:t[eê]nis|partida(?: de t[eê]nis)?)$/.test(ns)) return Object.assign({ humor: 'ok', semUso: true, semFala: true }, require('../features/tenis').parar());

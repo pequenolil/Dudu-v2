@@ -373,5 +373,13 @@
       "Galeria: dá para tirar imagens da Galeria sem apagar o arquivo (selecione e aperte H, ou botão direito → Ocultar da Galeria). Elas ficam em “Ocultas”, de onde voltam quando quiser",
       "Galeria: pastas que ela não lê. Botão direito numa imagem → “Não ler esta pasta…”, ou em Filtrar → Ignorar uma pasta. Também dá para pular as pastas ocultas do Windows (bom para separar trabalhos com NDA). Os arquivos nunca são mexidos"
     ]
+  },
+  "2.3.13": {
+    "titulo": "Du-Du 2.3.13",
+    "resumo": "A voz do Fish Audio volta a aparecer mais.",
+    "novidades": [
+      "Voz: quando o Fish Audio (modelo grátis) está lento, o Du-Du não troca mais tão rápido para a voz reserva. O tempo de espera da 1ª frase acompanha quanto o Fish vem demorando, a fala atrasada fica guardada para a próxima vez e, se ele estourar o tempo duas vezes seguidas, o Du-Du usa o outro modelo grátis por 30 minutos",
+      "\"status voz\" (ou \"status da voz\", \"status do fish\", \"como está a voz\") mostra quanto o Fish está demorando"
+    ]
   }
 }

@@ -32,6 +32,42 @@ const VRAM_CHECK_INTERVAL = 60_000;
 let _filaSpeak = Promise.resolve();
 let _ultimoFallbackMotivo = null;  // rastreamento do último fallback para SAPI
 
+/* ---- Fish lento (relato do Lucas e da めいか, 24/12): o modelo grátis às vezes passa do limite do 1º pedaço e a
+ * fala caía para a voz reserva. Agora: o limite do 1º pedaço acompanha o tempo que o Fish vem levando, o pedido que
+ * passou do limite continua e vai para o cache (a mesma fala sai do Fish na próxima vez), e 2 limites estourados
+ * seguidos trocam por 30 min para o outro modelo grátis. */
+const FISH_GRATIS = ['s3-pro-free', 's2.1-pro-free'];
+const _fishMs = [];                // últimas respostas do Fish (ms), só as geradas agora (não as do cache)
+let _timeoutsSeguidos = 0;
+let _troca = null;                 // { de, para, ate } troca temporária de modelo
+let _agoraT = () => Date.now();    // testes trocam
+function _mediana(a) { if (!a.length) return 0; const b = a.slice().sort((x, y) => x - y); return b[Math.floor(b.length / 2)]; }
+/** Limite do 1º pedaço: o pedido (8 s) ou 1,5× o tempo típico do Fish, no máximo 14 s. */
+function _limitePrimeiro(base) { const m = _mediana(_fishMs); return Math.round(Math.min(14000, Math.max(base, m * 1.5))); }
+function _registraFish(ms, marca) {
+  _fishMs.push(ms); if (_fishMs.length > 8) _fishMs.shift();
+  if (ms >= 5000) console.log('[tts] Fish demorou ' + (ms / 1000).toFixed(1) + ' s' + (marca && marca.expirou ? ' (passou do limite; ficou no cache)' : ''));
+  if (!(marca && marca.expirou)) _timeoutsSeguidos = 0;
+}
+function _registraTimeout() {
+  _timeoutsSeguidos++;
+  if (_timeoutsSeguidos < 2 || _troca) return;
+  const atual = String(config.get('tts.fish.model', FISH_GRATIS[0]) || FISH_GRATIS[0]);
+  const i = FISH_GRATIS.indexOf(atual);
+  if (i < 0) return;                 // modelo pago escolhido pela pessoa: não mexe
+  const para = FISH_GRATIS[(i + 1) % FISH_GRATIS.length];
+  _troca = { de: atual, para, ate: _agoraT() + 30 * 60 * 1000 };
+  config.set('tts.fish.model', para);
+  _timeoutsSeguidos = 0; _fishMs.length = 0;
+  console.warn('[tts] Fish lento (2 limites seguidos): usando o modelo "' + para + '" por 30 min.');
+}
+function _talvezDesfazTroca() {
+  if (!_troca || _agoraT() < _troca.ate) return;
+  if (String(config.get('tts.fish.model', '')) === _troca.para) config.set('tts.fish.model', _troca.de);   // se a pessoa trocou nesse meio-tempo, respeita
+  console.log('[tts] volta ao modelo "' + _troca.de + '" do Fish.');
+  _troca = null; _fishMs.length = 0;
+}
+
 /* ---- Init / shutdown ---- */
 
 /**
@@ -93,11 +129,14 @@ async function speak(text, lang = 'pt', opts = {}) {
     await anterior;
     // Tempo-limite rígido (12 s por padrão) para o Fish Audio não travar a fila. opts.timeoutMs: o 1º pedaço de uma
     // resposta usa menos (fila-fala), para a voz do Windows entrar antes de um silêncio longo.
-    const lim = Math.max(3000, Math.min(20000, +opts.timeoutMs || 12000));
+    _talvezDesfazTroca();
+    const ehFish = currentProvider() === 'fish';
+    const lim = Math.max(3000, Math.min(20000, opts.timeoutMs && ehFish ? _limitePrimeiro(+opts.timeoutMs) : (+opts.timeoutMs || 12000)));
+    const marca = { expirou: false };   // o pedido segue depois do limite; a marca diz que ele já não conta como "rápido"
     let tm = null;
     try {
       return await Promise.race([
-        _speakInterno(text, lang, opts),
+        _speakInterno(text, lang, Object.assign({}, opts, { _marca: marca })),
         new Promise((_, reject) => { tm = setTimeout(() => reject(Object.assign(
           new Error('Timeout na síntese de voz (' + Math.round(lim / 1000) + 's)'),
           { timeout: true }
@@ -107,6 +146,8 @@ async function speak(text, lang = 'pt', opts = {}) {
       /* Demorou demais: em vez de rejeitar (e deixar cada chamador decidir, às vezes sem voz nenhuma),
        * devolve o mesmo resultado de fallback do resto do app: voz do Windows. */
       if (e && e.timeout && !opts.prewarm) {
+        marca.expirou = true;
+        if (ehFish) _registraTimeout();
         _ultimoFallbackMotivo = { motivo: 'Timeout (' + Math.round(lim / 1000) + 's)', provider: currentProvider() + '→sapi', t: Date.now(), explicacao: cloud.explicaErro(e) };
         _avisaFalhaVoz(e);
         return { audio: null, local: false, tom: 1.0, cache: false, provider: 'sapi', fallback: true };
@@ -155,7 +196,9 @@ async function _speakInterno(text, lang = 'pt', opts = {}) {
         else throw e;
       }
     } else if (cloud.hasProvider()) {
+      const t0 = _agoraT();
       result = await cloud.speak(text, lang);
+      if ((result.provider || provider) === 'fish') _registraFish(_agoraT() - t0, opts._marca);
     } else {
       throw Object.assign(new Error('Nenhum provedor de voz disponível'), { user: true });
     }
@@ -241,11 +284,11 @@ function _voiceOf(provider, useXtts) {
 const _avisados = new Set();   // um aviso por tipo de erro (chave, creditos, voz…) por execução
 
 function _avisa(msg) {
-  try { require('../features/companion').say(msg, 'timido', false, 9000); } catch (_e) { _avisaErro('tts:244', _e); }
+  try { require('../features/companion').say(msg, 'timido', false, 9000); } catch (_e) { _avisaErro('tts:287', _e); }
   try {
     const c = require('../windows').getCommand();
     if (c && !c.isDestroyed()) c.webContents.send('cmd:voz-status', msg);
-  } catch (_e) { _avisaErro('tts:248', _e); }
+  } catch (_e) { _avisaErro('tts:291', _e); }
 }
 
 function _avisaFalhaVoz(e) {
@@ -285,7 +328,7 @@ async function prewarm() {
     if (!cloud.hasProvider() || currentProvider() === 'off') return 0;
     let n = 0;
     for (const f of FALAS_FIXAS) {
-      try { if (require('../game/game-detector').isActive()) break; } catch (_e) { _avisaErro('tts:288', _e); }
+      try { if (require('../game/game-detector').isActive()) break; } catch (_e) { _avisaErro('tts:331', _e); }
       try { await speak(f, 'pt', { prewarm: true }); n++; } catch (_) { break; }   // falhou: não insiste
     }
     return n;
@@ -303,8 +346,10 @@ function status() {
     cacheCount: cache.count()
   };
   if (_ultimoFallbackMotivo) st.ultimoFallback = _ultimoFallbackMotivo;
-  try { st.fish = cloud.fishInfo(); } catch (_e) { _avisaErro('tts:306', _e); }
+  try { st.fish = cloud.fishInfo(); } catch (_e) { _avisaErro('tts:349', _e); }
+  st.fishTempo = { mediana: _mediana(_fishMs), n: _fishMs.length, limite1: _limitePrimeiro(8000), timeoutsSeguidos: _timeoutsSeguidos, troca: _troca };
   return st;
 }
 
-module.exports = { init, shutdown, speak, status, currentProvider, prewarm, resetAvisos, FALAS_FIXAS, ENCHIMENTOS };
+module.exports = { init, shutdown, speak, status, currentProvider, prewarm, resetAvisos, FALAS_FIXAS, ENCHIMENTOS,
+  _limitePrimeiro, _registraFish, _registraTimeout, _talvezDesfazTroca, _teste: { reset: () => { _fishMs.length = 0; _timeoutsSeguidos = 0; _troca = null; }, relogio: (f) => { _agoraT = f; } } };

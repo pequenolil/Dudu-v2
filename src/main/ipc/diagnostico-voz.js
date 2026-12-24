@@ -79,23 +79,27 @@ function _statusVoz() {
       const f = st.fish;
       L.push('Fish Audio: chave ' + (f.temChave ? 'salva' : 'FALTANDO') + ' · Voice ID ' + (f.vozValida ? 'ok (' + f.voz.slice(0, 8) + '…)' : 'INVÁLIDO' + (f.voz ? ' ("' + f.voz.slice(0, 24) + '")' : ' (vazio)')) + ' · modelo ' + f.modelo);
     }
+    if (st.fishTempo && st.fishTempo.n) {
+      const ft = st.fishTempo;
+      L.push('Fish: costuma responder em ' + (ft.mediana / 1000).toFixed(1) + ' s (últimas ' + ft.n + ') · limite do 1º pedaço agora: ' + (ft.limite1 / 1000).toFixed(1) + ' s' + (ft.troca ? ' · usando "' + ft.troca.para + '" por estar lento' : ''));
+    }
     if (st.ultimoFallback) {
       const f = st.ultimoFallback;
       L.push('⚠ último fallback (' + _seg(f.t) + '): ' + f.motivo + ' · provedor: ' + f.provider);
       if (f.explicacao) L.push('   → ' + f.explicacao);
     }
-  } catch (_e) { _avisaErro('ipc-diag:87', _e); }
+  } catch (_e) { _avisaErro('ipc-diag:91', _e); }
   
   return L.join('\n');
 }
 /** Mensagem de estado da voz (ex.: download do modelo) para o balão da barra. */
 function _avisaVoz(msg) {
-  try { const c = require('../windows').getCommand(); if (c && !c.isDestroyed()) c.webContents.send('cmd:voz-status', String(msg)); } catch (_e) { _avisaErro('ipc-diag:93', _e); }
+  try { const c = require('../windows').getCommand(); if (c && !c.isDestroyed()) c.webContents.send('cmd:voz-status', String(msg)); } catch (_e) { _avisaErro('ipc-diag:97', _e); }
 }
 /** Liga/desliga a escuta contínua pela wake word "Dudu" (guardado em voz.wakeWord e avisado à barra). */
 function setWakeWord(on) {
   config.set('voz.wakeWord', !!on);
-  try { const c = require('../windows').getCommand(); if (c && !c.isDestroyed()) c.webContents.send('cmd:wake', !!on); } catch (_e) { _avisaErro('ipc-diag:98', _e); }
+  try { const c = require('../windows').getCommand(); if (c && !c.isDestroyed()) c.webContents.send('cmd:wake', !!on); } catch (_e) { _avisaErro('ipc-diag:102', _e); }
 }
 const vozEntradaStatus = () => require('../features/voz-entrada').status();
 
