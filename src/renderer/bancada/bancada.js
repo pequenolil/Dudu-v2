@@ -45,11 +45,23 @@
   var TEMP = {};
   function tempCv(k) { var c = TEMP[k]; if (!c || c.width !== D.w || c.height !== D.h) c = TEMP[k] = novoCv(); return c; }   // canvas de rascunho reaproveitado (prévia da borracha e do grão)
   function novoCv(w, h) { var c = document.createElement('canvas'); c.width = w || D.w; c.height = h || D.h; return c; }
-  function celula(qi, cid, criar) { var k = chave(qi, cid), c = CEL.get(k); if (!c && criar) { c = novoCv(); CEL.set(k, c); } return c || null; }
+  /* duração por camada (27/12, como no Clip Studio): numa faixa com "segurar o desenho" (cm.segura), um quadro sem
+   * desenho mostra o último desenho daquela faixa, até o próximo desenho ou um "quadro vazio" (cm.paradas = ids).
+   * Desenhar num quadro segurado mexe no desenho original (é o mesmo desenho que continua). */
+  function qiDe(qi, cid) {
+    if (!D.quadros[qi] || CEL.has(chave(qi, cid))) return qi;
+    var cm = camada(cid); if (!cm || !cm.segura) return qi;
+    var par = cm.paradas || [];
+    for (var j = qi; j >= 0; j--) { if (CEL.has(chave(j, cid))) return j; if (par.indexOf(D.quadros[j].id) >= 0) return qi; }
+    return qi;
+  }
+  function chaveDe(qi, cid) { return chave(qiDe(qi, cid), cid); }
+  function celula(qi, cid, criar) { var c = CEL.get(chaveDe(qi, cid)); if (!c && criar) { c = novoCv(); CEL.set(chave(qi, cid), c); } return c || null; }
   function camada(cid) { return D.camadas.find(function (c) { return c.id === cid; }); }
 
   /* ---------- projeto ---------- */
   function novoProjeto(w, h, fps) {
+    abaNova();
     D = { nome: '', w: w || 1280, h: h || 720, fps: fps || 12, fundo: '#ffffff', camadas: [{ id: nid('c'), nome: 'Desenho', vis: true, opac: 1 }], quadros: [{ id: nid('q'), dur: 1 }] };
     CEL = new Map(); SUJ = new Set(); TH = new Map(); U = []; RF = []; Q = 0; C = D.camadas[0].id;
     $('fps').value = D.fps; nomeTopo(); cabe(); tudo();
@@ -64,12 +76,85 @@
     return new Promise(function (ok) {
       var f = document.createElement('div'); f.className = 'modoGif';
       f.innerHTML = '<div class="mgCx"><b>Como estudar “' + String(nome).replace(/[<>&]/g, '') + '”?</b>' +
-        '<button data-m="ref"><span>👀 GIF de referência</span><small>Fica no GIF ref (com os quadros embaixo) e por baixo do papel, clarinho, andando junto. Você desenha por cima nos quadros vazios.</small></button>' +
+        /* (27/12) a opção "GIF de referência por baixo" saiu: o Lucas achou redundante com os quadros na linha do tempo */
         '<button data-m="quadros"><span>🎞️ Quadros na linha do tempo</span><small>Cada quadro do GIF vira um quadro do projeto, na camada “GIF”.</small></button>' +
         '<button data-m="" class="mgNao">Só abrir no GIF ref</button></div>';
       f.addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b && e.target !== f) return; f.remove(); ok(b ? b.dataset.m || null : null); });
       document.body.appendChild(f);
     });
+  }
+  /* ---------- vídeo → GIF (27/12): recortar um trecho do episódio pela minutagem e achar as cenas com mais movimento ---------- */
+  var VID = null;
+  function seg2txt(s) { s = Math.max(0, +s || 0); var m = Math.floor(s / 60); return m + ':' + (s - m * 60).toFixed(2).padStart(5, '0'); }
+  function txt2seg(t) { t = String(t || '').trim().replace(',', '.'); var p = t.split(':').map(Number); if (p.some(isNaN)) return NaN; return p.reduce(function (a, v) { return a * 60 + v; }, 0); }
+  /* no Du-Du, separar o vídeo em quadros é com o app Quadros (que já faz isso: link ou arquivo → imagens); de lá, "Abrir no Eizou" */
+  function videoParaQuadros() { if (A && A.abrirQuadros) A.abrirQuadros().then(function (r) { if (!r || !r.ok) janelaVideo(); else msg('No app Quadros: escolha o vídeo, separe, escolha os quadros (Shift+clique = trecho) e clique em "Abrir no Eizou".'); }); else janelaVideo(); }
+  if (A && A.aoQuadros) A.aoQuadros(async function (d) {
+    if (!d || !d.caminhos || !d.caminhos.length) return;
+    msg('Lendo ' + d.caminhos.length + ' quadros…');
+    var l = await A.lerRef(d.caminhos); if (!l || !l.length) { msg('Não consegui ler os quadros.'); return; }
+    var como = await escolha('Abrir ' + l.length + ' quadros de “' + d.titulo + '” como…', ['Quadros na linha do tempo', 'Só no GIF ref', 'Cancelar']);
+    if (como === 'Só no GIF ref') { await window.RefGif.abrir(l); window.RefGif.mostra(true); return; }
+    if (como !== 'Quadros na linha do tempo') return;
+    var bms = []; for (var i = 0; i < l.length; i++) bms.push(await createImageBitmap(new Blob([l[i].bytes])));
+    var ms = 1000 / (d.fps || 24); quadrosDeBitmaps(d.titulo, bms, bms.map(function () { return ms; }), true);
+  });
+  function janelaVideo() {
+    if (!A || !A.videoEscolher) { msg('Isso só funciona no programa.'); return; }
+    var f = $('vidJan'); if (f) { f.hidden = false; return; }
+    f = document.createElement('div'); f.id = 'vidJan'; f.className = 'cspFundo';
+    f.innerHTML = '<div class="vidCx"><div class="vidTopo"><b>Vídeo → GIF</b><button id="vEsc">Escolher vídeo…</button><span id="vNome" class="mut">Nenhum vídeo</span><button id="vFecha" class="vX" title="Fechar">✕</button></div>' +
+      '<div class="vidCorpo"><div class="vidEsq"><video id="vPlayer" controls preload="metadata"></video>' +
+      '<div class="vidLin"><label>Começo <input id="vIni" value="0:00.00"></label><button id="vIniAqui" title="O ponto onde o vídeo está">Marcar aqui [</button>' +
+      '<label>Fim <input id="vFim" value="0:03.00"></label><button id="vFimAqui">Marcar aqui ]</button><span id="vDur" class="mut"></span></div>' +
+      '<div class="vidLin"><button id="vPrevia">Ver o trecho</button><label>FPS <select id="vFps"><option>8</option><option selected>12</option><option>24</option></select></label>' +
+      '<label>Largura <select id="vLarg"><option>480</option><option selected>640</option><option>960</option></select></label>' +
+      '<span class="esp"></span><button id="vRef" class="cspOk">Abrir no GIF ref</button><button id="vQuad">Quadros na linha do tempo</button></div>' +
+      '<div class="mut vidDica">Até 30 s por trecho. Os GIFs dos episódios são para você estudar.</div></div>' +
+      '<div class="vidDir"><button id="vCenas">Achar as cenas com mais movimento</button><div id="vAnda" hidden><div class="vBarra"><i></i></div><button id="vParar">Parar</button></div><div id="vLista" class="mut">Escolha um vídeo e clique acima: o Eizou separa os cortes de cena e mostra primeiro onde tem mais animação (lutas, corridas…).</div></div></div></div>';
+    document.body.appendChild(f);
+    var pl = $('vPlayer');
+    pl.onerror = function () { if (VID) msg('Esse formato (ex.: MKV com HEVC) não toca aqui dentro, mas recortar funciona: use a minutagem ou as cenas.'); };
+    f.addEventListener('keydown', function (e) { if (e.key === 'Escape') { e.stopPropagation(); $('vFecha').click(); } });
+    var dur = function () { var a = txt2seg($('vIni').value), b = txt2seg($('vFim').value); $('vDur').textContent = isNaN(a) || isNaN(b) ? 'minutagem inválida' : (b - a > 30 ? 'passa de 30 s: vou cortar em 30' : (b - a).toFixed(1) + ' s'); };
+    $('vIni').oninput = dur; $('vFim').oninput = dur;
+    $('vFecha').onclick = function () { pl.pause(); f.hidden = true; };
+    $('vEsc').onclick = async function () { var r = await A.videoEscolher(); if (!r) return; VID = r; $('vNome').textContent = r.nome + (r.dur ? ' · ' + seg2txt(r.dur) : ''); pl.src = r.url; $('vIni').value = seg2txt(0); $('vFim').value = seg2txt(Math.min(3, r.dur || 3)); dur(); $('vLista').textContent = 'Clique acima para achar as cenas.'; };
+    $('vIniAqui').onclick = function () { $('vIni').value = seg2txt(pl.currentTime); if (txt2seg($('vFim').value) <= pl.currentTime) $('vFim').value = seg2txt(pl.currentTime + 2); dur(); };
+    $('vFimAqui').onclick = function () { $('vFim').value = seg2txt(pl.currentTime); dur(); };
+    var prevT = 0;
+    $('vPrevia').onclick = function () { var a = txt2seg($('vIni').value), b = txt2seg($('vFim').value); if (!(b > a)) return; pl.currentTime = a; pl.play(); clearInterval(prevT); prevT = setInterval(function () { if (pl.paused) { clearInterval(prevT); return; } if (pl.currentTime >= b) pl.currentTime = a; }, 50); };
+    var recorta = async function (como) {
+      if (!VID) { msg('Escolha um vídeo primeiro.'); return; }
+      var a = txt2seg($('vIni').value), b = txt2seg($('vFim').value); if (!(b > a)) { msg('O fim tem que vir depois do começo.'); return; }
+      msg('Recortando…'); pl.pause();
+      var r = await A.recortar(VID.caminho, a, b, +$('vFps').value, +$('vLarg').value);
+      if (!r || !r.ok) { msg((r && r.msg) || 'Não consegui recortar.'); return; }
+      f.hidden = true;
+      if (como === 'ref') { await window.RefGif.abrir([{ nome: r.nome, bytes: r.bytes }]); window.RefGif.mostra(true); msg('Trecho aberto no GIF ref (' + r.nome + ').'); }
+      else gifParaQuadros(r.nome, r.bytes);
+    };
+    $('vRef').onclick = function () { recorta('ref'); }; $('vQuad').onclick = function () { recorta('quadros'); };
+    if (A.aoCenasAndar) A.aoCenasAndar(function (p) { var i = document.querySelector('#vAnda .vBarra i'); if (i) i.style.width = Math.round(p * 100) + '%'; });
+    $('vParar').onclick = function () { A.cenasParar(); };
+    $('vCenas').onclick = async function () {
+      if (!VID) { msg('Escolha um vídeo primeiro.'); return; }
+      $('vAnda').hidden = false; $('vCenas').disabled = true; $('vLista').textContent = 'Assistindo o vídeo bem rápido… (num episódio leva uns minutos)';
+      var r = await A.cenas(VID.caminho);
+      $('vAnda').hidden = true; $('vCenas').disabled = false;
+      var box = $('vLista'); box.textContent = '';
+      if (!r || !r.ok) { box.textContent = (r && r.msg) || 'Não consegui analisar.'; return; }
+      if (!r.cenas.length) { box.textContent = 'Não achei cenas com movimento.'; return; }
+      var mx = Math.max.apply(null, r.cenas.map(function (c) { return c.mov; })) || 1;
+      var cab = document.createElement('div'); cab.className = 'mut'; cab.textContent = r.cortes + ' cortes de cena · as ' + r.cenas.length + ' com mais movimento:'; box.appendChild(cab);
+      r.cenas.forEach(function (c) {
+        var it = document.createElement('button'); it.className = 'vCena'; it.title = 'Usar este trecho';
+        if (c.mini) { var im = document.createElement('img'); im.src = c.mini; im.alt = ''; it.appendChild(im); }
+        var tx2 = document.createElement('div'); tx2.innerHTML = '<b></b><div class="vMov"><i></i></div>'; tx2.querySelector('b').textContent = seg2txt(c.ini) + ' – ' + seg2txt(c.fim); tx2.querySelector('i').style.width = Math.round(c.mov / mx * 100) + '%'; it.appendChild(tx2);
+        it.onclick = function () { $('vIni').value = seg2txt(c.ini); $('vFim').value = seg2txt(c.fim); dur(); pl.currentTime = c.ini; [].forEach.call(box.querySelectorAll('.vCena.on'), function (x) { x.classList.remove('on'); }); it.classList.add('on'); };
+        box.appendChild(it);
+      });
+    };
   }
   async function abrirGifComo(nome, bytes) {
     var m = await escolheModoGif(nome);
@@ -77,7 +162,7 @@
     if (m !== 'ref') return;
     var inf = window.RefGif && window.RefGif.info(); if (!inf) return;
     var vazio = D.quadros.length === 1 && !CEL.size;
-    if (vazio || (!SUJ.size || window.confirm('Começar um projeto novo no ritmo de “' + nome + '”? O projeto atual tem mudanças não salvas.'))) {
+    {   // abre numa aba nova (o projeto atual continua aberto na aba dele)
       var fBruto = 1000 / Math.min.apply(null, inf.durs), fps = [6, 8, 10, 12, 15, 24, 25, 30].reduce(function (a, f) { return Math.abs(f - fBruto) < Math.abs(a - fBruto) ? f : a; }, 12);
       novoProjeto(inf.w, inf.h, fps); D.nome = String(nome || '').replace(/\.gif$/i, '').slice(0, 60);
       D.quadros = inf.durs.map(function (d) { return { id: nid('q'), dur: Math.max(1, Math.round(d * fps / 1000)) }; });
@@ -90,30 +175,126 @@
     try {
       if (typeof ImageDecoder === 'undefined') { msg('Este Chromium não abre GIF em quadros.'); return; }
       var vazio = D.quadros.length === 1 && !CEL.size;
-      if (!vazio && SUJ.size && !window.confirm('Abrir os quadros de “' + nome + '” num projeto novo? O projeto atual tem mudanças não salvas.')) return;
       var dec = new ImageDecoder({ data: bytes, type: 'image/gif' }); await dec.tracks.ready;
       var n = Math.min(dec.tracks.selectedTrack.frameCount, 600), bms = [], durs = [];
       for (var i = 0; i < n; i++) { var r = await dec.decode({ frameIndex: i }); bms.push(await createImageBitmap(r.image)); durs.push(Math.max(20, (r.image.duration || 100000) / 1000)); r.image.close(); }
       dec.close();
       if (!bms.length) { msg('Esse GIF não tem quadros.'); return; }
+      quadrosDeBitmaps(nome, bms, durs, true);
+    } catch (e) { console.warn('[bancada] gif em quadros:', e && e.message); msg('Não consegui abrir esse GIF em quadros.'); }
+  }
+  /* bitmaps (+ durações em ms) → projeto novo, numa aba: camada GIF clarinha embaixo e Desenho por cima. fecha=true libera os bitmaps. */
+  function quadrosDeBitmaps(nome, bms, durs, fecha, extra) {
+    /* (27/12, pedido do Lucas: "tudo que eu faço com o gif cria um arquivo novo") com um projeto já em uso, os quadros
+     * entram NESTE projeto, numa camada "GIF" (refeita se já existir), encaixados no papel; só um projeto em branco é
+     * trocado pelo tamanho e ritmo do GIF. */
+    if (!virgem()) { gifNoProjeto(nome, bms, durs, fecha, extra); return; }
+    {
       var fBruto = 1000 / Math.min.apply(null, durs), fps = [6, 8, 10, 12, 15, 24, 25, 30].reduce(function (a, f) { return Math.abs(f - fBruto) < Math.abs(a - fBruto) ? f : a; }, 12);   // o fps padrão mais perto (80 ms → 12)
+      if (extra && extra.fps) fps = extra.fps;
       novoProjeto(bms[0].width, bms[0].height, fps);
       D.nome = String(nome || '').replace(/\.gif$/i, '').slice(0, 60);
       var cG = { id: nid('c'), nome: 'GIF', vis: true, opac: 0.45 };   // já clarinha, para desenhar por cima
       D.camadas.unshift(cG); D.camadas[1].nome = 'Desenho'; C = D.camadas[1].id;
       D.quadros = bms.map(function (b, k) { return { id: nid('q'), dur: Math.max(1, Math.round(durs[k] * fps / 1000)) }; });
-      D.quadros.forEach(function (q, k) { var c = novoCv(); c.getContext('2d').drawImage(bms[k], 0, 0); CEL.set(q.id + '|' + cG.id, c); SUJ.add(q.id + '|' + cG.id); bms[k].close(); });
+      D.quadros.forEach(function (q, k) { var c = novoCv(); c.getContext('2d').drawImage(bms[k], 0, 0); CEL.set(q.id + '|' + cG.id, c); SUJ.add(q.id + '|' + cG.id); if (fecha) bms[k].close(); });
       Q = 0; TH.clear(); nomeTopo(); cabe(); tudo();
       setTimeout(function () { cabe(); desenha(); }, 120);   // o GIF ref abre do lado e estreita a tela: encaixa de novo depois
-      msg(D.quadros.length + ' quadros do GIF, a ' + fps + ' fps. Desenhe na camada "Desenho" por cima.');
-    } catch (e) { console.warn('[bancada] gif em quadros:', e && e.message); msg('Não consegui abrir esse GIF em quadros.'); }
+      msg((extra && extra.msg) || (D.quadros.length + ' quadros do GIF, a ' + fps + ' fps. Desenhe na camada "Desenho" por cima.'));
+    }
   }
-  function nomeTopo() { $('nomeProj').textContent = (D.nome || 'Sem nome') + (SUJ.size ? ' •' : ''); $('nomeInfo').textContent = '(' + D.w + ' × ' + D.h + ' px · ' + D.fps + ' fps)'; document.title = (D.nome || 'Sem nome') + ' (' + D.w + ' × ' + D.h + ') — Eizou'; }
+  function gifNoProjeto(nome, bms, durs, fecha, extra) {
+    soltaFlut(); guardaEst();
+    var cG = D.camadas.find(function (c) { return c.nome === 'GIF'; });
+    if (cG) D.quadros.forEach(function (q) { var k = q.id + '|' + cG.id; if (CEL.has(k)) { CEL.delete(k); SUJ.add(k); } });
+    else { cG = { id: nid('c'), nome: 'GIF', vis: true, opac: 0.45 }; D.camadas.unshift(cG); }
+    while (D.quadros.length < bms.length) { var k0 = D.quadros.length; D.quadros.push({ id: nid('q'), dur: Math.max(1, Math.round((durs[k0] || 83) * D.fps / 1000)) }); }
+    var s = Math.min(D.w / bms[0].width, D.h / bms[0].height), w = bms[0].width * s, h = bms[0].height * s, x = (D.w - w) / 2, y = (D.h - h) / 2;
+    bms.forEach(function (b, k) { var q = D.quadros[k], c = novoCv(); c.getContext('2d').drawImage(b, x, y, w, h); CEL.set(q.id + '|' + cG.id, c); SUJ.add(q.id + '|' + cG.id); if (fecha) b.close(); });
+    if (C === cG.id) { var cd = D.camadas.find(function (c) { return c.id !== cG.id; }); if (cd) C = cd.id; }
+    Q = 0; TH.clear(); nomeTopo(); tudo();
+    msg(bms.length + ' quadros de “' + String(nome || 'GIF').replace(/\.gif$/i, '') + '” na camada GIF deste projeto (Ctrl+Z desfaz).');
+  }
+  window.bancadaQuadrosDe = function (nome, bms, durs, extra) { quadrosDeBitmaps(nome, bms, durs, false, extra); };
+  function nomeTopo() { document.title = (D.nome || 'Sem nome') + ' (' + D.w + ' × ' + D.h + ') — Eizou'; abasDesenha(); }
+  /* ---------- vários projetos abertos em abas (como no Clip Studio) ---------- */
+  var DOCS = [], DI = 0;
+  function fotoDoc() { return { D: D, CEL: CEL, SUJ: SUJ, TH: TH, THC: THC, Q: Q, C: C, V: Object.assign({}, V), U: U, RF: RF, TRECHO: TRECHO, MESA: MESA }; }
+  function poeDoc(o) { D = o.D; CEL = o.CEL; SUJ = o.SUJ; TH = o.TH; THC = o.THC || new Map(); Q = o.Q; C = o.C; Object.assign(V, o.V); U = o.U; RF = o.RF; TRECHO = o.TRECHO || null; MESA = o.MESA || null; }
+  function escolha(texto, botoes) {
+    return new Promise(function (ok) {
+      var f = document.createElement('div'); f.className = 'cspFundo'; var j = document.createElement('div'); j.className = 'cspJan'; j.style.width = 'min(420px,92vw)'; f.appendChild(j);
+      var p = document.createElement('p'); p.style.margin = '0 0 12px'; p.textContent = texto; j.appendChild(p);
+      var bs = document.createElement('div'); bs.className = 'cspBot'; bs.style.justifyContent = 'flex-end'; j.appendChild(bs);
+      var fim = function (v) { f.remove(); document.removeEventListener('keydown', tc, true); ok(v); };
+      var tc = function (e) { if (e.key === 'Escape') { e.stopPropagation(); fim(null); } };
+      botoes.forEach(function (t, i) { var b = document.createElement('button'); b.textContent = t; if (i === 0) b.className = 'cspOk'; b.onclick = function () { fim(t); }; bs.appendChild(b); });
+      document.addEventListener('keydown', tc, true); document.body.appendChild(f); bs.firstChild.focus();
+    });
+  }
+  function virgem() { return !D || (!D.nome && !SUJ.size && !CEL.size && D.quadros.length === 1); }
+  var forcaAba = false;
+  function abaNova() {   // guarda o projeto atual na aba dele e abre uma aba vazia (a não ser que a atual ainda esteja em branco; o + e o Novo sempre abrem)
+    if (!D) { DOCS = [null]; DI = 0; return; }
+    if (virgem() && !forcaAba) return;
+    forcaAba = false;
+    soltaFlut(); sel = null; DOCS[DI] = fotoDoc(); DOCS.push(null); DI = DOCS.length - 1; THC = new Map(); TRECHO = null; MESA = null;
+  }
+  function trocaDoc(i) {
+    if (i === DI || !DOCS[i]) return; if (tocando) para(); soltaFlut(); sel = null;
+    DOCS[DI] = fotoDoc(); DI = i; poeDoc(DOCS[i]); DOCS[i] = null;
+    $('fps').value = D.fps; nomeTopo(); camadas(); tira(); redimensiona(); desenha();
+  }
+  async function fechaDoc(i) {
+    if (i !== DI) trocaDoc(i);
+    if (SUJ.size) { var v = await escolha('“' + (D.nome || 'Sem nome') + '” tem mudanças não salvas.', ['Salvar', 'Não salvar', 'Cancelar']); if (v === 'Cancelar' || v == null) return; if (v === 'Salvar' && !(await salvar())) return; }
+    DOCS.splice(DI, 1);
+    if (!DOCS.length) { D = null; DOCS = []; novoProjeto(1280, 720, 12); return; }
+    DI = Math.min(DI, DOCS.length - 1); poeDoc(DOCS[DI]); DOCS[DI] = null;
+    $('fps').value = D.fps; nomeTopo(); camadas(); tira(); redimensiona(); desenha();
+  }
+  function abasDesenha() {
+    var box = $('abas'); if (!box) return; box.textContent = '';
+    DOCS.forEach(function (o, i) {
+      var d = i === DI ? D : o.D, suj = i === DI ? SUJ.size : o.SUJ.size; if (!d) return;
+      var a = document.createElement('div'); a.className = 'aba' + (i === DI ? ' on' : ''); a.title = (d.pasta || d.nome || 'Sem nome');
+      var im = document.createElement('img'); im.src = '../dock/bancada.svg'; im.alt = ''; im.width = 16; im.height = 16; a.appendChild(im);
+      var nm = document.createElement('span'); nm.className = 'abaNome'; nm.textContent = (d.nome || 'Sem nome') + (suj ? ' •' : ''); a.appendChild(nm);
+      if (i === DI) { nm.id = 'nomeProj'; nm.title = 'Nome do projeto (clique para salvar com outro nome)'; nm.onclick = function (e) { e.stopPropagation(); salvar(true); }; var inf = document.createElement('small'); inf.id = 'nomeInfo'; inf.textContent = '(' + d.w + ' × ' + d.h + ' px · ' + d.fps + ' fps)'; a.appendChild(inf); }
+      var x = document.createElement('button'); x.className = 'abaX'; x.title = 'Fechar (Ctrl+W)'; x.innerHTML = '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>';
+      x.onclick = function (e) { e.stopPropagation(); fechaDoc(i); }; a.appendChild(x);
+      a.onclick = function () { trocaDoc(i); };
+      a.onauxclick = function (e) { if (e.button === 1) fechaDoc(i); };
+      box.appendChild(a);
+    });
+    var mais = document.createElement('button'); mais.className = 'abaMais'; mais.title = 'Projeto novo (Ctrl+N)'; mais.textContent = '+'; mais.onclick = function () { $('bNovo').click(); }; box.appendChild(mais);
+  }
+  /* recentes (Arquivo › Recentes): os 10 últimos salvos/abertos */
+  function recentes() { try { return JSON.parse(localStorage.getItem('eizou.recentes') || '[]'); } catch (e) { return []; /* esperado: sem localStorage */ } }
+  function lembraRecente() {
+    if (!D || !D.nome) return;
+    var L = recentes().filter(function (r) { return !(r.nome === D.nome && (r.pasta || '') === (D.pasta || '')); });
+    L.unshift({ nome: D.nome, pasta: D.pasta || '', quando: Date.now() });
+    try { localStorage.setItem('eizou.recentes', JSON.stringify(L.slice(0, 10))); } catch (e) { /* esperado: sem localStorage */ }
+    menuRecentes();
+  }
+  function menuRecentes() {
+    var box = $('recentes'); if (!box) return; box.textContent = '';
+    var L = recentes(); if (!L.length) { var v = document.createElement('div'); v.className = 'recVazio'; v.textContent = 'Nenhum recente ainda'; box.appendChild(v); return; }
+    L.forEach(function (r, i) { var b = document.createElement('button'); b.textContent = (i + 1) + '  ' + r.nome; b.title = r.pasta || ('Documentos\\Bancada Du-Du\\Projetos\\' + r.nome); b.onclick = function () { fechaMenus(); abrir(r.nome, r.pasta || ''); }; box.appendChild(b); });
+  }
+  async function abrirDeFora() {
+    if (!A || !A.escolherAbrir) return;
+    var r = await A.escolherAbrir(); if (!r) return; if (!r.ok) { msg(r.msg); return; }
+    var j = DOCS.findIndex(function (o, i) { var d = i === DI ? D : o && o.D; return d && d.pasta && d.pasta === r.pasta; });
+    if (j >= 0) { trocaDoc(j); return; }
+    await carrega(r, true);
+  }
   function sujo(k) { SUJ.add(k); var c = CEL.get(k); if (c) c._v = (c._v || 0) + 1; nomeTopo(); }   // _v: a linha do tempo por camada sabe que a miniatura mudou
 
   /* ---------- desfazer ---------- */
   function guardaPix(qi, cid) {
-    var k = chave(qi, cid), c = CEL.get(k);
+    var k = chaveDe(qi, cid), c = CEL.get(k);
     U.push({ t: 'pix', k: k, antes: c ? c.getContext('2d').getImageData(0, 0, D.w, D.h) : null });
     if (U.length > 60) U.shift(); RF = [];
   }
@@ -170,6 +351,7 @@
     tx.setTransform(1, 0, 0, 1, 0, 0); tx.lineWidth = 1;
     tx.beginPath(); tx.arc(x, y, r, 0, Math.PI * 2); tx.strokeStyle = 'rgba(255,255,255,.9)'; tx.stroke();
     tx.beginPath(); tx.arc(x, y, r + 1, 0, Math.PI * 2); tx.strokeStyle = 'rgba(0,0,0,.65)'; tx.stroke();
+    if (modoCursor() === 'ponto' && r > 4) { tx.fillStyle = 'rgba(0,0,0,.75)'; tx.fillRect(x - 0.5 * DPR, y - 0.5 * DPR, DPR, DPR); }   // pontinho fino no meio (como no Clip Studio)
     if (arr && arr.tipo === 'tamanho') { tx.font = (12 * DPR) + 'px Segoe UI, sans-serif'; tx.fillStyle = '#000'; tx.fillText(tam() + ' px', x + r + 6, y + 4); }
   }
 
@@ -264,6 +446,7 @@
       if (flut) { tx.fillStyle = '#ff7a59'; var hx = flut.x + flut.cv.width * flut.s, hy = flut.y + flut.cv.height * flut.s, hs = 9 / V.z; tx.fillRect(hx - hs / 2, hy - hs / 2, hs, hs); }
       if (!tocando) desenha();   // formigas andando
     }
+    if (PN) desenhaPN();
     if (simetria) { tx.save(); tx.lineWidth = 1.5 / V.z; tx.setLineDash([8 / V.z, 6 / V.z]); tx.strokeStyle = 'rgba(60,130,230,.75)'; tx.beginPath(); tx.moveTo(D.w / 2, 0); tx.lineTo(D.w / 2, D.h); tx.stroke(); tx.restore(); }
     desenhaPincel();
     $('info').textContent = Math.round(V.z * 100) + '%' + (V.rot ? ' · ' + Math.round(V.rot) + '°' : '') + (V.flip ? ' · espelhado' : '');
@@ -322,7 +505,7 @@
     var g = traco.cel.getContext('2d'); g.save(); g.globalAlpha = traco.opac;
     if (traco.borracha) g.globalCompositeOperation = 'destination-out';
     g.drawImage(traco.buf, 0, 0); g.restore();
-    sujo(chave(Q, C)); traco = null; miniatura(Q); camadas(); desenha();
+    sujo(chaveDe(Q, C)); traco = null; miniatura(Q); camadas(); desenha();
   }
 
   /* ---------- varinha mágica (W): seleciona a área da mesma cor (olha todas as camadas se "Balde vê todas" estiver ligado) ---------- */
@@ -390,7 +573,7 @@
       if (ao <= 0) continue;
       d[j] = (R * aa + d[j] * ab * (1 - aa)) / ao; d[j + 1] = (G * aa + d[j + 1] * ab * (1 - aa)) / ao; d[j + 2] = (B * aa + d[j + 2] * ab * (1 - aa)) / ao; d[j + 3] = ao * 255;
     }
-    g.putImageData(im, 0, 0); sujo(chave(Q, C)); miniatura(Q); desenha();
+    g.putImageData(im, 0, 0); sujo(chaveDe(Q, C)); miniatura(Q); desenha();
   }
   function contaGotas(p) {
     var c = compoe(Q, novoCv(), true), x = Math.floor(p.x), y = Math.floor(p.y); if (x < 0 || y < 0 || x >= D.w || y >= D.h) return;
@@ -402,7 +585,7 @@
     if (!flut) { sel = null; desenha(); return; }
     var c = celula(Q, C, true), g = c.getContext('2d');
     g.drawImage(flut.cv, flut.x, flut.y, flut.cv.width * flut.s, flut.cv.height * flut.s);
-    sujo(chave(Q, C)); flut = null; sel = null; miniatura(Q); desenha();
+    sujo(chaveDe(Q, C)); flut = null; sel = null; miniatura(Q); desenha();
   }
   function levanta() {
     if (flut || !sel) return;
@@ -422,12 +605,60 @@
   function copia() { if (!sel && !flut) return; if (flut) { CLIP = novoCv(flut.cv.width, flut.cv.height); CLIP.getContext('2d').drawImage(flut.cv, 0, 0); CLIP._x = flut.x; CLIP._y = flut.y; msg('Copiado.'); return; }
     var c = celula(Q, C); if (!c) return; var b = sel.bbox, x = Math.floor(b.x), y = Math.floor(b.y); CLIP = novoCv(Math.max(1, Math.ceil(b.w)), Math.max(1, Math.ceil(b.h))); var g = CLIP.getContext('2d'); g.translate(-x, -y); g.clip(sel.path); g.drawImage(c, 0, 0); CLIP._x = x; CLIP._y = y; msg('Copiado.'); }
   function cola() { if (!CLIP) return; soltaFlut(); guardaPix(Q, C); var f = novoCv(CLIP.width, CLIP.height); f.getContext('2d').drawImage(CLIP, 0, 0); flut = { cv: f, x: CLIP._x + 10, y: CLIP._y + 10, s: 1 }; sel = { path: retPath(flut.x, flut.y, f.width, f.height), bbox: { x: flut.x, y: flut.y, w: f.width, h: f.height } }; ferr = 'mover'; marcaFerr(); desenha(); }
-  function apagaSel() { if (flut) { flut = null; sel = null; desenha(); return; } if (!sel) return; var c = celula(Q, C); if (!c) return; guardaPix(Q, C); var g = c.getContext('2d'); g.save(); g.clip(sel.path); g.clearRect(0, 0, D.w, D.h); g.restore(); sel = null; sujo(chave(Q, C)); miniatura(Q); desenha(); }
+  function apagaSel() { if (flut) { flut = null; sel = null; desenha(); return; } if (!sel) return; var c = celula(Q, C); if (!c) return; guardaPix(Q, C); var g = c.getContext('2d'); g.save(); g.clip(sel.path); g.clearRect(0, 0, D.w, D.h); g.restore(); sel = null; sujo(chaveDe(Q, C)); miniatura(Q); desenha(); }
 
   /* ---------- Editar, no jeito do Clip Studio (27/12, pedido do Lucas): recortar, preencher, apagar fora, transformar,
    * converter brilho em opacidade, trocar para a cor de desenho, mudar a resolução, o tamanho do papel, girar/espelhar o
    * papel, recortar para a seleção e pegar cor da tela. O que mexe no projeto inteiro troca os canvas por novos (o
    * desfazer guarda os velhos). ---------- */
+  /* ---------- mudar o tamanho do papel arrastando (como o "Alterar tamanho da tela" do Clip Studio) ----------
+   * PN = o retângulo novo em coordenadas do papel; alças nos cantos e nos meios; arrastar dentro move o papel;
+   * a janelinha tem largura, altura e o ponto de referência (de onde o papel cresce quando se digita). */
+  var PN = null, PNref = [0.5, 0.5];
+  var ALCAS = { nw: [0, 0], n: [0.5, 0], ne: [1, 0], e: [1, 0.5], se: [1, 1], s: [0.5, 1], sw: [0, 1], w: [0, 0.5] };
+  function abrePapel() {
+    if (!D) return; soltaFlut(); sel = null; PN = { x: 0, y: 0, w: D.w, h: D.h };
+    var j = $('papelJan'); if (!j) {
+      j = document.createElement('div'); j.id = 'papelJan';
+      j.innerHTML = '<div class="pjTit">Tamanho do papel</div><div class="pjCorpo"><div class="pjCampos"><label>Largura <input type="number" id="pjW" min="16" max="4096"> px</label><label>Altura <input type="number" id="pjH" min="16" max="4096"> px</label>' +
+        '<div class="pjRefT">Ponto de referência</div><div id="pjRef"></div></div><div class="pjBot"><button id="pjOk" class="cspOk">OK</button><button id="pjCan">Cancelar</button><button id="pjVolta">Restaurar</button></div></div>' +
+        '<div class="pjDica">Arraste as alças na tela para mudar o tamanho; arraste dentro para mover o desenho.</div>';
+      document.body.appendChild(j);
+      var rf = $('pjRef'); for (var k = 0; k < 9; k++) (function (k) { var b = document.createElement('button'); b.dataset.k = k; b.onclick = function () { PNref = [(k % 3) / 2, Math.floor(k / 3) / 2]; marcaRef(); }; rf.appendChild(b); })(k);
+      var digita = function () { if (!PN) return; var w = Math.max(16, Math.min(4096, +$('pjW').value || PN.w)), h = Math.max(16, Math.min(4096, +$('pjH').value || PN.h)); PN.x += (PN.w - w) * PNref[0]; PN.y += (PN.h - h) * PNref[1]; PN.w = w; PN.h = h; desenha(); };
+      $('pjW').oninput = digita; $('pjH').oninput = digita;
+      $('pjOk').onclick = aplicaPapel; $('pjCan').onclick = fechaPapel; $('pjVolta').onclick = function () { PN = { x: 0, y: 0, w: D.w, h: D.h }; camposPapel(); desenha(); };
+    }
+    j.hidden = false; marcaRef(); camposPapel(); cabePN(); desenha();
+  }
+  function marcaRef() { [].forEach.call(document.querySelectorAll('#pjRef button'), function (b) { var k = +b.dataset.k; b.classList.toggle('on', (k % 3) / 2 === PNref[0] && Math.floor(k / 3) / 2 === PNref[1]); }); }
+  function camposPapel() { if (!PN) return; $('pjW').value = Math.round(PN.w); $('pjH').value = Math.round(PN.h); }
+  function cabePN() { var z0 = V.z; cabe(); V.z = Math.min(z0, V.z * 0.8); desenha(); }
+  function fechaPapel() { PN = null; tela.style.cursor = ''; var j = $('papelJan'); if (j) j.hidden = true; desenha(); }
+  function aplicaPapel() {
+    if (!PN) return; var x = Math.round(PN.x), y = Math.round(PN.y), w = Math.max(16, Math.min(4096, Math.round(PN.w))), h = Math.max(16, Math.min(4096, Math.round(PN.h)));
+    fechaPapel(); if (x === 0 && y === 0 && w === D.w && h === D.h) return;
+    todasCelulas(function (c) { var n = novoCv(w, h); n.getContext('2d').drawImage(c, -x, -y); return n; });
+    D.w = w; D.h = h; nomeTopo(); cabe(); tudo(); msg('Papel: ' + w + ' × ' + h + ' (Ctrl+Z desfaz)');
+  }
+  /* alça perto do ponteiro: os quadradinhos (folga grande, para caneta) ou qualquer ponto das bordas */
+  function alcaEm(p) {
+    if (!PN) return null; var r = 16 / V.z;
+    for (var k in ALCAS) { var a = ALCAS[k]; if (Math.abs(p.x - (PN.x + PN.w * a[0])) < r && Math.abs(p.y - (PN.y + PN.h * a[1])) < r) return k; }
+    var e = 10 / V.z, dentroX = p.x > PN.x - e && p.x < PN.x + PN.w + e, dentroY = p.y > PN.y - e && p.y < PN.y + PN.h + e;
+    var n = dentroX && Math.abs(p.y - PN.y) < e, s = dentroX && Math.abs(p.y - PN.y - PN.h) < e, w = dentroY && Math.abs(p.x - PN.x) < e, l = dentroY && Math.abs(p.x - PN.x - PN.w) < e;
+    return (n ? 'n' : s ? 's' : '') + (w ? 'w' : l ? 'e' : '') || null;
+  }
+  var CUR_ALCA = { n: 'ns-resize', s: 'ns-resize', e: 'ew-resize', w: 'ew-resize', ne: 'nesw-resize', sw: 'nesw-resize', nw: 'nwse-resize', se: 'nwse-resize', mover: 'move' };
+  function desenhaPN() {
+    var big = 1e5; tx.save();
+    tx.fillStyle = 'rgba(30,30,30,.45)'; tx.beginPath(); tx.rect(-big, -big, big * 2, big * 2); tx.rect(PN.x, PN.y, PN.w, PN.h); tx.fill('evenodd');
+    tx.setLineDash([5 / V.z, 4 / V.z]); tx.strokeStyle = 'rgba(255,255,255,.6)'; tx.lineWidth = 1 / V.z; tx.strokeRect(0, 0, D.w, D.h); tx.setLineDash([]);
+    tx.strokeStyle = '#2f7bf0'; tx.lineWidth = 1.5 / V.z; tx.strokeRect(PN.x, PN.y, PN.w, PN.h);
+    var s = 10 / V.z; tx.fillStyle = '#fff';
+    for (var k in ALCAS) { var a = ALCAS[k], hx = PN.x + PN.w * a[0], hy = PN.y + PN.h * a[1]; tx.fillRect(hx - s / 2, hy - s / 2, s, s); tx.strokeRect(hx - s / 2, hy - s / 2, s, s); }
+    tx.restore();
+  }
   function todasCelulas(fn) {   // fn(canvasVelho) -> canvasNovo; vale para todos os quadros e camadas
     guardaEst(); soltaFlut(); sel = null;
     var novo = new Map(); CEL.forEach(function (c, k) { novo.set(k, fn(c)); SUJ.add(k); }); CEL = novo; TH.clear();
@@ -468,7 +699,7 @@
     if (feito !== c) {   // fn devolveu um canvas novo: põe de volta (só dentro da seleção, se houver)
       g.save(); if (m) { g.clip(m); } g.clearRect(0, 0, D.w, D.h); g.drawImage(feito, 0, 0); g.restore();
     }
-    sujo(chave(Q, C)); miniatura(Q); desenha(); if (nome) msg(nome);
+    sujo(chaveDe(Q, C)); miniatura(Q); desenha(); if (nome) msg(nome);
   }
   function transforma(tipo) {
     naCelula(function (c) {
@@ -527,6 +758,7 @@
     if (ev.pointerType === 'touch' && toqueDown(ev)) return;
     tela.setPointerCapture(ev.pointerId);
     var p = noPapel(ev), rc = relCentro(ev);
+    if (PN && ev.button === 0 && !espaco) { var al = alcaEm(p); arr = { tipo: 'papel', al: al || (p.x > PN.x && p.y > PN.y && p.x < PN.x + PN.w && p.y < PN.y + PN.h ? 'mover' : null), p0: p, r0: Object.assign({}, PN) }; if (!arr.al) arr = null; return; }
     /* Espaço + Ctrl: lupa · Espaço + Shift: gira · Espaço + Alt: afasta (os atalhos do Clip Studio) */
     if (espaco && (ev.ctrlKey || ev.altKey)) { arr = { tipo: 'zoom', x: ev.clientX, c: rc, z: V.z, mexeu: false, fora: ev.altKey }; return; }
     if (espaco && ev.shiftKey) { arr = { tipo: 'gira', a: Math.atan2(rc.y - V.y, rc.x - V.x), rot: V.rot }; return; }
@@ -555,7 +787,15 @@
   tela.addEventListener('pointermove', function (ev) {
     if (ev.pointerType === 'touch' && toqueMove(ev)) return;
     var bx = tela.getBoundingClientRect(); MOUSE.on = true; MOUSE.x = ev.clientX - bx.left; MOUSE.y = ev.clientY - bx.top;
+    if (!arr && PN) { var pa = noPapel(ev), ka = alcaEm(pa) || (pa.x > PN.x && pa.y > PN.y && pa.x < PN.x + PN.w && pa.y < PN.y + PN.h ? 'mover' : ''); tela.style.cursor = ka ? 'var(--cur-' + (ka === 'mover' ? 'mover' : 'redim') + ',' + CUR_ALCA[ka] + ')' : ''; return; }
     if (!arr) { if (/^(caneta|lapis|aero|borracha)$/.test(ferr)) desenha(); return; }
+    if (arr.tipo === 'papel') {
+      var pq = noPapel(ev), dx = pq.x - arr.p0.x, dy = pq.y - arr.p0.y, r = arr.r0, n = Object.assign({}, r), k = arr.al;
+      if (k === 'mover') { n.x = r.x + dx; n.y = r.y + dy; }
+      else { if (/w/.test(k)) { n.x = Math.min(r.x + dx, r.x + r.w - 16); n.w = r.w - (n.x - r.x); } if (/e/.test(k)) n.w = Math.max(16, r.w + dx); if (/^n/.test(k)) { n.y = Math.min(r.y + dy, r.y + r.h - 16); n.h = r.h - (n.y - r.y); } if (/^s/.test(k)) n.h = Math.max(16, r.h + dy); }
+      n.x = Math.round(n.x); n.y = Math.round(n.y); n.w = Math.min(4096, Math.round(n.w)); n.h = Math.min(4096, Math.round(n.h));
+      PN = n; camposPapel(); desenha(); return;
+    }
     if (arr.tipo === 'tela') { V.x = arr.vx + (ev.clientX - arr.x); V.y = arr.vy + (ev.clientY - arr.y); desenha(); return; }
     if (arr.tipo === 'dec') { var pp = noPapel(ev), od = DEC[arr.k]; if (arr.gira) { od.r = arr.o.r + Math.atan2(pp.y - D.h / 2 - arr.o.y, pp.x - D.w / 2 - arr.o.x) - arr.a0; } else { od.x = arr.o.x + pp.x - arr.p.x; od.y = arr.o.y + pp.y - arr.p.y; } desenha(); return; }
     if (arr.tipo === 'zoom') { var dx = ev.clientX - arr.x; if (Math.abs(dx) > 3) arr.mexeu = true; if (arr.mexeu) zoomEm(arr.z * Math.exp(dx / 150) / V.z, arr.c.x, arr.c.y); return; }
@@ -651,6 +891,43 @@
    * a régua conta o tempo em quadros de verdade (um quadro que dura 3 ocupa 3 colunas), a agulha vermelha marca onde
    * você está, e puxar a borda direita de um desenho muda quanto ele dura. */
   var CW = 22;
+  /* menuzinho de clique direito (usado na linha do tempo e no GIF ref) */
+  function menuzinho(x, y, itens) {
+    var m0 = document.querySelector('.emenu'); if (m0) m0.remove();
+    var m = document.createElement('div'); m.className = 'emenu';
+    itens.forEach(function (it) {
+      if (it === '-') { var s = document.createElement('hr'); m.appendChild(s); return; }
+      var b = document.createElement('button'); b.textContent = it[0]; if (it[2]) b.className = 'perigo';
+      b.onclick = function () { m.remove(); it[1](); }; m.appendChild(b);
+    });
+    document.body.appendChild(m);
+    var r = m.getBoundingClientRect(); m.style.left = Math.min(x, innerWidth - r.width - 4) + 'px'; m.style.top = Math.min(y, innerHeight - r.height - 4) + 'px';
+    setTimeout(function () { document.addEventListener('mousedown', function fora(e) { if (!m.contains(e.target)) { m.remove(); document.removeEventListener('mousedown', fora, true); } }, true); }, 0);
+  }
+  window.eizouMenu = menuzinho;
+  /* trecho da reprodução (começo e fim em quadros); null = tudo */
+  var TRECHO = null;
+  function trechoAB() { var n = D.quadros.length; if (!TRECHO) return [0, n - 1]; var a = Math.max(0, Math.min(n - 1, TRECHO[0])), b = Math.max(a, Math.min(n - 1, TRECHO[1])); return [a, b]; }
+  function poeTrecho(a, b) { var n = D.quadros.length; if (a == null) TRECHO = null; else { TRECHO = [Math.max(0, a), Math.min(n - 1, b)]; if (TRECHO[0] === 0 && TRECHO[1] === n - 1) TRECHO = null; } grade(); msg(TRECHO ? 'Toca só do desenho ' + (TRECHO[0] + 1) + ' ao ' + (TRECHO[1] + 1) + '.' : 'Toca a animação inteira.'); }
+  function tiraParada(cm, qi) { if (!cm.paradas) return; var p = cm.paradas.indexOf(D.quadros[qi].id); if (p >= 0) cm.paradas.splice(p, 1); if (!cm.paradas.length) delete cm.paradas; }
+  function menuDesenho(e, i, cm) {
+    e.preventDefault(); if (tocando) para(); soltaFlut(); if (cm) C = cm.id; vaiPara(i);
+    var ab = trechoAB();
+    menuzinho(e.clientX, e.clientY, [
+      ['Desenho novo depois deste', function () { novoQuadro(false); }],
+      ['Duplicar este desenho', function () { novoQuadro(true); }],
+      cm ? ['Desenho novo aqui só nesta faixa', function () { var k = chave(Q, cm.id); if (CEL.has(k)) return msg('Já tem um desenho próprio aqui.'); guardaEst(); CEL.set(k, novoCv()); tiraParada(cm, Q); SUJ.add(k); SUJ.add('_camadas'); TH.clear(); tudo(); msg('Desenho novo na faixa “' + cm.nome + '”: o que você desenhar aqui não mexe no anterior.'); }] : null,
+      cm ? [(cm.segura ? '✓ ' : '') + 'Segurar o desenho nesta faixa (dura até o próximo)', function () { guardaEst(); cm.segura = !cm.segura; if (!cm.segura) delete cm.segura; SUJ.add('_camadas'); TH.clear(); tudo(); msg(cm.segura ? 'Faixa “' + cm.nome + '”: cada desenho continua aparecendo até o próximo desenho dela (cada faixa com o seu tempo).' : 'Faixa “' + cm.nome + '”: quadro sem desenho fica vazio de novo.'); }] : null,
+      cm && cm.segura ? [((cm.paradas || []).indexOf(D.quadros[i].id) >= 0 ? '✓ ' : '') + 'Quadro vazio aqui (termina o desenho anterior)', function () { var id = D.quadros[i].id; guardaEst(); cm.paradas = cm.paradas || []; var p = cm.paradas.indexOf(id); if (p >= 0) cm.paradas.splice(p, 1); else cm.paradas.push(id); if (!cm.paradas.length) delete cm.paradas; SUJ.add('_camadas'); TH.clear(); tudo(); }] : null,
+      cm ? ['Limpar só nesta faixa (' + cm.nome + ')', function () { var k = chave(Q, cm.id); if (!CEL.has(k)) return; guardaEst(); CEL.delete(k); SUJ.add(k); TH.clear(); tudo(); }] : null,
+      '-',
+      ['Começar a reprodução aqui', function () { poeTrecho(i, Math.max(i, ab[1])); }],
+      ['Terminar a reprodução aqui', function () { poeTrecho(Math.min(i, ab[0]), i); }],
+      TRECHO ? ['Tocar a animação inteira', function () { poeTrecho(null); }] : null,
+      '-',
+      ['Apagar este desenho (todas as faixas)', function () { apagaQuadro(); }, true]
+    ].filter(Boolean));
+  }
   function grade() {
     var box = $('grade'); if (!box || !document.body.classList.contains('porCamada')) return;
     var sc = box.scrollLeft, st = box.scrollTop; box.textContent = '';
@@ -662,7 +939,11 @@
     var fn0 = document.createElement('div'); fn0.className = 'fn'; fn0.textContent = 'FAIXAS (a de cima cobre)'; cab.appendChild(fn0);
     var reg = document.createElement('div'); reg.className = 'fr'; reg.style.width = larg + 'px';
     for (var c = 0; c < cols; c++) { var s = document.createElement('span'); s.textContent = c + 1; if (c >= tot) s.className = 'fora'; reg.appendChild(s); }
-    reg.onclick = function (e) { var col = Math.floor((e.clientX - reg.getBoundingClientRect().left) / CW), i = 0; while (i < ini.length - 1 && ini[i + 1] <= col) i++; if (tocando) para(); vaiPara(i); };
+    var qDaCol = function (e) { var col = Math.floor((e.clientX - reg.getBoundingClientRect().left) / CW), i = 0; while (i < ini.length - 1 && ini[i + 1] <= col) i++; return i; };
+    reg.onclick = function (e) { var i = qDaCol(e); if (tocando) para(); vaiPara(i); };
+    reg.oncontextmenu = function (e) { menuDesenho(e, qDaCol(e), null); };
+    if (TRECHO) { var ab = trechoAB(), tA = ini[ab[0]], tB = ini[ab[1]] + D.quadros[ab[1]].dur;
+      var mk = document.createElement('div'); mk.className = 'ftrecho'; mk.style.left = (tA * CW) + 'px'; mk.style.width = ((tB - tA) * CW) + 'px'; mk.title = 'Trecho que toca (clique direito na régua para mudar)'; reg.appendChild(mk); }
     cab.appendChild(reg); fw.appendChild(cab);
     D.camadas.slice().reverse().forEach(function (cm) {   // a de cima primeiro, como no painel de camadas
       var lin = document.createElement('div'); lin.className = 'fl' + (cm.id === C ? ' on' : '');
@@ -685,8 +966,8 @@
       lin.appendChild(fn);
       var ft = document.createElement('div'); ft.className = 'ft'; ft.style.width = larg + 'px';
       D.quadros.forEach(function (q, i) {
-        var mini = miniCel(q, cm, w0, h - 6), d = document.createElement('div');
-        d.className = 'fb' + (mini ? '' : ' vazio') + (i === Q ? ' q' : '') + (i === Q && cm.id === C ? ' on' : '');
+        var mini = miniCel(q, cm, w0, h - 6), d = document.createElement('div'), segue = !mini && cm.segura && qiDe(i, cm.id) !== i, parou = !mini && cm.segura && (cm.paradas || []).indexOf(q.id) >= 0;
+        d.className = 'fb' + (mini ? '' : ' vazio') + (segue ? ' segue' : '') + (parou ? ' parada' : '') + (i === Q ? ' q' : '') + (i === Q && cm.id === C ? ' on' : '');
         d.style.left = (ini[i] * CW + 1) + 'px'; d.style.width = (q.dur * CW - 2) + 'px';
         d.title = cm.nome + ' · desenho ' + (i + 1) + ' · dura ' + q.dur + (q.dur > 1 ? ' quadros' : ' quadro') + ' (puxe a borda direita para mudar)';
         if (mini && q.dur * CW - 2 > w0 + 14) { var cv = document.createElement('canvas'); cv.width = w0; cv.height = h - 6; cv.getContext('2d').drawImage(mini, 0, 0); d.appendChild(cv); }
@@ -698,7 +979,30 @@
           al.onpointermove = function (ev) { var nd = Math.max(1, Math.min(240, d0 + Math.round((ev.clientX - x0) / CW))); if (nd !== q.dur) { q.dur = nd; d.style.width = (nd * CW - 2) + 'px'; } };
           al.onpointerup = function () { al.onpointermove = al.onpointerup = null; if (q.dur !== d0) { nomeTopo(); tira(); msg('Desenho ' + (i + 1) + ' agora dura ' + q.dur + (q.dur > 1 ? ' quadros.' : ' quadro.')); } };
         };
-        d.onclick = function () { if (tocando) para(); soltaFlut(); C = cm.id; vaiPara(i); };
+        d.onclick = function () { if (d._arrastou) { d._arrastou = false; return; } if (tocando) para(); soltaFlut(); C = cm.id; vaiPara(i); };
+        d.oncontextmenu = function (e) { menuDesenho(e, i, cm); };
+        /* arrastar o desenho para outro lugar da faixa (muda a ordem) */
+        d.onpointerdown = function (e) {
+          if (e.button !== 0 || e.target === al) return;
+          var x0 = e.clientX, mexeu = false, alvo = i, linha = null;
+          var mv = function (ev) {
+            if (!mexeu && Math.abs(ev.clientX - x0) < 6) return;
+            if (!mexeu) { mexeu = true; d.classList.add('arrasta'); linha = document.createElement('div'); linha.className = 'falvo'; fw.appendChild(linha); }
+            d.style.transform = 'translateX(' + (ev.clientX - x0) + 'px)';
+            var col = (ev.clientX - ft.getBoundingClientRect().left) / CW; alvo = D.quadros.length;
+            for (var k = 0; k < D.quadros.length; k++) if (col < ini[k] + D.quadros[k].dur / 2) { alvo = k; break; }
+            linha.style.left = (180 + (alvo < D.quadros.length ? ini[alvo] : tot) * CW) + 'px';
+          };
+          var up = function () {
+            removeEventListener('pointermove', mv); removeEventListener('pointerup', up);
+            if (!mexeu) return;
+            d._arrastou = true; if (linha) linha.remove();
+            var para2 = alvo > i ? alvo - 1 : alvo;
+            if (para2 !== i) { guardaEst(); var m = D.quadros.splice(i, 1)[0]; D.quadros.splice(para2, 0, m); Q = para2; TRECHO = null; marcaEst(); msg('Desenho ' + (i + 1) + ' foi para a posição ' + (para2 + 1) + '.'); }
+            else grade();
+          };
+          addEventListener('pointermove', mv); addEventListener('pointerup', up);
+        };
         ft.appendChild(d);
       });
       ft.ondblclick = function (e) { if (e.target !== ft) return; Q = D.quadros.length - 1; novoQuadro(false); };
@@ -726,14 +1030,16 @@
 
   /* ---------- tocar ---------- */
   var tocando = false, tT = 0;
+  var focoTempo = false;   // o último clique foi na linha do tempo: Delete apaga o desenho
+  document.addEventListener('pointerdown', function (e) { focoTempo = !!(e.target.closest && e.target.closest('#grade, #quadros')); }, true);
   var vaiDir = 1;
   function tocar() {
     if (tocando) return para();
-    soltaFlut(); tocando = true; vaiDir = 1; $('tPlay').innerHTML = IC.pausa; $('tPlay').title = 'Parar (Enter)';
+    soltaFlut(); tocando = true; vaiDir = 1; var ab0 = trechoAB(); if (Q < ab0[0] || Q > ab0[1]) Q = ab0[0]; $('tPlay').innerHTML = IC.pausa; $('tPlay').title = 'Parar (Enter)';
     var passo = function () { if (!tocando) return; desenha(); tira();
       tT = setTimeout(function () {
         if ($('vaivem').checked && D.quadros.length > 1) { if (Q + vaiDir < 0 || Q + vaiDir >= D.quadros.length) { if (!$('loop').checked && vaiDir < 0) return para(); vaiDir = -vaiDir; } Q += vaiDir; }
-        else if (Q >= D.quadros.length - 1) { if (!$('loop').checked) return para(); Q = 0; } else Q++;
+        else { var ab = trechoAB(); if (Q >= ab[1] || Q < ab[0]) { if (Q >= ab[1] && !$('loop').checked) return para(); Q = ab[0]; } else Q++; }
         passo(); }, D.quadros[Q].dur * 1000 / D.fps); };
     passo();
   }
@@ -771,6 +1077,91 @@
     t.addEventListener('click', function (ev) { if (ev.target.closest('button')) return; pn.classList.toggle('fechado'); try { localStorage.setItem(k, pn.classList.contains('fechado') ? '1' : '0'); } catch (e) { /* esperado: sem localStorage */ } });
   });
   if ($('bSim')) $('bSim').onclick = trocaSimetria;
+  /* ---------- painéis que mudam de tamanho e de lugar (27/12, como no Clip Studio) ----------
+   * divisórias para puxar: GIF ref | painéis da direita | linha do tempo; arrastar o título de um painel da direita
+   * muda a ordem; o GIF ref pode ir para o outro lado da tela. Tudo lembrado em localStorage 'eizou.layout'. */
+  var LAY = (function () { try { return JSON.parse(localStorage.getItem('eizou.layout') || '{}'); } catch (e) { return {}; /* esperado: sem localStorage */ } })();
+  function guardaLay() { try { localStorage.setItem('eizou.layout', JSON.stringify(LAY)); } catch (e) { /* esperado: sem localStorage */ } }
+  function divisor(antesDe, eixo, aplica, pega) {
+    var d = document.createElement('div'); d.className = 'divisor ' + eixo; antesDe.parentNode.insertBefore(d, antesDe);
+    d.addEventListener('pointerdown', function (e) {
+      e.preventDefault(); d.setPointerCapture(e.pointerId); d.classList.add('on'); var x0 = e.clientX, y0 = e.clientY, v0 = pega();
+      var mv = function (ev) { aplica(v0, ev.clientX - x0, ev.clientY - y0); redimensiona(); };
+      var up = function () { d.removeEventListener('pointermove', mv); d.removeEventListener('pointerup', up); d.classList.remove('on'); guardaLay(); };
+      d.addEventListener('pointermove', mv); d.addEventListener('pointerup', up);
+    });
+    return d;
+  }
+  var lim = function (v, a, b) { return Math.max(a, Math.min(b, v)); };
+  function poeLay() {
+    if (LAY.lado) $('lado').style.width = LAY.lado + 'px';
+    if (LAY.ref) $('refPainel').style.width = LAY.ref + 'px';
+    if (LAY.tempo) { $('grade').style.height = LAY.tempo + 'px'; $('quadros').style.minHeight = Math.max(60, LAY.tempo - 40) + 'px'; }
+    if (LAY.refEsq) $('meio').insertBefore($('refPainel'), $('area')); else $('meio').insertBefore($('refPainel'), $('lado'));
+    var dr = $('divRef'); if (dr) $('meio').insertBefore(dr, LAY.refEsq ? $('area') : $('refPainel'));
+    if (Array.isArray(LAY.ordem)) LAY.ordem.forEach(function (t) { var p = [].filter.call($('lado').children, function (s) { var h = s.querySelector('.ptit'); return h && h.firstChild && h.firstChild.textContent.trim() === t; })[0]; if (p) $('lado').appendChild(p); });
+  }
+  divisor($('lado'), 'v', function (v0, dx) { LAY.lado = lim(v0 - dx, 180, 520); $('lado').style.width = LAY.lado + 'px'; }, function () { return $('lado').getBoundingClientRect().width; });
+  divisor($('refPainel'), 'v', function (v0, dx) { LAY.ref = lim(v0 + (LAY.refEsq ? dx : -dx), 220, 900); $('refPainel').style.width = LAY.ref + 'px'; }, function () { return $('refPainel').getBoundingClientRect().width; }).id = 'divRef';
+  divisor($('tira').firstElementChild, 'h', function (v0, dx, dy) { LAY.tempo = lim(v0 - dy, 60, 520); $('grade').style.height = LAY.tempo + 'px'; $('quadros').style.minHeight = Math.max(60, LAY.tempo - 40) + 'px'; }, function () { return $('grade').getBoundingClientRect().height || 134; });
+  /* GIF ref para o outro lado: botão no título */
+  (function () { var a = document.querySelector('#refPainel .ptit .acoes'); if (!a) return; var b = document.createElement('button'); b.title = 'Levar o GIF ref para o outro lado da tela'; b.textContent = '⇆'; b.onclick = function () { LAY.refEsq = !LAY.refEsq; guardaLay(); poeLay(); redimensiona(); }; a.insertBefore(b, a.firstChild); })();
+  /* arrastar o título de um painel da direita para mudar a ordem */
+  [].forEach.call(document.querySelectorAll('#lado>.painel'), function (p) {
+    var t = p.querySelector('.ptit'); if (!t) return; t.draggable = true;
+    t.addEventListener('dragstart', function (e) { e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', 'painel'); window._painelArr = p; p.classList.add('arrastando'); });
+    t.addEventListener('dragend', function () { p.classList.remove('arrastando'); window._painelArr = null; [].forEach.call(document.querySelectorAll('#lado>.painel'), function (x) { x.classList.remove('alvoCima', 'alvoBaixo'); }); });
+    p.addEventListener('dragover', function (e) { var q = window._painelArr; if (!q || q === p || p.classList.contains('solto')) return; e.preventDefault(); var r = p.getBoundingClientRect(), cima = e.clientY < r.top + r.height / 2; p.classList.toggle('alvoCima', cima); p.classList.toggle('alvoBaixo', !cima); });
+    p.addEventListener('dragleave', function () { p.classList.remove('alvoCima', 'alvoBaixo'); });
+    p.addEventListener('drop', function (e) { var q = window._painelArr; if (!q || q === p || p.classList.contains('solto')) return; e.preventDefault(); var r = p.getBoundingClientRect(); $('lado').insertBefore(q, e.clientY < r.top + r.height / 2 ? p : p.nextSibling); p.classList.remove('alvoCima', 'alvoBaixo');
+      LAY.ordem = [].map.call($('lado').children, function (s) { var h = s.querySelector('.ptit'); return h && h.firstChild ? h.firstChild.textContent.trim() : ''; }).filter(Boolean); guardaLay(); });
+  });
+  /* soltar um painel da direita numa janela flutuante (⧉ no título; ⧉ de novo devolve para o lugar). Arrasta pelo título,
+   * muda o tamanho pelo canto. Fica lembrado em LAY.soltos (posição e tamanho por painel). */
+  LAY.soltos = LAY.soltos || {};
+  function tituloDe(p) { var h = p.querySelector('.ptit'); return h && h.firstChild ? h.firstChild.textContent.trim() : ''; }
+  var zSolto = 60;
+  function soltaPainel(p, pos) {
+    var t = tituloDe(p), r = p.getBoundingClientRect();
+    pos = Object.assign({ x: r.left - Math.max(240, r.width) - 16, y: r.top, w: Math.max(220, r.width), h: Math.max(140, Math.min(r.height || 300, 460)) }, pos || {});
+    pos.w = lim(pos.w, 180, innerWidth); pos.h = lim(pos.h, 80, innerHeight); pos.x = lim(pos.x, 0, Math.max(0, innerWidth - 120)); pos.y = lim(pos.y, 0, Math.max(0, innerHeight - 40));
+    var ph = document.createElement('div'); ph.className = 'pnLugar'; ph.dataset.t = t; ph.hidden = true; p.parentNode.insertBefore(ph, p);
+    p.classList.add('solto'); p.style.left = pos.x + 'px'; p.style.top = pos.y + 'px'; p.style.width = pos.w + 'px'; p.style.height = pos.h + 'px'; p.style.zIndex = ++zSolto;
+    document.body.appendChild(p); p.querySelector('.ptit').draggable = false;
+    var b = p.querySelector('.btSolta'); if (b) { b.textContent = '⧈'; b.title = 'Devolver para o lado direito'; }
+    LAY.soltos[t] = pos; guardaLay(); redimensiona();
+  }
+  function encaixaPainel(p) {
+    var t = tituloDe(p), ph = [].filter.call($('lado').querySelectorAll('.pnLugar'), function (x) { return x.dataset.t === t; })[0];
+    p.classList.remove('solto'); ['left', 'top', 'width', 'height', 'zIndex'].forEach(function (k) { p.style[k] = ''; });
+    if (ph) { $('lado').insertBefore(p, ph); ph.remove(); } else $('lado').appendChild(p);
+    p.querySelector('.ptit').draggable = true;
+    var b = p.querySelector('.btSolta'); if (b) { b.textContent = '⧉'; b.title = 'Soltar numa janela flutuante'; }
+    delete LAY.soltos[t]; guardaLay(); redimensiona();
+  }
+  [].forEach.call(document.querySelectorAll('#lado>.painel'), function (p) {
+    var t = p.querySelector('.ptit'); if (!t) return;
+    var ac = t.querySelector('.acoes'); if (!ac) { ac = document.createElement('span'); ac.className = 'acoes'; t.appendChild(ac); }
+    var b = document.createElement('button'); b.className = 'btSolta'; b.textContent = '⧉'; b.title = 'Soltar numa janela flutuante';
+    b.onclick = function (e) { e.stopPropagation(); if (p.classList.contains('solto')) encaixaPainel(p); else soltaPainel(p); };
+    ac.appendChild(b);
+    var movido = false;
+    t.addEventListener('click', function (e) { if (movido) { e.stopImmediatePropagation(); movido = false; } }, true);   // arrastar a janela não recolhe o painel
+    t.addEventListener('pointerdown', function (e) {
+      if (!p.classList.contains('solto') || e.button !== 0 || e.target.closest('button')) return;
+      p.style.zIndex = ++zSolto; movido = false;
+      var x0 = e.clientX, y0 = e.clientY, l0 = p.offsetLeft, t0 = p.offsetTop; t.setPointerCapture(e.pointerId);
+      var mv = function (ev) { var dx = ev.clientX - x0, dy = ev.clientY - y0; if (Math.abs(dx) + Math.abs(dy) > 3) movido = true;
+        p.style.left = lim(l0 + dx, -p.offsetWidth + 60, innerWidth - 60) + 'px'; p.style.top = lim(t0 + dy, 0, innerHeight - 24) + 'px'; };
+      var up = function () { t.removeEventListener('pointermove', mv); t.removeEventListener('pointerup', up);
+        var k = tituloDe(p); if (LAY.soltos[k]) { LAY.soltos[k].x = p.offsetLeft; LAY.soltos[k].y = p.offsetTop; guardaLay(); } };
+      t.addEventListener('pointermove', mv); t.addEventListener('pointerup', up);
+    });
+    p.addEventListener('pointerdown', function () { if (p.classList.contains('solto')) p.style.zIndex = ++zSolto; });
+    if (window.ResizeObserver) { var tmr = 0; new ResizeObserver(function () { if (!p.classList.contains('solto')) return; clearTimeout(tmr); tmr = setTimeout(function () { var k = tituloDe(p); if (LAY.soltos[k]) { LAY.soltos[k].w = p.offsetWidth; LAY.soltos[k].h = p.offsetHeight; guardaLay(); } }, 300); }).observe(p); }
+  });
+  poeLay();
+  Object.keys(LAY.soltos).forEach(function (k) { var p = [].filter.call($('lado').children, function (s) { return s.classList.contains('painel') && tituloDe(s) === k; })[0]; if (p) soltaPainel(p, LAY.soltos[k]); else delete LAY.soltos[k]; });
   $('cNova').onclick = function () { guardaEst(); var cm = { id: nid('c'), nome: 'Camada ' + (D.camadas.length + 1), vis: true, opac: 1 }, i = D.camadas.findIndex(function (c) { return c.id === C; }); D.camadas.splice(i + 1, 0, cm); C = cm.id; tudo(); };
   $('cDup').onclick = function () { guardaEst(); var o = camada(C), cm = { id: nid('c'), nome: o.nome + ' (cópia)', vis: true, opac: o.opac }, i = D.camadas.indexOf(o);
     D.quadros.forEach(function (q, qi) { var c = celula(qi, o.id); if (c) { var n = novoCv(); n.getContext('2d').drawImage(c, 0, 0); CEL.set(q.id + '|' + cm.id, n); SUJ.add(q.id + '|' + cm.id); } });
@@ -786,26 +1177,32 @@
   async function salvar(comoNovo) {
     if (!A) return msg('Salvar só funciona no programa.');
     soltaFlut();
-    if (!D.nome || comoNovo) { var n = await window.perguntaTexto('Nome do projeto:', D.nome || 'Minha animação'); if (n === null || !n.trim()) return false; D.nome = n.trim(); D.quadros.forEach(function (q) { D.camadas.forEach(function (cm) { if (CEL.has(q.id + '|' + cm.id)) SUJ.add(q.id + '|' + cm.id); }); }); }
+    if (!D.nome || comoNovo) {
+      if (A.escolherSalvar) { var es = await A.escolherSalvar(D.nome || 'Minha animação'); if (!es) return false; if (!es.ok) { msg(es.msg); return false; } D.nome = es.nome; D.pasta = es.pasta; }
+      else { var n = await window.perguntaTexto('Nome do projeto:', D.nome || 'Minha animação'); if (n === null || !n.trim()) return false; D.nome = n.trim(); D.pasta = ''; }
+      D.quadros.forEach(function (q) { D.camadas.forEach(function (cm) { if (CEL.has(q.id + '|' + cm.id)) SUJ.add(q.id + '|' + cm.id); }); }); }
     var mud = {};
     for (var k of SUJ) { var c = CEL.get(k); mud[k] = c && !vazia(c) ? await bytesDe(c) : null; }
     var capa = novoCv(320, Math.round(320 * D.h / D.w)); compoe(0, capa, true);
-    var r = await A.salvar(D.nome, D, mud, await bytesDe(capa));
-    if (r && r.ok) { D.nome = r.nome; SUJ.clear(); nomeTopo(); msg('Salvo.'); return true; }
+    var r = await A.salvar(D.nome, D, mud, await bytesDe(capa), D.pasta || '');
+    if (r && r.ok) { D.nome = r.nome; D.pasta = r.pasta || D.pasta; SUJ.clear(); lembraRecente(); nomeTopo(); msg('Salvo.'); return true; }
     msg((r && r.msg) || 'Não consegui salvar.'); return false;
   }
-  async function abrir(nome) {
-    return carrega(await A.abrir(nome));
+  async function abrir(nome, pasta) {
+    var j = DOCS.findIndex(function (o, i) { var d = i === DI ? D : o && o.D; return d && d.nome === nome && (!pasta || !d.pasta || d.pasta === pasta); });
+    if (j >= 0) { trocaDoc(j); $('abrirPop').hidden = true; return; }   // já está aberto numa aba
+    return carrega(await A.abrir(nome, pasta), true);
   }
-  async function carrega(r) {
+  async function carrega(r, emAba) {
     if (!r || !r.ok) return msg((r && r.msg) || 'Não consegui abrir.');
+    if (emAba) abaNova();
     var p = r.projeto;
-    D = { nome: r.nome, w: p.w, h: p.h, fps: p.fps, fundo: p.fundo || '#ffffff', camadas: p.camadas, quadros: p.quadros };
+    D = { nome: r.nome, pasta: r.pasta || '', w: p.w, h: p.h, fps: p.fps, fundo: p.fundo || '#ffffff', camadas: p.camadas, quadros: p.quadros };
     if (!D.camadas.length) D.camadas = [{ id: nid('c'), nome: 'Desenho', vis: true, opac: 1 }];
     if (!D.quadros.length) D.quadros = [{ id: nid('q'), dur: 1 }];
     CEL = new Map(); SUJ = new Set(); TH = new Map(); U = []; RF = []; Q = 0; C = D.camadas[D.camadas.length - 1].id;
     for (var k in r.celulas) { var bmp = await createImageBitmap(new Blob([r.celulas[k]], { type: 'image/png' })); var c = novoCv(); c.getContext('2d').drawImage(bmp, 0, 0); CEL.set(k, c); }
-    $('fps').value = D.fps; nomeTopo(); cabe(); tudo(); $('abrirPop').hidden = true; msg('Aberto: ' + D.nome);
+    $('fps').value = D.fps; lembraRecente(); nomeTopo(); cabe(); tudo(); $('abrirPop').hidden = true; msg('Aberto: ' + D.nome);
   }
   async function listaProjetos() {
     if (!A) return;
@@ -814,7 +1211,7 @@
     L.forEach(function (p) { var b = document.createElement('button'); b.className = 'proj';
       if (p.capa) { var im = document.createElement('img'); im.src = p.capa; im.alt = ''; b.appendChild(im); } else { var s = document.createElement('div'); s.className = 'semcapa'; s.textContent = '🎞️'; b.appendChild(s); }
       var t = document.createElement('b'); t.textContent = p.nome; b.appendChild(t); var sm = document.createElement('small'); sm.textContent = p.quadros + ' quadros · ' + new Date(p.quando).toLocaleDateString('pt-BR'); b.appendChild(sm);
-      b.onclick = function () { pedeSalvar().then(function (ok) { if (ok) abrir(p.nome); }); }; box.appendChild(b); });
+      b.onclick = function () { abrir(p.nome); }; box.appendChild(b); });
     $('abrirPop').hidden = false;
   }
   /* cópias de segurança: o Eizou guarda uma a cada salvar (no máximo uma a cada 5 min, as 15 mais novas) */
@@ -836,7 +1233,7 @@
       it.title = 'Clique para voltar para esta cópia';
       it.onclick = async function () {
         if (SUJ.size && !confirm('As mudanças que você não salvou se perdem. Voltar para a cópia de ' + t.textContent + '?')) return;
-        fundo.remove(); var r = await A.restaurarCopia(D.nome, c.id); await carrega(r); if (r && r.ok) msg('Voltei para a cópia de ' + t.textContent + '.');
+        fundo.remove(); var r = await A.restaurarCopia(D.nome, c.id, D.pasta || ''); await carrega(r); if (r && r.ok) msg('Voltei para a cópia de ' + t.textContent + '.');
       };
       lista.appendChild(it);
     });
@@ -847,12 +1244,68 @@
   }
   function trocaSimetria() { simetria = !simetria; var b = $('bSim'); if (b) b.classList.toggle('on', simetria); desenha(); msg(simetria ? 'Simetria ligada: o que você desenha de um lado aparece espelhado do outro.' : 'Simetria desligada.'); }
   async function pedeSalvar() { if (!SUJ.size) return true; var v = confirm('Salvar as mudanças de “' + (D.nome || 'Sem nome') + '” antes?\nOK salva, Cancelar descarta.'); if (!v) return true; return await salvar(); }
-  async function exportar(formato) {
+  /* Exportar: formato, tamanho, fundo transparente, só o trecho marcado, ida e volta, folha de sprites.
+   * As escolhas ficam lembradas (localStorage eizou.exportar). */
+  var EXP_PADRAO = { fmt: 'gif', escala: 1, transp: false, trecho: false, vaivem: false, colunas: 0 };
+  var EXP = (function () { try { return Object.assign({}, EXP_PADRAO, JSON.parse(localStorage.getItem('eizou.exportar') || '{}')); } catch (e) { return Object.assign({}, EXP_PADRAO); } })();
+  var EXP_FMT = [['gif', 'GIF'], ['mp4', 'Vídeo MP4'], ['webm', 'Vídeo WebM (aceita transparência)'], ['apng', 'PNG animado (APNG)'], ['png', 'Sequência de PNG'], ['sheet', 'Folha de sprites (PNG)']];
+  var SEM_TRANSP = { mp4: 1 };
+  function quadrosParaExportar(o) {
+    var ab = o.trecho && TRECHO ? trechoAB() : [0, D.quadros.length - 1], ids = [];
+    for (var i = ab[0]; i <= ab[1]; i++) ids.push(i);
+    if (o.vaivem && ids.length > 2) ids = ids.concat(ids.slice(1, -1).reverse());   // ida e volta (sem repetir as pontas)
+    return ids;
+  }
+  function janelaExportar(formato) {
+    soltaFlut(); $('popExp').classList.remove('on');
+    if (formato) EXP.fmt = formato;
+    var f = document.createElement('div'); f.className = 'cspFundo'; var j = document.createElement('div'); j.className = 'cspJan expJan'; f.appendChild(j);
+    var h = document.createElement('h3'); h.textContent = 'Exportar “' + (D.nome || 'Sem nome') + '”'; j.appendChild(h);
+    function linha(rot, el) { var l = document.createElement('label'); l.className = 'expLin'; var s = document.createElement('span'); s.textContent = rot; l.appendChild(s); l.appendChild(el); j.appendChild(l); return l; }
+    function sel(ops, v) { var s = document.createElement('select'); ops.forEach(function (o) { var op = document.createElement('option'); op.value = o[0]; op.textContent = o[1]; if (String(o[0]) === String(v)) op.selected = true; s.appendChild(op); }); return s; }
+    function chk(v) { var c = document.createElement('input'); c.type = 'checkbox'; c.checked = !!v; return c; }
+    var sF = sel(EXP_FMT, EXP.fmt); linha('Formato', sF);
+    var sE = sel([[0.25, '25%'], [0.5, '50%'], [1, '100%'], [2, '200%'], [3, '300%'], [4, '400%']], EXP.escala); var lE = linha('Tamanho', sE);
+    var cT = chk(EXP.transp); var lT = linha('Fundo transparente', cT);
+    var cR = chk(EXP.trecho && TRECHO); cR.disabled = !TRECHO; var lR = linha(TRECHO ? 'Só o trecho marcado (' + (trechoAB()[0] + 1) + '–' + (trechoAB()[1] + 1) + ')' : 'Só o trecho marcado (marque um trecho na linha do tempo)', cR);
+    var cV = chk(EXP.vaivem); var lV = linha('Ida e volta (toca de trás pra frente no fim)', cV);
+    var sC = sel([[0, 'Automático'], [1, '1 (uma coluna)'], [4, '4'], [8, '8'], [9999, 'Tudo numa linha']], EXP.colunas); var lC = linha('Colunas da folha', sC);
+    var info = document.createElement('p'); info.className = 'cspNota'; j.appendChild(info);
+    function atualiza() {
+      var o = le(), n = quadrosParaExportar(o).length, w = Math.round(D.w * o.escala), hh = Math.round(D.h * o.escala);
+      lT.hidden = !!SEM_TRANSP[o.fmt]; lC.hidden = o.fmt !== 'sheet'; lV.hidden = o.fmt === 'sheet';
+      info.textContent = n + ' quadros · ' + w + '×' + hh + ' px · ' + D.fps + ' fps' + (o.fmt === 'sheet' ? '' : ' · ' + (quadrosDur(o) / D.fps).toFixed(2).replace('.', ',') + ' s');
+    }
+    function le() { return { fmt: sF.value, escala: +sE.value, transp: cT.checked && !SEM_TRANSP[sF.value], trecho: cR.checked && !!TRECHO, vaivem: cV.checked && sF.value !== 'sheet', colunas: +sC.value }; }
+    [sF, sE, cT, cR, cV, sC].forEach(function (el) { el.onchange = atualiza; });
+    var bot = document.createElement('div'); bot.className = 'cspBot'; var esp = document.createElement('span'); esp.style.flex = '1'; bot.appendChild(esp);
+    var bC = document.createElement('button'); bC.textContent = 'Cancelar'; bC.onclick = function () { f.remove(); }; bot.appendChild(bC);
+    var bOk = document.createElement('button'); bOk.className = 'cspOk'; bOk.textContent = 'Exportar…'; bOk.onclick = function () { var o = le(); EXP = o; try { localStorage.setItem('eizou.exportar', JSON.stringify(o)); } catch (e) { /* esperado: sem localStorage */ } f.remove(); exportar(o); }; bot.appendChild(bOk);
+    j.appendChild(bot);
+    f.addEventListener('mousedown', function (e) { if (e.target === f) f.remove(); });
+    f.addEventListener('keydown', function (e) { if (e.key === 'Escape') { e.stopPropagation(); f.remove(); } if (e.key === 'Enter') { e.preventDefault(); bOk.click(); } });
+    document.body.appendChild(f); atualiza(); bOk.focus();
+  }
+  function quadrosDur(o) { return quadrosParaExportar(o).reduce(function (s, i) { return s + Math.max(1, +D.quadros[i].dur || 1); }, 0); }
+  async function exportar(o) {
     if (!A) return; soltaFlut(); $('popExp').classList.remove('on');
+    if (typeof o === 'string') o = Object.assign({}, EXP_PADRAO, { fmt: o });
     msg('Preparando…');
+    var ids = quadrosParaExportar(o), w = Math.max(1, Math.round(D.w * o.escala)), h = Math.max(1, Math.round(D.h * o.escala));
+    function cvDe(i) { var c = document.createElement('canvas'); c.width = w; c.height = h; var g = c.getContext('2d'); g.imageSmoothingEnabled = o.escala < 1; return compoe(i, c, !o.transp); }
     var qs = [];
-    for (var i = 0; i < D.quadros.length; i++) { var c = compoe(i, novoCv(), true); qs.push({ png: await bytesDe(c), dur: D.quadros[i].dur }); }
-    var r = await A.exportar(formato, D.nome || 'animacao', qs, D.fps, D.w, D.h);
+    if (o.fmt === 'sheet') {
+      var n = ids.length, col = o.colunas > 0 ? Math.min(o.colunas, n) : Math.ceil(Math.sqrt(n)), lin = Math.ceil(n / col);
+      var fl = document.createElement('canvas'); fl.width = w * col; fl.height = h * lin; var gf = fl.getContext('2d');
+      if (!o.transp) { gf.fillStyle = D.fundo; gf.fillRect(0, 0, fl.width, fl.height); }
+      ids.forEach(function (qi, k) { gf.drawImage(cvDe(qi), (k % col) * w, Math.floor(k / col) * h); });
+      qs.push({ png: await bytesDe(fl), dur: 1 });
+      var rs = await A.exportar('sheet', D.nome || 'animacao', qs, D.fps, fl.width, fl.height);
+      if (rs && (rs.ok || rs.msg)) msg(rs.ok ? 'Folha salva: ' + col + ' colunas × ' + lin + ' linhas, quadros de ' + w + '×' + h + ' px.' : rs.msg);
+      return;
+    }
+    for (var k = 0; k < ids.length; k++) qs.push({ png: await bytesDe(cvDe(ids[k])), dur: D.quadros[ids[k]].dur });
+    var r = await A.exportar(o.fmt, D.nome || 'animacao', qs, D.fps, w, h, { transp: !!o.transp });
     if (r && (r.ok || r.msg)) msg(r.msg || 'Pronto.');
   }
 
@@ -919,7 +1372,12 @@
       });
     });
   }
+  /* cursor do pincel (como nas opções do Clip Studio): 'ponto' = contorno + pontinho (padrão), 'nada' = só o contorno, 'cruz' = a cruz de antes */
+  function modoCursor() { try { return localStorage.getItem('eizou.cursor') || 'ponto'; } catch (e) { return 'ponto'; /* esperado: sem localStorage */ } }
+  function aplicaCursor() { tela.classList.toggle('semCruz', /^(caneta|lapis|aero|borracha)$/.test(ferr) && modoCursor() !== 'cruz'); }
+  function trocaCursor(m) { try { localStorage.setItem('eizou.cursor', m); } catch (e) { /* esperado: sem localStorage */ } aplicaCursor(); desenha(); msg({ ponto: 'Cursor do pincel: contorno com um pontinho no meio.', nada: 'Cursor do pincel: só o contorno.', cruz: 'Cursor do pincel: cruz.' }[m]); }
   function marcaFerr() {
+    aplicaCursor();
     [].forEach.call($('ferr').querySelectorAll('button'), function (b) { b.classList.toggle('on', b.dataset.f === ferr); }); tela.classList.toggle('mao', ferr === 'mao');
     if (temPincel(ferr)) usaPincel(pincelAtual()); else { $('nomeFerr').textContent = NOMEF[ferr] || ''; listaSubs(); }
   }
@@ -967,15 +1425,16 @@
   $('porCamada').onchange = function () { document.body.classList.toggle('porCamada', this.checked); try { localStorage.setItem('bancada.porCamada', this.checked ? '1' : '0'); } catch (e) { /* esperado: sem armazenamento */ } redimensiona(); grade(); };
   $('tam').oninput = function () { $('tamV').textContent = this.value; lembraAjuste(); };
   $('opac').oninput = function () { $('opacV').textContent = this.value + '%'; lembraAjuste(); };
-  $('bNovo').onclick = function () { pedeSalvar().then(function (ok) { if (!ok) return; window.perguntaTexto('Projeto novo', '', { campos: [{ rotulo: 'Largura × altura do papel', valor: '1280x720', dica: 'ex.: 1920x1080' }, { rotulo: 'Quadros por segundo', valor: '12' }] }).then(function (v) {
-    if (!v) return; var m = String(v[0]).match(/(\d{2,5})\s*[x×*]\s*(\d{2,5})/); var w = m ? Math.min(4096, +m[1]) : 1280, h = m ? Math.min(4096, +m[2]) : 720; novoProjeto(w, h, Math.max(1, Math.min(60, +v[1] || 12))); }); }); };
+  $('bNovo').onclick = function () { Promise.resolve(true).then(function (ok) { if (!ok) return; window.perguntaTexto('Projeto novo', '', { campos: [{ rotulo: 'Largura × altura do papel', valor: '1280x720', dica: 'ex.: 1920x1080' }, { rotulo: 'Quadros por segundo', valor: '12' }] }).then(function (v) {
+    if (!v) return; var m = String(v[0]).match(/(\d{2,5})\s*[x×*]\s*(\d{2,5})/); var w = m ? Math.min(4096, +m[1]) : 1280, h = m ? Math.min(4096, +m[2]) : 720; forcaAba = true; if ($('gifBaixo')) $('gifBaixo').checked = false; novoProjeto(w, h, Math.max(1, Math.min(60, +v[1] || 12))); }); }); };
   $('bAbrir').onclick = listaProjetos;
   $('bSalvar').onclick = function () { salvar(); };
   $('bExp').onclick = function (e) { e.stopPropagation(); $('popExp').classList.toggle('on'); };
-  [].forEach.call(document.querySelectorAll('[data-exp]'), function (b) { b.onclick = function () { exportar(b.dataset.exp); }; });
+  [].forEach.call(document.querySelectorAll('[data-exp]'), function (b) { b.onclick = function () { janelaExportar(b.dataset.exp); }; });
   document.addEventListener('click', function () { $('popExp').classList.remove('on'); });
-  $('nomeProj').onclick = function () { window.perguntaTexto('Nome do projeto:', D.nome || '').then(function (v) { if (v && v.trim()) { var novo = !D.nome; D.nome = v.trim(); if (novo) salvar(); else salvar(true); } }); };
+  /* (o nome do projeto agora fica na aba: clique nele = Salvar como…) */
   $('bDesf').onclick = desfaz; $('bRef').onclick = refaz;
+  if ($('rVideo')) $('rVideo').onclick = videoParaQuadros;
   $('bGif').onclick = function () { window.RefGif.mostra(!window.RefGif.visivel()); };
   $('bAjuda').onclick = function () { $('ajudaPop').hidden = false; }; $('ajFecha').onclick = function () { $('ajudaPop').hidden = true; };
   $('abFecha').onclick = function () { $('abrirPop').hidden = true; }; $('abPasta').onclick = function () { if (A) A.pasta(''); };
@@ -996,6 +1455,7 @@
 
   /* ---------- teclado ---------- */
   document.addEventListener('keydown', function (e) {
+    if (PN && (e.key === 'Enter' || e.key === 'Escape')) { e.preventDefault(); if (e.key === 'Enter') aplicaPapel(); else fechaPapel(); return; }
     if (/INPUT|TEXTAREA|SELECT/.test(e.target.tagName) && e.target.type !== 'range' && e.target.type !== 'checkbox') return;
     if (!$('abrirPop').hidden || !$('ajudaPop').hidden) { if (e.key === 'Escape') { $('abrirPop').hidden = true; $('ajudaPop').hidden = true; } return; }
     var k = e.key.toLowerCase(), ctrl = e.ctrlKey || e.metaKey;
@@ -1005,6 +1465,8 @@
     if (ctrl && k === 'y') { e.preventDefault(); refaz(); return; }
     if (ctrl && k === 's') { e.preventDefault(); salvar(e.shiftKey); return; }
     if (ctrl && k === 'o') { e.preventDefault(); listaProjetos(); return; }
+    if (ctrl && k === 'w') { e.preventDefault(); fechaDoc(DI); return; }
+    if (ctrl && e.key === 'Tab' && DOCS.length > 1) { e.preventDefault(); trocaDoc((DI + (e.shiftKey ? DOCS.length - 1 : 1)) % DOCS.length); return; }
     if (ctrl && !e.shiftKey && k === 'n') { e.preventDefault(); $('bNovo').click(); return; }
     if (ctrl && k === 'c') { e.preventDefault(); copia(); return; }
     if (ctrl && e.shiftKey && k === 'v') { e.preventDefault(); colaNoLugar(); return; }
@@ -1027,6 +1489,7 @@
     if (e.key === 'Escape') { if (flut) soltaFlut(); else { sel = null; desenha(); } return; }
     if (e.key === 'Delete' && e.shiftKey) { apagaFora(); return; }
     if (e.key === 'Delete' && e.altKey) { e.preventDefault(); preenche(); return; }
+    if ((e.key === 'Delete' || e.key === 'Backspace') && !sel && !flut && focoTempo) { apagaQuadro(); msg('Desenho apagado (Ctrl+Z desfaz).'); return; }
     if (e.key === 'Delete' || e.key === 'Backspace') { apagaSel(); return; }
     if (k === ',') { vaiPara(Q - 1); return; } if (k === '.') { vaiPara(Q + 1); return; }
     if (e.shiftKey && k === 'n') { novoQuadro(false); return; }
@@ -1051,6 +1514,94 @@
     if (k === 'alt') { e.preventDefault(); return; }
     if (TECLA[k]) { if (TECLA[k] === ferr && temPincel(ferr)) { proximoPincel(); return; } if (TECLA[k] !== 'mover' && TECLA[k] !== 'laco' && TECLA[k] !== 'ret') soltaFlut(); ferr = TECLA[k]; marcaFerr(); }
   });
+  /* ---------- atalhos trocáveis (27/12, pedido do Lucas: "alterar todos os atalhos do Eizou") ----------
+   * Cada ação tem um atalho padrão (os de antes, quase todos do Clip Studio). A pessoa troca em Ajuda › Atalhos…; o
+   * Eizou traduz a tecla nova para a padrão e manda para o mesmo código de sempre, e a tecla padrão antiga para de
+   * valer (a não ser que outra ação use). Guardado em localStorage 'eizou.atalhos' { id: 'ctrl+k' | '' }. */
+  var ATALHOS = [
+    ['Ferramentas', [['caneta', 'Caneta', 'b'], ['lapis', 'Lápis', 'p'], ['aero', 'Aerógrafo', 'c'], ['borracha', 'Borracha', 'e'], ['balde', 'Balde', 'g'], ['conta', 'Conta-gotas', 'i'],
+      ['laco', 'Laço', 'l'], ['ret', 'Seleção retangular', 'm'], ['varinha', 'Varinha mágica', 'w'], ['mover', 'Mover', 'v'], ['mao', 'Mão', 'h'], ['zoom', 'Lupa', 'z'],
+      ['tamMenos', 'Pincel menor', '['], ['tamMais', 'Pincel maior', ']'], ['troca', 'Trocar as cores', 'x']]],
+    ['Arquivo', [['novo', 'Projeto novo', 'ctrl+n'], ['abrir', 'Abrir', 'ctrl+o'], ['salvar', 'Salvar', 'ctrl+s'], ['salvarComo', 'Salvar como', 'ctrl+shift+s'], ['fechaAba', 'Fechar o projeto', 'ctrl+w'], ['proxAba', 'Próxima aba', 'ctrl+tab']]],
+    ['Editar', [['desfaz', 'Desfazer', 'ctrl+z'], ['refaz', 'Refazer', 'ctrl+y'], ['recorta', 'Recortar', 'ctrl+x'], ['copia', 'Copiar', 'ctrl+c'], ['cola', 'Colar', 'ctrl+v'], ['colaNoLugar', 'Colar no mesmo lugar', 'ctrl+shift+v'],
+      ['apagaSel', 'Apagar', 'delete'], ['apagaFora', 'Apagar fora da seleção', 'shift+delete'], ['preenche', 'Preencher com a cor', 'alt+delete'], ['tudo', 'Selecionar tudo', 'ctrl+a'], ['semSel', 'Tirar a seleção', 'ctrl+d'], ['transforma', 'Mudar tamanho e lugar', 'ctrl+t'], ['camadaNova', 'Camada nova', 'ctrl+shift+n']]],
+    ['Animação', [['tocar', 'Tocar / parar', 'enter'], ['ant', 'Desenho anterior', ','], ['prox', 'Próximo desenho', '.'], ['qNovo', 'Desenho novo', 'shift+n'], ['qDup', 'Duplicar desenho', 'shift+d'],
+      ['durMais', 'Durar um quadro a mais', 'alt+arrowup'], ['durMenos', 'Durar um quadro a menos', 'alt+arrowdown'], ['cebola', 'Papel vegetal (cebola)', 'o'], ['gif', 'GIF ref', 'ctrl+shift+g']]],
+    ['Vista', [['cabe', 'Caber na tela', 'ctrl+0'], ['z100', 'Tamanho real (100%)', 'ctrl+1'], ['espelha', 'Espelhar', 'f'], ['gira', 'Girar 15°', 'r'], ['giraZero', 'Voltar o giro', 'shift+r'], ['soTela', 'Só a tela (esconde os painéis)', 'tab']]]];
+  var AT_PADRAO = {}, AT_NOME = {}; ATALHOS.forEach(function (g) { g[1].forEach(function (a) { AT_PADRAO[a[0]] = a[2]; AT_NOME[a[0]] = a[1]; }); });
+  function atMeus() { try { return JSON.parse(localStorage.getItem('eizou.atalhos') || '{}'); } catch (e) { return {}; /* esperado: sem localStorage */ } }
+  function atDe(id) { var m = atMeus(); return id in m ? m[id] : AT_PADRAO[id]; }
+  function comboDe(e) {
+    var k = (e.key || '').toLowerCase(); if (k === ' ') k = 'space'; if (k === 'dead' && e.code === 'BracketLeft') k = '[';
+    if (/^(control|shift|alt|meta)$/.test(k)) return '';
+    return (e.ctrlKey || e.metaKey ? 'ctrl+' : '') + (e.shiftKey && k.length > 1 ? 'shift+' : e.shiftKey && /[a-z0-9]/.test(k) ? 'shift+' : '') + (e.altKey ? 'alt+' : '') + k;
+  }
+  function comboTxt(c) { if (!c) return '—'; return c.split('+').map(function (p) { return { ctrl: 'Ctrl', shift: 'Shift', alt: 'Alt', arrowup: '↑', arrowdown: '↓', arrowleft: '←', arrowright: '→', enter: 'Enter', delete: 'Del', tab: 'Tab', space: 'Espaço', escape: 'Esc' }[p] || (p.length === 1 ? p.toUpperCase() : p.charAt(0).toUpperCase() + p.slice(1)); }).join('+'); }
+  function eventoDe(c) {   // a tecla padrão como um evento de teclado, para o código de sempre tratar
+    var p = c.split('+'), k = p.pop(), key = { enter: 'Enter', delete: 'Delete', tab: 'Tab', arrowup: 'ArrowUp', arrowdown: 'ArrowDown', space: ' ' }[k] || k;
+    var code = /^[a-z]$/.test(k) ? 'Key' + k.toUpperCase() : /^[0-9]$/.test(k) ? 'Digit' + k : '';
+    if (p.indexOf('shift') >= 0 && /^[a-z]$/.test(key)) key = key.toUpperCase();
+    return new KeyboardEvent('keydown', { key: key, code: code, ctrlKey: p.indexOf('ctrl') >= 0, shiftKey: p.indexOf('shift') >= 0, altKey: p.indexOf('alt') >= 0, bubbles: true, cancelable: true });
+  }
+  var traduzindo = false;
+  document.addEventListener('keydown', function (e) {
+    if (traduzindo || $('atJan') && !$('atJan').hidden) return;
+    if (/INPUT|TEXTAREA|SELECT/.test(e.target.tagName) && e.target.type !== 'range' && e.target.type !== 'checkbox') return;
+    var m = atMeus(); if (!Object.keys(m).length) return;
+    var c = comboDe(e); if (!c) return;
+    var id = Object.keys(m).filter(function (k) { return m[k] === c; })[0];
+    if (id && AT_PADRAO[id] && AT_PADRAO[id] !== c) { e.preventDefault(); e.stopImmediatePropagation(); traduzindo = true; try { document.dispatchEvent(eventoDe(AT_PADRAO[id])); } finally { traduzindo = false; } return; }
+    var dono = Object.keys(AT_PADRAO).filter(function (k) { return AT_PADRAO[k] === c; })[0];
+    if (dono && dono in m && m[dono] !== c && !id) { e.preventDefault(); e.stopImmediatePropagation(); }   // a tecla padrão de uma ação que mudou de tecla não vale mais
+  }, true);
+  function atualizaKbd() {
+    var porCmd = { novo: 'novo', abrir: 'abrir', salvar: 'salvar', salvarComo: 'salvarComo', fechaAba: 'fechaAba', desfaz: 'desfaz', refaz: 'refaz', recorta: 'recorta', copia: 'copia', cola: 'cola', colaNoLugar: 'colaNoLugar', apagaSel: 'apagaSel', apagaFora: 'apagaFora', preenche: 'preenche', transforma: 'mover', qNovo: 'qNovo', qDup: 'qDup', durMais: 'qMais', durMenos: 'qMenos', tocar: 'tocar', cebola: 'cebola', cabe: 'cabe', z100: 'zoom100', espelha: 'espelha', gira: 'gira', giraZero: 'giraZero', gif: 'gif' };
+    Object.keys(porCmd).forEach(function (id) { var b = document.querySelector('#menu [data-cmd="' + porCmd[id] + '"] kbd'); if (b) b.textContent = comboTxt(atDe(id)); });
+    [].forEach.call(document.querySelectorAll('#ferr button'), function (b) { var f = b.dataset.f; if (AT_PADRAO[f]) b.title = (NOMEF[f] || f) + ' (' + comboTxt(atDe(f)) + ')'; });
+  }
+  function janelaAtalhos() {
+    var f = $('atJan');
+    if (!f) {
+      f = document.createElement('div'); f.id = 'atJan'; f.className = 'cspFundo';
+      f.innerHTML = '<div class="cspJan atCx"><h3>Atalhos do Eizou</h3><p class="cspNota">Clique no atalho e aperte a tecla nova. Esc cancela; Backspace deixa sem atalho.</p><input id="atBusca" placeholder="Procurar ação…"><div id="atLista" class="cspLista"></div><div class="cspBot"><button id="atPadrao">Voltar todos ao padrão</button><span style="flex:1"></span><button id="atOk" class="cspOk">Fechar</button></div></div>';
+      document.body.appendChild(f);
+      $('atOk').onclick = function () { f.hidden = true; };
+      $('atPadrao').onclick = function () { try { localStorage.removeItem('eizou.atalhos'); } catch (e) { /* esperado: sem localStorage */ } listaAt(); atualizaKbd(); msg('Atalhos de volta ao padrão.'); };
+      $('atBusca').oninput = listaAt;
+    }
+    f.hidden = false; $('atBusca').value = ''; listaAt(); setTimeout(function () { $('atBusca').focus(); }, 0);
+  }
+  function listaAt() {
+    var box = $('atLista'), q = ($('atBusca').value || '').toLowerCase(); box.textContent = '';
+    ATALHOS.forEach(function (g) {
+      var itens = g[1].filter(function (a) { return !q || a[1].toLowerCase().indexOf(q) >= 0; }); if (!itens.length) return;
+      var h = document.createElement('div'); h.className = 'atGrupo'; h.textContent = g[0]; box.appendChild(h);
+      itens.forEach(function (a) {
+        var lin = document.createElement('div'); lin.className = 'atLin';
+        var nm = document.createElement('span'); nm.textContent = a[1]; lin.appendChild(nm);
+        var b = document.createElement('button'); b.className = 'atTecla' + (atDe(a[0]) !== a[2] ? ' mudou' : ''); b.textContent = comboTxt(atDe(a[0]));
+        b.onclick = function () { pegaTecla(a[0], b); }; lin.appendChild(b);
+        var v = document.createElement('button'); v.className = 'atVolta'; v.title = 'Voltar ao padrão (' + comboTxt(a[2]) + ')'; v.textContent = '↺'; v.hidden = atDe(a[0]) === a[2];
+        v.onclick = function () { var m = atMeus(); delete m[a[0]]; gravaAt(m); listaAt(); }; lin.appendChild(v);
+        box.appendChild(lin);
+      });
+    });
+  }
+  function gravaAt(m) { try { localStorage.setItem('eizou.atalhos', JSON.stringify(m)); } catch (e) { /* esperado: sem localStorage */ } atualizaKbd(); }
+  function pegaTecla(id, b) {
+    b.textContent = 'Aperte a tecla…'; b.classList.add('ouvindo');
+    var ouve = function (e) {
+      e.preventDefault(); e.stopImmediatePropagation();
+      if (e.key === 'Escape') { fim(); listaAt(); return; }
+      var c = e.key === 'Backspace' ? '' : comboDe(e); if (c === null || (e.key !== 'Backspace' && !c)) return;
+      var m = atMeus(), outro = c && Object.keys(AT_PADRAO).filter(function (k) { return k !== id && atDe(k) === c; })[0];
+      if (outro) { m[outro] = ''; msg('“' + comboTxt(c) + '” era de “' + AT_NOME[outro] + '”: agora é de “' + AT_NOME[id] + '” (a outra ficou sem atalho).'); }
+      if (c === AT_PADRAO[id]) delete m[id]; else m[id] = c;
+      gravaAt(m); fim(); listaAt();
+    };
+    var fim = function () { document.removeEventListener('keydown', ouve, true); };
+    document.addEventListener('keydown', ouve, true);
+  }
   document.addEventListener('keyup', function (e) { if (e.key === 'F9') folhearPara(); if (e.key === ' ') { espaco = false; tela.classList.toggle('mao', ferr === 'mao'); } if (e.key === 'Alt') e.preventDefault(); });
   window.addEventListener('resize', redimensiona);
   window.addEventListener('beforeunload', function (e) { if (SUJ.size && D.nome && A) { salvar(); } });
@@ -1065,28 +1616,28 @@
   });
   function fechaMenus() { menuAberto = false; [].forEach.call(document.querySelectorAll('#menu .mi'), function (m) { m.classList.remove('abre'); }); }
   document.addEventListener('mousedown', function (e) { if (!e.target.closest('#menu')) fechaMenus(); });
-  var CMD = { recorta: recorta, colaNoLugar: colaNoLugar, copias: janelaCopias, simetria: trocaSimetria,
+  var CMD = { leitorFlut: function () { if (A && A.leitorFlutuante) A.leitorFlutuante(); }, video: videoParaQuadros, cenasVideo: janelaVideo, curPonto: function () { trocaCursor('ponto'); }, curNada: function () { trocaCursor('nada'); }, curCruz: function () { trocaCursor('cruz'); }, abrirFora: abrirDeFora, fechaAba: function () { fechaDoc(DI); }, recorta: recorta, colaNoLugar: colaNoLugar, copias: janelaCopias, simetria: trocaSimetria,
     mover: function () { if (!sel && !flut) sel = { path: retPath(0, 0, D.w, D.h), bbox: { x: 0, y: 0, w: D.w, h: D.h } }; levanta(); ferr = 'mover'; marcaFerr(); desenha(); msg('Arraste para mover; a alça do canto muda o tamanho. Enter solta.'); }, preenche: preenche, apagaFora: apagaFora,
     trH: function () { transforma('h'); }, trV: function () { transforma('v'); }, trD: function () { transforma('d'); }, trE: function () { transforma('e'); },
     brilhoOp: brilhoOpacidade, corDesenho: paraCorDesenho, resolucao: mudaResolucao,
-    papel: function () { pedeTamanho('Mudar o tamanho do papel', 'Não estica: aumenta ou corta em volta, a partir do meio.', function (w, h) { redimensiona2(w, h, 'papel', 0.5, 0.5); }); },
+    papel: function () { abrePapel(); },
     recortaSel: recortaParaSel, pD: function () { giraPapel('d'); }, pE: function () { giraPapel('e'); }, p180: function () { giraPapel('180'); }, pH: function () { giraPapel('h'); }, pV: function () { giraPapel('v'); },
     limpaHist: function () { U = []; RF = []; msg('Histórico de desfazer limpo.'); }, corTela: pegaCorTela, novo: function () { $('bNovo').click(); }, abrir: listaProjetos, salvar: function () { salvar(); }, salvarComo: function () { salvar(true); },
-    'exp-gif': function () { exportar('gif'); }, 'exp-mp4': function () { exportar('mp4'); }, 'exp-png': function () { exportar('png'); }, pasta: function () { if (A) A.pasta(''); },
+    'exp-gif': function () { janelaExportar('gif'); }, 'exp-mp4': function () { janelaExportar('mp4'); }, 'exp-png': function () { janelaExportar('png'); }, 'exp-mais': function () { janelaExportar(); }, pasta: function () { if (A) A.pasta(''); },
     desfaz: desfaz, refaz: refaz, copia: copia, cola: cola, apagaSel: apagaSel, qNovo: function () { novoQuadro(false); }, qDup: function () { novoQuadro(true); }, qDel: apagaQuadro,
     qMais: function () { duracao(1); }, qMenos: function () { duracao(-1); }, tocar: tocar, cebola: function () { $('cebola').checked = !$('cebola').checked; desenha(); },
     cNova: function () { $('cNova').click(); }, cDup: function () { $('cDup').click(); }, cDel: function () { $('cDel').click(); }, solta: soltaFlut, semSel: function () { flut ? soltaFlut() : (sel = null, desenha()); },
     cabe: cabe, zoomMais: function () { zoomDegrau(1); }, zoomMenos: function () { zoomDegrau(-1); }, zoom100: zoom100,
     espelha: function () { V.flip = !V.flip; desenha(); }, gira: function () { V.rot = (V.rot + 15) % 360; desenha(); }, giraZero: function () { V.rot = 0; desenha(); },
     gifQuadros: function () { if (!A || !A.escolherRef) return; A.escolherRef().then(function (l) { var g = (l || []).find(function (x) { return /\.gif$/i.test(x.nome); }); if (g) gifParaQuadros(g.nome, g.bytes); else if (l && l.length) msg('Escolha um arquivo .gif.'); }); },
-    gif: function () { $('bGif').click(); }, nebulosa: function () { $('bNeb').click(); }, ajuda: function () { $('ajudaPop').hidden = false; } };
+    gif: function () { $('bGif').click(); }, nebulosa: function () { $('bNeb').click(); }, ajuda: function () { $('ajudaPop').hidden = false; }, atalhos: janelaAtalhos };
   [].forEach.call(document.querySelectorAll('#menu [data-cmd]'), function (b) { b.onclick = function () { fechaMenus(); var f = CMD[b.dataset.cmd]; if (f) f(); }; });
   /* roda do Du-Du aberta em cima da Bancada (27/12): ferramentas e comandos daqui (windows.js RODA_ACOES.bancada) */
   if (window.api && window.api.roda && window.api.roda.aoAcao) window.api.roda.aoAcao(function (a) {
     if (NOMEF[a]) { ferr = a; marcaFerr(); msg(NOMEF[a]); return; }
     var f = CMD[a]; if (f) f();
   });
-  novoProjeto(1280, 720, 12); marcaFerr(); corMostra(); redimensiona();
+  novoProjeto(1280, 720, 12); menuRecentes(); marcaFerr(); atualizaKbd(); corMostra(); redimensiona();
   if (A) {
     A.info().then(function (i) { DUDU = !!(i && i.dudu); document.body.classList.toggle('dudu', DUDU); }).catch(function () { /* esperado: versão antiga */ });
     if (A.pinceis) A.pinceis().then(function (l) { return window.Pinceis.registra(Array.isArray(l) ? l : []); }).then(function () { if (temPincel(ferr)) listaSubs(); }).catch(function () { /* esperado: sem pincéis importados */ });   // pincéis do Clip Studio já importados

@@ -31,6 +31,7 @@ const CFG_TOGGLE_PERMITIDAS = new Set([
   'ai.gemini.model', 'ai.claude.model', 'ai.openrouter.model', 'ai.ollama.modelLarge',
   'tts.fish.voiceId', 'tts.eleven.voiceId', 'feedback.discordWebhook',
   'screenFreq', 'screenPct', 'talkCooldown', 'ttsVolume', 'ttsProvider', 'aiProvider', 'aiModel',
+  'arquivos.marcar.autoLimite',   // teto por dia da marcação automática (Configurações › Voz e inteligência)
   'desempenho.tetoRamMB', 'desempenho.perfil', 'desempenho.economizarNaBateria', 'desempenho.fecharEscondidas', 'desempenho.pesadoSoParado', 'desempenho.olharCPU'   // Desempenho (features/hardware.js, windows.js)
 ]);
 
@@ -53,9 +54,9 @@ const SWITCHES = {
   spin:        { get: () => !!state.get('spotPin', false),
                  set: (v) => { const on = require('../features/spotify-bridge').setPin(!!v); const sw = require('../windows').getSpotify(); if (sw && !sw.isDestroyed()) sw.setAlwaysOnTop(true, on ? 'screen-saver' : 'floating'); } },
   login:       { get: () => { try { return !!app.getLoginItemSettings(_loginOpts()).openAtLogin; } catch (_) { return false; } },
-                 set: (v) => { try { app.setLoginItemSettings(Object.assign({ openAtLogin: !!v }, _loginOpts())); } catch (_e) { _avisaErro('ipc-config:56', _e); } } },
+                 set: (v) => { try { app.setLoginItemSettings(Object.assign({ openAtLogin: !!v }, _loginOpts())); } catch (_e) { _avisaErro('ipc-config:57', _e); } } },
   wake:        { get: () => config.get('voz.wakeWord', false) === true, set: (v) => setWakeWord(!!v) },
-  voz:         { get: () => config.get('tts.enabled', true) !== false, set: (v) => { config.set('tts.enabled', !!v); if (!v) { try { require('../tts/fila-fala').parar(); } catch (_e) { _avisaErro('ipc-config:58', _e); } } } },
+  voz:         { get: () => config.get('tts.enabled', true) !== false, set: (v) => { config.set('tts.enabled', !!v); if (!v) { try { require('../tts/fila-fala').parar(); } catch (_e) { _avisaErro('ipc-config:59', _e); } } } },
   espiar:      { get: () => state.get('espiar.on', true) !== false, set: (v) => require('../features/screen-comments').setOn(!!v) },
   desenho:     { get: () => state.get('desenho.on', true) !== false, set: (v) => state.set('desenho.on', !!v) },
   desenhoAviso:{ get: () => state.get('desenho.aviso', true) !== false, set: (v) => state.set('desenho.aviso', !!v) },
@@ -63,13 +64,13 @@ const SWITCHES = {
   marcarAuto:  { get: () => config.get('arquivos.marcar.auto', true) !== false, set: (v) => config.set('arquivos.marcar.auto', !!v) },
   compVivo:    { get: () => state.get('comp.vivo', true) !== false, set: (v) => { state.set('comp.vivo', !!v); if (!v) { try { require('../features/companion-vivo').parar(); } catch (_) {} } } },
   modo100:     { get: () => { try { return !!require('../game/game-coach').modoTeste(); } catch (_) { return false; } },
-                 set: (v) => { try { require('../game/game-coach').handleCommand(v ? 'ativar modo teste' : 'desativar modo teste'); } catch (_e) { _avisaErro('ipc-config:66', _e); } } }
+                 set: (v) => { try { require('../game/game-coach').handleCommand(v ? 'ativar modo teste' : 'desativar modo teste'); } catch (_e) { _avisaErro('ipc-config:67', _e); } } }
 };
 
 function _cfgGetSeguro(key, fb) {
   if (!key) {   // tela Configurações: config inteiro (sem segredos) + o estado real dos switches acima + valores flat
     const o = Object.assign({}, config.getSafe());
-    for (const k of Object.keys(SWITCHES)) { try { o[k] = !!SWITCHES[k].get(); } catch (_e) { _avisaErro('ipc-config:72', _e); } }
+    for (const k of Object.keys(SWITCHES)) { try { o[k] = !!SWITCHES[k].get(); } catch (_e) { _avisaErro('ipc-config:73', _e); } }
     // Expõe chaves flat legacy (ttsVolume etc.) para que a UI antiga continue funcionando
     o.ttsVolume = Math.round((+config.get('tts.volume', 1.0) || 1) * 100);
     o.ttsProvider = config.get('tts.provider', 'fish');
@@ -79,7 +80,8 @@ function _cfgGetSeguro(key, fb) {
     o.aiProvider = config.get('ai.provider', 'auto');
     o.aiModel = config.get('ai.gemini.model', 'gemini-4-hydrogen');
     try { o.cursorEstilos = Array.from(require('../features/cursores')._estilosDoZip()).sort(); } catch (_) { o.cursorEstilos = []; }   // lista "Estilo do cursor"
-    try { o.hardware = require('../features/hardware').estado(); } catch (_) { o.hardware = null; }   // Desempenho: PC, perfil, teto e uso de RAM
+    try { o.hardware = require('../features/hardware').estado(); } catch (_) { o.hardware = null; }
+    try { o.marcacao = require('../features/busca-arquivos').marcacaoInfo(); } catch (_) { o.marcacao = null; /* esperado: busca ainda não carregou */ }   // última/próxima marcação automática   // Desempenho: PC, perfil, teto e uso de RAM
     return o;
   }
   if (SWITCHES[String(key)]) { try { return !!SWITCHES[String(key)].get(); } catch (_) { return fb; } }
@@ -94,10 +96,10 @@ function _cfgGetSeguro(key, fb) {
 
 /* Efeito imediato de alguns switches (antes só gravavam no config e nada acontecia). */
 function _efeitoCfg(k, v) {
-  if (k === 'appearance.cursor') { try { require('../features/cursores').ligar(!!v).catch(() => {}); } catch (_e) { _avisaErro('ipc-config:97', _e); } }
-  if (k === 'arrastar.borda') { try { require('../features/arrastar-universal').refazBorda(); } catch (_e) { _avisaErro('ipc-config:98', _e); } }
+  if (k === 'appearance.cursor') { try { require('../features/cursores').ligar(!!v).catch(() => {}); } catch (_e) { _avisaErro('ipc-config:99', _e); } }
+  if (k === 'arrastar.borda') { try { require('../features/arrastar-universal').refazBorda(); } catch (_e) { _avisaErro('ipc-config:100', _e); } }
   if (k === 'voz.microfone' && config.get('voz.wakeWord', false) === true) { setWakeWord(false); setWakeWord(true); }   // escuta ligada: reabre já com o microfone novo
-  if (k === 'appearance.cursorEstilo') { try { require('../features/cursores').escolher(v).catch(() => {}); } catch (_e) { _avisaErro('ipc-config:100', _e); } }
+  if (k === 'appearance.cursorEstilo') { try { require('../features/cursores').escolher(v).catch(() => {}); } catch (_e) { _avisaErro('ipc-config:102', _e); } }
 }
 
 /** Mapa de chaves flat legadas (renderer) para dot-paths corretos (config-store). */
@@ -121,6 +123,7 @@ function _cfgTransform(flatKey, val) {
   if (flatKey === 'arrastar.borda') return ['direita', 'esquerda', 'desligado'].includes(String(val)) ? String(val) : 'direita';
   if (flatKey === 'arrastar.mascote' || flatKey === 'arrastar.sons') return !!val;
   if (flatKey === 'arrastar.noNavegador') return String(val) === 'extensao' ? 'extensao' : 'dudu';
+  if (flatKey === 'arquivos.marcar.autoLimite') return Math.max(0.05, Math.min(1, Math.round((+val || 0.05) * 100) / 100));
   if (flatKey === 'desempenho.tetoRamMB') { const n = Math.round(+val || 0); return n >= 300 ? Math.min(16000, n) : 0; }   // 0 = automático
   if (flatKey === 'desempenho.perfil') return ['leve', 'normal', 'forte'].includes(String(val)) ? String(val) : 'auto';
   if (['desempenho.economizarNaBateria', 'desempenho.fecharEscondidas', 'desempenho.pesadoSoParado', 'desempenho.olharCPU'].includes(flatKey)) return !!val;
@@ -136,7 +139,7 @@ function _cfgTransform(flatKey, val) {
 /* Depois de gravar: o intervalo de comentários de tela é um sorteio entre min e max (max = 2x o mínimo). */
 function _depoisDeGravar(mapped, v) {
   if (mapped === 'screenCapture.intervalMinutes.min') config.set('screenCapture.intervalMinutes.max', Math.min(480, v * 2));
-  if (mapped === 'ai.nvidia.key' && v) { try { require('../ai/nvidia-sonda').agendar(5000); } catch (_e) { _avisaErro('ipc-config:139', _e); } }
+  if (mapped === 'ai.nvidia.key' && v) { try { require('../ai/nvidia-sonda').agendar(5000); } catch (_e) { _avisaErro('ipc-config:142', _e); } }
 }
 
 /** Voice ID do Fish: vazio = volta para a voz padrão; URL da voz vira o ID; o resto é recusado com explicação. */
@@ -149,7 +152,7 @@ function _confereFishVoz(v) {
   }
   return id;
 }
-function _voiceIdMudou(k) { if (k === 'tts.fish.voiceId' || k === 'tts.eleven.voiceId') { try { tts.resetAvisos(); } catch (_e) { _avisaErro('ipc-config:152', _e); } } }
+function _voiceIdMudou(k) { if (k === 'tts.fish.voiceId' || k === 'tts.eleven.voiceId') { try { tts.resetAvisos(); } catch (_e) { _avisaErro('ipc-config:155', _e); } } }
 
 /** cfg:toggle — só chaves da lista; aceita (chave, valor) ou ({ chave: valor, ... }). Nunca devolve segredo. */
 function _cfgToggleSeguro(key, val) {

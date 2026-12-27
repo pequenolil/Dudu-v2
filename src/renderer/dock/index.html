@@ -5,6 +5,7 @@
 <title>Programas do Du-Du</title>
 <link rel="stylesheet" href="../shared/estilos.css">
 <script src="../shared/estilos.js"></script>
+<script src="../shared/icones-kit.js"></script>
 <script>/* visual salvo aplicado antes de desenhar: antes a coluna nascia sem visual e trocava um instante depois */
 try { var __lk = new URLSearchParams(location.search).get('look'); if (__lk) { __lk = JSON.parse(__lk); if (__lk && __lk.estilo && window.estiloApply) { window.estiloApply(document.documentElement, __lk); window.__lookIni = __lk; } } } catch (e) {}
 </script>
@@ -54,6 +55,7 @@ body.recolhida .dock button[data-p] ~ button[data-p]{display:none}
   function tema(t) {
     if (!t || !window.estiloApply) return;
     window.estiloApply(root, { estilo: t.estilo, cor: t.cor, cor2: t.cor2, dark: t.dark, alpha: t.alpha, wh: t.wh, ws: t.ws });
+    if (typeof aplicaIcones === 'function' && dock) aplicaIcones();
   }
   if (api.onCmdTheme) api.onCmdTheme(tema);
   var dock = document.getElementById('dock'), pin = document.getElementById('pin');
@@ -99,12 +101,15 @@ body.recolhida .dock button[data-p] ~ button[data-p]{display:none}
   });
   /* ícones próprios (27/12): botão direito num programa troca a imagem; vale aqui e na roda (o mesmo config roda.icones) */
   var R = api.roda || {};
+  var MEUS = {};
   function aplicaIcones(m) {
-    m = m || {};
+    if (m) MEUS = m; m = MEUS;
+    var sty = root.getAttribute('data-sty');
     [].forEach.call(dock.querySelectorAll('button[data-p] img'), function (im) {
       var id = im.parentNode.dataset.p;
       if (!im.dataset.orig) im.dataset.orig = im.getAttribute('src');
-      if (m[id]) { im.src = m[id]; im.classList.add('proprio'); } else { im.src = im.dataset.orig; im.classList.remove('proprio'); }
+      var kit = !m[id] && window.IconesKit && window.IconesKit.programa ? window.IconesKit.programa(sty, id, function () { aplicaIcones(); }) : '';   // ícone do programa no estilo da barra (27/12)
+      if (m[id]) { im.src = m[id]; im.classList.add('proprio'); } else { im.src = kit || im.dataset.orig; im.classList.remove('proprio'); }
     });
   }
   if (R.icones) R.icones().then(aplicaIcones).catch(function (er) { console.warn('[dock] ícones:', er && er.message); });

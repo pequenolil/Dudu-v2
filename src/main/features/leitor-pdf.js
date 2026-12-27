@@ -115,7 +115,7 @@ function desligaTema() {
 
 /* Canais do leitor (lib:* e tema:get). Registrados uma vez em init(). */
 function registerIpc() {
-  for (const ch of ['lib:last', 'lib:pick', 'lib:scan', 'lib:read', 'tema:get']) {
+  for (const ch of ['lib:last', 'lib:pick', 'lib:scan', 'lib:read', 'tema:get', 'leitor:flutuar']) {
     try { ipcMain.removeHandler(ch); } catch (_) {}
   }
   ipcMain.handle('lib:last', () => libInfo());
@@ -134,6 +134,22 @@ function registerIpc() {
     return fs.promises.readFile(abs);
   });
   ipcMain.handle('tema:get', () => _tema);
+  /* Leitor flutuante (27/12, pedido do Lucas): janelinha sempre por cima, para ver o livro de animação enquanto anima no Eizou.
+   * o: { ligar: true|false, opac: 0.3..1 } → devolve o estado. Guarda o tamanho de antes para voltar. */
+  ipcMain.handle('leitor:flutuar', (e, o) => {
+    const { BrowserWindow, screen } = require('electron'); const w = BrowserWindow.fromWebContents(e.sender); if (!w || w.isDestroyed()) return { ligado: false };
+    o = o || {};
+    if (typeof o.opac === 'number') w.setOpacity(Math.max(0.3, Math.min(1, o.opac)));
+    if (o.ligar === true && !w._flutua) {
+      w._flutua = { b: w.getBounds(), max: w.isMaximized() };
+      if (w.isMaximized()) w.unmaximize();
+      const ar = screen.getDisplayMatching(w.getBounds()).workArea;
+      w.setAlwaysOnTop(true, 'floating'); w.setBounds({ x: ar.x + ar.width - 500, y: ar.y + 40, width: 480, height: Math.min(720, ar.height - 80) });
+    } else if (o.ligar === false && w._flutua) {
+      const f = w._flutua; w._flutua = null; w.setAlwaysOnTop(false); w.setOpacity(1); w.setBounds(f.b); if (f.max) w.maximize();
+    }
+    return { ligado: !!w._flutua, opac: w.getOpacity() };
+  });
 }
 
 /**

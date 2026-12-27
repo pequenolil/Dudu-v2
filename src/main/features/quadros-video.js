@@ -15,6 +15,7 @@ const path = require('path');
 const http = require('http');
 const { spawn } = require('child_process');
 const config = require('../config-store');
+const { avisa: _avisaErro } = require('../utils/aviso-erro');
 
 const MAX_QUADROS = 3000;
 let _job = null;   // { cancelar() }
@@ -423,6 +424,19 @@ function registrar() {
     const r = path.resolve(String(o.pasta || ''));
     if (!o.pasta || !r.toLowerCase().startsWith(pastaQuadros().toLowerCase())) return { ok: false, msg: 'Pasta fora dos quadros.' };
     return abrirAnimatrix([r]);
+  });
+  /* Quadros → Eizou (27/12, pedido do Lucas): os escolhidos (Ctrl+clique) ou todos (até 600) viram quadros no Eizou */
+  h('quadros:abrirEizou', (_e, o) => {
+    o = o || {};
+    let sel = (Array.isArray(o.quadros) ? o.quadros : []).filter(eQuadro).map((c) => path.resolve(c));
+    if (!sel.length) { const r = path.resolve(String(o.pasta || '')); if (!o.pasta || !r.toLowerCase().startsWith(pastaQuadros().toLowerCase() + path.sep)) return { ok: false, msg: 'Pasta fora dos quadros.' };
+      try { sel = fs.readdirSync(r).filter((f) => /^q_\d+\.jpg$/.test(f)).sort().map((f) => path.join(r, f)); } catch (er) { return { ok: false, msg: 'Não achei os quadros.' }; } }
+    const cortou = sel.length > 600; sel = sel.slice(0, 600);
+    const d = { caminhos: sel, fps: Math.max(1, Math.min(60, +o.fps || 24)), titulo: String(o.titulo || 'Quadros').slice(0, 60) };
+    const W = require('../windows'); let w = W.getBancada && W.getBancada();
+    if (w && !w.isDestroyed()) { if (w.isMinimized()) w.restore(); w.show(); w.focus(); w.webContents.send('bancada:quadros', d); }
+    else { W.openBancada(); w = W.getBancada(); if (w) w.webContents.once('did-finish-load', () => { try { w.webContents.send('bancada:quadros', d); } catch (er) { _avisaErro('quadros:438', er); } }); }
+    return { ok: true, msg: sel.length + ' quadros mandados para o Eizou' + (cortou ? ' (os primeiros 600; escolha um trecho com Ctrl+clique para mandar outros)' : '') + '.' };
   });
   h('quadros:copiar', (_e, c) => { if (!eQuadro(c)) return { ok: false }; clipboard.writeImage(nativeImage.createFromPath(path.resolve(c))); return { ok: true }; });
   h('quadros:escolherVideo', async (e) => {

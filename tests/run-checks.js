@@ -329,6 +329,12 @@ console.log('5) Chat aberto da barra (simulado)');
   else falha('roda.js', saida.split('\n').filter((l) => /FALHA|Error/.test(l)).slice(0, 3).join(' | '));
 }
 {
+  const r = spawnSync(process.execPath, [path.join(__dirname, 'eizou-video.js')], { encoding: 'utf8', cwd: RAIZ, timeout: 60000 });
+  const saida = (r.stdout || '') + (r.stderr || '');
+  if (r.status === 0) passa('Eizou: vídeo → GIF (metadados do ffmpeg, cenas, recorte) — tests/eizou-video.js');
+  else falha('eizou-video.js', saida.split('\n').filter((l) => /FALHA|Error/.test(l)).slice(0, 3).join(' | '));
+}
+{
   const r = spawnSync(process.execPath, [path.join(__dirname, 'capa-cor.js')], { encoding: 'utf8', cwd: RAIZ, timeout: 60000 });
   const saida = (r.stdout || '') + (r.stderr || '');
   if (r.status === 0) passa('Cor da música: a barra usa a cor da capa do Spotify — tests/capa-cor.js');

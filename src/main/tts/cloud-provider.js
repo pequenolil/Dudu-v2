@@ -183,6 +183,17 @@ async function _fishSpeak(text, lang = 'pt') {
   let res = await _fishPede(text, lang, modelo, key, voz);
 
   /* Conta grátis com modelo pago (s1, speech-1.6, s2-pro…): 402. Tenta os grátis antes de cair na voz do Windows. */
+  /* 400 falando de "model": o modelo guardado não serve para essa conta ou para essa voz (o Fish troca os nomes de vez
+   * em quando). Tenta os grátis atuais antes de desistir, como no 402. */
+  let corpo400 = '';
+  if (res.status === 400 && res.clone) { corpo400 = await res.clone().text().catch(() => ''); }
+  const modelo400 = res.status === 400 && _tipoErroFish(400, corpo400) === 'modelo';
+  if (modelo400) {
+    for (const m of FISH_MODELOS_GRATIS.filter((x) => x !== modelo)) {
+      const r2 = await _fishPede(text, lang, m, key, voz).catch(() => null);
+      if (r2 && r2.ok) { console.warn(`[tts] Fish: modelo "${modelo}" recusado (400); usando "${m}".`); config.set('tts.fish.model', m); res = r2; modelo = m; break; }
+    }
+  }
   if (res.status === 402 && !_ehGratis(modelo)) {
     for (const m of FISH_MODELOS_GRATIS) {
       const r2 = await _fishPede(text, lang, m, key, voz).catch(() => null);
@@ -219,7 +230,7 @@ function explicaErro(e) {
   if (tipo === 'creditos' || st === 402) return 'Sua conta do Fish Audio está sem créditos (HTTP 402), e o modelo grátis também não respondeu. Tente de novo mais tarde.';
   if (tipo === 'limite' || st === 429) return 'O Fish Audio pediu para esperar: limite de uso por minuto (HTTP 429). Já volta.';
   if (tipo === 'voz') return 'O Voice ID do Fish não é válido' + (st ? ' (HTTP ' + st + ')' : '') + '. Em Configurações, cole o endereço da voz ou o ID de 32 caracteres, ou apague o campo para usar a voz padrão.';
-  if (tipo === 'modelo') return 'O Fish Audio não reconheceu o modelo de voz (HTTP ' + st + ').';
+  if (tipo === 'modelo') { const det = (/\):\s*([\s\S]+)$/.exec(String(e.message || '')) || [])[1] || ''; return 'O Fish Audio recusou essa voz (HTTP ' + st + '). Costuma ser voz privada ou apagada, ou uma voz que não funciona no modelo grátis: no site, abra a voz, veja se ela está pública e se tem o botão de usar pela API, ou escolha outra.' + (det ? ' Resposta do Fish: ' + det.replace(/\s+/g, ' ').slice(0, 140) : ''); }
   if (tipo === 'vazio') return 'O Fish Audio respondeu sem áudio.';
   if (e.timeout || /timeout|abort/i.test(String(e.message))) return 'O Fish Audio demorou demais para responder (o modelo grátis às vezes fica lento).';
   if (/ECONNRESET|ETIMEDOUT|ENOTFOUND|fetch failed/i.test(String(e.message))) return 'Sem conexão com o Fish Audio (internet ou firewall).';

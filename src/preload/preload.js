@@ -65,7 +65,8 @@ contextBridge.exposeInMainWorld('api', {
   arquivosMiniatura: (c, tam)  => ipcRenderer.invoke('arquivos:miniatura', c, tam), // miniatura do Explorer (data:)
   arquivosArrastar: (c)        => ipcRenderer.send('arquivos:arrastar', c),          // arrastar da lista para outro programa
   onArquivosArrasteFim: (cb)   => { ipcRenderer.removeAllListeners('arquivos:arrasteFim'); ipcRenderer.on('arquivos:arrasteFim', () => cb()); },
-  arquivosListar: (p)          => ipcRenderer.invoke('arquivos:listar', p),          // o que tem dentro de uma pasta achada
+  arquivosListar: (p)          => ipcRenderer.invoke('arquivos:listar', p),
+  arquivosMarcarAgora: ()      => ipcRenderer.invoke('arquivos:marcarAgora'),        // Configurações: marcação automática agora          // o que tem dentro de uma pasta achada
   cmdEleven:      (text, lang) => ipcRenderer.invoke('cmd:eleven', text, lang),
   cfgGet:         ()           => ipcRenderer.invoke('cfg:get'),
   cfgToggle:      (key, val)   => ipcRenderer.invoke('cfg:toggle', key, val),
@@ -296,12 +297,22 @@ contextBridge.exposeInMainWorld('api', {
   bancada: {
     info: () => ipcRenderer.invoke('bancada:info'),
     lista: () => ipcRenderer.invoke('bancada:lista'),
-    abrir: (nome) => ipcRenderer.invoke('bancada:abrir', nome),
-    salvar: (nome, p, mud, capa) => ipcRenderer.invoke('bancada:salvar', nome, p, mud, capa),
+    abrir: (nome, pasta) => ipcRenderer.invoke('bancada:abrir', nome, pasta),
+    salvar: (nome, p, mud, capa, pasta) => ipcRenderer.invoke('bancada:salvar', nome, p, mud, capa, pasta),
+    escolherSalvar: (nome) => ipcRenderer.invoke('bancada:escolherSalvar', nome),
+    escolherAbrir: () => ipcRenderer.invoke('bancada:escolherAbrir'),
+    abrirQuadros: () => ipcRenderer.invoke('bancada:abrirQuadros'),
+    leitorFlutuante: () => ipcRenderer.invoke('bancada:leitorFlutuante'),
+    aoQuadros: (fn) => { const f = (_e, d) => fn(d); ipcRenderer.on('bancada:quadros', f); return () => ipcRenderer.removeListener('bancada:quadros', f); },
+    videoEscolher: () => ipcRenderer.invoke('bancada:videoEscolher'),
+    recortar: (arq, ini, fim, fps, larg) => ipcRenderer.invoke('bancada:recortar', arq, ini, fim, fps, larg),
+    cenas: (arq) => ipcRenderer.invoke('bancada:cenas', arq),
+    cenasParar: () => ipcRenderer.invoke('bancada:cenasParar'),
+    aoCenasAndar: (fn) => { const f = (_e, p) => fn(p); ipcRenderer.on('bancada:cenasAndar', f); return () => ipcRenderer.removeListener('bancada:cenasAndar', f); },
     copias: (nome) => ipcRenderer.invoke('bancada:copias', nome),
-    restaurarCopia: (nome, id) => ipcRenderer.invoke('bancada:restaurarCopia', nome, id),
+    restaurarCopia: (nome, id, pasta) => ipcRenderer.invoke('bancada:restaurarCopia', nome, id, pasta),
     pasta: (nome) => ipcRenderer.invoke('bancada:pasta', nome),
-    exportar: (formato, nome, quadros, fps, w, h) => ipcRenderer.invoke('bancada:exportar', formato, nome, quadros, fps, w, h),
+    exportar: (formato, nome, quadros, fps, w, h, opc) => ipcRenderer.invoke('bancada:exportar', formato, nome, quadros, fps, w, h, opc),
     escolherRef: () => ipcRenderer.invoke('bancada:escolherRef'),
     lerRef: (arqs) => ipcRenderer.invoke('bancada:lerRef', arqs),
     mandarNebulosa: (nome, bytes) => ipcRenderer.invoke('bancada:mandarNebulosa', nome, bytes),
@@ -355,6 +366,7 @@ contextBridge.exposeInMainWorld('api', {
     subTirar: (i, j) => ipcRenderer.invoke('roda:subTirar', i, j),
     todos: () => ipcRenderer.invoke('roda:todos'),
     ordem: (ids) => ipcRenderer.invoke('roda:ordem', ids),
+    pcTroca: (i, j) => ipcRenderer.invoke('roda:pcTroca', i, j),
     pcAuto: (v) => ipcRenderer.invoke('roda:pcAuto', v),
     mapeados: () => ipcRenderer.invoke('roda:mapeados')
   },
@@ -426,6 +438,7 @@ contextBridge.exposeInMainWorld('api', {
     copiar: (c) => ipcRenderer.invoke('quadros:copiar', c),
     animatrix: () => ipcRenderer.invoke('quadros:animatrix'),
     abrirAnimatrix: (o) => ipcRenderer.invoke('quadros:abrirAnimatrix', o),
+    abrirEizou: (o) => ipcRenderer.invoke('quadros:abrirEizou', o),
     escolherVideo: () => ipcRenderer.invoke('quadros:escolherVideo'),
     recentes: () => ipcRenderer.invoke('quadros:recentes'),
     abrirAntigo: (p) => ipcRenderer.invoke('quadros:abrirAntigo', p),

@@ -59,6 +59,8 @@ body{display:grid;grid-template-rows:auto auto auto 1fr auto;grid-template-colum
 #area{flex:1;position:relative;background:var(--papel);min-width:0;overflow:hidden}
 #tela{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:var(--cur-desenho,crosshair)}
 #tela.mao{cursor:var(--cur-mao,grab)}
+#tela.semCruz{cursor:var(--cur-nenhum,none)}
+#tela.semCruz.mao{cursor:var(--cur-mao,grab)}
 /* Tab: só a tela (esconde painéis e linha do tempo, como no Clip Studio) */
 body.soTela #ferr,body.soTela aside,body.soTela #tira,body.soTela #barra{display:none!important}
 #info{position:absolute;left:6px;bottom:4px;font-size:11px;color:#fff;background:rgba(0,0,0,.35);padding:1px 6px;border-radius:2px;pointer-events:none}
@@ -100,6 +102,8 @@ body.soTela #ferr,body.soTela aside,body.soTela #tira,body.soTela #barra{display
 .cspItem{display:flex;align-items:center;gap:8px;padding:4px 8px;font-size:13px;border-bottom:1px solid #eee;cursor:var(--cur-p,pointer)}
 .cspItem small{margin-left:auto;color:var(--mu);font-size:11px}
 .cspBot{display:flex;gap:6px;margin-top:10px}
+.expJan{width:min(440px,92vw)}
+.expLin{display:flex;align-items:center;gap:10px;margin:4px 0;font-size:13px}.expLin>span{flex:1}.expLin select{min-width:150px}.expLin[hidden]{display:none}
 .cspOk{background:var(--ac)!important;color:#fff!important;border-color:var(--ac)!important}
 .ptit{background:var(--tit);color:#444;font-size:11px;text-align:center;padding:2px 6px;border-bottom:1px solid var(--bd);display:flex;align-items:center;justify-content:center;gap:6px;position:relative}
 .ptit .acoes{position:absolute;right:4px;display:flex;gap:2px}
@@ -197,6 +201,8 @@ body.porCamada #quadros{display:none}
 .fb.vazio{background:transparent;border:1px dashed #cfcfcf;color:#aaa}
 .fb.q{border-color:#d29b10}
 .fb.on{background:#ffd76a;border-color:#c98b00;box-shadow:0 0 0 2px rgba(255,170,0,.35)}
+.fb.vazio.segue{background:repeating-linear-gradient(90deg,#ffe7a8 0 6px,#fff3d1 6px 8px);border:1px solid #e0b64a;color:#b08a2a}
+.fb.vazio.parada{background:#f4f4f4;border:1px solid #bbb}.fb.vazio.parada small::after{content:" ×"}
 .fb.vazio.on{background:rgba(255,215,106,.25);border-style:solid}
 .fal{position:absolute;top:0;right:0;bottom:0;width:6px;cursor:var(--cur-ew,ew-resize)}
 .fb:hover .fal{background:rgba(0,0,0,.12)}
@@ -222,3 +228,117 @@ body.porCamada #quadros{display:none}
 .ajuda p{line-height:1.6;margin:6px 0}
 #msg{position:fixed;left:50%;bottom:120px;transform:translateX(-50%);background:rgba(30,30,30,.92);color:#fff;padding:6px 14px;border-radius:4px;display:none;z-index:60}
 body:not(.dudu) .soDudu{display:none!important}
+
+/* menuzinho de clique direito, trecho da reprodução e arrastar desenhos (27/12) */
+.emenu{position:fixed;z-index:200;min-width:210px;display:flex;flex-direction:column;padding:4px;background:#fbfbfb;border:1px solid var(--bd);border-radius:6px;box-shadow:0 8px 24px rgba(0,0,0,.25)}
+.emenu button{text-align:left;padding:5px 10px;border:0;background:none;border-radius:4px;font:inherit;font-size:12px;color:inherit;cursor:var(--cur-p,pointer)}
+.emenu button:hover{background:var(--sel)}
+.emenu button.perigo{color:#b3261e}
+.emenu hr{border:0;border-top:1px solid #e3e3e3;margin:3px 2px}
+.fr{position:relative}
+.ftrecho{position:absolute;top:0;bottom:0;background:rgba(80,150,255,.16);border-left:2px solid #3b82f6;border-right:2px solid #3b82f6;pointer-events:none}
+.fb.arrasta{opacity:.75;z-index:6;box-shadow:0 4px 12px rgba(0,0,0,.25);cursor:var(--cur-mover,grabbing)}
+.falvo{position:absolute;top:20px;bottom:0;width:3px;margin-left:-1px;background:#3b82f6;z-index:7;pointer-events:none}
+
+/* abas de projeto (vários abertos, como no Clip Studio) e Recentes */
+#abas{gap:2px;align-items:flex-end;overflow-x:auto}
+.aba{cursor:var(--cur-p,pointer);max-width:320px;opacity:.8;background:#e6e6e6}
+.aba.on{opacity:1;background:var(--pn2)}
+.aba .abaNome{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.aba.on .abaNome{font-weight:600}
+.abaX{width:18px;height:18px;padding:0;border:0;background:none;display:grid;place-items:center;border-radius:3px;opacity:.55}
+.abaX:hover{background:rgba(0,0,0,.1);opacity:1}
+.abaX svg{width:12px;height:12px;fill:none;stroke:#333;stroke-width:2;stroke-linecap:round}
+.abaMais{align-self:center;width:22px;height:22px;padding:0;margin-left:4px;border:0;background:none;font-size:16px;color:#555;border-radius:4px}
+.abaMais:hover{background:rgba(0,0,0,.08)}
+.recTit{padding:4px 10px 2px;font-size:11px;color:var(--mu)}
+#recentes button{padding-left:18px;max-width:340px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.recVazio{padding:2px 18px 4px;font-size:12px;color:var(--mu)}
+
+/* janelinha do tamanho do papel (arrastar alças) */
+#papelJan{position:fixed;left:56px;bottom:200px;z-index:60;width:300px;background:#f4f4f4;border:1px solid var(--bd);box-shadow:0 6px 20px rgba(0,0,0,.3);font-size:12px}
+#papelJan[hidden]{display:none}
+.pjTit{background:var(--tit);padding:3px 8px;font-size:11px;border-bottom:1px solid var(--bd)}
+.pjCorpo{display:flex;gap:10px;padding:8px}
+.pjCampos{flex:1}
+.pjCampos label{display:flex;align-items:center;gap:6px;margin-bottom:5px}
+.pjCampos input{width:70px}
+.pjRefT{margin:6px 0 4px;color:var(--mu)}
+#pjRef{display:grid;grid-template-columns:repeat(3,16px);gap:4px}
+#pjRef button{width:16px;height:16px;padding:0;border:1px solid #888;background:#fff;border-radius:2px}
+#pjRef button.on{background:#333}
+.pjBot{display:flex;flex-direction:column;gap:5px}
+.pjBot button{min-width:80px}
+.pjDica{padding:0 8px 8px;color:var(--mu);font-size:11px}
+
+/* keyframes do GIF ref */
+#rKey.on{background:var(--sel);border-color:var(--hovb)}
+.rq.rep{opacity:.32}
+.rq.key{outline:2px solid #f0a500;outline-offset:-2px}
+.rq.key::after{content:"K";position:absolute;top:2px;left:3px;font:700 10px/14px system-ui;color:#fff;background:#f0a500;border-radius:3px;padding:0 3px}
+.rq{position:relative}
+
+/* vídeo → GIF */
+#vidJan[hidden]{display:none}
+.vidCx{width:min(1100px,96vw);height:min(680px,92vh);display:flex;flex-direction:column;background:#f6f6f6;border:1px solid var(--bd);box-shadow:0 12px 40px rgba(0,0,0,.4)}
+.vidTopo{display:flex;align-items:center;gap:10px;padding:8px 10px;border-bottom:1px solid var(--bd);background:var(--tit)}
+.vidTopo .mut{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vX{border:0;background:none;font-size:14px}
+.vidCorpo{flex:1;display:flex;min-height:0}
+.vidEsq{flex:1;display:flex;flex-direction:column;gap:6px;padding:10px;min-width:0}
+.vidEsq video{flex:1;min-height:0;width:100%;background:#000}
+.vidLin{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.vidLin input{width:80px}
+.vidLin .esp{flex:1}
+.vidDica{font-size:11px}
+.vidDir{width:300px;border-left:1px solid var(--bd);padding:10px;display:flex;flex-direction:column;gap:8px;overflow:auto}
+#vAnda{display:flex;align-items:center;gap:6px}
+#vAnda[hidden]{display:none}
+.vBarra{flex:1;height:8px;background:#ddd;border-radius:4px;overflow:hidden}
+.vBarra i{display:block;height:100%;width:0;background:#3b82f6;transition:width .3s}
+#vLista{display:flex;flex-direction:column;gap:6px;font-size:12px}
+.vCena{display:flex;gap:8px;align-items:center;text-align:left;padding:4px;border:1px solid var(--bd);border-radius:4px;background:#fff}
+.vCena.on{border-color:#3b82f6;box-shadow:0 0 0 2px rgba(59,130,246,.25)}
+.vCena img{width:110px;height:62px;object-fit:cover;background:#000;flex:none}
+.vCena b{font-size:12px}
+.vMov{height:5px;background:#eee;border-radius:3px;margin-top:5px;width:120px}
+.vMov i{display:block;height:100%;background:#f0a500;border-radius:3px}
+.mut{color:var(--mu)}
+
+/* janela dos atalhos */
+#atJan[hidden]{display:none}
+.atCx{width:min(560px,94vw)}
+#atBusca{margin-bottom:6px;padding:5px 8px}
+.atGrupo{padding:6px 8px 3px;font-weight:600;font-size:12px;background:#f2f2f2;border-bottom:1px solid #e6e6e6}
+.atLin{display:flex;align-items:center;gap:6px;padding:3px 8px;border-bottom:1px solid #f0f0f0;font-size:13px}
+.atLin span{flex:1}
+.atTecla{min-width:120px;font-family:Consolas,monospace;font-size:12px}
+.atTecla.mudou{border-color:#3b82f6;color:#1d4ed8}
+.atTecla.ouvindo{background:#fff7d6;border-color:#f0a500}
+.atVolta{border:0;background:none;padding:0 4px;color:var(--mu)}
+.atVolta[hidden]{visibility:hidden;display:inline-block}
+
+/* divisórias para mudar o tamanho dos painéis e arrastar painéis */
+.divisor{flex:none;background:transparent;position:relative;z-index:5}
+.divisor.v{width:5px;margin:0 -2px;cursor:var(--cur-redim,ew-resize)}
+.divisor.h{height:5px;margin:-2px 0;cursor:var(--cur-redim,ns-resize)}
+.divisor:hover,.divisor.on{background:rgba(59,130,246,.45)}
+#lado>.painel>.ptit[draggable=true]{cursor:var(--cur-mover,grab)}
+#lado>.painel.arrastando{opacity:.5}
+.painel.solto{position:fixed;z-index:60;box-shadow:0 10px 28px rgba(0,0,0,.35);resize:both;overflow:hidden;min-width:180px;min-height:60px}
+.painel.solto>.ptit{cursor:var(--cur-mover,move);user-select:none;padding:4px 6px}
+.painel.solto>:not(.ptit){overflow:auto;flex:1;min-height:0}.painel.solto>.pbarra{flex:none;overflow:visible}
+.painel.solto.fechado{height:auto!important;resize:none}.painel.solto.fechado>:not(.ptit){display:none}
+.ptit .btSolta{padding:0 5px;font-size:12px;line-height:1.2;opacity:.65}.ptit .btSolta:hover{opacity:1}
+#lado>.painel.alvoCima{box-shadow:0 -3px 0 #3b82f6}
+#lado>.painel.alvoBaixo{box-shadow:0 3px 0 #3b82f6}
+
+/* GIF solto (janelinha flutuante) */
+.gifSolto{position:fixed;z-index:70;min-width:140px;background:#1b1b1f;border:1px solid #555;border-radius:6px;box-shadow:0 8px 24px rgba(0,0,0,.45);overflow:hidden;resize:both;display:flex;flex-direction:column}
+.gsTit{display:flex;align-items:center;gap:4px;padding:3px 6px;background:#2c2c33;color:#ddd;font-size:11px;cursor:var(--cur-mover,move);user-select:none}
+.gsTit span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gsTit button{width:20px;height:20px;padding:0;border:0;background:none;color:#ddd;display:grid;place-items:center}
+.gsTit button:hover{background:rgba(255,255,255,.12)}
+.gsTit button svg{width:12px;height:12px;fill:currentColor;stroke:currentColor;stroke-width:2}
+.gsTit input{width:56px}
+.gifSolto canvas{display:block;width:100%;height:auto;flex:1;object-fit:contain;min-height:0}

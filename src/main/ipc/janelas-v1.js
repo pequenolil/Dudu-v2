@@ -441,7 +441,7 @@ function _registerJanelasV1(windows, { trocaAtalho: _trocaAtalho }) {
   ipcMain.removeAllListeners('roda:fechar');
   ipcMain.on('roda:fechar', () => windows.rodaFecha());
   /* 2ª aba da roda: programas do PC (Configurações → Roda de programas) */
-  for (const c of ['roda:pcLer', 'roda:pcSalvar', 'roda:pcEscolher', 'roda:mapeados', 'roda:dock', 'roda:engrenagem', 'roda:fixo', 'roda:todos', 'roda:ordem', 'roda:pcAuto']) { try { ipcMain.removeHandler(c); } catch (_) { /* esperado: ainda não registrado */ } }
+  for (const c of ['roda:pcLer', 'roda:pcSalvar', 'roda:pcEscolher', 'roda:mapeados', 'roda:dock', 'roda:engrenagem', 'roda:fixo', 'roda:todos', 'roda:ordem', 'roda:pcAuto', 'roda:pcTroca']) { try { ipcMain.removeHandler(c); } catch (_) { /* esperado: ainda não registrado */ } }
   ipcMain.handle('roda:pcLer', () => require('../features/roda').pcLer());
   ipcMain.handle('roda:pcSalvar', (_e, l) => require('../features/roda').pcSalvar(l));
   ipcMain.handle('roda:mapeados', () => Object.entries(config.get('programs', {}) || {}).filter(([, c]) => typeof c === 'string' && c).map(([nome, caminho]) => ({ nome, caminho })).slice(0, 80));
@@ -459,17 +459,18 @@ function _registerJanelasV1(windows, { trocaAtalho: _trocaAtalho }) {
   });
   ipcMain.handle('roda:todos', () => require('../windows').rodaTodos());
   ipcMain.handle('roda:ordem', (_e, ids) => require('../windows').rodaSalvar(ids));
+  ipcMain.handle('roda:pcTroca', (_e, i, j) => require('../features/roda').pcTroca(i, j));
   ipcMain.handle('roda:pcAuto', (_e, v) => { if (typeof v === 'boolean') config.set('roda.pcAuto', v); return config.get('roda.pcAuto', true) !== false; });
   ipcMain.handle('roda:dock', (_e, v) => {
-    if (typeof v === 'boolean') { config.set('barra.dock', v); try { require('../windows').dockVer(v); } catch (e) { _avisaErro('ipc-compat-janelas:464', e); } }
+    if (typeof v === 'boolean') { config.set('barra.dock', v); try { require('../windows').dockVer(v); } catch (e) { _avisaErro('ipc-compat-janelas:465', e); } }
     return config.get('barra.dock', false) === true;
   });
   ipcMain.handle('roda:fixo', (_e, v) => {   // roda fixa no meio da tela (direção a partir de onde o mouse estava)
-    if (typeof v === 'boolean') { try { config.set('roda.fixo', v); } catch (e) { _avisaErro('ipc-compat-janelas:468', e); } }
+    if (typeof v === 'boolean') { try { config.set('roda.fixo', v); } catch (e) { _avisaErro('ipc-compat-janelas:469', e); } }
     return config.get('roda.fixo', false) === true;
   });
   ipcMain.handle('roda:engrenagem', (_e, v) => {   // engrenagem solta ao lado da barra (abre as Configurações)
-    if (typeof v === 'boolean') { try { require('../windows').engrenagemVer(v); } catch (e) { _avisaErro('ipc-compat-janelas:472', e); } }
+    if (typeof v === 'boolean') { try { require('../windows').engrenagemVer(v); } catch (e) { _avisaErro('ipc-compat-janelas:473', e); } }
     return config.get('barra.engrenagem', true) !== false;
   });
   ipcMain.handle('roda:pcEscolher', async (e) => {
@@ -487,7 +488,7 @@ function _registerJanelasV1(windows, { trocaAtalho: _trocaAtalho }) {
   ipcMain.handle('tarefas:op', (_e, o) => require('../features/tarefas').op(o));
   /* página do projeto (27/12): diário de bordo e pasta do PC */
   for (const c of ['tarefas:bordo', 'tarefas:pasta', 'tarefas:visao']) { try { ipcMain.removeHandler(c); } catch (_) { /* esperado: ainda não registrado */ } }
-  ipcMain.handle('tarefas:bordo', (_e, nome) => { try { return require('../features/diary').doProjeto(String(nome || '')); } catch (e) { _avisaErro('ipc-compat-janelas:490', e); return { trancado: false, itens: [] }; } });
+  ipcMain.handle('tarefas:bordo', (_e, nome) => { try { return require('../features/diary').doProjeto(String(nome || '')); } catch (e) { _avisaErro('ipc-compat-janelas:491', e); return { trancado: false, itens: [] }; } });
   ipcMain.handle('tarefas:pasta', async (e, id, escolher) => {
     const T = require('../features/tarefas'), l = T.dados().listas.find((x) => x.id === id);
     if (!l) return { ok: false };
@@ -523,10 +524,10 @@ function _registerJanelasV1(windows, { trocaAtalho: _trocaAtalho }) {
   ipcMain.handle('eleven:vozes', () => cloud.elevenVoices());
 
   try { ipcMain.removeHandler('eleven:chave'); } catch (_) {}
-  ipcMain.handle('eleven:chave', (_e, k) => { config.set('tts.eleven.key', k); try { tts.resetAvisos(); } catch (_e) { _avisaErro('ipc-compat-janelas:526', _e); } return true; });
+  ipcMain.handle('eleven:chave', (_e, k) => { config.set('tts.eleven.key', k); try { tts.resetAvisos(); } catch (_e) { _avisaErro('ipc-compat-janelas:527', _e); } return true; });
 
   try { ipcMain.removeHandler('fish:chave'); } catch (_) {}
-  ipcMain.handle('fish:chave', (_e, k) => { config.set('tts.fish.key', k); try { tts.resetAvisos(); } catch (_e) { _avisaErro('ipc-compat-janelas:529', _e); } return true; });   // config.set já tira espaços
+  ipcMain.handle('fish:chave', (_e, k) => { config.set('tts.fish.key', k); try { tts.resetAvisos(); } catch (_e) { _avisaErro('ipc-compat-janelas:530', _e); } return true; });   // config.set já tira espaços
 }
 
 module.exports = { _sorteiaEstilo, _estilosDaBarra, _registerJanelasV1 };

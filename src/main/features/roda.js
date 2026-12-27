@@ -82,6 +82,14 @@ const _bonito = (n) => String(n || '').replace(/[_-]+/g, ' ').replace(/\b\w/g, (
 function iniciarUso() { if (_usoT) return; _usoT = setInterval(() => { contaUso().catch((e) => _avisaErro('roda:82', e)); }, 60000); if (_usoT.unref) _usoT.unref(); }
 function pararUso() { if (_usoT) { clearInterval(_usoT); _usoT = null; } _usoGrava(); }
 /** O que a 2ª aba mostra: os escolhidos + os mais usados (sem repetir), até 8. */
+/* arrastar uma fatia para outra (segurar e arrastar, 27/12): troca os dois programas de lugar na aba PC.
+ * Os que vinham dos "mais usados" passam a ficar fixos na ordem nova. */
+function pcTroca(i, j) {
+  const L = pcLista(); i = +i; j = +j;
+  if (!(i >= 0 && i < L.length) || !(j >= 0 && j < 8) || i === j) return pcLer();
+  if (j >= L.length) L.push(L.splice(i, 1)[0]); else { const t = L[i]; L[i] = L[j]; L[j] = t; }
+  return pcSalvar(L);
+}
 function pcLista() {
   const L = pcLer();
   if (_config().get('roda.pcAuto', true) === false || L.length >= 8) return L;
@@ -111,9 +119,9 @@ function subAbrir(i, j) {
   const x = pcLista()[+i], s = x && subsDe(x)[+j]; if (!s) return false;
   const { shell } = require('electron');
   if (/^https?:\/\//i.test(s.alvo)) {
-    if (NAVEGADOR.test(_chaveSub(x))) { try { require('child_process').spawn(x.caminho, [s.alvo], { detached: true, stdio: 'ignore' }).unref(); return true; } catch (e) { _avisaErro('roda:114', e); } }
-    shell.openExternal(s.alvo).catch((e) => _avisaErro('roda:115', e));
-  } else shell.openPath(s.alvo).then((er) => { if (er) console.warn('[roda] sub: ' + er); }, (e) => _avisaErro('roda:116', e));
+    if (NAVEGADOR.test(_chaveSub(x))) { try { require('child_process').spawn(x.caminho, [s.alvo], { detached: true, stdio: 'ignore' }).unref(); return true; } catch (e) { _avisaErro('roda:122', e); } }
+    shell.openExternal(s.alvo).catch((e) => _avisaErro('roda:123', e));
+  } else shell.openPath(s.alvo).then((er) => { if (er) console.warn('[roda] sub: ' + er); }, (e) => _avisaErro('roda:124', e));
   return true;
 }
 function subAdicionar(i, s) {
@@ -138,8 +146,8 @@ function favicon(url) {
   const h = _site(url); if (!h) return '';
   const v = _favs.get(h); if (v !== undefined) return v === 'pedindo' ? '' : v;
   const fs = require('fs'), path = require('path');
-  let arq; try { arq = path.join(require('electron').app.getPath('userData'), 'favicons', h.replace(/[^a-z0-9.-]/g, '_') + '.png'); } catch (e) { _avisaErro('roda:141', e); return ''; }
-  try { if (fs.existsSync(arq)) { const d = 'data:image/png;base64,' + fs.readFileSync(arq).toString('base64'); _favs.set(h, d); return d; } } catch (e) { _avisaErro('roda:142', e); }
+  let arq; try { arq = path.join(require('electron').app.getPath('userData'), 'favicons', h.replace(/[^a-z0-9.-]/g, '_') + '.png'); } catch (e) { _avisaErro('roda:149', e); return ''; }
+  try { if (fs.existsSync(arq)) { const d = 'data:image/png;base64,' + fs.readFileSync(arq).toString('base64'); _favs.set(h, d); return d; } } catch (e) { _avisaErro('roda:150', e); }
   _favs.set(h, 'pedindo');
   Promise.resolve().then(() => require('electron').net.fetch('https://www.google.com/s2/favicons?sz=64&domain=' + encodeURIComponent(h)))
     .then((r) => (r && r.ok ? r.arrayBuffer() : null))
@@ -148,7 +156,7 @@ function favicon(url) {
       fs.mkdirSync(path.dirname(arq), { recursive: true }); fs.writeFileSync(arq, Buffer.from(b));
       _favs.set(h, 'data:image/png;base64,' + Buffer.from(b).toString('base64'));
     })
-    .catch((e) => { _favs.delete(h); _avisaErro('roda:151', e); });   // sem internet: tenta de novo na próxima abertura
+    .catch((e) => { _favs.delete(h); _avisaErro('roda:159', e); });   // sem internet: tenta de novo na próxima abertura
   return '';
 }
 /** A lista com os ícones dos programas (o Windows dá o ícone de cada .exe/.lnk). */
@@ -156,7 +164,7 @@ async function pcComIcones() {
   const L = pcLista(), { app } = require('electron');
   return Promise.all(L.map(async (x, i) => {
     let ico = _icones.get(x.caminho) || '';
-    if (!ico) { try { ico = (await app.getFileIcon(x.caminho, { size: 'large' })).toDataURL(); _icones.set(x.caminho, ico); } catch (e) { _avisaErro('roda:159', e); } }
+    if (!ico) { try { ico = (await app.getFileIcon(x.caminho, { size: 'large' })).toDataURL(); _icones.set(x.caminho, ico); } catch (e) { _avisaErro('roda:167', e); } }
     const sub = podeSub(x) ? subsDe(x).map((s) => (/^https?:/i.test(s.alvo) ? { nome: s.nome, ico: '🌐', img: favicon(s.alvo) || undefined } : { nome: s.nome, ico: '📁' })) : null;
     return { id: 'pc:' + i, nome: x.nome, ico, sub, subTipo: NAVEGADOR.test(_chaveSub(x)) ? 'site' : 'pasta' };
   }));
@@ -165,8 +173,8 @@ async function pcComIcones() {
 function pcAbrir(i) {
   const x = pcLista()[+i];
   if (!x) return false;
-  require('electron').shell.openPath(x.caminho).then((erro) => { if (erro) console.warn('[roda] não abriu ' + x.caminho + ': ' + erro); }, (e) => _avisaErro('roda:168', e));
+  require('electron').shell.openPath(x.caminho).then((erro) => { if (erro) console.warn('[roda] não abriu ' + x.caminho + ': ' + erro); }, (e) => _avisaErro('roda:176', e));
   return true;
 }
 
-module.exports = { favicon, subsDe, subAbrir, subAdicionar, subTirar, iniciar, parar, aoApertar, atalho, PADRAO, pcLer, pcSalvar, pcComIcones, pcAbrir, pcLista, maisUsados, contaUso, _teste: { gs: (f) => { _gs = f; }, emJogo: (f) => { _emJogo = f; }, frente: (f) => { _frente = f; }, zeraUso: () => { _uso = null; } } };
+module.exports = { pcTroca, favicon, subsDe, subAbrir, subAdicionar, subTirar, iniciar, parar, aoApertar, atalho, PADRAO, pcLer, pcSalvar, pcComIcones, pcAbrir, pcLista, maisUsados, contaUso, _teste: { gs: (f) => { _gs = f; }, emJogo: (f) => { _emJogo = f; }, frente: (f) => { _frente = f; }, zeraUso: () => { _uso = null; } } };

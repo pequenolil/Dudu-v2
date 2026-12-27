@@ -268,3 +268,12 @@ html.mini[data-sty=castelo] .pill{border-radius:50%!important;background:#10235a
 @keyframes pomoPulse{0%,100%{opacity:.75}50%{opacity:1}}
 html.mini .pomo-badge{display:none!important}
 
+/* jogos de icones por estilo (27/12): mais visiveis que os de linha, e o desenho do estilo manda na cor */
+.wb button.kit{opacity:.95;width:26px;height:26px}
+.wb button.kit:hover{opacity:1;background:none;transform:translateY(-1px)}
+.wb button.kit svg{width:22px;height:22px}
+.wb button.kit span{display:grid;place-items:center}
+.wb #pinb.kit[aria-pressed=true]{background:none}
+.wb #pinb.kit[aria-pressed=true] svg{transform:rotate(35deg)}
+.wb #micb.kit.listening,.wb #micb.kit.wake-on{background:none;filter:drop-shadow(0 0 4px #22c55e)}
+#mudob.kit .mudo{display:none}#mudob.kit[aria-pressed="true"] .som{display:none}#mudob.kit[aria-pressed="true"] .mudo{display:grid}

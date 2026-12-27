@@ -1906,6 +1906,7 @@
          if (look && window.estiloApply) {
            themeSet = true;
            window.estiloApply(document.documentElement, look);
+           try { if (window.IconesKit) window.IconesKit.aplicaBarra(document.documentElement.getAttribute('data-sty')); } catch (e) { /* esperado: sem os botões ainda */ }
            aplicaFora();
            ja = !!look.ja;
            if ((ja ? PH_JA : PH_PT) !== placeholders) { placeholders = ja ? PH_JA : PH_PT; placeholderIndex = 0; rotarPlaceholder(); }
@@ -1917,6 +1918,7 @@
      
      // visual salvo que veio junto com a abertura (index.html já aplicou antes de desenhar)
      if (!themeSet && window.__lookIni) { themeSet = true; aplicaFora(); }
+     try { if (window.IconesKit) window.IconesKit.aplicaBarra(document.documentElement.getAttribute('data-sty')); } catch (e) { /* esperado: sem os botões ainda */ }
      // Tema padrão só se nenhum tema (ex.: "castelo") já tiver sido recebido do main
      if (!themeSet && window.estiloApply && document.documentElement) {
        var defaultLook = {

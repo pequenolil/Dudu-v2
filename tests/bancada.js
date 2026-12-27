@@ -30,6 +30,10 @@ const g = B.argsExport('gif', '/t', 12, '/s/a.gif', 641, 361);
 checa('GIF: paleta própria e repete', g.includes('-loop') && /palettegen/.test(g.join(' ')) && g[g.length - 1] === '/s/a.gif');
 const m = B.argsExport('mp4', '/t', 24, '/s/a.mp4', 641, 361);
 checa('MP4: H.264 com lados pares e veryfast', /pad=642:362/.test(m.join(' ')) && m.includes('libx264') && m.includes('yuv420p') && m.includes('veryfast'));
+const wt = B.argsExport('webm', '/t', 12, '/s/a.webm', 640, 360, { transp: true }), wo = B.argsExport('webm', '/t', 12, '/s/a.webm', 640, 360);
+checa('WebM: VP9 com transparência só quando pedida', wt.includes('libvpx-vp9') && wt.includes('yuva420p') && wo.includes('yuv420p') && !wo.includes('yuva420p'));
+const ap = B.argsExport('apng', '/t', 12, '/s/a.png', 640, 360), gt = B.argsExport('gif', '/t', 12, '/s/a.gif', 640, 360, { transp: true });
+checa('APNG repete e GIF transparente corta o alfa', ap.includes('apng') && ap.includes('-plays') && /alpha_threshold/.test(gt.join(' ')));
 (async () => {
   const out = path.join(dir, 'pngs');
   const e = await B.exportar('png', [{ png, dur: 2 }, { png, dur: 1 }], 12, out);

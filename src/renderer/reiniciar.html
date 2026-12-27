@@ -36,6 +36,11 @@ button:hover,button:focus-visible{transform:translateY(-1px) scale(1.05)}
 .xm .t1,.xm .t0{display:none}
 .t2{display:none}.xm .t2{display:inline-flex}
 @media (prefers-reduced-motion:reduce){.wrap{animation:none}button:hover{transform:none}}
+/* Prata: o verde do visor é só para o campo de texto; aqui letra escura no metal e o botão azul do XP */
+[data-sty=prata] .ask,[data-sty=prata] .sub{color:#1b2430;text-shadow:0 1px 0 rgba(255,255,255,.8)}
+[data-sty=prata] button{color:#1b2430;border-color:#7d8796;background:linear-gradient(180deg,#fdfdfe,#dde2e9)}
+[data-sty=prata] #yes,[data-sty=prata] .xm #yes{color:#fff;border-color:#1f4fb0;background:linear-gradient(180deg,#5d9bf0,#2a64d4);text-shadow:0 1px 0 rgba(0,0,0,.3)}
+[data-sty=prata] #no:hover{background:linear-gradient(180deg,#fff,#e7ebf0)}
 </style>
 </head>
 <body>

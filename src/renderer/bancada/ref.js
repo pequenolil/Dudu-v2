@@ -60,6 +60,7 @@
     para(); R.atual = i; pos = 0; ini = 0; fim = Math.max(0, total() - 1);
     var b = $('rBarra'); b.max = Math.max(0, total() - 1); b.value = 0;
     $('refVazio').style.display = item() ? 'none' : '';
+    rastreando = false; cv.style.cursor = ''; rotuloRastro();
     lista(); tiraQuadros(); desenha();
     if (window.bancadaRefMudou) window.bancadaRefMudou();
   }
@@ -85,9 +86,154 @@
       var n = document.createElement('b'); n.textContent = i + 1;
       d.appendChild(c); d.appendChild(n);
       d.onclick = function () { para(); pos = i; desenha(); };
+      d.oncontextmenu = function (e) { e.preventDefault(); para(); pos = i; desenha(); if (!window.eizouMenu) return;
+        var n = it.quadros.length, itens = [
+          ['Apagar este quadro', function () { corta(it, function (k) { return k !== i; }); }, true],
+          ['Apagar do começo até aqui', function () { corta(it, function (k) { return k > i; }); }, true],
+          ['Apagar daqui até o fim', function () { corta(it, function (k) { return k < i; }); }, true]];
+        itens.push('-', ['Soltar numa janelinha', function () { soltar(it); }]);
+        itens.push('-', ['Keyframes → linha do tempo', function () { mandaKeys(false); }], ['Só os desenhos, sem repetidos → linha do tempo', function () { mandaKeys(true); }]);
+        if (ini > 0 || fim < n - 1) itens.push('-', ['Ficar só com o trecho [' + (ini + 1) + '–' + (fim + 1) + ']', function () { var a = ini, b = fim; corta(it, function (k) { return k >= a && k <= b; }); }, true]);
+        window.eizouMenu(e.clientX, e.clientY, itens); };
       box.appendChild(d);
     });
+    if ($('rKey') && $('rKey').classList.contains('on')) setTimeout(marcaKeys, 0);
   }
+  /* tira quadros do GIF ref (só aqui no Eizou; o arquivo original não muda) */
+  function corta(it, fica) {
+    var q = [], d = [];
+    it.quadros.forEach(function (bm, k) { if (fica(k)) { q.push(bm); d.push(it.durs[k]); } });
+    if (!q.length) { if (window.bancadaMsg) window.bancadaMsg('Tem que sobrar pelo menos um quadro.'); return; }
+    var tirou = it.quadros.length - q.length; it.quadros = q; it.durs = d; it.kf = null; it.rastro = null; it.cz = null; rotuloRastro();
+    pos = Math.min(pos, q.length - 1); ini = 0; fim = q.length - 1;
+    var b = $('rBarra'); b.max = Math.max(0, q.length - 1); b.value = pos;
+    tiraQuadros(); desenha(); if (window.bancadaRefMudou) window.bancadaRefMudou();
+    if (window.bancadaMsg) window.bancadaMsg('Tirei ' + tirou + (tirou > 1 ? ' quadros' : ' quadro') + ' do GIF ref (o arquivo original não muda).');
+  }
+  /* ---- keyframes (27/12, pedido do Lucas): 1) quadros iguais seguidos = o mesmo desenho segurado (animação "em 2"/"em 3");
+   * 2) entre os desenhos, é chave onde o movimento muda de direção (o caminho dobra), onde ele quase para (extremo,
+   * fim do "slow in") ou onde o desenho fica parado 3 quadros ou mais (pose). O primeiro e o último sempre são chave.
+   * É uma sugestão: a pessoa vê marcado na fileira e decide. */
+  function miniCinza(bm, nitido) {
+    /* pequeno e borrado: assim a diferença cresce junto com a distância do movimento (sem borrar, duas posições sem sobrepor dão sempre a mesma diferença) */
+    var L = nitido ? 64 : 24, w = L, h = Math.max(6, Math.round(L * bm.height / bm.width)), c = document.createElement('canvas'); c.width = w; c.height = h;
+    var g = c.getContext('2d', { willReadFrequently: true }); g.imageSmoothingQuality = 'high'; g.filter = nitido ? 'none' : 'blur(1.5px)'; g.drawImage(bm, 0, 0, w, h); g.filter = 'none';
+    var d = g.getImageData(0, 0, w, h).data, o = new Float32Array(w * h);
+    for (var i = 0, j = 0; i < d.length; i += 4, j++) o[j] = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+    return o;
+  }
+  function dif(a, b) { var s = 0; for (var i = 0; i < a.length; i++) s += Math.abs(a[i] - b[i]); return s / a.length / 255; }
+  function analisaKeys(it) {
+    if (it.kf) return it.kf;
+    var N = it.quadros.map(function (b) { return miniCinza(b, true); }), M = it.quadros.map(function (b) { return miniCinza(b, false); }), grupos = [];   // N: igual ou não (nítido) · M: quanto mexeu (borrado)
+    for (var i = 0; i < N.length; i++) { var g = grupos[grupos.length - 1]; if (g && dif(N[g.i], N[i]) < 0.006) g.n++; else grupos.push({ i: i, n: 1 }); }
+    var U = grupos.map(function (g) { return M[g.i]; }), m = U.map(function (u, k) { return k ? dif(U[k - 1], u) : 0; }), chave = new Set();
+    grupos.forEach(function (g, k) {
+      if (k === 0 || k === grupos.length - 1 || g.n >= 3) { chave.add(k); return; }
+      var s = m[k] + m[k + 1], dac = dif(U[k - 1], U[k + 1]);
+      if (s > 0.01 && dac / s < 0.55) chave.add(k);                                                  // dobrou / voltou
+      else if (k > 1 && k < grupos.length - 2 && m[k] < m[k - 1] * 0.6 && m[k + 1] > m[k] * 1.6) chave.add(k);   // quase parou
+    });
+    it.kf = { grupos: grupos, chave: chave, rep: new Set() };
+    grupos.forEach(function (g) { for (var q = g.i + 1; q < g.i + g.n; q++) it.kf.rep.add(q); });
+    return it.kf;
+  }
+  function marcaKeys() {
+    var it = item(), on = $('rKey').classList.contains('on') && it && it.tipo !== 'video';
+    $('rKeyMandar').hidden = !on;
+    var box = $('refQuadros'); [].forEach.call(box.children, function (d) { d.classList.remove('key', 'rep'); });
+    if (!on) { desenha(); return; }
+    var kf = analisaKeys(it);
+    kf.grupos.forEach(function (g, k) { var el = box.children[g.i]; if (el && kf.chave.has(k)) el.classList.add('key'); });
+    kf.rep.forEach(function (q) { var el = box.children[q]; if (el) el.classList.add('rep'); });
+    if (window.bancadaMsg) window.bancadaMsg(kf.chave.size + ' keyframes em ' + kf.grupos.length + ' desenhos (' + it.quadros.length + ' quadros; os apagadinhos são repetidos).');
+  }
+  function mandaKeys(soDesenhos) {
+    var it = item(); if (!it || it.tipo === 'video' || !window.bancadaQuadrosDe) return;
+    var kf = analisaKeys(it), idx = [];
+    kf.grupos.forEach(function (g, k) { if (soDesenhos || kf.chave.has(k)) idx.push(g.i); });
+    var durs = idx.map(function (q, n) { var fim = n + 1 < idx.length ? idx[n + 1] : it.quadros.length, s = 0; for (var x = q; x < fim; x++) s += it.durs[x] || 83; return s; });   // cada chave dura até a próxima (o tempo original)
+    var fps = Math.max(1, Math.min(30, Math.round(1000 / (Math.min.apply(null, it.durs) || 83))));
+    window.bancadaQuadrosDe(it.nome.replace(/\.\w+$/, '') + (soDesenhos ? ' (desenhos)' : ' (keyframes)'), idx.map(function (q) { return it.quadros[q]; }), durs,
+      { fps: [6, 8, 10, 12, 15, 24, 25, 30].reduce(function (a, f) { return Math.abs(f - fps) < Math.abs(a - fps) ? f : a; }, 12), msg: idx.length + (soDesenhos ? ' desenhos (sem os repetidos)' : ' keyframes') + ' na linha do tempo, cada um com o tempo que tinha no GIF.' });
+  }
+  /* ---------- rastrear um ponto (27/12): clica num ponto do GIF e o Eizou segue ele quadro a quadro (casamento de
+   * pedacinho em tons de cinza, procurando perto de onde ele estava indo). Desenha o caminho por cima — bom para
+   * estudar arcos, espaçamento e easing. Só GIF e imagens (vídeo: separe em quadros antes). */
+  var rastreando = false;
+  function cinzaDe(it, i) {
+    it.cz = it.cz || {}; if (it.cz[i]) return it.cz[i];
+    var bm = it.quadros[i], esc = Math.min(1, 480 / Math.max(bm.width, bm.height)), w = Math.max(1, Math.round(bm.width * esc)), h = Math.max(1, Math.round(bm.height * esc));
+    var c = document.createElement('canvas'); c.width = w; c.height = h; var g = c.getContext('2d', { willReadFrequently: true }); g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); g.drawImage(bm, 0, 0, w, h);
+    var d = g.getImageData(0, 0, w, h).data, a = new Float32Array(w * h);
+    for (var k = 0; k < a.length; k++) a[k] = d[k * 4] * 0.3 + d[k * 4 + 1] * 0.59 + d[k * 4 + 2] * 0.11;
+    return (it.cz[i] = { a: a, w: w, h: h, esc: esc });
+  }
+  /* pedaço (2r+1)² em volta de (x,y) */
+  function pedaco(A, x, y, r) { var n = 2 * r + 1, p = new Float32Array(n * n), k = 0; for (var j = -r; j <= r; j++) for (var i = -r; i <= r; i++) p[k++] = A.a[(y + j) * A.w + x + i]; return p; }
+  function variancia(p) { var m = 0, v = 0, i; for (i = 0; i < p.length; i++) m += p[i]; m /= p.length; for (i = 0; i < p.length; i++) v += (p[i] - m) * (p[i] - m); return v / p.length; }
+  /* acha em B o lugar mais parecido com o pedaço do quadro anterior (Tp) E com o do clique (T0), perto de (px,py).
+   * Comparar também com o do clique segura o ponto quando o desenho vai mudando (não escorrega para outro traço).
+   * Devolve [x, y, erro com o anterior, erro com o do clique] (erro médio por pixel). */
+  function casa(B, Tp, T0, px, py, r, S) {
+    var melhor = Infinity, bx = px, by = py, e1 = 0, e0 = 0, w = B.w, h = B.h, n = 2 * r + 1, nn = n * n;
+    for (var dy = -S; dy <= S; dy++) for (var dx = -S; dx <= S; dx++) {
+      var cx = px + dx, cy = py + dy; if (cx - r < 0 || cy - r < 0 || cx + r >= w || cy + r >= h) continue;
+      var s1 = 0, s0 = 0, k = 0, pen = (dx * dx + dy * dy) * 0.4 * nn;   // leve preferência por ficar perto do previsto
+      for (var j = -r; j <= r && s1 + 0.6 * s0 + pen < melhor; j++) { var ib = (cy + j) * w + cx; for (var i = -r; i <= r; i++, k++) { var b = B.a[ib + i], a = Tp[k] - b, c = T0[k] - b; s1 += a * a; s0 += c * c; } }
+      var s = s1 + 0.6 * s0 + pen;
+      if (s < melhor && k === nn) { melhor = s; bx = cx; by = cy; e1 = s1 / nn; e0 = s0 / nn; }
+    }
+    return [bx, by, e1, e0];
+  }
+  function rastreia(it, q0, fx, fy, soFrente) {
+    var n = it.quadros.length, pts = soFrente && it.rastro ? it.rastro.slice() : new Array(n).fill(null), C0 = cinzaDe(it, q0), r = 10, S = 24;
+    var x0 = Math.max(r, Math.min(C0.w - r - 1, Math.round(fx * C0.esc))), y0 = Math.max(r, Math.min(C0.h - r - 1, Math.round(fy * C0.esc)));
+    var T0 = pedaco(C0, x0, y0, r), v0 = Math.max(150, variancia(T0));   // v0: quanto o pedaço "tem desenho" (fundo liso rastreia mal)
+    pts[q0] = [x0 / C0.esc, y0 / C0.esc];
+    var pouco = variancia(T0) < 150;
+    if (soFrente) for (var z = q0 + 1; z < n; z++) pts[z] = null;   // corrigindo: refaz daqui para frente
+    (soFrente ? [1] : [1, -1]).forEach(function (dir) {
+      var x = x0, y = y0, vx = 0, vy = 0, Tp = T0, perdeu = 0;
+      for (var q = q0 + dir; q >= ini && q <= fim && q >= 0 && q < n; q += dir) {
+        var B = cinzaDe(it, q), m = casa(B, Tp, T0, Math.round(x + vx), Math.round(y + vy), r, S);
+        /* perdeu o ponto: nem parece com o anterior, nem com o do clique (virou, sumiu atrás de algo, corte de cena) */
+        if (m[2] > v0 * 0.9 && m[3] > v0 * 1.3) { if (++perdeu >= 2) break; continue; }
+        perdeu = 0;
+        vx = (m[0] - x) * 0.5 + vx * 0.5; vy = (m[1] - y) * 0.5 + vy * 0.5; x = m[0]; y = m[1]; Tp = pedaco(B, x, y, r);
+        pts[q] = [x / B.esc, y / B.esc];
+      }
+    });
+    if (pouco) msg('Esse ponto tem pouco desenho em volta (fundo liso): o rastro pode escorregar. Clique num traço ou num canto.');
+    it.rastro = pts; return pts.filter(Boolean).length;
+  }
+  function desenhaRastro(it, w) {
+    var pts = it.rastro; if (!pts) return;
+    var lw = Math.max(1.5, w / 400), seg = [];
+    ctx.save(); ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+    ctx.strokeStyle = 'rgba(0,200,255,.85)'; ctx.lineWidth = lw; ctx.beginPath();
+    var tem = false; pts.forEach(function (p) { if (!p) { tem = false; return; } if (tem) ctx.lineTo(p[0], p[1]); else ctx.moveTo(p[0], p[1]); tem = true; }); ctx.stroke();
+    pts.forEach(function (p, i) { if (!p) return; ctx.fillStyle = i === pos ? '#ff3b6b' : 'rgba(0,200,255,.95)'; ctx.beginPath(); ctx.arc(p[0], p[1], i === pos ? lw * 3 : lw * 1.6, 0, Math.PI * 2); ctx.fill(); });
+    ctx.restore();
+  }
+  function rotuloRastro() { var b = $('rRastro'), it = item(); if (!b) return; var tem = !!(it && it.rastro); b.classList.toggle('on', tem); b.textContent = tem ? 'Tirar rastro' : 'Rastrear ponto'; }
+  function trocaRastro() {
+    var it = item(), b = $('rRastro'); if (!it) return;
+    if (it.rastro) { it.rastro = null; rastreando = false; b.classList.remove('on'); b.textContent = 'Rastrear ponto'; desenha(); return; }
+    if (it.tipo === 'video') { msg('Para rastrear, separe o vídeo em quadros antes (Vídeo → quadros).'); return; }
+    rastreando = !rastreando; b.classList.toggle('on', rastreando); cv.style.cursor = rastreando ? 'crosshair' : '';
+    msg(rastreando ? 'Clique no ponto do GIF que você quer seguir (um olho, a ponta da mão…).' : '');
+  }
+  cv.addEventListener('click', function (e) {
+    var it = item(); if (!it || it.tipo === 'video') return;
+    var r = cv.getBoundingClientRect(), x = (e.clientX - r.left) * cv.width / r.width, y = (e.clientY - r.top) * cv.height / r.height;
+    if (!rastreando && it.rastro && e.shiftKey) {   // Shift+clique com rastro: o ponto certo neste quadro; refaz daqui para frente
+      var nn = rastreia(it, pos, x, y, true); desenha(); msg('Corrigido a partir do quadro ' + (pos + 1) + ' (' + nn + ' quadros com ponto).'); return;
+    }
+    if (!rastreando) return;
+    rastreando = false; cv.style.cursor = ''; msg('Seguindo o ponto…');
+    setTimeout(function () { var n = rastreia(it, pos, x, y); var b = $('rRastro'); b.classList.add('on'); b.textContent = 'Tirar rastro'; desenha(); msg('Ponto seguido em ' + n + ' de ' + total() + ' quadros' + (ini > 0 || fim < total() - 1 ? ' do trecho' : '') + '. Se ele errar ou parar, vá até o quadro e dê Shift+clique no lugar certo: ele refaz dali para frente.'); }, 30);
+  });
   function marcaQuadro() {
     var box = $('refQuadros'); if (box.hidden) return;
     var on = box.querySelector('.rq.on'); if (on) on.classList.remove('on');
@@ -115,6 +261,7 @@
       ctx.drawImage(img, 0, 0, w, h); ctx.globalAlpha = 1;
       if ($('rGrade').checked) { ctx.strokeStyle = 'rgba(255,80,80,.7)'; ctx.lineWidth = Math.max(1, w / 600); ctx.beginPath();
         for (var k = 1; k < 4; k++) { ctx.moveTo(w * k / 4, 0); ctx.lineTo(w * k / 4, h); ctx.moveTo(0, h * k / 4); ctx.lineTo(w, h * k / 4); } ctx.stroke(); }
+      desenhaRastro(it, w);
       $('rPos').textContent = (pos + 1) + ' / ' + total() + (ini > 0 || fim < total() - 1 ? '  [' + (ini + 1) + '–' + (fim + 1) + ']' : '');
       $('rBarra').value = pos;
       marcaQuadro();
@@ -137,7 +284,43 @@
   $('rBarra').oninput = function () { para(); pos = +this.value; desenha(); };
   $('rIni').onclick = function () { ini = Math.min(pos, fim); desenha(); };
   $('rFim').onclick = function () { fim = Math.max(pos, ini); desenha(); };
+  $('rKey').onclick = function () { this.classList.toggle('on'); marcaKeys(); };
+  $('rKeyMandar').onclick = function () { mandaKeys(false); };
+  $('rRastro').onclick = trocaRastro;
   $('rCebola').onchange = desenha; $('rGrade').onchange = desenha;
+  /* ---- GIF solto (27/12, pedido do Lucas): cada GIF pode virar uma janelinha flutuante por cima do Eizou, para
+   * ver vários ao mesmo tempo. Arrasta pelo título, muda o tamanho pelo canto, toca/pausa, transparência e fechar.
+   * A rodinha do mouse anda quadro a quadro. ---- */
+  var nSolto = 0;
+  function soltar(it) {
+    if (!it || !it.quadros || !it.quadros.length) { msg('Só dá para soltar GIF ou imagens (vídeo fica no painel).'); return; }
+    var j = document.createElement('div'); j.className = 'gifSolto'; nSolto++;
+    var w0 = Math.min(360, it.quadros[0].width), h0 = Math.round(w0 * it.quadros[0].height / it.quadros[0].width);
+    j.style.left = (120 + (nSolto % 6) * 30) + 'px'; j.style.top = (110 + (nSolto % 6) * 30) + 'px'; j.style.width = w0 + 'px';
+    j.innerHTML = '<div class="gsTit"><span></span><button class="gsPlay" title="Tocar / pausar">⏸</button><input type="range" min="20" max="100" value="100" title="Transparência"><button class="gsX" title="Fechar">✕</button></div><canvas></canvas>';
+    j.querySelector('span').textContent = it.nome;
+    document.body.appendChild(j);
+    var cv = j.querySelector('canvas'), g = cv.getContext('2d'), k = 0, toca = true, t = 0;
+    cv.width = it.quadros[0].width; cv.height = it.quadros[0].height; cv.style.aspectRatio = cv.width + '/' + cv.height;
+    var mostra = function () { g.clearRect(0, 0, cv.width, cv.height); g.drawImage(it.quadros[k], 0, 0); };
+    var passo = function () { if (!toca || !j.isConnected) return; mostra(); t = setTimeout(function () { k = (k + 1) % it.quadros.length; passo(); }, it.durs[k] || 83); };
+    passo();
+    var pl = j.querySelector('.gsPlay'), IC = { p: '▶', s: '⏸' };
+    pl.textContent = ''; pl.innerHTML = '<svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg>';
+    pl.onclick = function () { toca = !toca; clearTimeout(t); pl.innerHTML = toca ? '<svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg>' : '<svg viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></svg>'; if (toca) passo(); };
+    j.querySelector('input').oninput = function () { j.style.opacity = this.value / 100; };
+    j.querySelector('.gsX').onclick = function () { clearTimeout(t); j.remove(); };
+    cv.addEventListener('wheel', function (e) { e.preventDefault(); if (toca) pl.onclick(); k = (k + (e.deltaY > 0 ? 1 : -1) + it.quadros.length) % it.quadros.length; mostra(); }, { passive: false });
+    var tit = j.querySelector('.gsTit');
+    tit.addEventListener('pointerdown', function (e) {
+      if (e.target.closest('button,input')) return; e.preventDefault(); j.style.zIndex = 70 + (++nSolto); tit.setPointerCapture(e.pointerId);   // vem para a frente
+      var x0 = e.clientX - j.offsetLeft, y0 = e.clientY - j.offsetTop;
+      var mv = function (ev) { j.style.left = Math.max(0, ev.clientX - x0) + 'px'; j.style.top = Math.max(0, ev.clientY - y0) + 'px'; };
+      var up = function () { tit.removeEventListener('pointermove', mv); tit.removeEventListener('pointerup', up); };
+      tit.addEventListener('pointermove', mv); tit.addEventListener('pointerup', up);
+    });
+  }
+  $('rSoltar').onclick = function () { soltar(item()); };
   $('rTiraBt').onclick = function () { this.classList.toggle('on'); tiraQuadros(); marcaQuadro(); if (window.bancadaRedimensiona) setTimeout(window.bancadaRedimensiona, 0); };
   $('rVel').onchange = function () { vel = +this.value || 1; };
   $('rFecha').onclick = function () { para(); mostra(false); };

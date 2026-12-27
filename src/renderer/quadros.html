@@ -106,6 +106,7 @@ html.wsty header button:not(.pri){color:var(--nbarink);border-color:color-mix(in
         <span class="n" id="cont"></span><span class="sp"></span>
         <button id="copiar" type="button" title="Copiar este quadro (para colar no Clip Studio, Discord…)">Copiar</button>
         <button id="pasta" type="button">Abrir pasta</button>
+        <button id="eiz" type="button" title="Abre no Eizou (programa de animação do Du-Du). Com quadros escolhidos (Ctrl+clique ou Shift+clique para um trecho), só eles">Abrir no Eizou</button>
         <button id="anim" type="button" hidden title="Abre estes quadros no visor de referência (GIF ref) do Animatrix. Com quadros escolhidos (Ctrl+clique), só eles">Abrir no Animatrix</button>
       </div>
     </div>
@@ -122,7 +123,7 @@ html.wsty header button:not(.pri){color:var(--nbarink);border-color:color-mix(in
 (function(){
   if(window.estiloJanela)window.estiloJanela();
   var Q=window.api&&window.api.quadros,$=function(i){return document.getElementById(i)};
-  var quadros=[],atual=0,fps=24,pasta="",sel={},tocando=null,rodando=false;
+  var quadros=[],atual=0,fps=24,pasta="",sel={},tocando=null,rodando=false,atualSel=0,tituloQ="";
   var url=function(p){return "file:///"+String(p).replace(/\\/g,"/").split("/").map(encodeURIComponent).join("/").replace(/^\/+/,"").replace(/^([A-Za-z])%3A/,"$1:")};
   function st(t,tipo){$("st").textContent=t||"";$("st").className=tipo||""}
   function prog(p){$("prog").style.display=p==null?"none":"block";$("prog").firstElementChild.style.width=(p||0)+"%"}
@@ -153,7 +154,7 @@ html.wsty header button:not(.pri){color:var(--nbarink);border-color:color-mix(in
 
   /* ---- visualizador ---- */
   function mostra(r){
-    quadros=r.quadros||[];fps=+r.fps||24;pasta=r.pasta||"";sel={};atual=0;
+    quadros=r.quadros||[];fps=+r.fps||24;pasta=r.pasta||"";sel={};atual=0;atualSel=0;tituloQ=r.titulo||"";
     $("vazio").style.display="none";$("ver").style.display="flex";
     var g=$("miniaturas");g.textContent="";
     quadros.forEach(function(q,i){var d=document.createElement("div");d.className="mi";d.dataset.i=i;var im=document.createElement("img");im.loading="lazy";im.decoding="async";im.src=url(q);im.alt="";var s=document.createElement("span");s.textContent=i+1;d.appendChild(im);d.appendChild(s);g.appendChild(d)});
@@ -167,7 +168,7 @@ html.wsty header button:not(.pri){color:var(--nbarink);border-color:color-mix(in
     var m=document.querySelector('.mi[data-i="'+atual+'"]');if(m){m.classList.add("atual");m.scrollIntoView({block:"nearest"})}
   }
   function marcaSel(){var n=Object.keys(sel).length;$("salvar").disabled=!n;$("selTxt").textContent=n?(n===1?"1 quadro escolhido":n+" quadros escolhidos"):"Clique = ir para o quadro · Ctrl+clique = escolher";document.querySelectorAll(".mi").forEach(function(d){d.classList.toggle("sel",!!sel[d.dataset.i])})}
-  $("miniaturas").addEventListener("click",function(e){var d=e.target.closest(".mi");if(!d)return;var i=+d.dataset.i;if(e.ctrlKey||e.metaKey){if(sel[i])delete sel[i];else sel[i]=1;marcaSel()}else{pausa();vai(i)}});
+  $("miniaturas").addEventListener("click",function(e){var d=e.target.closest(".mi");if(!d)return;var i=+d.dataset.i;if(e.shiftKey){var a=Math.min(atualSel,i),b=Math.max(atualSel,i);for(var k=a;k<=b;k++)sel[k]=1;marcaSel();return}if(e.ctrlKey||e.metaKey){if(sel[i])delete sel[i];else sel[i]=1;atualSel=i;marcaSel()}else{atualSel=i;pausa();vai(i)}});   /* Shift+clique: escolhe o trecho todo (27/12) */
   function pausa(){if(tocando){clearInterval(tocando);tocando=null;$("play").textContent="▶ Tocar"}}
   function toca(){if(tocando){pausa();return}if(!quadros.length)return;$("play").textContent="❚❚ Pausar";tocando=setInterval(function(){vai(atual+1)},Math.max(16,1000/(fps*(+$("vel").value||1))))}
   $("play").onclick=toca;$("vel").onchange=function(){if(tocando){pausa();toca()}};
@@ -177,6 +178,8 @@ html.wsty header button:not(.pri){color:var(--nbarink);border-color:color-mix(in
   $("pasta").onclick=function(){if(pasta)Q.abrirPasta(pasta)};
   /* Animatrix (programa de animação): o botão só aparece se ele estiver no PC */
   if(Q&&Q.animatrix)Q.animatrix().then(function(r){$("anim").hidden=!(r&&r.tem)}).catch(function(){});
+  $("eiz").onclick=function(){if(!pasta||!Q.abrirEizou)return;var es=Object.keys(sel).filter(function(k){return sel[k]}).sort(function(a,b){return a-b}).map(function(k){return quadros[+k]&&(quadros[+k].caminho||quadros[+k])}).filter(Boolean);
+    Q.abrirEizou({pasta:pasta,quadros:es,fps:fps,titulo:tituloQ}).then(function(r){if(r)st(r.msg||"",r.ok?"ok":"er")})};
   $("anim").onclick=function(){if(!pasta||!Q.abrirAnimatrix)return;var es=Object.keys(sel).filter(function(k){return sel[k]}).map(function(k){return quadros[+k]&&(quadros[+k].caminho||quadros[+k])}).filter(Boolean);
     Q.abrirAnimatrix({pasta:pasta,quadros:es}).then(function(r){if(r)st(r.msg||"",r.ok?"ok":"er")})};
   $("salvar").onclick=async function(){var cs=Object.keys(sel).map(function(i){return quadros[+i]});var r=await Q.salvar({destino:$("destino").value,caminhos:cs});st(r&&r.msg||"",r&&r.ok?"ok":"er");if(r&&r.ok){sel={};marcaSel()}};

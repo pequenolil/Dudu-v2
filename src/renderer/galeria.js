@@ -91,14 +91,12 @@
   }
   function abas() {
     const nav = $('#abas'); if (!nav) return;
-    const L = S.quadros || [];
     const semFiltro = !Object.keys(S.filtro || {}).length;
     const b = (txt, on, fn, tt) => el('button', { class: on ? 'on' : '', text: txt, title: tt || txt, onclick: fn });
     nav.replaceChildren(
       b('Todos', S.vista === 'tudo' && semFiltro && !S.texto, () => { S.texto = ''; const q = $('#q'); if (q) q.value = ''; vista('tudo'); }),
       b('Pastas', S.vista === 'quadros', () => vista('quadros'), 'Suas pastas e coleções, com capa'),
-      b('GIFs', S.vista === 'tudo' && mesmoFiltro(S.filtro, { animado: true }), async () => { if (G.gifs) { toast('Conferindo os GIFs…'); try { await G.gifs(); } catch (e) { console.warn('[galeria] gifs:', e && e.message); } } S.vista = 'tudo'; S.filtro = { animado: true }; marcaNav(); carregar(); }, 'Só os GIFs que mexem (animam ao passar o mouse)'),
-      ...L.slice(0, 60).map((x) => b(x.nome, S.vista === 'tudo' && mesmoFiltro(S.filtro, x.filtro), () => { S.vista = 'tudo'; S.filtro = Object.assign({}, x.filtro); marcaNav(); carregar(); }, x.nome + ' · ' + x.n + ' imagens')));
+      b('GIFs', S.vista === 'tudo' && mesmoFiltro(S.filtro, { animado: true }), async () => { if (G.gifs) { toast('Conferindo os GIFs…'); try { await G.gifs(); } catch (e) { console.warn('[galeria] gifs:', e && e.message); } } S.vista = 'tudo'; S.filtro = { animado: true }; marcaNav(); carregar(); }, 'Só os GIFs que mexem (animam ao passar o mouse)'));   // (27/12) sem uma aba por pasta: o Lucas quer tudo junto; as pastas ficam em "Pastas"
     const on = nav.querySelector('.on'); if (on && on.scrollIntoView) on.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }
   async function mostraQuadros() {

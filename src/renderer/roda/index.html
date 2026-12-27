@@ -8,6 +8,7 @@
      Visual próprio do Du-Du. -->
 <link rel="stylesheet" href="../shared/estilos.css">
 <script src="../shared/estilos.js"></script>
+<script src="../shared/icones-kit.js"></script>
 <script src="../shared/pergunta.js"></script>
 <script src="../shared/sons-ui.js" data-prog="roda"></script>
 <style>
@@ -121,6 +122,11 @@ html[data-sty=asfalto] #c b{font-size:19px;font-weight:500}
 html[data-sty=asfalto] #pg{font-size:15px;font-weight:500}
 html[data-sty=asfalto] #pg button{color:hsl(var(--h) 75% 58%)!important;font-size:22px}
 html[data-sty=asfalto] .num{display:none}
+/* arrumar a roda arrastando */
+#arrIco{position:fixed;z-index:50;width:46px;height:46px;margin:-23px 0 0 -23px;display:grid;place-items:center;font-size:30px;pointer-events:none;filter:drop-shadow(0 6px 10px rgba(0,0,0,.45));transform:scale(1.15)}
+#arrIco img{width:40px;height:40px;object-fit:contain}
+body.arrumando #icos>*{transition:opacity .15s}
+body.arrumando{cursor:var(--cur-mover,grabbing)}
 </style>
 </head>
 <body>
@@ -179,7 +185,8 @@ html[data-sty=asfalto] .num{display:none}
   function api(){ return window.api && window.api.roda; }
   /* aba 1: programas do Du-Du; aba 2: programas do PC que a pessoa escolheu (ou "escolher programas") */
   var ICONES = {};   // ícones trocados pela pessoa (botão direito numa fatia): { id: data URL }
-  function info(k){ var r = k && typeof k === "object" ? [k.nome, k.ico || "🖥️"] : (NOMES[k] || [k, "•"]); var c = ICONES[idDe(k)]; return c ? [r[0], c] : r; }
+  function info(k){ var r = k && typeof k === "object" ? [k.nome, k.ico || "🖥️"] : (NOMES[k] || [k, "•"]); var c = ICONES[idDe(k)]; if (c) return [r[0], c];
+    var kt = typeof k === "string" && window.IconesKit && window.IconesKit.programa ? window.IconesKit.programa(document.documentElement.getAttribute("data-sty"), k, function(){ try { desenha(); } catch (e) { /* esperado: roda fechando */ } }) : ""; return kt ? [r[0], kt] : r; }   // ícone do programa no estilo da barra (27/12)
   function idDe(k){ return k && typeof k === "object" ? k.id : k; }
   var ROT = ["Du-Du", "PC"];
   function montaPags(dudu, pc, ctx){ ITENS = dudu || []; PAGS = [ITENS.slice(0, POR_PAG), (pc && pc.length) ? pc.slice(0, POR_PAG) : [{ id: "pc:+", nome: "Escolher programas do PC", ico: "➕" }]]; ROT = ["Du-Du", "PC"];
@@ -298,6 +305,7 @@ html[data-sty=asfalto] .num{display:none}
   function subsDoItem(k){
     if (k && typeof k === "object" && Array.isArray(k.sub)) return { tipo: "pc", i: +String(k.id).split(":")[1], subTipo: k.subTipo, itens: k.sub.slice(0, 8), mais: k.sub.length < 8 };
     if (k === "mural" && SUBD.mural && SUBD.mural.length) return { tipo: "neb", itens: SUBD.mural.slice(0, 8), mais: false };
+    if (typeof k === "string" && SUBD[k] && SUBD[k].length) return { tipo: "dudu", itens: SUBD[k].slice(0, 8), mais: false };   // ex.: comandos do Spotify (27/12)
     return null;
   }
   function mostraSub(i){
@@ -394,7 +402,7 @@ html[data-sty=asfalto] .num{display:none}
     po.classList.toggle("on", longe && sel >= 0);
     if (longe) po.setAttribute("transform", "rotate(" + (Math.atan2(dy, dx) * 180 / Math.PI).toFixed(1) + " " + C + " " + C + ")");
   }
-  document.addEventListener("pointermove", function(e){ var js = qualSub(px(e), py(e)); if (js >= 0) { marcaSub(js); return; } if (SUBSEL >= 0) marcaSub(-1); var i = qualDir(px(e), py(e)); if (i !== sel) marca(i); aponta(px(e), py(e)); if (gesto && !gesto.mexeu && Math.abs(e.clientX - gesto.x) + Math.abs(e.clientY - gesto.y) > 6) gesto.mexeu = true; });
+  document.addEventListener("pointermove", function(e){ if (gesto && Math.abs(e.clientX - gesto.x) + Math.abs(e.clientY - gesto.y) > 10) gesto.longe = true; if (ARR) { moveArrumar(e); return; } var js = qualSub(px(e), py(e)); if (js >= 0) { marcaSub(js); return; } if (SUBSEL >= 0) marcaSub(-1); var i = qualDir(px(e), py(e)); if (i !== sel) marca(i); aponta(px(e), py(e)); if (gesto && !gesto.mexeu && Math.abs(e.clientX - gesto.x) + Math.abs(e.clientY - gesto.y) > 6) gesto.mexeu = true; });
   document.addEventListener("pointerdown", function(e){
     if (e.target.closest && e.target.closest("#pg")) return;
     if (e.button === 2) {   // botão direito: numa fatia, trocar o ícone; numa filha do anel, o contextmenu tira; no resto, fecha
@@ -406,12 +414,16 @@ html[data-sty=asfalto] .num{display:none}
     if (e.button !== 0) return;
     if (qualSub(px(e), py(e)) >= 0) { gesto = { x: e.clientX, y: e.clientY, mexeu: false, meio: false, sub: true }; try { document.documentElement.setPointerCapture(e.pointerId); } catch (er) { /* esperado: sem captura */ } return; }   // em cima de uma filha (site/pasta): não marca a fatia de baixo, senão o anel troca e o clique cai no programa errado
     gesto = { x: e.clientX, y: e.clientY, mexeu: false, meio: qualDir(px(e), py(e)) < 0 };
+    /* segurar numa fatia (0,45 s) liga o "arrumar": arraste até outra fatia e solte para trocar os dois de lugar */
+    var iSeg = qualDir(px(e), py(e)), kSeg = iSeg >= 0 ? pagina()[iSeg] : null;
+    if (kSeg && abaAtual() && idDe(kSeg) !== "pc:+") { var gs = gesto; gs.tSeg = setTimeout(function(){ if (gesto === gs && !gs.longe) comecaArrumar(iSeg, kSeg, gs.x, gs.y); }, 450); }
     try { document.documentElement.setPointerCapture(e.pointerId); } catch (er) { /* esperado: sem captura, o gesto vale só dentro da janela */ }
     if (!gesto.meio) marca(qualDir(px(e), py(e)));
   });
   document.addEventListener("pointerup", function(e){
     if (!gesto || e.button !== 0) return;
-    var g = gesto; gesto = null;
+    var g = gesto; gesto = null; clearTimeout(g.tSeg);
+    if (ARR) return fimArr(e);
     try { document.documentElement.releasePointerCapture(e.pointerId); } catch (er) { /* esperado: captura já solta */ }
     var js2 = qualSub(px(e), py(e)); if (js2 >= 0) { escolheSub(js2); return; }
     var i = qualDir(px(e), py(e));
@@ -419,6 +431,26 @@ html[data-sty=asfalto] .num{display:none}
     else if (g.meio && !g.mexeu) fecha();   // clique no meio: fecha (como antes)
   });
   document.addEventListener("contextmenu", function(e){ e.preventDefault(); });
+  /* ---- arrumar a roda arrastando (pedido do Lucas, 27/12) ---- */
+  var ARR = null;
+  function comecaArrumar(i, k, x, y){
+    var fl = document.createElement("div"); fl.id = "arrIco"; var ic = info(k)[1];
+    if (/^(data:|\.\.\/|https?:|file:)/.test(ic) || /\.(svg|png|webp|ico)$/i.test(ic)) { var im = document.createElement("img"); im.src = ic; im.alt = ""; fl.appendChild(im); } else fl.textContent = ic;
+    fl.style.left = x + "px"; fl.style.top = y + "px"; document.body.appendChild(fl);
+    ARR = { i: i, k: k, fl: fl }; document.body.classList.add("arrumando"); mostraSub(-1); som("abre", i);
+  }
+  function moveArrumar(e){ ARR.fl.style.left = e.clientX + "px"; ARR.fl.style.top = e.clientY + "px"; var j = qualDir(px(e), py(e)); if (j !== sel) marca(j); }
+  function fimArr(e){ try { document.documentElement.releasePointerCapture(e.pointerId); } catch (er) { /* esperado: captura já solta */ } terminaArrumar(qualDir(px(e), py(e))); }
+  function terminaArrumar(j){
+    var a = ARR; ARR = null; a.fl.remove(); document.body.classList.remove("arrumando");
+    if (j < 0 || j === a.i) { desenha(); return; }
+    var L = pagina(), aba = abaAtual();
+    if (j >= L.length) L.push(L.splice(a.i, 1)[0]); else { var t = L[a.i]; L[a.i] = L[j]; L[j] = t; }
+    desenha(); som("abre", j);
+    var r = api(); if (!r) return;
+    if (aba === "dudu" && r.ordem) { ITENS = L.concat(ITENS.slice(L.length)); r.ordem(ITENS.map(idDe)); }
+    else if (aba === "pc" && r.pcTroca) r.pcTroca(a.i, j);
+  }
   document.addEventListener("wheel", function(e){ var tot = PAGS.length; if (tot < 2) return; pag = (pag + (e.deltaY > 0 ? 1 : tot - 1)) % tot; desenha(); }, { passive: true });
   document.getElementById("ant").onclick = function(){ var tot = PAGS.length; pag = (pag + tot - 1) % tot; desenha(); };
   document.getElementById("prox").onclick = function(){ var tot = PAGS.length; pag = (pag + 1) % tot; desenha(); };

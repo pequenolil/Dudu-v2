@@ -39,6 +39,7 @@ main{padding:12px 24px 0}
 /* avançadas: escondidas em cada grupo até pedir */
 .adv{display:block;margin:2px 0 6px auto;border:0;padding:4px 6px;font-size:12px;color:var(--mu);background:transparent}
 .adv:hover{color:var(--ac)}
+.row.sub{margin-left:16px}.row.sub b{font-weight:500}
 .row.av{border-left:3px solid color-mix(in srgb,var(--ac) 45%,transparent)}
 /* resultados da busca */
 .rt{font-size:11px;color:var(--mu);margin:12px 2px 4px}
@@ -142,7 +143,7 @@ if(window.estiloJanela)window.estiloJanela();   // segue o visual da barra ("Men
       ["o","sonsUI","Sons dos programas","Máquina de escrever, teclado mecânico, bolha, 8-bit… ou mudo. Vale pra roda, Galeria, Mural, Tarefas, Diário e Eizou","Escolher"]]],
     ["voz","Voz e inteligência","Chamar por voz, IA e machine learning",[
       ["o","chaves","IA, voz e chaves","Provedores de IA, IAs grátis, voz (Fish/ElevenLabs) e as chaves de API","Abrir"],
-      ["t","marcarAuto","Marcar pastas novas sozinho","Uma vez por dia, com o PC parado, a IA marca só as pastas e programas novos (para achar pelo assunto). Teto de US$ 0,05 por dia, pela chave do OpenRouter. Por comando: “marcar pastas”"],
+      ["t","marcarAuto","Marcar pastas novas sozinho","Uma vez por dia, com o PC parado, a IA marca só as pastas e programas novos (para achar pelo assunto), com o teto por dia escolhido abaixo, pela chave do OpenRouter. Por comando: “marcar pastas”"],
       ["t","wake","Ouvir quando eu chamo “Dudu”","Diga “Dudu” e o comando (fica tudo no seu PC). F1: aperte uma vez e fale. Por voz: “ativar/desativar wake word”"],
       ["t","ml","Machine learning local","Baixa um modelo pequeno (~120 MB) e roda no seu PC: comandos sem gastar tokens, busca pelo sentido e memória das partidas. Por voz: “ativar/desativar machine learning”"],
       ["t","mlCache","Reaproveitar respostas parecidas","Pergunta quase igual a uma recente (até 7 dias) recebe a mesma resposta, sem gastar tokens. Nunca vale para hora, data, clima ou tela. Precisa do machine learning ligado"]]],
@@ -254,7 +255,37 @@ if(window.estiloJanela)window.estiloJanela();   // segue o visual da barra ("Men
     else if(it[0]==="c"){c=document.createElement("button");c.textContent={auto:"Automático",sempre:"Sempre",nunca:"Nunca"}[S[it[1]]]||"Automático";c.onclick=function(){window.api.cfgToggle(it[1],true).then(carrega)}}
     else{c=document.createElement("button");c.className="sw"+(S[it[1]]?" on":"");c.setAttribute("role","switch");c.setAttribute("aria-checked",!!S[it[1]]);c.title=it[2];
       c.onclick=function(){alterna(it[1],!S[it[1]])}}
-    r.appendChild(c);box.appendChild(r)}
+    r.appendChild(c);box.appendChild(r);
+    if(it[1]==="marcarAuto")marcacao(box)}
+  /* Marcação automática das pastas: última vez, próxima, quanto gastou, teto por dia e "Marcar agora" */
+  function quando(ms){
+    if(!ms)return "nunca";
+    var d=new Date(ms),hoje=new Date(),am=new Date();am.setDate(hoje.getDate()+1);var on=new Date();on.setDate(hoje.getDate()-1);
+    var h=String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0");
+    if(d.toDateString()===hoje.toDateString())return "hoje às "+h;
+    if(d.toDateString()===am.toDateString())return "amanhã às "+h;
+    if(d.toDateString()===on.toDateString())return "ontem às "+h;
+    return d.toLocaleDateString("pt-BR",{day:"2-digit",month:"2-digit"})+" às "+h}
+  var US=function(n){return "US$ "+(+n||0).toFixed(3).replace(".",",")};
+  function marcacao(box){
+    var m=S.marcacao;if(!m)return;
+    var r=document.createElement("div");r.className="row sub";
+    var t=document.createElement("div");t.className="t";
+    var b=document.createElement("b");
+    var s=document.createElement("span");
+    if(m.rodando){b.textContent="Marcando agora…";s.textContent=(m.texto||"")+" Gasto até agora: "+US(m.gastoAgora)+"."}
+    else{
+      var u=m.ultRes;
+      b.textContent="Última marcação: "+quando(m.ult)+(m.ligado?" · próxima: "+(m.proxima&&m.proxima>Date.now()?quando(m.proxima):"assim que o PC ficar parado"):" · automática desligada");
+      s.textContent=(u?"Da última vez: "+(u.pastas||0)+" pastas e "+(u.programas||0)+" programas novos, "+US(u.gasto)+". ":"")+(m.texto||"")}
+    t.appendChild(b);t.appendChild(s);r.appendChild(t);
+    var bt=document.createElement("button");bt.textContent=m.rodando?"Marcando…":"Marcar agora";bt.disabled=!!m.rodando;
+    bt.onclick=function(){bt.disabled=true;bt.textContent="Começando…";
+      Promise.resolve(window.api.arquivosMarcarAgora&&window.api.arquivosMarcarAgora()).then(function(x){if(x&&!x.ok){bt.textContent="Marcar agora";bt.disabled=false;s.textContent=x.msg}else carrega()},function(){bt.disabled=false;bt.textContent="Marcar agora"})};
+    r.appendChild(bt);box.appendChild(r);
+    selecao(box,"Teto por dia da marcação","O máximo que a marcação automática pode gastar por vez, pela chave do OpenRouter. Pastas novas que sobrarem ficam pro dia seguinte",
+      [[0.05,"US$ 0,05"],[0.1,"US$ 0,10"],[0.25,"US$ 0,25"],[0.5,"US$ 0,50"],[1,"US$ 1,00"]],m.limite,function(v){return window.api.cfgToggle("arquivos.marcar.autoLimite",+v)});
+    box.lastChild.classList.add("sub")}
   function rapidos(){
     var R=document.getElementById("rapidos");R.textContent="";
     var h=document.createElement("div");h.className="sec";h.textContent="Mais usados";R.appendChild(h);
@@ -349,7 +380,7 @@ if(window.estiloJanela)window.estiloJanela();   // segue o visual da barra ("Men
     sel.onchange=function(){grava(sel.value).then(carrega)};
     r.appendChild(sel);box.appendChild(r)}
   /* uso de RAM ao vivo enquanto o Desempenho está aberto */
-  setInterval(function(){var ae=document.activeElement;if(ABERTOS["Desempenho"]&&!document.hidden&&!gradeAberta&&!Q.value.trim()&&!(ae&&ae.tagName==="SELECT"))carrega()},8000);
+  setInterval(function(){var ae=document.activeElement;if((ABERTOS["Desempenho"]||(S.marcacao&&S.marcacao.rodando))&&!document.hidden&&!gradeAberta&&!Q.value.trim()&&!(ae&&ae.tagName==="SELECT"))carrega()},8000);
   /* lições e guia rápido (lá em cima) */
   function abreLicao(alvo){try{window.api.tutorialAbrir(alvo)}catch(_){window.api.cfgOpen("tutorial")}}
   document.getElementById("aprender").onclick=function(){abreLicao("aprender")};

@@ -18,6 +18,7 @@
  */
 const { app, ipcMain, shell, clipboard, utilityProcess } = require('electron');
 const fs = require('fs');
+const { avisa: _avisaErro } = require('../../utils/aviso-erro');
 const os = require('os');
 const path = require('path');
 const { execFile } = require('child_process');
@@ -613,6 +614,7 @@ function _autoMarca(agora) {
   const limite = Math.max(0.05, Math.min(1, +config.get('arquivos.marcar.autoLimite', 0.05) || 0.05));
   const r = M.iniciar({ oque: 'tudo', limite, pastas: _pastasParaMarcar, aoTerminar: (st) => {
     const np = st.pastasFeitas || 0, ng = st.progFeitos || 0;
+    _state().set('arquivos.marcar.autoRes', { fim: Date.now(), pastas: np, programas: ng, gasto: +(st.gasto || 0) || 0 });   // tela Configurações mostra a última
     if (!np && !ng) return;   // nada novo: não incomoda
     const partes = [];
     if (np) partes.push(np + (np === 1 ? ' pasta nova' : ' pastas novas'));
@@ -653,6 +655,8 @@ function iniciar() {
   ipcMain.handle('arquivos:listar', async (_e, pasta) => { const r = await listar(pasta); return { ok: r.ok, itens: r.itens.map(_itemTela), mais: r.mais || 0, msg: r.msg }; });
   try { ipcMain.removeHandler('arquivos:miniatura'); } catch (_) {}
   ipcMain.handle('arquivos:miniatura', (_e, caminho, tam) => miniatura(caminho, tam));
+  try { ipcMain.removeHandler('arquivos:marcarAgora'); } catch (_) { /* esperado: ainda não havia handler */ }
+  ipcMain.handle('arquivos:marcarAgora', () => marcarAgoraAuto());   // Configurações › Marcar agora
   /* arrastar da lista da barra para outro programa (Discord, Clip Studio, Explorer…) */
   ipcMain.removeAllListeners('arquivos:arrastar');
   ipcMain.on('arquivos:arrastar', async (e, caminho) => {
@@ -679,4 +683,24 @@ function revarrer() { if (_filho) _filho.postMessage({ tipo: 'revarrer' }); else
 
 /* só para os testes: finge a lista de arquivos pronta (o índice de verdade roda num processo à parte) */
 function _prontoParaTeste() { _filho = _filho || { postMessage() {}, kill() {} }; _est.fase = 'pronto'; return true; }
-module.exports = { _autoMarca, autoMarcaLigado, _prontoParaTeste, marcar, pararMarcacao, comandoPrograma, contagem, comandoLivre, nomeSolto, pareceNomeSolto, _saidas, _semDesenho, listar, iniciar, parar, buscar, abrir, miniatura, comando, pedido, pareceArquivo, textoEstado, revarrer, discos, entendeIA, _teste: { ordenaPorUso: _ordenaPorUso, lembraAberto, peso: _peso, abertos: () => _abertosCarrega(), resetAbertos: () => { _abertos = {}; }, deDentro: _deDentro, mostrados: _mostrados, setEs: (v) => { _es = v; }, daGaleria: _daGaleria, iaCache: _iaCache, setPausa: (v) => { _iaPausa = v; } } };
+/** Configurações › "Marcar pastas novas sozinho": última e próxima marcação, gasto, teto e se está rodando agora. */
+function marcacaoInfo() {
+  const ult = +_state().get('arquivos.marcar.autoUlt', 0) || 0;
+  const res = _state().get('arquivos.marcar.autoRes', null);
+  let st = {}, texto = '';
+  try { const M = require('./marcador'); st = M.estado(); texto = M.textoEstado(); } catch (e) { _avisaErro('busca-arquivos:691', e); }
+  return {
+    ligado: autoMarcaLigado(), ult, proxima: ult ? ult + AUTO_INTERVALO : 0,
+    limite: Math.max(0.05, Math.min(1, +config.get('arquivos.marcar.autoLimite', 0.05) || 0.05)),
+    ultRes: res && typeof res === 'object' ? res : null,
+    rodando: !!st.rodando, gastoAgora: +st.gasto || 0, texto
+  };
+}
+/** "Marcar agora" das Configurações: a mesma marcação automática, sem esperar o dia nem o PC parado. */
+function marcarAgoraAuto() {
+  const r = _autoMarca(true) || {};
+  const M = { lista: 'A lista de arquivos ainda está sendo feita. Tenta de novo daqui a pouco.', rodando: 'Já está marcando.' };
+  return { ok: !!r.ok, msg: r.ok ? 'Marcando agora.' : (M[r.motivo] || r.msg || 'Não deu para marcar agora.') };
+}
+
+module.exports = { marcacaoInfo, marcarAgoraAuto, _autoMarca, autoMarcaLigado, _prontoParaTeste, marcar, pararMarcacao, comandoPrograma, contagem, comandoLivre, nomeSolto, pareceNomeSolto, _saidas, _semDesenho, listar, iniciar, parar, buscar, abrir, miniatura, comando, pedido, pareceArquivo, textoEstado, revarrer, discos, entendeIA, _teste: { ordenaPorUso: _ordenaPorUso, lembraAberto, peso: _peso, abertos: () => _abertosCarrega(), resetAbertos: () => { _abertos = {}; }, deDentro: _deDentro, mostrados: _mostrados, setEs: (v) => { _es = v; }, daGaleria: _daGaleria, iaCache: _iaCache, setPausa: (v) => { _iaPausa = v; } } };

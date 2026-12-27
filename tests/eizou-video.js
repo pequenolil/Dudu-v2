@@ -1,0 +1,20 @@
+'use strict';
+/* Eizou: vídeo → GIF (27/12). Confere a leitura dos metadados do ffmpeg, a montagem das cenas e os argumentos do recorte. */
+const path = require('path');
+global._avisaErro = global._avisaErro || (() => {});
+const V = require(path.join(__dirname, '..', 'src', 'main', 'features', 'bancada', 'video.js'));
+let falhas = 0; const checa = (d, ok, info) => { console.log((ok ? '  ok   ' : '  FALHA ') + d + (ok ? '' : ' — ' + (info || ''))); if (!ok) falhas++; };
+const txt = 'frame:0    pts:12   pts_time:1.5\nlavfi.scene_score=0.61\nframe:1    pts:40   pts_time:5\nlavfi.scene_score=0.4\n';
+const m = V.lerMetadados(txt, 'lavfi.scene_score');
+checa('lê os tempos e valores do metadata=print', m.length === 2 && m[0].t === 1.5 && Math.abs(m[0].v - 0.61) < 1e-9 && m[1].t === 5, JSON.stringify(m));
+const mov = []; for (let t = 0; t < 12; t += 0.25) mov.push({ t, v: t > 5 && t < 9 ? 20 : 2 });
+const c = V.montaCenas([1.5, 5, 9], mov, 12);
+checa('cenas entre os cortes, a de mais movimento primeiro', c.length >= 3 && c[0].ini === 5 && c[0].fim === 9, JSON.stringify(c));
+checa('cena curta demais (menos de 0,7 s) fica de fora', V.montaCenas([1, 1.3], mov, 12).every((x) => !(x.ini === 1 && x.fim === 1.3)));
+const longa = V.montaCenas([], mov, 40);
+checa('cena longa vira um trecho de até 15 s', longa.every((x) => x.fim - x.ini <= 15.01), JSON.stringify(longa));
+const a = V.argsRecorte('C:/ep.mkv', 10, 13, 12, 640, 'out.gif');
+checa('recorte: -ss/-to antes do -i, fps e paleta', a.indexOf('-ss') < a.indexOf('-i') && a.includes('13') && /fps=12,scale=640/.test(a.join(' ')) && /palettegen/.test(a.join(' ')));
+checa('trecho limitado a 30 s', V.MAX_TRECHO === 30);
+checa('só arquivos de vídeo', V.EXT_VIDEO.test('ep.mkv') && V.EXT_VIDEO.test('a.MP4') && !V.EXT_VIDEO.test('a.exe'));
+process.exit(falhas ? 1 : 0);

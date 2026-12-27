@@ -314,6 +314,17 @@ function _resumoLocal(L) {
   return partes.length ? partes.join(' ') : 'Dia tranquilo: ' + L.length + ' anotações do Du-Du.';
 }
 
+/** Resumo do dia para o Obsidian (sem IA, na hora): o que o registro automático anotou. null = nada anotado ou trancado. */
+function resumoDoDia(dk) {
+  _load(); if (_travado()) return null;
+  const L = _auto[dk] || []; if (!L.length) return null;
+  const por = (k) => [...new Set(L.filter((e) => e.k === k).map((e) => e.x))];
+  return { texto: _resumoLocal(L), apps: por('app').map((x) => x.replace(/^Abriu\s+/i, '')).slice(0, 20), musicas: por('musica').length,
+    focos: L.filter((e) => e.k === 'foco' && /concluiu/i.test(e.x)).length, jogos: por('jogo').slice(0, 10), tarefas: por('tarefa').slice(0, 20) };
+}
+/** Dias que têm registro automático (para o Obsidian ter nota mesmo sem entrada escrita). */
+function diasComRegistro() { _load(); return _travado() ? [] : Object.keys(_auto).filter((k) => DATA_RE.test(k) && (_auto[k] || []).length); }
+
 async function resumo(data) {
   _load();
   const dk = data || _today();
@@ -326,7 +337,7 @@ async function resumo(data) {
       [{ role: 'user', content: 'Eventos do dia ' + dk + ':\n' + linhas }], { maxTokens: 300 });
     const txt = String(t || '').trim();
     if (txt.length > 20) return { ok: true, texto: txt, ia: true };
-  } catch (_e) { _avisaErro('diario:329', _e); }
+  } catch (_e) { _avisaErro('diario:340', _e); }
   return { ok: true, texto: _resumoLocal(L), ia: false };
 }
 
@@ -389,4 +400,4 @@ function metaApagar(id) {
   return true;
 }
 
-module.exports = { todasEntradas, doProjeto, init, estado, look, lookSet, unlock, lock, salvar, anotarRapido, apagar, listar, auto, autoSet, autoLog, pin, setPin, resumo, exportar, metas, metaSalvar, metaApagar, _gravaJa };
+module.exports = { resumoDoDia, diasComRegistro, todasEntradas, doProjeto, init, estado, look, lookSet, unlock, lock, salvar, anotarRapido, apagar, listar, auto, autoSet, autoLog, pin, setPin, resumo, exportar, metas, metaSalvar, metaApagar, _gravaJa };

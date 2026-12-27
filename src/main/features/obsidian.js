@@ -153,6 +153,39 @@ function trazer(arqCanvas) {
 
 /* ---- Diário → notas por dia ---- */
 const HUMOR = ['', '😞', '🙁', '😐', '🙂', '😄'];
+/* ---- ligações para o grafo do Obsidian (27/12, pedido do Lucas): o grafo só liga notas com [[links]]. Cada nota do
+ * Du-Du ganha nas propriedades (frontmatter, que o Du-Du ignora na volta) um link para a nota "Du-Du/Início", e o dia do
+ * diário liga às listas que têm tarefa com prazo naquele dia. A nota Início lista tudo (dias, listas e murais). ---- */
+const INICIO = PASTA + '/Início';
+const lk = (rel, txt) => '"[[' + rel + (txt ? '|' + txt : '') + ']]"';
+function comLigacoes(texto, extras) {
+  const m = /^---\r?\n([\s\S]*?)\r?\n---/.exec(texto); if (!m) return texto;
+  let fm = m[1].split(/\r?\n/).filter((l) => !/^(inicio|listas):/.test(l));
+  fm.push('inicio: ' + lk(INICIO, 'Início'));
+  if (extras && extras.length) fm.push('listas: [' + extras.map((r) => lk(r)).join(', ') + ']');
+  return '---\n' + fm.join('\n') + '\n---' + texto.slice(m[0].length);
+}
+/* resumo do dia (registro automático do Du-Du) nas propriedades da nota do dia: o Obsidian mostra bonito em cima e,
+ * por ficar no frontmatter, nunca volta para o diário como entrada quando você edita a nota lá */
+const RE_RESUMO = /^(resumo|apps|musicas|focos|jogos|tarefas_do_dia):/;
+function comResumo(texto, r) {
+  const m = /^---\r?\n([\s\S]*?)\r?\n---/.exec(texto); if (!m || !r) return texto;
+  const fm = m[1].split(/\r?\n/).filter((l) => !RE_RESUMO.test(l)), lista = (a) => '[' + a.map((x) => JSON.stringify(String(x))).join(', ') + ']';
+  fm.push('resumo: ' + JSON.stringify(r.texto));
+  if (r.apps.length) fm.push('apps: ' + lista(r.apps));
+  if (r.musicas) fm.push('musicas: ' + r.musicas);
+  if (r.focos) fm.push('focos: ' + r.focos);
+  if (r.jogos.length) fm.push('jogos: ' + lista(r.jogos));
+  if (r.tarefas.length) fm.push('tarefas_do_dia: ' + lista(r.tarefas));
+  return '---\n' + fm.join('\n') + '\n---' + texto.slice(m[0].length);
+}
+function notaInicio(dias, listas, murais) {
+  const s = ['---', 'fonte: Du-Du', '---', '', '# Du-Du', '', 'Tudo o que o Du-Du manda para o Obsidian (atualizada a cada envio).', ''];
+  if (listas.length) s.push('## Tarefas', '', ...listas.map((n) => '- [[' + PASTA + '/Tarefas/' + n + '|' + n + ']]'), '');
+  if (murais.length) s.push('## Mural', '', ...murais.map((n) => '- [[' + PASTA + '/Mural/' + n + '.canvas|' + n + ']]'), '');
+  if (dias.length) s.push('## Diário', '', ...dias.sort().reverse().map((d) => '- [[' + PASTA + '/Diário/' + d + '|' + d.split('-').reverse().join('/') + ']]'), '');
+  return s.join('\n');
+}
 function notaDoDia(data, entradas) {
   const tags = [...new Set(entradas.flatMap((e) => e.tags || []))], humor = entradas.map((e) => e.humor).filter(Boolean);
   const fm = ['---', 'data: ' + data, humor.length ? 'humor: ' + Math.round(humor.reduce((a, b) => a + b, 0) / humor.length) : null, tags.length ? 'tags: [' + tags.map((t) => JSON.stringify(t)).join(', ') + ']' : null, 'fonte: Du-Du', '---'].filter(Boolean).join('\n');
@@ -170,9 +203,9 @@ function notaDaLista(l, tarefas) {
 function mandar(oque) {
   const v = vault(), ver = verifica(v);
   if (!ver.ok) return { ok: false, msg: ver.msg };
-  try { puxar(); } catch (e) { _avisaErro('obsidian:173', e); }   // antes de escrever, traz o que mudou lá (para não perder nada)
+  try { puxar(); } catch (e) { _avisaErro('obsidian:206', e); }   // antes de escrever, traz o que mudou lá (para não perder nada)
   const so = oque ? new Set([].concat(oque)) : null, conflitos = [], feitos = { nebulosa: 0, diario: 0, tarefas: 0 }, avisos = [];
-  const base = path.join(v, PASTA);
+  const base = path.join(v, PASTA), ligados = { dias: [], listas: [], murais: [] };
   if (!so || so.has('nebulosa')) {
     try {
       const mural = require('./mural'), lista = mural.lista(), nomes = {};
@@ -181,9 +214,10 @@ function mandar(oque) {
       for (const li of lista) {
         const m = mural.ler(li.id); let nome = limpaNome(m.nome); if (usados.has(nome.toLowerCase())) nome += ' ' + m.id; usados.add(nome.toLowerCase()); nomes[m.id] = nome;
         const rel = PASTA + '/Mural/' + nome + '.canvas';
+        ligados.murais.push(nome);
         if (_escreve(path.join(v, rel), JSON.stringify(canvasDe(m, nomes, v), null, '\t'), rel, conflitos)) feitos.nebulosa++;
       }
-    } catch (e) { _avisaErro('obsidian:186', e); avisos.push('Mural: ' + e.message); }
+    } catch (e) { _avisaErro('obsidian:220', e); avisos.push('Mural: ' + e.message); }
   }
   if (!so || so.has('diario')) {
     try {
@@ -191,17 +225,22 @@ function mandar(oque) {
       if (L === null) avisos.push('O diário está trancado: destranque para mandar.');
       else {
         const porDia = new Map(); for (const e of L) { if (!porDia.has(e.data)) porDia.set(e.data, []); porDia.get(e.data).push(e); }
-        for (const [data, es] of porDia) { const rel = PASTA + '/Diário/' + data + '.md'; if (_escreve(path.join(v, rel), notaDoDia(data, es), rel, conflitos)) feitos.diario++; }
+        let porPrazo = {}; try { const dt = require('./tarefas').dados(); for (const t of dt.tarefas) if (t.prazo) { const l = dt.listas.find((x) => x.id === t.lista); if (l) (porPrazo[t.prazo] = porPrazo[t.prazo] || new Set()).add(PASTA + '/Tarefas/' + limpaNome(l.nome)); } } catch (e) { _avisaErro('obsidian:228', e); }
+        const D = require('./diary'); let comAuto = []; try { comAuto = D.diasComRegistro ? D.diasComRegistro() : []; } catch (e) { _avisaErro('obsidian:229', e); }
+        for (const dk of comAuto) if (!porDia.has(dk)) porDia.set(dk, []);   // dia só com o registro automático também ganha nota
+        for (const [data, es] of porDia) { const rel = PASTA + '/Diário/' + data + '.md', ex = [...(porPrazo[data] || [])]; let rs = null; try { rs = D.resumoDoDia ? D.resumoDoDia(data) : null; } catch (e) { _avisaErro('obsidian:231', e); }
+          if (_escreve(path.join(v, rel), comLigacoes(comResumo(notaDoDia(data, es), rs), ex), rel, conflitos, (atual) => comLigacoes(comResumo(atual, rs), ex))) feitos.diario++; ligados.dias.push(data); }
       }
-    } catch (e) { _avisaErro('obsidian:196', e); avisos.push('Diário: ' + e.message); }
+    } catch (e) { _avisaErro('obsidian:234', e); avisos.push('Diário: ' + e.message); }
   }
   if (!so || so.has('tarefas')) {
     try {
       const d = require('./tarefas').dados();
-      for (const l of d.listas) { const rel = PASTA + '/Tarefas/' + limpaNome(l.nome) + '.md', minhas = d.tarefas.filter((t) => t.lista === l.id); if (_escreve(path.join(v, rel), notaDaLista(l, minhas), rel, conflitos, (atual) => mesclaLista(atual, minhas))) feitos.tarefas++; }
-    } catch (e) { _avisaErro('obsidian:202', e); avisos.push('Tarefas: ' + e.message); }
+      for (const l of d.listas) { const rel = PASTA + '/Tarefas/' + limpaNome(l.nome) + '.md', minhas = d.tarefas.filter((t) => t.lista === l.id); ligados.listas.push(limpaNome(l.nome)); if (_escreve(path.join(v, rel), comLigacoes(notaDaLista(l, minhas)), rel, conflitos, (atual) => comLigacoes(mesclaLista(atual, minhas)))) feitos.tarefas++; }
+    } catch (e) { _avisaErro('obsidian:240', e); avisos.push('Tarefas: ' + e.message); }
   }
-  try { if (!fs.existsSync(path.join(base, 'Leia-me.md'))) { fs.mkdirSync(base, { recursive: true }); fs.writeFileSync(path.join(base, 'Leia-me.md'), '# Du-Du\n\nEsta pasta é escrita pelo Du-Du.\n\n- **Mural/**: cado Mural como quadro (.canvas)\n- **Diário/**: uma nota por dia\n- **Tarefas/**: cada lista ou projeto com caixinhas\n\nSe você editar um arquivo aqui, o Du-Du não escreve por cima dele (avisa em vez disso). Para trazer um quadro de volta, use Configurações → Obsidian → Trazer um quadro.\n', 'utf8'); } } catch (e) { _avisaErro('obsidian:204', e); }
+  try { if (!fs.existsSync(path.join(base, 'Leia-me.md'))) { fs.mkdirSync(base, { recursive: true }); fs.writeFileSync(path.join(base, 'Leia-me.md'), '# Du-Du\n\nEsta pasta é escrita pelo Du-Du.\n\n- **Mural/**: cado Mural como quadro (.canvas)\n- **Diário/**: uma nota por dia\n- **Tarefas/**: cada lista ou projeto com caixinhas\n\nSe você editar um arquivo aqui, o Du-Du não escreve por cima dele (avisa em vez disso). Para trazer um quadro de volta, use Configurações → Obsidian → Trazer um quadro.\n', 'utf8'); } } catch (e) { _avisaErro('obsidian:242', e); }
+  if (!so) { try { const rel = INICIO + '.md'; _escreve(path.join(v, rel), notaInicio(ligados.dias, ligados.listas, ligados.murais), rel, conflitos); } catch (e) { _avisaErro('obsidian:243', e); } }
   config().set('obsidian.ultima', Date.now());
   const tot = feitos.nebulosa + feitos.diario + feitos.tarefas;
   return { ok: true, feitos, conflitos, avisos, msg: 'Mandei para o Obsidian: ' + feitos.nebulosa + ' mural(s), ' + feitos.diario + ' dia(s) do diário, ' + feitos.tarefas + ' lista(s).' + (conflitos.length ? ' ' + conflitos.length + ' arquivo(s) mexido(s) no Obsidian ficaram como estavam.' : '') + (avisos.length ? ' ' + avisos.join(' ') : '') + (!tot && !conflitos.length ? ' (nada mudou)' : '') };
@@ -212,7 +251,7 @@ function mandar(oque) {
  * da nota do dia (e o que vier antes do 1º título vira uma entrada nova). Só lê arquivos que o Du-Du escreveu e que
  * mudaram depois disso; apagar no Obsidian não apaga no Du-Du (seguro). */
 const _nrm = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim();
-const RE_TAREFA = /^- \[( |x|X)\] (.+?)\s*$/;
+const RE_TAREFA = /^\s*[-*+] \[( |x|X)\] (.+?)\s*$/;   // aceita subtarefa recuada (Tab) e * ou + no lugar do -
 function _lerTarefa(linha) {
   const m = RE_TAREFA.exec(linha); if (!m) return null;
   let t = m[2], prazo = null, prio = 0;
@@ -228,7 +267,7 @@ function mesclaLista(atual, tarefas) {
     const r = _lerTarefa(linhas[i]); if (!r) continue;
     const t = porTexto.get(_nrm(r.t)); if (!t) continue;
     vistas.add(t.id);
-    if (!!t.feito !== r.feito) linhas[i] = linhas[i].replace(/^- \[( |x|X)\]/, '- [' + (t.feito ? 'x' : ' ') + ']');
+    if (!!t.feito !== r.feito) linhas[i] = linhas[i].replace(/^(\s*[-*+]) \[( |x|X)\]/, '$1 [' + (t.feito ? 'x' : ' ') + ']');
   }
   const novas = tarefas.filter((t) => !vistas.has(t.id)).map((t) => '- [' + (t.feito ? 'x' : ' ') + '] ' + t.t + (t.prazo ? ' 📅 ' + t.prazo : '') + (t.prio >= 2 ? ' ⏫' : t.prio === 1 ? ' 🔼' : ''));
   let fim = linhas.length; while (fim > 0 && !linhas[fim - 1].trim()) fim--;
@@ -264,7 +303,7 @@ function puxar() {
       }
       _marca(a.k, a.mt);
     }
-  } catch (e) { _avisaErro('obsidian:267', e); avisos.push('Tarefas: ' + e.message); }
+  } catch (e) { _avisaErro('obsidian:306', e); avisos.push('Tarefas: ' + e.message); }
   /* diário */
   try {
     const D = require('./diary'), todas = D.todasEntradas(), mex = _mexidos('Diário');
@@ -284,24 +323,24 @@ function puxar() {
       });
       _marca(a.k, a.mt);
     }
-  } catch (e) { _avisaErro('obsidian:287', e); avisos.push('Diário: ' + e.message); }
+  } catch (e) { _avisaErro('obsidian:326', e); avisos.push('Diário: ' + e.message); }
   const n = feitos.tarefas + feitos.diario;
   return { ok: true, feitos, avisos, msg: n ? 'Trouxe do Obsidian: ' + feitos.tarefas + ' mudança(s) nas tarefas e ' + feitos.diario + ' no diário.' + (avisos.length ? ' ' + avisos.join(' ') : '') : (avisos.length ? avisos.join(' ') : 'Nada novo no Obsidian.') };
 }
 /* de olho no vault: mexeu num arquivo da pasta Du-Du, traz (com "sozinho" ligado) */
 let _olho = null, _tOlho = null;
 function vigiar() {
-  try { if (_olho) { _olho.close(); _olho = null; } } catch (e) { _avisaErro('obsidian:294', e); }
+  try { if (_olho) { _olho.close(); _olho = null; } } catch (e) { _avisaErro('obsidian:333', e); }
   const v = vault(); if (!v || config().get('obsidian.auto', false) !== true) return false;
   const dir = path.join(v, PASTA); if (!fs.existsSync(dir)) return false;
   try {
     _olho = fs.watch(dir, { recursive: true }, (_ev, nome) => {
       if (!nome || /\.dudu-tmp$/.test(nome) || !/\.md$/i.test(nome)) return;
-      clearTimeout(_tOlho); _tOlho = setTimeout(() => { try { const r = puxar(); if (r.feitos.tarefas + r.feitos.diario) console.log('[obsidian]', r.msg); } catch (e) { _avisaErro('obsidian:300', e); } }, 1500);
+      clearTimeout(_tOlho); _tOlho = setTimeout(() => { try { const r = puxar(); if (r.feitos.tarefas + r.feitos.diario) console.log('[obsidian]', r.msg); } catch (e) { _avisaErro('obsidian:339', e); } }, 1500);
     });
-    _olho.on('error', (e) => _avisaErro('obsidian:302', e));
+    _olho.on('error', (e) => _avisaErro('obsidian:341', e));
     return true;
-  } catch (e) { _avisaErro('obsidian:304', e); return false; }
+  } catch (e) { _avisaErro('obsidian:343', e); return false; }
 }
 
 /* mandar sozinho ao salvar (se ligado), juntando várias mudanças seguidas */
@@ -309,7 +348,7 @@ const _fila = new Set(); let _t = null;
 function agenda(oque) {
   try { if (config().get('obsidian.auto', false) !== true || !vault()) return; } catch (e) { return; /* esperado: sem config (testes) */ }
   _fila.add(oque); clearTimeout(_t);
-  _t = setTimeout(() => { const l = [..._fila]; _fila.clear(); try { mandar(l); } catch (e) { _avisaErro('obsidian:312', e); } }, 4000);
+  _t = setTimeout(() => { const l = [..._fila]; _fila.clear(); try { mandar(l); } catch (e) { _avisaErro('obsidian:351', e); } }, 4000);
 }
 
 module.exports = { puxar, vigiar, mesclaLista, _lerTarefa, vault, verifica, definir, estado, setAuto, mandar, trazer, agenda, canvasDe, nebulosaDeCanvas, notaDoDia, notaDaLista, limpaNome, PASTA };

@@ -49,10 +49,20 @@ function lista() {
 }
 function _capa(nome) { const f = path.join(raiz(), nome, 'capa.png'); return fs.existsSync(f) ? require('url').pathToFileURL(f).href + '?t=' + Math.round(fs.statSync(f).mtimeMs) : ''; }
 
+/** Pasta do projeto: a da lista (Documentos\Bancada Du-Du\Projetos\<nome>) ou uma escolhida no "Salvar como…"/"Abrir de outra pasta…".
+ *  Uma pasta de fora só vale se já é um projeto do Eizou ou se ainda está vazia (para não escrever no meio de outra coisa). */
+function _ehProjeto(d) { try { return JSON.parse(fs.readFileSync(path.join(d, 'projeto.json'), 'utf8')).formato === 'bancada-dudu'; } catch (e) { return false; /* esperado: não é projeto */ } }
+function _dir(nome, pasta) {
+  if (typeof pasta === 'string' && pasta && path.isAbsolute(pasta)) {
+    const p = path.resolve(pasta);
+    if (_ehProjeto(p)) return p;
+    try { if (!fs.existsSync(p) ? fs.existsSync(path.dirname(p)) : fs.readdirSync(p).length === 0) return p; } catch (e) { _avisaErro('bancada:59', e); }
+  }
+  return path.join(raiz(), limpaNome(nome));
+}
 /** Abre um projeto: o json e as células como bytes (PNG). */
-function abrir(nome) {
-  const n = limpaNome(nome);
-  const dir = path.join(raiz(), n), f = path.join(dir, 'projeto.json');
+function abrir(nome, pasta) {
+  const dir = _dir(nome, pasta), n = limpaNome(nome) || path.basename(dir), f = path.join(dir, 'projeto.json');
   let p;
   try { p = JSON.parse(fs.readFileSync(f, 'utf8')); }
   catch (e) { try { p = JSON.parse(fs.readFileSync(f + '.bak', 'utf8')); } catch (e2) { return { ok: false, msg: 'Não consegui abrir o projeto “' + n + '”.' }; } }
@@ -60,17 +70,17 @@ function abrir(nome) {
   const celulas = {};
   for (const [k, rel] of Object.entries(p.celulas || {})) {
     if (!/^celulas\/[\w-]+\.png$/.test(String(rel))) continue;
-    try { celulas[k] = fs.readFileSync(path.join(dir, rel)); } catch (e) { _avisaErro('bancada:63', e); }
+    try { celulas[k] = fs.readFileSync(path.join(dir, rel)); } catch (e) { _avisaErro('bancada:73', e); }
   }
-  return { ok: true, nome: n, projeto: p, celulas };
+  return { ok: true, nome: n, projeto: p, celulas, pasta: dir };
 }
 
 /** Salva: o json e só as células que mudaram (bytes PNG; null = apagar). */
-function salvar(nome, projeto, mudadas, capa) {
+function salvar(nome, projeto, mudadas, capa, pasta) {
   const n = limpaNome(nome);
   if (!n) return { ok: false, msg: 'Dê um nome ao projeto.' };
   if (!projeto || !Array.isArray(projeto.quadros) || !Array.isArray(projeto.camadas)) return { ok: false, msg: 'Projeto inválido.' };
-  const dir = path.join(raiz(), n), cel = path.join(dir, 'celulas');
+  const dir = _dir(n, pasta), cel = path.join(dir, 'celulas');
   try {
     fs.mkdirSync(cel, { recursive: true });
     const mapa = {};
@@ -84,13 +94,13 @@ function salvar(nome, projeto, mudadas, capa) {
     }
     for (const k of vivas) { const rel = 'celulas/' + k.replace('|', '_') + '.png'; if (fs.existsSync(path.join(dir, rel))) mapa[k] = rel; }
     const p = { formato: 'bancada-dudu', v: 1, w: +projeto.w || 1280, h: +projeto.h || 720, fps: +projeto.fps || 12, fundo: projeto.fundo || '#ffffff',
-      camadas: projeto.camadas.filter((c) => okId(c.id)).map((c) => ({ id: c.id, nome: String(c.nome || '').slice(0, 60), vis: c.vis !== false, opac: Math.max(0, Math.min(1, +c.opac || 1)), ...(c.tinta === 'azul' || c.tinta === 'vermelho' ? { tinta: c.tinta } : {}) })),
+      camadas: projeto.camadas.filter((c) => okId(c.id)).map((c) => ({ id: c.id, nome: String(c.nome || '').slice(0, 60), vis: c.vis !== false, opac: Math.max(0, Math.min(1, +c.opac || 1)), ...(c.tinta === 'azul' || c.tinta === 'vermelho' ? { tinta: c.tinta } : {}), ...(c.segura ? { segura: true } : {}), ...(Array.isArray(c.paradas) && c.paradas.length ? { paradas: c.paradas.filter(okId).slice(0, 5000) } : {}) })),
       quadros: projeto.quadros.filter((q) => okId(q.id)).map((q) => ({ id: q.id, dur: Math.max(1, Math.min(240, Math.round(+q.dur || 1))) })), celulas: mapa, salvo: Date.now() };
     _escreveAtomico(path.join(dir, 'projeto.json'), JSON.stringify(p));
-    if (capa) { try { fs.writeFileSync(path.join(dir, 'capa.png'), Buffer.from(capa)); } catch (e) { _avisaErro('bancada:90', e); } }
-    try { fazerCopia(n); } catch (e) { _avisaErro('bancada:91', e); }   // cópia de segurança (no máximo uma a cada 5 min)
+    if (capa) { try { fs.writeFileSync(path.join(dir, 'capa.png'), Buffer.from(capa)); } catch (e) { _avisaErro('bancada:100', e); } }
+    try { fazerCopia(n, false, dir); } catch (e) { _avisaErro('bancada:101', e); }   // cópia de segurança (no máximo uma a cada 5 min)
     return { ok: true, nome: n, pasta: dir };
-  } catch (e) { _avisaErro('bancada:93', e); return { ok: false, msg: 'Não consegui salvar: ' + String(e.message || e).slice(0, 120) }; }
+  } catch (e) { _avisaErro('bancada:103', e); return { ok: false, msg: 'Não consegui salvar: ' + String(e.message || e).slice(0, 120) }; }
 }
 
 /* ---- cópias de segurança (27/12, como no programa do amigo do Lucas): ao salvar, guarda uma cópia do projeto
@@ -108,25 +118,25 @@ function copias(nome) {
     return { id: s, quando: new Date(+s.slice(0, 4), +s.slice(4, 6) - 1, +s.slice(6, 8), +s.slice(9, 11), +s.slice(11, 13), +s.slice(13, 15)).getTime(), quadros, capa: fs.existsSync(f) ? require('url').pathToFileURL(f).href : '' };
   });
 }
-function fazerCopia(nome, forca) {
-  const n = limpaNome(nome), dir = path.join(raiz(), n);
+function fazerCopia(nome, forca, pasta) {
+  const n = limpaNome(nome), dir = pasta ? _dir(n, pasta) : path.join(raiz(), n);
   if (!n || !fs.existsSync(path.join(dir, 'projeto.json'))) return null;
   const L = copias(n);
   if (!forca && L[0] && Date.now() - L[0].quando < COPIAS_INTERVALO) return null;
   const id = _carimbo(), dest = path.join(_copiasDir(n), id);
   if (fs.existsSync(dest)) return null;   // já tem uma deste mesmo segundo
   fs.cpSync(dir, dest, { recursive: true, filter: (s) => !/\.(tmp|bak)$/.test(s) });
-  for (const velha of copias(n).slice(COPIAS_MAX)) { try { fs.rmSync(path.join(_copiasDir(n), velha.id), { recursive: true, force: true }); } catch (e) { _avisaErro('bancada:119', e); } }
+  for (const velha of copias(n).slice(COPIAS_MAX)) { try { fs.rmSync(path.join(_copiasDir(n), velha.id), { recursive: true, force: true }); } catch (e) { _avisaErro('bancada:129', e); } }
   return id;
 }
-function restaurarCopia(nome, id) {
+function restaurarCopia(nome, id, pasta) {
   const n = limpaNome(nome); if (!n || !RE_COPIA.test(String(id || ''))) return { ok: false, msg: 'Cópia inválida.' };
-  const src = path.join(_copiasDir(n), id), dir = path.join(raiz(), n);
+  const src = path.join(_copiasDir(n), id), dir = _dir(n, pasta);
   if (!fs.existsSync(path.join(src, 'projeto.json'))) return { ok: false, msg: 'Não achei essa cópia.' };
-  try { fazerCopia(n, true); } catch (e) { _avisaErro('bancada:126', e); }   // o de agora também vira cópia (dá para voltar)
-  try { fs.rmSync(path.join(dir, 'celulas'), { recursive: true, force: true }); } catch (e) { _avisaErro('bancada:127', e); }
+  try { fazerCopia(n, true, dir); } catch (e) { _avisaErro('bancada:136', e); }   // o de agora também vira cópia (dá para voltar)
+  try { fs.rmSync(path.join(dir, 'celulas'), { recursive: true, force: true }); } catch (e) { _avisaErro('bancada:137', e); }
   fs.cpSync(src, dir, { recursive: true });
-  return abrir(n);
+  return abrir(n, dir);
 }
 
 /** Onde está o ffmpeg: config bancada.ffmpeg, o da Bancada do amigo, o do baixador de vídeos do Du-Du, ou o do PATH. */
@@ -139,32 +149,39 @@ function ffmpeg() {
   return 'ffmpeg';
 }
 /** Os argumentos do ffmpeg para cada formato (testado sem rodar). */
-function argsExport(formato, dirQuadros, fps, saida, w, h) {
+function argsExport(formato, dirQuadros, fps, saida, w, h, opc) {
   const ent = ['-y', '-framerate', String(fps), '-i', path.join(dirQuadros, 'q%05d.png')];
-  if (formato === 'gif') return ent.concat(['-vf', 'split[a][b];[a]palettegen=reserve_transparent=1[p];[b][p]paletteuse=dither=bayer:bayer_scale=3', '-loop', '0', saida]);
+  const transp = !!(opc && opc.transp);
+  if (formato === 'gif') return ent.concat(['-vf', 'split[a][b];[a]palettegen=reserve_transparent=1' + (transp ? ':stats_mode=full' : '') + '[p];[b][p]paletteuse=dither=bayer:bayer_scale=3' + (transp ? ':alpha_threshold=128' : ''), '-loop', '0', saida]);
+  if (formato === 'apng') return ent.concat(['-plays', '0', '-f', 'apng', saida]);
+  if (formato === 'webm') return ent.concat(['-c:v', 'libvpx-vp9', '-pix_fmt', transp ? 'yuva420p' : 'yuv420p', '-b:v', '0', '-crf', '24', '-deadline', 'good', '-row-mt', '1', '-auto-alt-ref', '0', saida]);
   const W = Math.ceil((+w || 2) / 2) * 2, H = Math.ceil((+h || 2) / 2) * 2;
   return ent.concat(['-vf', 'pad=' + W + ':' + H + ':0:0:white', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '18', '-preset', 'veryfast', saida]);
 }
 /** Exporta: quadros = [{ png: bytes, dur }] já compostos pela tela. */
-function exportar(formato, quadros, fps, saida, w, h) {
+function exportar(formato, quadros, fps, saida, w, h, opc) {
   return new Promise((ok) => {
     if (!Array.isArray(quadros) || !quadros.length) { ok({ ok: false, msg: 'Nada para exportar.' }); return; }
     const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'bancada-'));
     try {
       let i = 0;
       for (const q of quadros) { const b = Buffer.from(q.png); for (let k = 0; k < Math.max(1, +q.dur || 1); k++) fs.writeFileSync(path.join(tmp, 'q' + String(i++).padStart(5, '0') + '.png'), b); }
+      if (formato === 'sheet') {   // folha de sprites: a tela já montou uma imagem só
+        fs.copyFileSync(path.join(tmp, 'q00000.png'), saida); fs.rmSync(tmp, { recursive: true, force: true });
+        ok({ ok: true, saida, msg: 'Folha salva: ' + path.basename(saida) }); return;
+      }
       if (formato === 'png') {
         fs.mkdirSync(saida, { recursive: true });
         for (const f of fs.readdirSync(tmp)) fs.copyFileSync(path.join(tmp, f), path.join(saida, f));
         fs.rmSync(tmp, { recursive: true, force: true });
         ok({ ok: true, saida, msg: i + ' imagens salvas.' }); return;
       }
-      const p = spawn(ffmpeg(), argsExport(formato, tmp, fps, saida, w, h), { windowsHide: true });
+      const p = spawn(ffmpeg(), argsExport(formato, tmp, fps, saida, w, h, opc), { windowsHide: true });
       let err = '';
       p.stderr.on('data', (d) => { err = (err + d).slice(-2000); });
       p.on('error', (e) => { fs.rmSync(tmp, { recursive: true, force: true }); ok({ ok: false, msg: 'Não achei o ffmpeg (' + e.message + '). Em Configurações dá para apontar onde ele está (bancada.ffmpeg).' }); });
       p.on('close', (c) => { fs.rmSync(tmp, { recursive: true, force: true }); ok(c === 0 ? { ok: true, saida, msg: 'Exportado: ' + path.basename(saida) } : { ok: false, msg: 'O ffmpeg não conseguiu exportar. ' + err.split('\n').filter(Boolean).slice(-1)[0] }); });
-    } catch (e) { try { fs.rmSync(tmp, { recursive: true, force: true }); } catch (e2) { /* esperado: a pasta temporária já sumiu */ } _avisaErro('bancada:167', e); ok({ ok: false, msg: 'Não consegui exportar: ' + e.message }); }
+    } catch (e) { try { fs.rmSync(tmp, { recursive: true, force: true }); } catch (e2) { /* esperado: a pasta temporária já sumiu */ } _avisaErro('bancada:184', e); ok({ ok: false, msg: 'Não consegui exportar: ' + e.message }); }
   });
 }
 
@@ -192,20 +209,42 @@ function register(opc = {}) {
   const janela = (e) => BrowserWindow.fromWebContents(e.sender);
   h('bancada:info', () => ({ dudu: _dudu, raiz: raiz(), ffmpeg: ffmpeg() }));
   h('bancada:lista', () => lista());
-  h('bancada:abrir', (_e, nome) => abrir(nome));
-  h('bancada:salvar', (_e, nome, p, mud, capa) => { const r = salvar(nome, p, mud, capa); if (r.ok) _diario('salvou a animação “' + r.nome + '”'); return r; });
+  h('bancada:abrir', (_e, nome, pasta) => abrir(nome, pasta));
+  /* Salvar como… / Abrir de outra pasta… (janela do Windows) */
+  h('bancada:escolherSalvar', async (e, nome) => { const r = await dialog.showSaveDialog(janela(e), { title: 'Salvar o projeto como…', defaultPath: path.join(_ultimaPasta() || raiz(), limpaNome(nome) || 'Minha animação'), buttonLabel: 'Salvar aqui', properties: ['createDirectory', 'showOverwriteConfirmation'] });
+    if (r.canceled || !r.filePath) return null; const p = r.filePath.replace(/\.json$/i, ''); if (fs.existsSync(p) && !_ehProjeto(p) && fs.readdirSync(p).length) return { ok: false, msg: 'Essa pasta já tem outras coisas dentro. Escolha um nome novo.' }; return { ok: true, pasta: p, nome: limpaNome(path.basename(p)) }; });
+  h('bancada:escolherAbrir', async (e) => { const r = await dialog.showOpenDialog(janela(e), { title: 'Abrir projeto do Eizou (a pasta ou o projeto.json)', defaultPath: _ultimaPasta() || raiz(), properties: ['openFile', 'openDirectory'], filters: [{ name: 'Projeto do Eizou', extensions: ['json'] }] });
+    if (r.canceled || !r.filePaths[0]) return null; let p = r.filePaths[0]; if (/projeto\.json$/i.test(p)) p = path.dirname(p); if (!_ehProjeto(p)) return { ok: false, msg: 'Essa pasta não é um projeto do Eizou.' }; return abrir(path.basename(p), p); });
+  h('bancada:salvar', (_e, nome, p, mud, capa, pasta) => { const r = salvar(nome, p, mud, capa, pasta); if (r.ok) _diario('salvou a animação “' + r.nome + '”'); return r; });
   h('bancada:copias', (_e, nome) => copias(nome));
-  h('bancada:restaurarCopia', (_e, nome, id) => restaurarCopia(nome, id));
+  h('bancada:restaurarCopia', (_e, nome, id, pasta) => restaurarCopia(nome, id, pasta));
   h('bancada:pasta', (_e, nome) => shell.openPath(nome ? path.join(raiz(), limpaNome(nome)) : raiz()));
-  h('bancada:exportar', async (e, formato, nome, quadros, fps, w, h2) => {
-    const ext = { gif: 'gif', mp4: 'mp4' }[formato];
+  h('bancada:exportar', async (e, formato, nome, quadros, fps, w, h2, opc) => {
+    const ext = { gif: 'gif', mp4: 'mp4', webm: 'webm', apng: 'png', sheet: 'png' }[formato];
     let saida;
-    if (formato === 'png') { const r = await dialog.showOpenDialog(janela(e), { title: 'Pasta para as imagens', properties: ['openDirectory', 'createDirectory'] }); if (r.canceled || !r.filePaths[0]) return { ok: false }; saida = path.join(r.filePaths[0], limpaNome(nome) || 'animacao'); }
-    else { if (!ext) return { ok: false, msg: 'Formato desconhecido.' }; const r = await dialog.showSaveDialog(janela(e), { title: 'Exportar animação', defaultPath: path.join(require('electron').app.getPath('videos'), (limpaNome(nome) || 'animacao') + '.' + ext), filters: [{ name: ext.toUpperCase(), extensions: [ext] }] }); if (r.canceled || !r.filePath) return { ok: false }; saida = r.filePath; }
-    const r = await exportar(formato, quadros, fps, saida, w, h2);
+    const ult = _ultimaPasta();   // lembra a última pasta onde exportou
+    if (formato === 'png') { const r = await dialog.showOpenDialog(janela(e), { title: 'Pasta para as imagens', defaultPath: ult || undefined, properties: ['openDirectory', 'createDirectory'] }); if (r.canceled || !r.filePaths[0]) return { ok: false }; saida = path.join(r.filePaths[0], limpaNome(nome) || 'animacao'); }
+    else { if (!ext) return { ok: false, msg: 'Formato desconhecido.' }; const r = await dialog.showSaveDialog(janela(e), { title: 'Exportar animação', defaultPath: path.join(ult || require('electron').app.getPath('videos'), (limpaNome(nome) || 'animacao') + (formato === 'sheet' ? '-folha' : '') + '.' + ext), filters: [{ name: ext.toUpperCase(), extensions: [ext] }] }); if (r.canceled || !r.filePath) return { ok: false }; saida = r.filePath; }
+    _guardaPasta(path.dirname(saida));
+    const r = await exportar(formato, quadros, fps, saida, w, h2, { transp: !!(opc && opc.transp) });
     if (r.ok) { _diario('exportou a animação “' + (limpaNome(nome) || 'sem nome') + '” (' + formato.toUpperCase() + ')'); try { shell.showItemInFolder(saida); } catch (er) { /* esperado: arquivo já foi movido */ } }
     return r;
   });
+  /* vídeo → GIF: escolher o episódio, recortar um trecho, achar as cenas com mais movimento */
+  const vid = () => require('./video');
+  let _cenasProc = null;
+  h('bancada:videoEscolher', async (e) => { const r = await dialog.showOpenDialog(janela(e), { title: 'Escolher vídeo (episódio, clipe…)', defaultPath: config_get('bancada.ultimoVideo') || undefined, properties: ['openFile'], filters: [{ name: 'Vídeo', extensions: ['mp4', 'mkv', 'webm', 'avi', 'mov', 'm4v', 'wmv', 'flv', 'ts'] }] });
+    if (r.canceled || !r.filePaths[0]) return null; const f = r.filePaths[0]; config_set('bancada.ultimoVideo', path.dirname(f));
+    return { caminho: f, nome: path.basename(f), url: require('url').pathToFileURL(f).href, dur: await vid().duracao(ffmpeg(), f) }; });
+  h('bancada:leitorFlutuante', () => { if (!_dudu) return { ok: false }; try { require('../../windows').openLeitorFlutuante(); return { ok: true }; } catch (e) { _avisaErro('bancada:239', e); return { ok: false }; } });
+  h('bancada:abrirQuadros', () => { if (!_dudu) return { ok: false }; try { require('../../windows').openQuadros(); return { ok: true }; } catch (e) { _avisaErro('bancada:240', e); return { ok: false }; } });
+  h('bancada:recortar', (_e, arq, ini, fim, fps, larg) => vid().recortar(ffmpeg(), String(arq || ''), ini, fim, fps, larg));
+  h('bancada:cenas', async (e, arq) => {
+    if (_cenasProc) return { ok: false, msg: 'Já estou procurando cenas em outro vídeo.' };
+    const wc = e.sender, andar = (p) => { try { if (!wc.isDestroyed()) wc.send('bancada:cenasAndar', p); } catch (er) { /* esperado: janela fechou */ } };
+    try { return await vid().cenas(ffmpeg(), String(arq || ''), andar, (p) => { _cenasProc = p; }); } finally { _cenasProc = null; }
+  });
+  h('bancada:cenasParar', () => { try { if (_cenasProc) _cenasProc.kill(); } catch (e) { _avisaErro('bancada:247', e); } return true; });
   h('bancada:escolherRef', async (e) => { const r = await dialog.showOpenDialog(janela(e), { title: 'Referência (GIF, vídeo ou imagens)', properties: ['openFile', 'multiSelections'], filters: [{ name: 'GIF, vídeo e imagens', extensions: ['gif', 'mp4', 'webm', 'mov', 'mkv', 'png', 'jpg', 'jpeg', 'webp'] }] }); if (r.canceled) return []; return r.filePaths.slice(0, 200).map(lerRef).filter((x) => x.ok); });
   h('bancada:lerRef', (_e, arqs) => (Array.isArray(arqs) ? arqs : [arqs]).slice(0, 200).map((f) => lerRef(String(f))).filter((x) => x.ok));
   /* pincéis do Clip Studio (.sut): procurar sozinho, escolher arquivo, importar, listar e apagar */
@@ -221,6 +260,12 @@ function register(opc = {}) {
     return require('../ponte').mandar('nebulosa:geral', { tipo: 'imagem', src: require('url').pathToFileURL(f).href, nome: path.basename(f), origem: 'bancada' });
   });
 }
+function config_get(k) { try { return require('../../config-store').get(k, ''); } catch (e) { return ''; /* esperado: sem config (testes) */ } }
+function config_set(k, v) { try { require('../../config-store').set(k, v); } catch (e) { _avisaErro('bancada:264', e); } }
+function _ultimaPasta() {
+  try { const p = require('../../config-store').get('bancada.ultimaPasta', ''); return p && fs.existsSync(p) ? p : ''; } catch (e) { return ''; /* esperado: sem config (testes) */ }
+}
+function _guardaPasta(p) { try { require('../../config-store').set('bancada.ultimaPasta', p); } catch (e) { _avisaErro('bancada:268', e); } }
 function _diario(t) { if (!_dudu) return; try { require('../diary').autoLog('animacao', t); } catch (e) { /* esperado: diário desligado */ } }
 /** Do Du-Du para a Bancada aberta: estas imagens vão para o GIF ref. */
 function mandarRef(arqs) { const w = _getWin(); if (!w || w.isDestroyed()) return false; w.webContents.send('bancada:ref', (Array.isArray(arqs) ? arqs : [arqs]).map(String)); return true; }
