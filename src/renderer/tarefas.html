@@ -69,12 +69,62 @@ select{max-width:96px}
 .nova label{display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--mu)}
 .pri{background:var(--ac);border-color:var(--ac);color:#fff}
 footer{padding:0 20px 12px;font-size:12px;color:var(--mu);line-height:1.5}
+/* ---- Projetos (fase 1, 27/12): quadro a fazer / fazendo / feito ---- */
+.vis{display:flex;gap:6px;margin-top:8px}.vis button.on{background:var(--ac);border-color:var(--ac);color:#fff}
+#lista.quadro{display:flex;flex-direction:column;gap:10px}
+.qtopo{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 12px;border:1px solid var(--bd);border-radius:var(--inrad,12px);background:color-mix(in srgb,var(--lc,var(--ac)) 8%,var(--pn))}
+.qtopo select{max-width:220px}.qtopo .prog{flex:1;min-width:120px;margin:0}
+.qtopo input[type=text]{flex-basis:100%;font:inherit;color:var(--tx);background:transparent;border:1px solid var(--bd);border-radius:var(--inrad,8px);padding:5px 8px}
+.qtopo input[type=date]{font:inherit;font-size:12.5px;color:var(--tx);background:transparent;border:1px solid var(--bd);border-radius:var(--inrad,7px);padding:2px 6px}
+.qcols{display:grid;grid-template-columns:repeat(3,minmax(200px,1fr));gap:12px;align-items:start}
+.qcol{border:1px solid var(--bd);border-radius:var(--inrad,12px);background:var(--pn);min-height:140px;display:flex;flex-direction:column}
+.qcol.alvo{outline:2px dashed var(--lc,var(--ac));outline-offset:-4px}
+.qcol h3{margin:0;padding:10px 12px 6px;font-size:13px;display:flex;justify-content:space-between;color:var(--mu)}
+.qcard{margin:4px 8px;padding:8px 10px;border:1px solid color-mix(in srgb,var(--lc,var(--ac)) 35%,var(--bd));border-left:4px solid var(--lc,var(--ac));border-radius:var(--inrad,8px);background:color-mix(in srgb,var(--lc,var(--ac)) 6%,var(--pn));cursor:var(--cur-g,grab)}
+.qcard.arr{opacity:.4}.qcard .tx{overflow-wrap:break-word}.qcol[data-e=feito] .qcard .tx{text-decoration:line-through;color:var(--mu)}
+.qcard .bdg{display:flex;gap:5px;flex-wrap:wrap;margin-top:5px}
+.qcard .bdg span{font-size:10.5px;padding:0 6px;border-radius:99px;border:1px solid var(--bd);color:var(--mu)}
+.qcard .bdg .atr{border-color:var(--er);color:var(--er)}.qcard .bdg .p2{border-color:var(--er);color:var(--er)}
+.qdet{margin:0 8px 6px;padding:8px;border:1px solid var(--bd);border-radius:var(--inrad,8px);display:flex;flex-direction:column;gap:6px;font-size:12.5px}
+.qdet textarea{font:inherit;font-size:12.5px;color:var(--tx);background:transparent;border:1px solid var(--bd);border-radius:var(--inrad,7px);padding:5px;min-height:54px;resize:vertical}
+.qdet .f{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.qdet .sub1{display:flex;gap:6px;align-items:center}.qdet .sub1.f1 span{text-decoration:line-through;color:var(--mu)}
+.qdet input[type=text],.qdet input[type=date],.qcol .add input{font:inherit;font-size:12.5px;color:var(--tx);background:transparent;border:1px solid var(--bd);border-radius:var(--inrad,7px);padding:3px 6px}
+.qcol .add{border-top:0;margin-top:auto}
+/* ---- Projetos (27/12): página do projeto, visão Hoje e visão Ano ---- */
+.pag{border:1px solid var(--bd);border-radius:var(--inrad,12px);background:var(--pn);padding:10px 12px;display:grid;grid-template-columns:minmax(220px,1.3fr) minmax(200px,1fr);gap:12px}
+.pag h4{margin:0 0 6px;font-size:12.5px;color:var(--mu)}
+.pag textarea{width:100%;box-sizing:border-box;min-height:120px;font:inherit;font-size:13px;color:var(--tx);background:transparent;border:1px solid var(--bd);border-radius:var(--inrad,8px);padding:6px;resize:vertical}
+.pag .mc{display:flex;gap:6px;align-items:center;font-size:12.5px;margin:3px 0}.pag .mc b{min-width:44px}
+.pag .mc button,.pag .lin button{font-size:11px;padding:1px 6px}
+.pag .lin{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:6px}
+.pag input[type=text],.pag input[type=date]{font:inherit;font-size:12.5px;color:var(--tx);background:transparent;border:1px solid var(--bd);border-radius:var(--inrad,7px);padding:2px 6px}
+.pag .bd{font-size:12.5px;border-left:3px solid var(--lc,var(--ac));padding:3px 8px;margin:5px 0}.pag .bd small{color:var(--mu)}
+.hoje{display:flex;flex-direction:column;gap:10px}
+.hj{border:1px solid var(--bd);border-radius:var(--inrad,12px);background:var(--pn);padding:8px 10px}
+.hj h3{margin:2px 2px 6px;font-size:13px;display:flex;justify-content:space-between}.hj h3.atr{color:var(--er)}
+.hj .ln{display:flex;gap:8px;align-items:center;padding:4px 2px;border-top:1px solid color-mix(in srgb,var(--bd) 60%,transparent);font-size:13px}
+.hj .ln .tg{font-size:11px;padding:0 7px;border-radius:99px;color:#fff;white-space:nowrap}
+.hj .ln .tx{flex:1;overflow-wrap:anywhere}
+.hj .ln .x{flex:none;width:18px;height:18px;border-radius:var(--inrad,6px);border:2px solid var(--bd);padding:0;background:transparent;cursor:var(--cur-p,pointer)}.hj .ln .x:hover{border-color:var(--ac);background:color-mix(in srgb,var(--ac) 25%,transparent)}
+.ano .atopo{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
+.ano .metas{font-size:12.5px;color:var(--mu)}
+.meses{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px}
+.mes{border:1px solid var(--bd);border-radius:var(--inrad,12px);background:var(--pn);padding:8px 10px;min-height:90px}
+.mes.agora{outline:2px solid var(--ac);outline-offset:-2px}
+.mes h3{margin:0 0 6px;font-size:13px}
+.mes .ev{display:flex;gap:6px;font-size:12px;margin:3px 0;align-items:baseline}.mes .ev b{min-width:20px;color:var(--mu);font-weight:600}
+.mes .ev .pt{width:8px;height:8px;border-radius:50%;flex:0 0 8px;align-self:center}
+.mes .vz{font-size:12px;color:var(--mu)}
 </style>
 <link rel="stylesheet" href="estilos.css">
 <script src="estilos.js"></script>
+<script src="shared/mandar-para.js"></script>
+<script src="shared/sons-ui.js" data-prog="tarefas" data-auto="1"></script>
 </head>
 <body>
 <header><h1>Tarefas</h1><div class="sub">Organize suas tarefas em listas. Com o 🕒 uma tarefa ganha <b>horário</b>: na hora, o Du-Du liga o <b>modo</b> que você escolher (ex.: modo desenho às 14h, de segunda a sexta) e, no fim, pergunta se você terminou.</div></header>
+<div class="vis" style="padding:0 20px"><button id="vL" class="on" title="Cada lista/projeto num cartão">Listas</button><button id="vQ" title="Um projeto por vez: a fazer, fazendo, feito (arraste os cartões)">Quadro</button><button id="vH" title="O que vence hoje, o que está atrasado e o que está em andamento, de todos os projetos">Hoje</button><button id="vA" title="O ano inteiro: prazos, marcos e metas, mês a mês">Ano</button></div>
 <div id="lista"></div>
 <div class="nova"><input type="text" id="nn" placeholder="Nova lista (ex.: Faculdade, Casa, Pessoal)" maxlength="30"><button class="pri" id="nb">Criar lista</button><button id="lf" title="Remove todas as tarefas já feitas">Limpar feitas</button></div>
 <div id="msg"></div>
@@ -107,7 +157,7 @@ footer{padding:0 20px 12px;font-size:12px;color:var(--mu);line-height:1.5}
     var pg=el("div","prog"),pb=document.createElement("b");pb.style.width=(T.length?fe/T.length*100:0)+"%";pg.appendChild(pb);c.appendChild(pg);
     if(!T.length)c.appendChild(el("div","vz","Nenhuma tarefa nesta lista."));
     T.forEach(function(t){
-      var r=el("div","t"+(t.feito?" f":"")),x=el("button","x",t.feito?"✓":"");x.title=t.feito?"Marcar como pendente":"Concluir";x.onclick=function(){op({op:"feito",id:t.id,v:!t.feito})};
+      var r=el("div","t"+(t.feito?" f":"")),x=el("button","x",t.feito?"✓":"");r.oncontextmenu=function(ev){if(!window.mandarPara)return;ev.preventDefault();window.mandarPara({tipo:"tarefa",texto:t.t,titulo:t.t,origem:"tarefas"},ev.clientX,ev.clientY,"tarefas",toast)};x.title=t.feito?"Marcar como pendente":"Concluir";x.onclick=function(){op({op:"feito",id:t.id,v:!t.feito})};
       var tx=el("div","tx",t.t),bdg=el("div","bdg");if(t.lemb)bdg.appendChild(el("span","lbadge","⏰ "+t.lemb));if(t.ag){var ba=el("span","lbadge","🕒 "+agTxt(t.ag));ba.title="Horário da tarefa: clique no 🕒 para mudar";bdg.appendChild(ba)}tx.title="Clique duas vezes para editar";tx.ondblclick=function(){var i=document.createElement("input");i.value=t.t;i.style.cssText="width:100%;font:inherit;color:inherit;background:transparent;border:1px solid var(--lc);border-radius:6px;padding:1px 5px";tx.textContent="";tx.appendChild(i);i.focus();var ok=false,fim=function(){if(ok)return;ok=true;if(i.value.trim()&&i.value.trim()!==t.t)op({op:"renomeia",id:t.id,texto:i.value});else desenha()};i.onblur=fim;i.onkeydown=function(e){if(e.key==="Enter")fim();if(e.key==="Escape"){ok=true;desenha()}}};
       var tl=el("div","tools"),rp=el("button","rp"+(t.rep?" on":""),"↻");rp.title=t.rep?"Diária (volta a ficar pendente todo dia)":"Tornar diária";rp.onclick=function(){op({op:"rep",id:t.id,v:!t.rep})};
       var mv=document.createElement("select");mv.title="Mover para outra lista";D.listas.forEach(function(o){var op1=document.createElement("option");op1.value=o.id;op1.textContent=(o.ico||"")+" "+o.nome;if(o.id===t.lista)op1.selected=true;mv.appendChild(op1)});mv.onchange=function(){op({op:"mover",id:t.id,lista:mv.value})};
@@ -146,14 +196,157 @@ footer{padding:0 20px 12px;font-size:12px;color:var(--mu);line-height:1.5}
     b.appendChild(dv);b.appendChild(f);b.appendChild(bar);row.after(b)}
   function closePick(){[].forEach.call(document.querySelectorAll(".pick"),function(p){p.remove()})}
   document.addEventListener("click",closePick);
-  function desenha(){var sc=box.scrollTop,foco=document.activeElement&&document.activeElement.placeholder;box.textContent="";D.listas.forEach(function(l){box.appendChild(lista(l))});box.scrollTop=sc;status();
+
+  /* ---------- Projetos (fase 1, 27/12): visão Quadro ---------- */
+  var VIS="listas",PROJ=null,ABERTO=null;
+  try{VIS=localStorage.getItem("tar.vis")||"listas";PROJ=localStorage.getItem("tar.proj")}catch(e){/* esperado: sem armazenamento, começa nas listas */}
+  function guardaVis(){try{localStorage.setItem("tar.vis",VIS);if(PROJ)localStorage.setItem("tar.proj",PROJ)}catch(e){/* esperado: sem armazenamento */}}
+  var NOMES={afazer:"A fazer",fazendo:"Fazendo",feito:"Feito"};
+  function dataBR(d){var p=String(d||"").split("-");return p.length===3?p[2]+"/"+p[1]:""}
+  function cartao(t,l,col){
+    var c=el("div","qcard"+(ABERTO===t.id?" ab":""));c.draggable=true;c.dataset.id=t.id;
+    c.appendChild(el("div","tx",t.t));
+    var b=el("div","bdg"),n=0;
+    if(t.prazo){var at=!t.feito&&t.prazo<D.hoje;b.appendChild(el("span",at?"atr":null,(at?"atrasada · ":"")+"📅 "+dataBR(t.prazo)));n++}
+    if(t.prio)b.appendChild(el("span","p"+t.prio,t.prio===2?"‼ urgente":"! importante")),n++;
+    if(t.subs&&t.subs.length){b.appendChild(el("span",null,"☑ "+t.subs.filter(function(x){return x.f}).length+"/"+t.subs.length));n++}
+    if(t.nota)b.appendChild(el("span",null,"📝")),n++;
+    if(t.rep)b.appendChild(el("span",null,"↻ diária")),n++;
+    if(n)c.appendChild(b);
+    c.ondragstart=function(e){c.classList.add("arr");e.dataTransfer.setData("text/x-tarefa",t.id);e.dataTransfer.effectAllowed="move"};
+    c.ondragend=function(){c.classList.remove("arr")};
+    c.onclick=function(){ABERTO=ABERTO===t.id?null:t.id;desenha()};
+    col.appendChild(c);
+    if(ABERTO===t.id)col.appendChild(detalhe(t));
+  }
+  function detalhe(t){
+    var d=el("div","qdet");d.onclick=function(e){e.stopPropagation()};
+    var f=el("div","f"),pz=document.createElement("input");pz.type="date";pz.value=t.prazo||"";pz.title="Prazo";pz.onchange=function(){op({op:"prazo",id:t.id,v:pz.value})};
+    var pr=document.createElement("select");[["0","prioridade normal"],["1","! importante"],["2","‼ urgente"]].forEach(function(o){var x=document.createElement("option");x.value=o[0];x.textContent=o[1];if(+o[0]===(t.prio||0))x.selected=true;pr.appendChild(x)});pr.style.maxWidth="150px";pr.onchange=function(){op({op:"prio",id:t.id,v:+pr.value})};
+    var del=el("button",null,"🗑 apagar");del.onclick=function(){op({op:"del",id:t.id});ABERTO=null};
+    f.appendChild(el("span",null,"Prazo"));f.appendChild(pz);f.appendChild(pr);f.appendChild(del);d.appendChild(f);
+    var nt=document.createElement("textarea");nt.placeholder="Nota (detalhes, links, ideias)…";nt.maxLength=2000;nt.value=t.nota||"";nt.onchange=function(){op({op:"nota",id:t.id,v:nt.value})};d.appendChild(nt);
+    (t.subs||[]).forEach(function(s1){var r=el("div","sub1"+(s1.f?" f1":"")),x=document.createElement("input");x.type="checkbox";x.checked=!!s1.f;x.onchange=function(){op({op:"subFeito",id:t.id,sid:s1.id,v:x.checked})};
+      var tira=el("button",null,"✕");tira.title="Tirar subtarefa";tira.onclick=function(){op({op:"subDel",id:t.id,sid:s1.id})};r.appendChild(x);r.appendChild(el("span",null,s1.t));r.appendChild(tira);d.appendChild(r)});
+    var a=el("div","f"),si=document.createElement("input");si.type="text";si.placeholder="+ subtarefa";si.maxLength=120;si.style.flex="1";
+    si.onkeydown=function(e){if(e.key==="Enter"&&si.value.trim()){op({op:"subAdd",id:t.id,t:si.value});si.value=""}};a.appendChild(si);d.appendChild(a);
+    return d;
+  }
+  function quadro(){
+    box.className="quadro";
+    if(!D.listas.length)return;
+    if(!PROJ||!D.listas.some(function(l){return l.id===PROJ}))PROJ=D.listas[0].id;
+    var l=D.listas.find(function(x){return x.id===PROJ});box.style.setProperty("--lc",l.cor||"#888");
+    var T=D.tarefas.filter(function(t){return t.lista===l.id}),fe=T.filter(function(t){return t.feito}).length;
+    var topo=el("div","qtopo"),sel=document.createElement("select");
+    D.listas.forEach(function(x){var o=document.createElement("option");o.value=x.id;o.textContent=(x.ico||"")+" "+x.nome+(x.status==="concluido"?" (concluído)":x.status==="pausado"?" (pausado)":"");if(x.id===PROJ)o.selected=true;sel.appendChild(o)});
+    sel.onchange=function(){PROJ=sel.value;ABERTO=null;guardaVis();desenha()};
+    var pg=el("div","prog"),pb=document.createElement("b");pb.style.width=(T.length?fe/T.length*100:0)+"%";pg.appendChild(pb);pg.title=fe+" de "+T.length+" feitas";
+    var st=document.createElement("select");[["ativo","ativo"],["pausado","pausado"],["concluido","concluído"]].forEach(function(o){var x=document.createElement("option");x.value=o[0];x.textContent=o[1];if((l.status||"ativo")===o[0])x.selected=true;st.appendChild(x)});st.title="Situação do projeto";st.onchange=function(){op({op:"lproj",id:l.id,status:st.value})};
+    var pz=document.createElement("input");pz.type="date";pz.value=l.prazo||"";pz.title="Prazo do projeto";pz.onchange=function(){op({op:"lproj",id:l.id,prazo:pz.value})};
+    var mt=document.createElement("select");mt.title="Meta do ano (do diário) a que este projeto serve";var o0=document.createElement("option");o0.value="";o0.textContent="sem meta";mt.appendChild(o0);
+    (D.metas||[]).forEach(function(m){var x=document.createElement("option");x.value=m;x.textContent="🎯 "+m;if(l.meta===m)x.selected=true;mt.appendChild(x)});
+    if(l.meta&&(D.metas||[]).indexOf(l.meta)<0){var x2=document.createElement("option");x2.value=l.meta;x2.textContent="🎯 "+l.meta;x2.selected=true;mt.appendChild(x2)}
+    mt.onchange=function(){op({op:"lproj",id:l.id,meta:mt.value})};
+    var ds=document.createElement("input");ds.type="text";ds.placeholder="Descrição curta do projeto (o que é, para quando)…";ds.maxLength=200;ds.value=l.desc||"";ds.onchange=function(){op({op:"lproj",id:l.id,desc:ds.value})};
+    topo.appendChild(sel);topo.appendChild(pg);topo.appendChild(el("span","sub",fe+"/"+T.length));topo.appendChild(st);topo.appendChild(el("span","sub","prazo"));topo.appendChild(pz);topo.appendChild(mt);var bm=el("button",null,"✨ Mural do projeto");bm.title="Abre um mural só deste projeto (imagens, notas, setas)";bm.onclick=function(){if(window.api&&window.api.mural)window.api.mural.abrir("p-"+l.id)};topo.appendChild(bm);topo.appendChild(ds);
+    var bpg=el("button",null,PAG?"📄 Fechar página":"📄 Página do projeto");bpg.title="Anotações longas, marcos, pasta do PC e diário de bordo";bpg.onclick=function(){PAG=!PAG;try{localStorage.setItem("tar.pag",PAG?"1":"0")}catch(e){/* esperado: sem armazenamento */}desenha()};topo.appendChild(bpg);
+    box.appendChild(topo);
+    if(PAG)box.appendChild(pagina(l));
+    var cols=el("div","qcols");
+    ["afazer","fazendo","feito"].forEach(function(e){
+      var lst=T.filter(function(t){return (t.estado||(t.feito?"feito":"afazer"))===e});
+      lst.sort(function(a,b){return (b.prio||0)-(a.prio||0)||String(a.prazo||"9").localeCompare(String(b.prazo||"9"))});
+      var c=el("div","qcol");c.dataset.e=e;var h=el("h3");h.appendChild(el("span",null,NOMES[e]));h.appendChild(el("span",null,String(lst.length)));c.appendChild(h);
+      lst.forEach(function(t){cartao(t,l,c)});
+      c.ondragover=function(ev){if([].indexOf.call(ev.dataTransfer.types,"text/x-tarefa")>=0){ev.preventDefault();c.classList.add("alvo")}};
+      c.ondragleave=function(ev){if(!c.contains(ev.relatedTarget))c.classList.remove("alvo")};
+      c.ondrop=function(ev){ev.preventDefault();c.classList.remove("alvo");var id=ev.dataTransfer.getData("text/x-tarefa");if(id)op({op:"estado",id:id,v:e})};
+      if(e==="afazer"){var a=el("div","add"),i=document.createElement("input");i.type="text";i.placeholder="Nova tarefa…";i.maxLength=120;
+        var ad=el("button",null,"+"),go=function(){if(!i.value.trim())return;op({op:"add",lista:l.id,texto:i.value});i.value=""};ad.onclick=go;i.onkeydown=function(ev){if(ev.key==="Enter")go()};a.appendChild(i);a.appendChild(ad);c.appendChild(a)}
+      cols.appendChild(c)});
+    box.appendChild(cols);
+  }
+  /* ---------- página do projeto (27/12): nota longa, marcos, pasta e diário de bordo ---------- */
+  var PAG=false;try{PAG=localStorage.getItem("tar.pag")==="1"}catch(e){/* esperado: sem armazenamento */}
+  function pagina(l){
+    var p=el("div","pag"),esq=el("div"),dir=el("div");
+    esq.appendChild(el("h4",null,"📄 Página do projeto (anotações longas, ideias, links)"));
+    var nt=document.createElement("textarea");nt.maxLength=20000;nt.value=l.nota||"";nt.placeholder="Escreva aqui tudo sobre o projeto. Pela barra: “anota no projeto "+l.nome+": …”";
+    nt.onchange=function(){op({op:"lproj",id:l.id,nota:nt.value})};esq.appendChild(nt);
+    var lp=el("div","lin"),bp=el("button",null,l.pasta?"📂 Abrir pasta":"📂 Escolher pasta do projeto");bp.title=l.pasta||"Uma pasta do PC ligada a este projeto";
+    bp.onclick=function(){window.api.tarefasPasta(l.id,false).then(function(r){if(r&&r.pasta)carrega();else if(r&&r.msg)toast(r.msg)})};lp.appendChild(bp);
+    if(l.pasta){var tp=el("button",null,"trocar");tp.onclick=function(){window.api.tarefasPasta(l.id,true).then(function(){carrega()})};lp.appendChild(tp);lp.appendChild(el("span","sub",l.pasta))}
+    esq.appendChild(lp);
+    dir.appendChild(el("h4",null,"📍 Marcos (datas importantes)"));
+    (l.marcos||[]).forEach(function(m){var r=el("div","mc");r.appendChild(el("b",null,dataBR(m.d)));r.appendChild(el("span",null,m.t));var x=el("button",null,"✕");x.title="Tirar marco";x.onclick=function(){op({op:"marcoDel",id:l.id,mid:m.id})};r.appendChild(x);dir.appendChild(r)});
+    var nm=el("div","lin"),md=document.createElement("input");md.type="date";var mt=document.createElement("input");mt.type="text";mt.placeholder="ex.: estreia, entrega";mt.maxLength=80;mt.style.flex="1";
+    var ma=el("button",null,"+ marco");ma.onclick=function(){if(!md.value||!mt.value.trim())return toast("Escolha a data e escreva o nome do marco.");op({op:"marco",id:l.id,d:md.value,t:mt.value})};
+    nm.appendChild(md);nm.appendChild(mt);nm.appendChild(ma);dir.appendChild(nm);
+    var bh=el("h4",null,"📔 Diário de bordo");bh.style.marginTop="12px";dir.appendChild(bh);
+    var bx=el("div",null);bx.appendChild(el("div","sub","Carregando…"));dir.appendChild(bx);
+    if(window.api.tarefasBordo)window.api.tarefasBordo(l.nome).then(function(r){bx.textContent="";
+      if(r&&r.trancado){bx.appendChild(el("div","sub","O diário está trancado (PIN). Abra o diário para ver as entradas deste projeto."));return}
+      var L=(r&&r.itens)||[];if(!L.length){bx.appendChild(el("div","sub","Nenhuma entrada ainda. No diário, use a tag “"+l.nome+"” ou escreva #"+l.nome.replace(/\s+/g,"")+"."));return}
+      L.slice(0,8).forEach(function(e){var b=el("div","bd");b.appendChild(el("small",null,dataBR(e.data)+(e.titulo?" · "+e.titulo:"")));b.appendChild(el("div",null,e.trecho));bx.appendChild(b)})}).catch(function(){bx.textContent="";bx.appendChild(el("div","sub","Não consegui ler o diário."))});
+    p.appendChild(esq);p.appendChild(dir);return p;
+  }
+  /* ---------- visão Hoje: vence hoje, atrasadas e fazendo, de todos os projetos ativos ---------- */
+  function amanhaDe(d){var x=new Date(d+"T12:00:00");x.setDate(x.getDate()+1);return x.toISOString().slice(0,10)}
+  function vistaHoje(){
+    box.className="hoje";
+    var ativos={};D.listas.forEach(function(l){if((l.status||"ativo")==="ativo")ativos[l.id]=l});
+    var P=D.tarefas.filter(function(t){return !t.feito&&ativos[t.lista]}),am=amanhaDe(D.hoje);
+    var grupos=[["atr","⚠ Atrasadas",P.filter(function(t){return t.prazo&&t.prazo<D.hoje})],["","📅 Vencem hoje",P.filter(function(t){return t.prazo===D.hoje})],
+      ["","⏳ Fazendo",P.filter(function(t){return t.estado==="fazendo"&&!(t.prazo&&t.prazo<=D.hoje)})],["","🗓 Amanhã",P.filter(function(t){return t.prazo===am})]];
+    var marcos=[];D.listas.forEach(function(l){(l.marcos||[]).forEach(function(m){if(m.d===D.hoje||m.d===am)marcos.push({l:l,m:m})})});
+    var algo=false;
+    grupos.forEach(function(g){if(!g[2].length)return;algo=true;var s=el("div","hj"),h=el("h3",g[0]||null);h.appendChild(el("span",null,g[1]));h.appendChild(el("span",null,String(g[2].length)));s.appendChild(h);
+      g[2].sort(function(a,b){return (b.prio||0)-(a.prio||0)||String(a.prazo||"9").localeCompare(String(b.prazo||"9"))}).forEach(function(t){var l=ativos[t.lista],r=el("div","ln"),x=el("button","x","");x.title="Concluir";x.onclick=function(){op({op:"feito",id:t.id,v:true})};
+        var tg=el("span","tg",(l.ico||"")+" "+l.nome);tg.style.background=l.cor||"#888";r.appendChild(x);r.appendChild(el("span","tx",(t.prio===2?"‼ ":t.prio===1?"! ":"")+t.t));if(t.prazo)r.appendChild(el("span","sub",dataBR(t.prazo)));r.appendChild(tg);
+        r.oncontextmenu=function(ev){if(!window.mandarPara)return;ev.preventDefault();window.mandarPara({tipo:"tarefa",texto:t.t,titulo:t.t,origem:"tarefas"},ev.clientX,ev.clientY,"tarefas",toast)};s.appendChild(r)});box.appendChild(s)});
+    if(marcos.length){algo=true;var s2=el("div","hj");s2.appendChild(el("h3",null,"📍 Marcos"));marcos.forEach(function(x){var r=el("div","ln");r.appendChild(el("span","tx",x.m.t+" — "+x.l.nome));r.appendChild(el("span","sub",x.m.d===D.hoje?"hoje":"amanhã"));s2.appendChild(r)});box.appendChild(s2)}
+    if(!algo)box.appendChild(el("div","vz","Nada atrasado, nada vencendo hoje e nada em andamento. 🎉 (Dê prazo às tarefas no Quadro para elas aparecerem aqui.)"));
+  }
+  /* ---------- visão Ano: 12 meses com prazos de projetos e tarefas, marcos e as metas do diário ---------- */
+  var ANO=0;
+  function vistaAno(){
+    box.className="ano";var hj=new Date(D.hoje+"T12:00:00");if(!ANO)ANO=hj.getMonth()===11?hj.getFullYear()+1:hj.getFullYear();
+    var tp=el("div","atopo"),ant=el("button",null,"‹"),prx=el("button",null,"›"),tt=el("b",null,String(ANO));ant.onclick=function(){ANO--;desenha()};prx.onclick=function(){ANO++;desenha()};
+    var bv=el("button",null,"✨ Quadro de visão de "+ANO);bv.title="Um mural para montar o ano (imagens, metas, sonhos)";bv.onclick=function(){if(window.api.tarefasVisao)window.api.tarefasVisao(ANO)};
+    tp.appendChild(ant);tp.appendChild(tt);tp.appendChild(prx);tp.appendChild(bv);if((D.metas||[]).length)tp.appendChild(el("span","metas","🎯 Metas: "+D.metas.join(" · ")));box.appendChild(tp);
+    var ev={};function poe(d,o){if(!d||d.slice(0,4)!==String(ANO))return;var m=+d.slice(5,7)-1;(ev[m]=ev[m]||[]).push(Object.assign({d:d},o))}
+    D.listas.forEach(function(l){if(l.prazo)poe(l.prazo,{t:"Prazo do projeto "+l.nome,cor:l.cor,forte:true});(l.marcos||[]).forEach(function(m){poe(m.d,{t:"📍 "+m.t+" ("+l.nome+")",cor:l.cor,forte:true})})});
+    D.tarefas.forEach(function(t){if(t.prazo&&!t.feito){var l=D.listas.find(function(x){return x.id===t.lista});poe(t.prazo,{t:t.t,cor:l?l.cor:"#888"})}});
+    var MS=["Janeiro","Fevereiro","Março","Abril","Maio","Junho","Julho","Agosto","Setembro","Outubro","Novembro","Dezembro"],g=el("div","meses");
+    MS.forEach(function(nm,i){var c=el("div","mes"+(ANO===hj.getFullYear()&&i===hj.getMonth()?" agora":""));c.appendChild(el("h3",null,nm));
+      var L=(ev[i]||[]).sort(function(a,b){return a.d.localeCompare(b.d)||(b.forte?1:0)-(a.forte?1:0)});
+      if(!L.length)c.appendChild(el("div","vz","—"));
+      L.slice(0,9).forEach(function(e){var r=el("div","ev"),pt=el("span","pt");pt.style.background=e.cor||"#888";r.appendChild(pt);r.appendChild(el("b",null,e.d.slice(8)));var s=el("span",null,e.t);if(e.forte)s.style.fontWeight="700";r.appendChild(s);c.appendChild(r)});
+      if(L.length>9)c.appendChild(el("div","vz","+ "+(L.length-9)+" mais"));g.appendChild(c)});
+    box.appendChild(g);
+  }
+  function marcaVis(){$("vL").className=VIS==="listas"?"on":"";$("vQ").className=VIS==="quadro"?"on":"";$("vH").className=VIS==="hoje"?"on":"";$("vA").className=VIS==="ano"?"on":"";$("nb").parentNode.style.display=VIS==="listas"?"":"none"}
+  $("vH").onclick=function(){VIS="hoje";guardaVis();marcaVis();desenha()};
+  $("vA").onclick=function(){VIS="ano";guardaVis();marcaVis();desenha()};
+  $("vL").onclick=function(){VIS="listas";guardaVis();marcaVis();desenha()};
+  $("vQ").onclick=function(){VIS="quadro";guardaVis();marcaVis();desenha()};
+  marcaVis();
+  function desenha(){var sc=box.scrollTop,foco=document.activeElement&&document.activeElement.placeholder;box.textContent="";box.className="";box.style.removeProperty("--lc");if(VIS==="quadro")quadro();else if(VIS==="hoje")vistaHoje();else if(VIS==="ano")vistaAno();else D.listas.forEach(function(l){box.appendChild(lista(l))});box.scrollTop=sc;status();
     if(foco){var i=box.querySelector('input[placeholder="'+foco.replace(/"/g,'\\"')+'"]');if(i)i.focus()}}
   $("nb").onclick=function(){var v=$("nn").value.trim();if(!v)return;op({op:"lnova",nome:v});$("nn").value=""};
   $("nn").onkeydown=function(e){if(e.key==="Enter")$("nb").click()};
   $("lf").onclick=function(){op({op:"limpa"})};
   function carrega(){window.api.tarefasGet().then(function(d){D=d;if(!document.activeElement||document.activeElement===document.body)desenha();else{D=d;status()}})}
-  window.tarRecarrega=carrega;   // o processo principal chama quando o Lembretes (ou a barra) muda uma tarefa
+  window.tarRecarrega=carrega;
+  /* roda de programas aberta em cima das Tarefas: ações daqui (windows.js RODA_ACOES) */
+  if(window.api.roda&&window.api.roda.aoAcao)window.api.roda.aoAcao(function(a){
+    var v={hoje:"vH",quadro:"vQ",ano:"vA",listas:"vL"}[a];if(v){$(v).click();return}
+    if(a==="pagina"){if(VIS!=="quadro")$("vQ").click();PAG=true;try{localStorage.setItem("tar.pag","1")}catch(e){/* esperado: sem armazenamento */}desenha();return}
+    if(a==="nebulosa"){if(VIS!=="quadro")$("vQ").click();var bm=[].find.call(document.querySelectorAll(".qtopo button"),function(b){return /Mural do projeto/.test(b.textContent)});if(bm)bm.click()}
+  });   // o processo principal chama quando o Lembretes (ou a barra) muda uma tarefa
   window.api.tarefasGet().then(function(d){D=d;desenha()});setInterval(carrega,30000);
+  if(window.api.ponte&&window.api.ponte.aoChegar)window.api.ponte.aoChegar(function(d){if(d&&d.destino==="tarefas")carrega()});   // chegou tarefa de outro programa ("Mandar para…")
 })();
 </script>
 </body>

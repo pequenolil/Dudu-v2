@@ -146,6 +146,141 @@
       </div>
     </section>
 
+    <!-- Voz das respostas da barra: veio da janela Aparência (27/12) -->
+    <section id="vozRespostas">
+      <h2>Voz das respostas da barra</h2>
+      <p class="field-hint">Como a barra lê as respostas em voz alta: motor, voz do Windows, velocidade, tom e estilo.</p>
+<style>
+#vozRespostas label.r{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:8px 0}
+#vozRespostas .s{font-size:12px;opacity:.75;margin:6px 0}
+#vozRespostas button.auto{padding:4px 10px;border-radius:6px;border:1px solid rgba(127,127,127,.35);background:rgba(127,127,127,.12);color:inherit;cursor:var(--cur-p,pointer)}
+#vozRespostas input[type=range]{width:180px}
+</style>
+<label class="r"><input type="checkbox" id="vozon"> Falar as respostas em voz alta</label>
+<label class="r">Idioma <select id="vozlang"><option value="pt">Português</option><option value="en">English</option><option value="ja">日本語</option></select>
+ Voz <select id="vozsel"></select> <button class="auto" id="voztest">Ouvir</button></label>
+<label class="r">Motor <select id="vozmotor"><option value="windows">Voz do Windows</option><option value="eleven">ElevenLabs (online)</option><option value="fish">Fish Audio (online, Gohan)</option><option value="local">Local (no seu PC, grátis)</option></select></label>
+<div id="localbox" style="display:none">
+<label class="r">Servidor <select id="loctipo"><option value="xtts">XTTS (entende português)</option><option value="gsv">GPT-SoVITS</option></select> endereço <input id="locurl" size="26" maxlength="40" placeholder="padrão: http://127.0.0.1:8020"></label>
+<label class="r">Voz de referência <input id="locref" size="40" maxlength="300" placeholder="XTTS: nome do falante · GPT-SoVITS: caminho do .wav"></label>
+<label class="r">Texto da referência <input id="locreft" size="40" maxlength="300" placeholder="só GPT-SoVITS: o que se fala no áudio"></label>
+<p class="s" id="locinfo"></p>
+</div>
+<div id="fishbox" style="display:none">
+<label class="r">ID da voz do Fish Audio <input id="fishid" size="34" maxlength="40" placeholder="ex.: f8f4f6ebba814970998f60c7f78503f2"></label>
+<label class="r">Chave do Fish Audio <input id="fishkey" type="password" size="22" maxlength="200" placeholder="cole a chave aqui" autocomplete="off" spellcheck="false"> <button class="auto" id="fishkeysave">Salvar chave</button> <button class="auto" data-link="fish-chave" title="Abre a página de chaves do Fish Audio no navegador">Pegar chave ↗</button></label>
+<p class="s" id="fishinfo"></p>
+</div>
+<div id="elvbox" style="display:none">
+<label class="r">Voz do ElevenLabs <select id="elvsel"></select> ou ID <input id="elvid" size="22" maxlength="40" placeholder="ID da voz"></label>
+<label class="r">Chave do ElevenLabs <input id="elvkey" type="password" size="22" maxlength="200" placeholder="cole a chave aqui" autocomplete="off" spellcheck="false"> <button class="auto" id="elvkeysave">Salvar chave</button> <button class="auto" data-link="eleven" title="Abre a página de chaves do ElevenLabs no navegador">Pegar chave ↗</button></label>
+<div id="elvcred" style="margin:6px 0;padding:12px 14px;border-radius:8px;background:var(--wp,linear-gradient(135deg,#6aa7d8,#d98aa7)) center/cover;max-width:380px"><div class="cred big on" id="elvcg"><b><span id="elvcn"></span><em id="elvcp"></em></b><span class="tk"><i class="fl"></i></span></div></div>
+<p class="s" id="elvinfo"></p>
+</div>
+<label class="r">Velocidade <input type="range" id="vozrate" min="60" max="160" step="5"> <span id="vozratev"></span></label>
+<label class="r">Tom <input type="range" id="vozpitch" min="50" max="200" step="5"> <span id="vozpitchv"></span></label>
+<label class="r">Estilo <button class="auto" data-vp="100,100">Normal</button><button class="auto" data-vp="130,100">Suave</button><button class="auto" data-vp="170,108">Infantil</button><button class="auto" data-vp="200,115">Bem aguda</button><button class="auto" data-vp="145,118" title="Garoto esperto: agudo médio, ágil e despreocupado (só o tom, não a voz do personagem)">Killua</button></label>
+<label class="r">Volume <input type="range" id="vozvol" min="20" max="100" step="5"> <span id="vozvolv"></span></label>
+<p class="s" id="vozaviso"></p>
+<details style="margin-top:8px"><summary class="s" id="vozresumo" style="cursor:var(--cur-p,pointer)">Vozes instaladas</summary><div class="s" id="vozlista" style="margin-top:6px;line-height:1.6"></div></details>
+    </section>
+
+    <!-- Atalhos do Du-Du (27/12): barra, Lembretes, voz e roda -->
+    <section id="atalhosSec">
+      <h2>Atalhos</h2>
+      <p class="field-hint">Clique em <b>Trocar</b> e aperte a combinação nova (Ctrl, Alt ou Shift mais uma tecla, ou uma tecla F). Esc cancela.</p>
+      <div id="atalhosLista"></div>
+      <p class="field-hint" id="atalhosMsg"></p>
+    </section>
+
+    <!-- Obsidian (27/12) -->
+    <section id="obsSec">
+      <h2>Obsidian</h2>
+      <p class="field-hint">O Du-Du escreve o Mural (como quadros), o diário (uma nota por dia) e as tarefas (listas com caixinhas) dentro do seu vault, na pasta <b>Du-Du</b>. Se você mexer num arquivo lá, o Du-Du não escreve por cima.</p>
+      <div class="row" style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
+        <input type="text" id="obsVault" placeholder="Pasta do vault (ex.: C:\Obsidian\meu-vault)" style="flex:1;min-width:240px">
+        <button id="obsEscolher" type="button" class="btn-secondary">Escolher pasta…</button>
+        <button id="obsSalvar" type="button" class="btn-secondary">Usar esta pasta</button>
+      </div>
+      <p class="field-hint" id="obsMsg"></p>
+      <label><input type="checkbox" id="obsAuto"> Sozinho: mandar quando eu salvar algo e trazer o que eu mexer no Obsidian (tarefas e diário)</label>
+      <div class="row" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">
+        <button id="obsMandar" type="button" class="btn-secondary">Mandar tudo agora</button>
+        <button id="obsPuxar" type="button" class="btn-secondary" title="Caixinhas marcadas, tarefas novas, prazos e o que você escreveu no diário">Trazer mudanças do Obsidian</button>
+        <button id="obsTrazer" type="button" class="btn-secondary">Trazer um quadro do Obsidian…</button>
+        <button id="obsAbrir" type="button" class="btn-secondary">Abrir no Obsidian</button>
+      </div>
+    </section>
+
+    <!-- sons dos programas (27/12) -->
+    <section id="sonsSec">
+      <h2>Sons dos programas</h2>
+      <p class="field-hint">Os cliques, a digitação e o abrir/fechar na roda, Galeria, Mural, Tarefas, Diário, Eizou e no editor da barra. “Automático” segue o estilo da barra.</p>
+      <div class="row" style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
+        <select id="sonsPacote">
+          <option value="auto">Automático (pelo estilo da barra)</option>
+          <option value="suave">Suave</option>
+          <option value="maquina">Máquina de escrever</option>
+          <option value="mecanico">Teclado mecânico</option>
+          <option value="madeira">Madeira</option>
+          <option value="bolha">Bolha</option>
+          <option value="chip">8-bit</option>
+          <option value="papel">Papel</option>
+        </select>
+        <button id="sonsTestar" type="button" class="btn-secondary">Testar</button>
+        <label style="display:flex;align-items:center;gap:6px">Volume <input type="range" id="sonsVol" min="0" max="100" step="5" style="width:120px;accent-color:var(--neon)"></label>
+      </div>
+      <label><input type="checkbox" id="sonsMudo"> Mudo (nenhum som nos programas)</label>
+      <div class="row" id="sonsProgs" style="display:flex;gap:10px;flex-wrap:wrap;margin-top:6px"></div>
+    </section>
+
+    <!-- 2ª aba da roda: programas do PC (27/12) -->
+    <section id="histSec">
+      <h2>Desfazer mudanças</h2>
+      <p class="field-hint">O Du-Du guarda as versões anteriores dos seus dados (tarefas do Mural, Galeria, diário, gatilhos…). Se algo sumiu ou deu errado, volte o arquivo para como estava. O Du-Du reinicia para carregar a versão antiga.</p>
+      <div id="histLista"></div>
+      <div class="row-input" style="margin-top:6px"><button type="button" class="btn-secondary" id="histMais">Ver mais</button></div>
+    </section>
+    <section id="rodaOrdemSec">
+      <h2>Roda de programas: 1ª aba (Du-Du)</h2>
+      <p class="field-hint">Marque até 8 e use as setas para trocar a ordem. O primeiro fica em cima, e os outros seguem no sentido do relógio.</p>
+      <div id="rodaOrdem"></div>
+    </section>
+    <section id="rodaPcSec">
+      <h2>Roda de programas: programas do PC</h2>
+      <p class="field-hint">A 1ª aba da roda tem os programas do Du-Du; a 2ª (role a roda do mouse com ela aberta) tem estes, até 8.</p>
+      <div id="rodaPcLista"></div>
+      <div class="row-input" style="margin-top:8px">
+        <button type="button" class="btn-secondary" id="rodaPcAdd">+ Escolher programa do PC…</button>
+        <select id="rodaPcMap"><option value="">ou um dos programas mapeados…</option></select>
+      </div>
+      <div class="row-input" style="margin-top:10px">
+        <label><input type="checkbox" id="rodaPcAuto"> Completar a 2ª aba com os programas que você mais usa (conta só o nome do programa em primeiro plano, a cada minuto, aqui no PC)</label>
+      </div>
+      <div class="row-input" style="margin-top:6px">
+        <label><input type="checkbox" id="rodaFixo"> Roda fixa no meio da tela (a direção conta de onde o mouse estava)</label>
+        <label><input type="checkbox" id="rodaEng"> Engrenagem das Configurações ao lado da barra</label>
+        <label><input type="checkbox" id="rodaDock"> Mostrar também a coluna de programas ao lado da barra (a antiga; a roda já faz isso)</label>
+      </div>
+    </section>
+<style>
+#rodaPcLista .pc{display:flex;align-items:center;gap:8px;margin:6px 0}
+#rodaOrdem .ro{display:flex;align-items:center;gap:8px;margin:4px 0}
+#histLista .hi{display:flex;align-items:center;gap:8px;margin:4px 0;font-size:13px}
+#histLista .hi span{flex:1}
+#histLista .hi small{opacity:.65}
+#rodaOrdem .ro span{flex:1}
+#rodaOrdem .ro.off span{opacity:.55}
+#rodaPcLista .pc input{flex:0 0 160px}
+#rodaPcLista .pc small{flex:1;opacity:.65;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+</style>
+<style>
+#atalhosLista .at{display:flex;align-items:center;gap:10px;margin:8px 0}
+#atalhosLista .at span{flex:1}
+#atalhosLista kbd{min-width:120px;text-align:center;padding:4px 10px;border-radius:6px;border:1px solid rgba(127,127,127,.4);background:rgba(127,127,127,.12);font:12.5px ui-monospace,monospace}
+#atalhosLista kbd.grava{outline:2px solid #d97757}
+</style>
+
     <!-- Comentários: de vez em quando sobre a tela e no "veja comigo" -->
     <section>
       <h2>Comentários</h2>
@@ -215,5 +350,8 @@
   </footer>
 </div>
 <script src="renderer.js"></script>
+<script src="voz-respostas.js"></script>
+<script src="../shared/sons-ui.js" data-prog="config"></script>
+<script src="atalhos.js"></script>
 </body>
 </html>

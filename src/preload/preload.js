@@ -153,7 +153,10 @@ contextBridge.exposeInMainWorld('api', {
   compMove:  (dx, dy) => ipcRenderer.send('comp:move', dx, dy),
   compDrop:  (vx, vy) => ipcRenderer.send('comp:drop', +vx || 0, +vy || 0),   // velocidade no fim do arraste (px/ms): ele cai e quica
   compAndar: (dir, px) => ipcRenderer.send('comp:andar', +dir || 1, +px || 0),
-  compPega:  () => ipcRenderer.send('comp:pega'),   // começou a arrastar: quem segue o mouse é o main (sem atraso de ida e volta)
+  compPega:  () => ipcRenderer.send('comp:pega'),
+  sonsUI: { ler: () => ipcRenderer.invoke('sons:uiLer'), definir: (p) => ipcRenderer.invoke('sons:uiDefinir', p) },
+  obsidian: { estado: () => ipcRenderer.invoke('obsidian:estado'), definir: (p) => ipcRenderer.invoke('obsidian:definir', p), escolher: () => ipcRenderer.invoke('obsidian:escolher'), auto: (v) => ipcRenderer.invoke('obsidian:auto', v), mandar: () => ipcRenderer.invoke('obsidian:mandar'), puxar: () => ipcRenderer.invoke('obsidian:puxar'), trazer: () => ipcRenderer.invoke('obsidian:trazer'), abrir: () => ipcRenderer.invoke('obsidian:abrir') },
+  janela: { pega: () => ipcRenderer.send('janela:pega'), solta: () => ipcRenderer.send('janela:solta') },   // Alt + arrastar move a janela (Mural, como no PureRef)   // começou a arrastar: quem segue o mouse é o main (sem atraso de ida e volta)
   compMenu:  ()       => ipcRenderer.send('comp:menu'),
   compSolta: ()       => ipcRenderer.send('comp:solta'),
 
@@ -265,9 +268,114 @@ contextBridge.exposeInMainWorld('api', {
   fabClick: () => ipcRenderer.send('fab:click'),
   fabMove: (dx, dy) => ipcRenderer.send('fab:move', dx, dy),
   fabDrop: () => ipcRenderer.send('fab:drop'),
+  /* mural (renderer/mural.html, features/mural.js) */
+  mural: {
+    ler: (id) => ipcRenderer.invoke('mural:ler', id),
+    gravar: (id, m) => ipcRenderer.invoke('mural:gravar', id, m),
+    lista: () => ipcRenderer.invoke('mural:lista'),
+    arquivo: (caminho) => ipcRenderer.invoke('mural:arquivo', caminho),
+    baixar: (url, referer) => ipcRenderer.invoke('mural:baixar', url, referer),
+    abrirArquivo: (src) => ipcRenderer.invoke('mural:abrirArquivo', src),
+    link: (url) => ipcRenderer.invoke('mural:link', url),
+    novoFilho: () => ipcRenderer.invoke('mural:novoFilho'),
+    abrir: (id) => ipcRenderer.invoke('mural:abrir', id),
+    exportar: (nome) => ipcRenderer.invoke('mural:exportar', nome),
+    metas: () => ipcRenderer.invoke('mural:metas'),
+    caminhoDe: (f) => { try { return webUtils.getPathForFile(f) || ''; } catch (_) { return ''; } },
+    aoIr: (fn) => { const f = (_e, id) => fn(id); ipcRenderer.on('mural:ir', f); return () => ipcRenderer.removeListener('mural:ir', f); },
+    aoReceber: (fn) => { const f = (_e, d) => fn(d); ipcRenderer.on('mural:recebe', f); return () => ipcRenderer.removeListener('mural:recebe', f); },
+    aoSoltar: (fn) => { const f = (_e, d) => fn(d); ipcRenderer.on('mural:soltou', f); return () => ipcRenderer.removeListener('mural:soltou', f); }
+  },
+  /* Guarda-roupa do Du-Du 3D */
+  guardaRoupa: {
+    dados: () => ipcRenderer.invoke('guarda:dados'),
+    vestir: (r) => ipcRenderer.invoke('guarda:vestir', r),
+    layout: (p) => ipcRenderer.invoke('guarda:layout', p)
+  },
+  /* Bancada (desenho quadro a quadro; features/bancada) — dentro do Du-Du ou sozinha */
+  bancada: {
+    info: () => ipcRenderer.invoke('bancada:info'),
+    lista: () => ipcRenderer.invoke('bancada:lista'),
+    abrir: (nome) => ipcRenderer.invoke('bancada:abrir', nome),
+    salvar: (nome, p, mud, capa) => ipcRenderer.invoke('bancada:salvar', nome, p, mud, capa),
+    copias: (nome) => ipcRenderer.invoke('bancada:copias', nome),
+    restaurarCopia: (nome, id) => ipcRenderer.invoke('bancada:restaurarCopia', nome, id),
+    pasta: (nome) => ipcRenderer.invoke('bancada:pasta', nome),
+    exportar: (formato, nome, quadros, fps, w, h) => ipcRenderer.invoke('bancada:exportar', formato, nome, quadros, fps, w, h),
+    escolherRef: () => ipcRenderer.invoke('bancada:escolherRef'),
+    lerRef: (arqs) => ipcRenderer.invoke('bancada:lerRef', arqs),
+    mandarNebulosa: (nome, bytes) => ipcRenderer.invoke('bancada:mandarNebulosa', nome, bytes),
+    cspProcurar: () => ipcRenderer.invoke('bancada:cspProcurar'),
+    cspEscolher: () => ipcRenderer.invoke('bancada:cspEscolher'),
+    cspImportar: (l) => ipcRenderer.invoke('bancada:cspImportar', l),
+    pinceis: () => ipcRenderer.invoke('bancada:pinceis'),
+    pincelApagar: (id) => ipcRenderer.invoke('bancada:pincelApagar', id),
+    caminhoDe: (f) => { try { return webUtils.getPathForFile(f) || ''; } catch (_) { return ''; } },
+    aoRef: (fn) => { const f = (_e, a) => fn(a); ipcRenderer.on('bancada:ref', f); return () => ipcRenderer.removeListener('bancada:ref', f); }
+  },
+  /* "Mandar para…": um programa do Du-Du manda um item para outro (features/ponte.js) */
+  ponte: {
+    destinos: (origem) => ipcRenderer.invoke('ponte:destinos', origem),
+    mandar: (destino, item) => ipcRenderer.invoke('ponte:mandar', destino, item),
+    aoChegar: (fn) => { const f = (_e, d) => fn(d); ipcRenderer.on('ponte:chegou', f); return () => ipcRenderer.removeListener('ponte:chegou', f); }
+  },
+  /* atalhos (Configurações → Atalhos) */
+  atalhos: {
+    ler: () => ipcRenderer.invoke('atalhos:ler'),
+    trocar: (qual, novo) => ipcRenderer.invoke('atalhos:trocar', qual, novo)
+  },
+  /* PureRef dentro do mural (features/pureref.js) */
+  pureref: {
+    abrir: (pur) => ipcRenderer.invoke('pureref:abrir', pur),
+    previa: (pur) => ipcRenderer.invoke('pureref:previa', pur),
+    extrair: (pur) => ipcRenderer.invoke('pureref:extrair', pur),
+    mandar: (srcs) => ipcRenderer.invoke('pureref:mandar', srcs),
+    escolherExe: () => ipcRenderer.invoke('pureref:escolherExe'),
+    tem: () => ipcRenderer.invoke('pureref:tem')
+  },
+  /* roda de programas (renderer/roda): itens, escolher, fechar e o aviso de "abriu" com a lista */
+  roda: {
+    itens: () => ipcRenderer.invoke('roda:itens'),
+    escolher: (id) => ipcRenderer.send('roda:escolher', id),
+    fechar: () => ipcRenderer.send('roda:fechar'),
+    aoAbrir: (fn) => { const f = (_e, d) => fn(d); ipcRenderer.on('roda:abre', f); return () => ipcRenderer.removeListener('roda:abre', f); },
+    aoAcao: (fn) => { const f = (_e, a) => fn(a); ipcRenderer.on('roda:acao', f); return () => ipcRenderer.removeListener('roda:acao', f); },
+    pcLer: () => ipcRenderer.invoke('roda:pcLer'),
+    pcSalvar: (l) => ipcRenderer.invoke('roda:pcSalvar', l),
+    pcEscolher: () => ipcRenderer.invoke('roda:pcEscolher'),
+    dock: (v) => ipcRenderer.invoke('roda:dock', v),
+    engrenagem: (v) => ipcRenderer.invoke('roda:engrenagem', v),
+    fixo: (v) => ipcRenderer.invoke('roda:fixo', v),
+    adicionar: (d) => ipcRenderer.send('roda:adicionar', d),
+    icone: (id, nome) => ipcRenderer.invoke('roda:icone', id, nome),
+    icones: () => ipcRenderer.invoke('icones:ler'),
+    subMenu: (nome, tipo) => ipcRenderer.invoke('roda:subMenu', nome, tipo),   // tirar/adicionar site ou pasta   // trocar o ícone de uma fatia (botão direito)
+    aoIcones: (fn) => { const f = (_e, d) => fn(d); ipcRenderer.on('roda:icones', f); return () => ipcRenderer.removeListener('roda:icones', f); },
+    subAdicionar: (i, s) => ipcRenderer.invoke('roda:subAdicionar', i, s),
+    subTirar: (i, j) => ipcRenderer.invoke('roda:subTirar', i, j),
+    todos: () => ipcRenderer.invoke('roda:todos'),
+    ordem: (ids) => ipcRenderer.invoke('roda:ordem', ids),
+    pcAuto: (v) => ipcRenderer.invoke('roda:pcAuto', v),
+    mapeados: () => ipcRenderer.invoke('roda:mapeados')
+  },
   tarefasGet: () => ipcRenderer.invoke('tarefas:get'),
   tarefasLemb: (o) => ipcRenderer.invoke('tarefas:lemb', o),
   tarefasOp: (o) => ipcRenderer.invoke('tarefas:op', o),
+  historico: { lista: () => ipcRenderer.invoke('dados:historico'), restaurar: (id, reiniciar) => ipcRenderer.invoke('dados:restaurar', id, !!reiniciar) },
+  editorBarra: {
+    get: () => ipcRenderer.invoke('editor:get'),
+    abrir: () => ipcRenderer.invoke('editor:abrir'),
+    previa: (look) => ipcRenderer.invoke('editor:previa', look),
+    aplicar: (look) => ipcRenderer.invoke('editor:aplicar', look),
+    salvarComo: (nome, look) => ipcRenderer.invoke('editor:salvarComo', nome, look),
+    usar: (nome) => ipcRenderer.invoke('editor:usar', nome),
+    apagar: (nome) => ipcRenderer.invoke('editor:apagar', nome),
+    exportar: (nome, look) => ipcRenderer.invoke('editor:exportar', nome, look),
+    importar: () => ipcRenderer.invoke('editor:importar')
+  },
+  tarefasBordo: (nome) => ipcRenderer.invoke('tarefas:bordo', nome),
+  tarefasPasta: (id, escolher) => ipcRenderer.invoke('tarefas:pasta', id, !!escolher),
+  tarefasVisao: (ano) => ipcRenderer.invoke('tarefas:visao', ano),
   folgaGet: () => ipcRenderer.invoke('folga:get'),
   folgaSet: (a) => ipcRenderer.invoke('folga:set', a),
   fabMenu: () => ipcRenderer.send('fab:menu'),
@@ -377,6 +485,10 @@ contextBridge.exposeInMainWorld('api', {
     inteligente: (o) => ipcRenderer.invoke('galeria:inteligente', o),
     extensoes: (o) => ipcRenderer.invoke('galeria:extensoes', o),
     importar: (o) => ipcRenderer.invoke('galeria:importar', o),
+    quadros: () => ipcRenderer.invoke('galeria:quadros'),
+    secoes: (q) => ipcRenderer.invoke('galeria:secoes', q),
+    gifs: () => ipcRenderer.invoke('galeria:gifs'),
+    abrirEm: (id, onde) => ipcRenderer.invoke('galeria:abrirEm', id, onde),   // 'bancada' | 'quadros'   // vista Pastas
     importarUrl: (o) => ipcRenderer.invoke('galeria:importarUrl', o),   // imagem arrastada de um site (só o endereço)
     porImagemUrl: (url) => ipcRenderer.invoke('galeria:porImagemUrl', String(url || '')),
     pastaEntrada: (p) => ipcRenderer.invoke('galeria:pastaEntrada', p),
@@ -392,6 +504,14 @@ contextBridge.exposeInMainWorld('api', {
     porImagemArquivo: (a) => ipcRenderer.invoke('galeria:porImagemArquivo', a),
     esconderAdulto: (on) => ipcRenderer.invoke('galeria:esconderAdulto', on),
     ocultar: (ids, on) => ipcRenderer.invoke('galeria:ocultar', ids, on),
+    estilos: () => ipcRenderer.invoke('galeria:estilos'),
+    estilosCalcular: () => ipcRenderer.invoke('galeria:estilosCalcular'),
+    organizaSugerir: (o) => ipcRenderer.invoke('galeria:organizaSugerir', o),
+    organizaAplicar: (g) => ipcRenderer.invoke('galeria:organizaAplicar', g),
+    estiloMarca: (id, e, on) => ipcRenderer.invoke('galeria:estiloMarca', id, e, on),
+    estiloNovo: (nome, en) => ipcRenderer.invoke('galeria:estiloNovo', nome, en),
+    estiloTira: (id) => ipcRenderer.invoke('galeria:estiloTira', id),
+    onEstilosAndar: (cb) => { ipcRenderer.removeAllListeners('galeria:estilosAndar'); ipcRenderer.on('galeria:estilosAndar', (_e, d) => cb(d)); },
     ignorarPasta: (o) => ipcRenderer.invoke('galeria:ignorarPasta', o),
     ignorarOcultas: (on) => ipcRenderer.invoke('galeria:ignorarOcultas', on),
     mandarEagle: (ids) => ipcRenderer.invoke('galeria:mandarEagle', ids),

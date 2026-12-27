@@ -17,9 +17,9 @@ for (const pasta of ['src/renderer/shared/', 'src/renderer/']) {
 }
 checa('ícones da barra (família bloco)', /lamina: 'bloco'/.test(ler('src/renderer/command/icones.js')));
 checa('tema do leitor', /lamina: \[100, 80\]/.test(ler('src/renderer/leitor/tema.js')) && /lamina: 6/.test(ler('src/renderer/leitor/tema.js')));
-checa('Aparência: no grupo Jogos', /\["Jogos",\["lamina"/.test(ler('src/renderer/aparencia.html')));
+checa('Aparência: no grupo Jogos', /\["Jogos",\[[^\]]*"lamina"/.test(ler('src/renderer/aparencia.html')));
 checa('"estilo lâmina" / "lâmina verde" / "console" pela barra', /'lâmina verde': 'lamina'/.test(ler('src/main/utils/extras.js')) && /'console': 'lamina'/.test(ler('src/main/utils/extras.js')));
-checa('enfeites (X e arcos) aparecem com a barra limpa ligada', ['src/renderer/shared/estilos.css', 'src/renderer/estilos.css'].every((f) => /:not\(\[data-sty=lamina\]\) \.pill::after/.test(ler(f))));
+checa('enfeites (X e arcos) aparecem com a barra limpa ligada', ['src/renderer/shared/estilos.css', 'src/renderer/estilos.css'].every((f) => /:not\(\[data-sty=lamina\]\)(:not\(\[data-sty=\w+\]\))* \.pill::after/.test(ler(f))));
 checa('cursores próprios: paleta, prévias e os 17 no cursores.zip', /"lamina": \{/.test(ler('ferramentas/cursores/pal.json')) &&
   fs.existsSync(path.join(RAIZ, 'src/renderer/cursores/lamina.png')) && fs.existsSync(path.join(RAIZ, 'src/renderer/cursores/lamina-espera.png')) &&
   fs.readFileSync(path.join(RAIZ, 'assets/cursores/cursores.zip')).includes('lamina/Arrow.cur'));

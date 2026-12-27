@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: file:; media-src 'self' blob: file:;">
+<title>Eizou</title>
+<!-- Bancada (refeita em 27/12 a partir da Bancada Animação do amigo do Lucas): desenho quadro a quadro.
+     Visual no espírito de um programa de desenho (pedido do Lucas: "parecer mais com o Clip Studio"): menu, barra de
+     ícones, ferramentas à esquerda, painéis com título à direita, linha do tempo embaixo. Ícones e cores próprios.
+     Não segue o estilo da barra do Du-Du (programa de trabalho, visual neutro). Lógica em bancada.js e ref.js. -->
+<link rel="stylesheet" href="bancada.css">
+<script src="../shared/pergunta.js"></script>
+<script src="../shared/sons-ui.js" data-prog="bancada" data-auto="1"></script>
+</head>
+<body>
+<nav id="menu" aria-label="Menu">
+  <div class="mi"><span>Arquivo</span><div class="sub">
+    <button data-cmd="novo">Novo…<kbd>Ctrl+N</kbd></button><button data-cmd="abrir">Abrir…<kbd>Ctrl+O</kbd></button><button data-cmd="gifQuadros">Abrir GIF em quadros…</button><button data-cmd="copias">Cópias de segurança…</button>
+    <button data-cmd="salvar">Salvar<kbd>Ctrl+S</kbd></button><button data-cmd="salvarComo">Salvar como…<kbd>Ctrl+Shift+S</kbd></button><hr>
+    <button data-cmd="exp-gif">Exportar GIF…</button><button data-cmd="exp-mp4">Exportar vídeo MP4…</button><button data-cmd="exp-png">Exportar sequência de PNG…</button><hr>
+    <button data-cmd="pasta">Abrir a pasta dos projetos</button></div></div>
+  <div class="mi"><span>Editar</span><div class="sub">
+    <button data-cmd="desfaz">Desfazer<kbd>Ctrl+Z</kbd></button><button data-cmd="refaz">Refazer<kbd>Ctrl+Y</kbd></button><hr>
+    <button data-cmd="recorta">Recortar<kbd>Ctrl+X</kbd></button><button data-cmd="copia">Copiar<kbd>Ctrl+C</kbd></button><button data-cmd="cola">Colar<kbd>Ctrl+V</kbd></button><button data-cmd="colaNoLugar">Colar no mesmo lugar<kbd>Ctrl+Shift+V</kbd></button><hr>
+    <button data-cmd="apagaSel">Apagar<kbd>Del</kbd></button><button data-cmd="apagaFora">Apagar fora da seleção<kbd>Shift+Del</kbd></button><button data-cmd="preenche">Preencher com a cor<kbd>Alt+Del</kbd></button><hr>
+    <button data-cmd="brilhoOp">Converter brilho em transparência</button><button data-cmd="corDesenho">Trocar para a cor de desenho</button><hr>
+    <span class="msub">Transformar ›<span class="sub2"><button data-cmd="trH">Espelhar na horizontal</button><button data-cmd="trV">Espelhar na vertical</button><button data-cmd="trD">Girar 90° à direita</button><button data-cmd="trE">Girar 90° à esquerda</button><button data-cmd="mover">Mudar tamanho e lugar<kbd>Ctrl+T</kbd></button></span></span><hr>
+    <button data-cmd="resolucao">Mudar a resolução da imagem…</button><button data-cmd="papel">Mudar o tamanho do papel…</button><button data-cmd="recortaSel">Recortar o papel na seleção</button>
+    <span class="msub">Girar / espelhar o papel ›<span class="sub2"><button data-cmd="pD">Girar 90° à direita</button><button data-cmd="pE">Girar 90° à esquerda</button><button data-cmd="p180">Girar 180°</button><button data-cmd="pH">Espelhar na horizontal</button><button data-cmd="pV">Espelhar na vertical</button></span></span><hr>
+    <button data-cmd="limpaHist">Limpar o histórico de desfazer</button><button data-cmd="corTela">Pegar cor da tela…</button></div></div>
+  <div class="mi"><span>Animação</span><div class="sub">
+    <button data-cmd="qNovo">Quadro novo<kbd>Shift+N</kbd></button><button data-cmd="qDup">Duplicar quadro<kbd>Shift+D</kbd></button><button data-cmd="qDel">Apagar quadro</button><hr>
+    <button data-cmd="qMais">Durar um quadro a mais<kbd>Alt+↑</kbd></button><button data-cmd="qMenos">Durar um quadro a menos<kbd>Alt+↓</kbd></button><hr>
+    <button data-cmd="tocar">Tocar / parar<kbd>Enter</kbd></button><button data-cmd="cebola">Papel vegetal (cebola)<kbd>O</kbd></button></div></div>
+  <div class="mi"><span>Camada</span><div class="sub">
+    <button data-cmd="cNova">Camada nova</button><button data-cmd="cDup">Duplicar camada</button><button data-cmd="cDel">Apagar camada</button></div></div>
+  <div class="mi"><span>Seleção</span><div class="sub">
+    <button data-cmd="solta">Soltar a seleção<kbd>Enter</kbd></button><button data-cmd="semSel">Tirar a seleção<kbd>Esc</kbd></button></div></div>
+  <div class="mi"><span>Vista</span><div class="sub">
+    <button data-cmd="cabe">Caber na tela<kbd>Ctrl+0</kbd></button><button data-cmd="zoom100">Tamanho real (100%)<kbd>Ctrl+1</kbd></button><button data-cmd="zoomMais">Aproximar<kbd>Ctrl++</kbd></button><button data-cmd="zoomMenos">Afastar<kbd>Ctrl+−</kbd></button><hr>
+    <button data-cmd="espelha">Espelhar<kbd>F</kbd></button><button data-cmd="simetria">Simetria (desenha dos dois lados)</button><button data-cmd="gira">Girar 15°<kbd>R</kbd></button><button data-cmd="giraZero">Voltar o giro<kbd>Shift+R</kbd></button></div></div>
+  <div class="mi"><span>Janela</span><div class="sub">
+    <button data-cmd="gif">GIF ref<kbd>Ctrl+Shift+G</kbd></button><button data-cmd="nebulosa" class="soDudu">Mandar o quadro para o Mural</button></div></div>
+  <div class="mi"><span>Ajuda</span><div class="sub"><button data-cmd="ajuda">Atalhos</button></div></div>
+</nav>
+<header id="barra">
+  <button id="bNovo" class="ic" title="Novo (Ctrl+N)"><svg viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/><path d="M12 11v6M9 14h6"/></svg></button>
+  <button id="bAbrir" class="ic" title="Abrir (Ctrl+O)"><svg viewBox="0 0 24 24"><path d="M3 7h7l2 2h9v10H3z"/></svg></button>
+  <button id="bSalvar" class="ic" title="Salvar (Ctrl+S)"><svg viewBox="0 0 24 24"><path d="M4 4h13l3 3v13H4z"/><path d="M8 4v5h8V4M8 20v-6h8v6"/></svg></button>
+  <div class="menu"><button id="bExp" class="ic" title="Exportar"><svg viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5"/><path d="M5 19h14"/></svg></button>
+    <div class="pop" id="popExp"><button data-exp="gif">GIF</button><button data-exp="mp4">Vídeo MP4</button><button data-exp="png">Sequência de PNG</button></div></div>
+  <span class="div"></span>
+  <button id="bDesf" class="ic" title="Desfazer (Ctrl+Z)"><svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>
+  <button id="bRef" class="ic" title="Refazer (Ctrl+Y)"><svg viewBox="0 0 24 24"><path d="m15 14 5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/></svg></button>
+  <span class="div"></span>
+  <button id="bGif" class="ic" title="GIF ref (Ctrl+Shift+G)"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="1"/><path d="M3 9h18M7 5v4M11 5v4M15 5v4M19 5v4"/></svg></button>
+  <button id="bSim" class="ic" title="Simetria: o que você desenha de um lado aparece espelhado do outro"><svg viewBox="0 0 24 24"><path d="M12 3v18" stroke-dasharray="2 2"/><path d="M9 7 4 12l5 5M15 7l5 5-5 5"/></svg></button>
+  <button id="bNeb" class="ic soDudu" title="Mandar o quadro para o Mural do Du-Du"><svg viewBox="0 0 24 24"><path d="m12 3 2 6 6 2-6 2-2 6-2-6-6-2 6-2z"/></svg></button>
+  <button id="bAjuda" class="ic" title="Atalhos"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5V14M12 17.5v.5"/></svg></button>
+</header>
+<div id="abas"><div class="aba on"><img src="../dock/bancada.svg" alt="" width="16" height="16"><span id="nomeProj" title="Nome do projeto (clique para renomear)">Sem nome</span><small id="nomeInfo"></small></div></div>
+<main id="meio">
+  <nav id="ferr" aria-label="Ferramentas"></nav>
+  <section id="area"><canvas id="tela"></canvas><div id="info"></div></section>
+  <aside id="refPainel" hidden>
+    <div class="ptit">GIF ref<span class="acoes"><button id="rAbrir" title="Abrir GIF, vídeo ou imagens">Abrir…</button><button id="rFecha" title="Fechar o GIF ref">✕</button></span></div>
+    <div id="refTela"><canvas id="refCv"></canvas><div id="refVazio">Solte aqui um GIF, um vídeo ou imagens<br><small>ou clique em Abrir…</small></div></div>
+    <div class="refCtl">
+      <button id="rPrev" class="ic" title="Quadro anterior (←)"><svg viewBox="0 0 24 24"><path d="M6 5v14M18 5l-9 7 9 7z"/></svg></button><button id="rPlay" class="ic" title="Tocar (Espaço com o mouse aqui)"><svg viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></svg></button><button id="rProx" class="ic" title="Próximo quadro (→)"><svg viewBox="0 0 24 24"><path d="M18 5v14M6 5l9 7-9 7z"/></svg></button>
+      <span id="rPos">–</span><input type="range" id="rBarra" min="0" max="0" value="0">
+      <button id="rTiraBt" class="ic on" title="Mostrar ou esconder os quadros do GIF (como no PureRef)"><svg viewBox="0 0 24 24"><rect x="3" y="7" width="5" height="10" rx="1"/><rect x="9.5" y="7" width="5" height="10" rx="1"/><rect x="16" y="7" width="5" height="10" rx="1"/></svg></button>
+    </div>
+    <div id="refQuadros" title="Clique num quadro para ir até ele"></div>
+    <div class="refCtl">
+      <button id="rIni" title="Marcar começo do trecho ([)">[</button><button id="rFim" title="Marcar fim do trecho (])">]</button>
+      <label class="chk"><input type="checkbox" id="rCebola"> Cebola</label><label class="chk"><input type="checkbox" id="rGrade"> Grade</label>
+      <label>Vel. <select id="rVel"><option value="0.25">¼×</option><option value="0.5">½×</option><option value="1" selected>1×</option><option value="2">2×</option></select></label>
+    </div>
+    <div id="refLista"></div>
+  </aside>
+  <aside id="lado">
+    <section class="painel"><div class="ptit">Cor</div>
+      <div class="pcorpo"><canvas id="roda" width="200" height="200"></canvas>
+        <div class="cores"><input type="color" id="cor1" value="#1b1b22" title="Cor principal"><button id="troca" title="Trocar as cores (X)"><svg viewBox="0 0 24 24"><path d="M4 8h14l-3-3M20 16H6l3 3"/></svg></button><input type="color" id="cor2" value="#ffffff" title="Cor de trás"><span id="corHex"></span></div>
+        <div id="paleta"></div></div></section>
+    <section class="painel"><div class="ptit">Sub-ferramenta</div><div class="pcorpo subsBox" id="subs"></div></section>
+    <section class="painel"><div class="ptit">Propriedade da ferramenta</div>
+      <div class="pcorpo"><div id="nomeFerr">Caneta</div>
+        <label>Tamanho <input type="range" id="tam" min="1" max="200" value="6"><span id="tamV">6</span></label>
+        <label>Opacidade <input type="range" id="opac" min="5" max="100" value="100"><span id="opacV">100%</span></label>
+        <label>Estabilizar <input type="range" id="estab" min="0" max="90" value="30"><span id="estabV">30</span></label>
+        <label class="chk"><input type="checkbox" id="pressao" checked> Pressão da mesa</label>
+        <label class="chk"><input type="checkbox" id="baldeTudo" checked> Balde vê todas as camadas</label></div></section>
+    <section class="painel cresce"><div class="ptit">Camada</div>
+      <div class="pbarra"><button id="cNova" class="ic mini" title="Camada nova"><svg viewBox="0 0 24 24"><path d="M5 5h14v14H5z"/><path d="M12 9v6M9 12h6"/></svg></button>
+        <button id="cDup" class="ic mini" title="Duplicar camada"><svg viewBox="0 0 24 24"><path d="M8 8h12v12H8z"/><path d="M4 16V4h12"/></svg></button>
+        <button id="cDel" class="ic mini" title="Apagar camada"><svg viewBox="0 0 24 24"><path d="M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13"/></svg></button></div>
+      <div id="camadas"></div></section>
+  </aside>
+</main>
+<footer id="tira">
+  <div class="ptit">Linha do tempo</div>
+  <div class="tiraCtl">
+    <button id="tPlay" class="ic" title="Tocar a animação (Enter)"><svg viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></svg></button>
+    <label>FPS <input type="number" id="fps" min="1" max="60" value="12"></label>
+    <label class="chk"><input type="checkbox" id="loop" checked> Repetir</label>
+    <label class="chk" title="Tocar indo e voltando"><input type="checkbox" id="vaivem"> Ida e volta</label>
+    <span class="div"></span>
+    <label class="chk" title="Papel vegetal: mostra os quadros vizinhos (O)"><input type="checkbox" id="cebola" checked> Cebola</label>
+    <select id="cebN" title="Quantos quadros vizinhos"><option>1</option><option selected>2</option><option>3</option><option>4</option><option>5</option></select>
+    <input type="range" id="cebOp" min="8" max="80" value="32" title="Força da cebola" style="width:70px">
+    <select id="cebCor" title="Cor da cebola"><option value="rv">Vermelho / verde</option><option value="al">Azul / laranja</option><option value="cz">Cinza</option><option value="real">Cor de verdade</option></select>
+    <span class="div"></span>
+    <button id="mesa" title="Mesa de luz: fixa este quadro no fundo de todos (clique de novo para soltar)"><svg viewBox="0 0 24 24"><path d="M9 3h6l-1 6 3 3H7l3-3z"/><path d="M12 12v9"/></svg>Mesa de luz</button><label class="chk" title="O GIF do GIF ref aparece por baixo do desenho, clarinho, andando junto com os seus quadros (para estudar e decalcar)"><input type="checkbox" id="gifBaixo"> GIF por baixo</label><input type="range" id="gifBaixoOp" min="10" max="90" value="40" title="Força do GIF por baixo" style="width:60px">
+    <label class="chk" title="Decalcar (shift and trace): mexe e gira os desenhos da cebola para decalcar o intermediário entre eles"><input type="checkbox" id="decalca"> Decalcar</label>
+    <select id="decAlvo" title="Qual desenho da cebola mexer"><option value="-1">‹ anterior</option><option value="1">próximo ›</option></select>
+    <button id="decMexe" title="Arraste na tela para mover; Shift + arrastar gira"><svg viewBox="0 0 24 24"><path d="M12 3v18M3 12h18M12 3 9.5 5.5M12 3l2.5 2.5M12 21l-2.5-2.5M12 21l2.5-2.5M3 12l2.5-2.5M3 12l2.5 2.5M21 12l-2.5-2.5M21 12l-2.5 2.5"/></svg>Mexer</button><button id="decZera" title="Voltar o decalque para o lugar"><svg viewBox="0 0 24 24"><path d="M4 4v5h5"/><path d="M5 13a7 7 0 1 0 2-6.2L4 9"/></svg></button>
+    <button id="folhear" title="Folhear: segure para passar pelos quadros vizinhos, como folhear o papel (ou segure F9)">Folhear</button>
+    <span class="div"></span>
+    <label class="chk" title="Linha do tempo em faixas: uma faixa por camada, a régua em quadros de tempo. Desligado: só as miniaturas dos quadros"><input type="checkbox" id="porCamada" checked> Faixas</label>
+    <span class="div"></span>
+    <button id="qNovo" title="Quadro novo (Shift+N)">＋ Quadro</button><button id="qDup" title="Duplicar quadro (Shift+D)">Duplicar</button><button id="qDel" title="Apagar quadro">Apagar</button>
+    <span class="div"></span>
+    <button id="qMenos" title="Um quadro a menos de duração (Alt+↓)">−</button><span class="mut">duração</span><button id="qMais" title="Um quadro a mais de duração (Alt+↑)">+</button>
+    <span id="tInfo"></span>
+  </div>
+  <div id="quadros"></div>
+  <div id="grade"></div>
+</footer>
+<div id="abrirPop" hidden><div class="cx"><h3>Seus projetos</h3><div id="projLista"></div><div class="fim"><button id="abPasta">Abrir a pasta</button><button id="abFecha">Fechar</button></div></div></div>
+<div id="ajudaPop" hidden><div class="cx"><h3>Atalhos</h3><div class="ajuda">
+  <p><b>B</b> caneta · <b>P</b> lápis · <b>C</b> aerógrafo · <b>E</b> borracha · <b>G</b> ou <b>Q</b> balde · <b>I</b> conta-gotas (ou segure Alt) · <b>L</b> laço · <b>M</b> retângulo · <b>V</b> ou <b>K</b> mover · <b>H</b> mão · <b>Z</b> lupa</p>
+  <p><b>[</b> e <b>]</b> tamanho do pincel · <b>Alt+rodinha</b> ou <b>Ctrl+Alt+arrastar</b> também · <b>X</b> troca as cores · <b>Ctrl+Z / Ctrl+Y</b> desfaz / refaz · <b>Ctrl+S</b> salva · <b>Tab</b> só a tela</p>
+  <p><b>Alt+[ / Alt+]</b> camada de baixo / de cima · <b>Ctrl+Shift+N</b> camada nova · <b>Ctrl+A</b> seleciona tudo · <b>Ctrl+D</b> tira a seleção · <b>Ctrl+X</b> recorta</p>
+  <p><b>,</b> e <b>.</b> (ou <b>←/→</b>) quadro anterior / próximo · <b>Home/End</b> primeiro / último · <b>Shift+N</b> quadro novo · <b>Shift+D</b> duplica · <b>Alt+↑/↓</b> dura um quadro a mais / a menos · <b>Enter</b> toca · <b>O</b> cebola</p>
+  <p><b>Rodinha</b> zoom no mouse · <b>Ctrl +/−</b> (ou <b>+/−</b>) zoom · <b>Ctrl+0</b> cabe na tela · <b>Ctrl+1</b> 100% · <b>Espaço</b>+arrastar move · <b>Ctrl+Espaço</b>+arrastar zoom · <b>Shift+Espaço</b>+arrastar gira · <b>Shift+rodinha</b> gira · <b>R</b> gira 15° (Shift+R volta) · <b>F</b> espelha · dois dedos na tela de toque movem, aproximam e giram</p>
+  <p>Seleção (laço/retângulo): arraste de dentro para mover, a alça do canto aumenta · <b>Delete</b> apaga · <b>Ctrl+C / Ctrl+V</b> copia / cola · <b>Enter</b> solta</p>
+  <p>GIF ref (<b>Ctrl+Shift+G</b>): solte um GIF ou vídeo, <b>←/→</b> quadro a quadro, <b>[ ]</b> marcam o trecho, cebola e grade.</p>
+</div><div class="fim"><button id="ajFecha">Fechar</button></div></div></div>
+<div id="msg"></div>
+<script src="ref.js"></script>
+<script src="pinceis.js"></script>
+<script src="bancada.js"></script>
+</body>
+</html>

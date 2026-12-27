@@ -55,13 +55,14 @@ function glitchVols() {
 function buildLook(estilo) {
   return {
     estilo: estilo || config.get('appearance.style', 'cmin'),
-    cor: config.get('appearance.cor', null),
+    cor: require('../features/capa-cor').cor() || config.get('appearance.cor', null),   // "Cor da música" ligada: a cor da capa
     cor2: config.get('appearance.cor2', null),
     dark: config.get('appearance.dark', false),
     alpha: config.get('appearance.alpha', 0),
     voz: vozInfo(),
     ja: config.get('appearance.ja', false),
     limpo: config.get('appearance.limpo', true),   // barra limpa (sem enfeites empilhados)
+    extra: config.get('appearance.extra', null),   // Editor da barra: arredondamento, borda, sombra, fonte
     gv: glitchVols()
   };
 }

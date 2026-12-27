@@ -1,0 +1,39 @@
+# electron-builder — "Bancada Du-Du" sozinha (desenho quadro a quadro, sem o resto do Du-Du). Para mandar a um amigo.
+#   npm run dist:bancada   →  dist-bancada\Bancada Du-Du <versão>.exe (instalador) e "... portatil" (um .exe só)
+# Usa o mesmo código (src/) do Du-Du; o ponto de entrada é src/bancada-app/main.js. O ffmpeg (exportar GIF/MP4)
+# vem da Bancada Animação (C:\Animatrix\ferramentas) ou do PATH.
+appId: com.local.dudu.bancada
+productName: Bancada Du-Du
+copyright: "Du-Du Desktop Companion"
+asar: true
+directories:
+  output: dist-bancada
+extraMetadata:
+  name: dudu-bancada
+  main: src/bancada-app/main.js
+  description: Bancada Du-Du — desenho quadro a quadro com GIF ref
+
+files:
+  - "src/**/*"
+  - "!src/**/*.md"
+
+extraResources:
+  - from: "assets/build/icon.png"
+    to: "build/icon.png"
+
+win:
+  target:
+    - nsis
+    - portable
+  icon: "assets/build/icon.png"
+
+portable:
+  artifactName: "${productName} ${version} portatil.${ext}"
+
+nsis:
+  oneClick: false
+  allowToChangeInstallationDirectory: true
+  perMachine: false
+  shortcutName: Bancada Du-Du
+
+publish: null

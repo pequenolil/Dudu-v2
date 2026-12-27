@@ -305,6 +305,132 @@ console.log('5) Chat aberto da barra (simulado)');
   else falha('tenis.js', saida.split('\n').filter((l) => /FALHA|ERRO/.test(l)).slice(0, 3).join(' | '));
 }
 {
+  const r = spawnSync(process.execPath, [path.join(__dirname, 'atalhos.js')], { encoding: 'utf8', cwd: RAIZ, timeout: 60000 });
+  const saida = (r.stdout || '') + (r.stderr || '');
+  if (r.status === 0) passa('Configurações → Atalhos: barra, Lembretes, voz e roda — tests/atalhos.js');
+  else falha('atalhos.js', saida.split('\n').filter((l) => /FALHA|Error/.test(l)).slice(0, 3).join(' | '));
+}
+{
+  const r = spawnSync(process.execPath, [path.join(__dirname, 'pureref.js')], { encoding: 'utf8', cwd: RAIZ, timeout: 60000 });
+  const saida = (r.stdout || '') + (r.stderr || '');
+  if (r.status === 0) passa('varal + PureRef: abrir, prévia, trazer e mandar imagens pela linha de comando do PureRef — tests/pureref.js');
+  else falha('pureref.js', saida.split('\n').filter((l) => /FALHA|Error/.test(l)).slice(0, 3).join(' | '));
+}
+{
+  const r = spawnSync(process.execPath, [path.join(__dirname, 'mural.js')], { encoding: 'utf8', cwd: RAIZ, timeout: 60000 });
+  const saida = (r.stdout || '') + (r.stderr || '');
+  if (r.status === 0) passa('mural: grava limpo, copia arquivos, diário, Tarefas e barra — tests/mural.js');
+  else falha('mural.js', saida.split('\n').filter((l) => /FALHA|Error/.test(l)).slice(0, 3).join(' | '));
+}
+{
+  const r = spawnSync(process.execPath, [path.join(__dirname, 'roda.js')], { encoding: 'utf8', cwd: RAIZ, timeout: 60000 });
+  const saida = (r.stdout || '') + (r.stderr || '');
+  if (r.status === 0) passa('roda de programas: atalho, fatias pela direção do mouse, páginas, fecha com Esc — tests/roda.js');
+  else falha('roda.js', saida.split('\n').filter((l) => /FALHA|Error/.test(l)).slice(0, 3).join(' | '));
+}
+{
+  const r = spawnSync(process.execPath, [path.join(__dirname, 'capa-cor.js')], { encoding: 'utf8', cwd: RAIZ, timeout: 60000 });
+  const saida = (r.stdout || '') + (r.stderr || '');
+  if (r.status === 0) passa('Cor da música: a barra usa a cor da capa do Spotify — tests/capa-cor.js');
+  else falha('capa-cor.js', saida.split('\n').filter((l) => /FALHA|Error/.test(l)).slice(0, 3).join(' | '));
+}
+{
+  const r = spawnSync(process.execPath, [path.join(__dirname, 'galeria-pinterest.js')], { encoding: 'utf8', cwd: RAIZ, timeout: 60000 });
+  const saida = (r.stdout || '') + (r.stderr || '');
+  if (r.status === 0) passa('Galeria no estilo Pinterest: modo pin, abas de pastas e vista Pastas com capas — tests/galeria-pinterest.js');
+  else falha('galeria-pinterest.js', saida.split('\n').filter((l) => /FALHA|Error/.test(l)).slice(0, 3).join(' | '));
+}
+{
+  const r = spawnSync(process.execPath, [path.join(__dirname, 'sons-ui.js')], { encoding: 'utf8', cwd: RAIZ, timeout: 60000 });
+  const saida = (r.stdout || '') + (r.stderr || '');
+  if (r.status === 0) passa('sons dos programas, engrenagem, bandeja e subdivisões da roda — tests/sons-ui.js');
+  else falha('sons-ui.js', saida.split('\n').filter((l) => /FALHA|Error/.test(l)).slice(0, 3).join(' | '));
+}
+{
+  const r = spawnSync(process.execPath, [path.join(__dirname, 'obsidian.js')], { encoding: 'utf8', cwd: RAIZ, timeout: 60000 });
+  const saida = (r.stdout || '') + (r.stderr || '');
+  if (r.status === 0) passa('Obsidian: Nebulosa ↔ quadro (.canvas), diário e tarefas em notas, escolher o vault — tests/obsidian.js');
+  else falha('obsidian.js', saida.split('\n').filter((l) => /FALHA|Error/.test(l)).slice(0, 3).join(' | '));
+}
+{
+  const r = spawnSync(process.execPath, [path.join(__dirname, 'galeria-organiza.js')], { encoding: 'utf8', cwd: RAIZ, timeout: 60000 });
+  const saida = (r.stdout || '') + (r.stderr || '');
+  if (r.status === 0) passa('Galeria: Organizar sozinha (grupos de parecidas com nome pelas tags) — tests/galeria-organiza.js');
+  else falha('galeria-organiza.js', saida.split('\n').filter((l) => /FALHA|Error/.test(l)).slice(0, 3).join(' | '));
+}
+{
+  const r = spawnSync(process.execPath, [path.join(__dirname, 'bancada-pinceis.js')], { encoding: 'utf8', cwd: RAIZ, timeout: 60000 });
+  const saida = (r.stdout || '') + (r.stderr || '');
+  if (r.status === 0) passa('Bancada: pincéis (motor, sub-ferramentas, importar do Clip Studio), Editar e linha do tempo por camada — tests/bancada-pinceis.js');
+  else falha('bancada-pinceis.js', saida.split('\n').filter((l) => /FALHA|Error/.test(l)).slice(0, 3).join(' | '));
+}
+{
+  const r = spawnSync(process.execPath, [path.join(__dirname, 'estilo-asfalto.js')], { encoding: 'utf8', cwd: RAIZ, timeout: 60000 });
+  const saida = (r.stdout || '') + (r.stderr || '');
+  if (r.status === 0) passa('estilo de barra Asfalto completo (barra, roda, Aparência, ícones, leitor, cursores) — tests/estilo-asfalto.js');
+  else falha('estilo-asfalto.js', saida.split('\n').filter((l) => /FALHA|Error/.test(l)).slice(0, 3).join(' | '));
+}
+{
+  const r = spawnSync(process.execPath, [path.join(__dirname, 'bancada.js')], { encoding: 'utf8', cwd: RAIZ, timeout: 60000 });
+  const saida = (r.stdout || '') + (r.stderr || '');
+  if (r.status === 0) passa('bancada refeita: projeto, salvar, exportar, GIF ref, dentro do Du-Du e sozinha — tests/bancada.js');
+  else falha('bancada.js', saida.split('\n').filter((l) => /FALHA|Error/.test(l)).slice(0, 3).join(' | '));
+}
+{
+  const r = spawnSync(process.execPath, [path.join(__dirname, 'dados-historico.js')], { encoding: 'utf8', cwd: RAIZ, timeout: 60000 });
+  const saida = (r.stdout || '') + (r.stderr || '');
+  if (r.status === 0) passa('fase 0 parte 3: histórico de mudanças e voltar versão — tests/dados-historico.js');
+  else falha('dados-historico.js', saida.split('\n').filter((l) => /FALHA|Error/.test(l)).slice(0, 3).join(' | '));
+}
+{
+  const r = spawnSync(process.execPath, [path.join(__dirname, 'leitor-folio.js')], { encoding: 'utf8', cwd: RAIZ, timeout: 60000 });
+  const saida = (r.stdout || '') + (r.stderr || '');
+  if (r.status === 0) passa('leitor estilo Folio: estante 3D, página virando e anotações por livro — tests/leitor-folio.js');
+  else falha('leitor-folio.js', saida.split('\n').filter((l) => /FALHA|Error/.test(l)).slice(0, 3).join(' | '));
+}
+{
+  const r = spawnSync(process.execPath, [path.join(__dirname, 'editor-barra.js')], { encoding: 'utf8', cwd: RAIZ, timeout: 60000 });
+  const saida = (r.stdout || '') + (r.stderr || '');
+  if (r.status === 0) passa('editor da barra: trocas por cima do estilo, meus estilos, exportar/importar — tests/editor-barra.js');
+  else falha('editor-barra.js', saida.split('\n').filter((l) => /FALHA|Error/.test(l)).slice(0, 3).join(' | '));
+}
+{
+  const r = spawnSync(process.execPath, [path.join(__dirname, 'galeria-estilos.js')], { encoding: 'utf8', cwd: RAIZ, timeout: 60000 });
+  const saida = (r.stdout || '') + (r.stderr || '');
+  if (r.status === 0) passa('galeria: categoria Estilo pelo CLIP, correção à mão e estilos próprios — tests/galeria-estilos.js');
+  else falha('galeria-estilos.js', saida.split('\n').filter((l) => /FALHA|Error/.test(l)).slice(0, 3).join(' | '));
+}
+{
+  const r = spawnSync(process.execPath, [path.join(__dirname, 'projetos-fase3.js')], { encoding: 'utf8', cwd: RAIZ, timeout: 60000 });
+  const saida = (r.stdout || '') + (r.stderr || '');
+  if (r.status === 0) passa('projetos: marcos, página do projeto, Hoje, Ano, resumo da manhã e comandos da barra — tests/projetos-fase3.js');
+  else falha('projetos-fase3.js', saida.split('\n').filter((l) => /FALHA|Error/.test(l)).slice(0, 3).join(' | '));
+}
+{
+  const r = spawnSync(process.execPath, [path.join(__dirname, 'ponte.js')], { encoding: 'utf8', cwd: RAIZ, timeout: 60000 });
+  const saida = (r.stdout || '') + (r.stderr || '');
+  if (r.status === 0) passa('"Mandar para…": Galeria, Tarefas, Nebulosa e Diário mandando itens uns para os outros — tests/ponte.js');
+  else falha('ponte.js', saida.split('\n').filter((l) => /FALHA|Error/.test(l)).slice(0, 3).join(' | '));
+}
+{
+  const r = spawnSync(process.execPath, [path.join(__dirname, 'tts-hits.js')], { encoding: 'utf8', cwd: RAIZ, timeout: 60000 });
+  const saida = (r.stdout || '') + (r.stderr || '');
+  if (r.status === 0) passa('cache de voz: a poda limpa também o contador de frases — tests/tts-hits.js');
+  else falha('tts-hits.js', saida.split('\n').filter((l) => /FALHA|Error/.test(l)).slice(0, 3).join(' | '));
+}
+{
+  const r = spawnSync(process.execPath, [path.join(__dirname, 'projetos-fase1.js')], { encoding: 'utf8', cwd: RAIZ, timeout: 60000 });
+  const saida = (r.stdout || '') + (r.stderr || '');
+  if (r.status === 0) passa('Projetos fase 1: quadro, estado, prazo, prioridade, subtarefas e registro no diário — tests/projetos-fase1.js');
+  else falha('projetos-fase1.js', saida.split('\n').filter((l) => /FALHA|Error/.test(l)).slice(0, 3).join(' | '));
+}
+{
+  const r = spawnSync(process.execPath, [path.join(__dirname, 'tema-aleatorio-voz.js')], { encoding: 'utf8', cwd: RAIZ, timeout: 60000 });
+  const saida = (r.stdout || '') + (r.stderr || '');
+  if (r.status === 0) passa('tema aleatório ao abrir a barra funciona; voz das respostas em Configurações — tests/tema-aleatorio-voz.js');
+  else falha('tema-aleatorio-voz.js', saida.split('\n').filter((l) => /FALHA|Error/.test(l)).slice(0, 3).join(' | '));
+}
+{
   const r = spawnSync(process.execPath, [path.join(__dirname, 'voz-fish-lenta.js')], { encoding: 'utf8', cwd: RAIZ, timeout: 60000 });
   const saida = (r.stdout || '') + (r.stderr || '');
   if (r.status === 0) passa('voz: Fish lento não derruba tudo para a voz reserva (limite adaptável, cache, troca de modelo) — tests/voz-fish-lenta.js');

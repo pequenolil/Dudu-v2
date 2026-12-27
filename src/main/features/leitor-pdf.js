@@ -195,4 +195,4 @@ function setWindow(win) {
 
 function getTema() { lerTema(); return _tema; }
 
-module.exports = { init, abrir, setWindow, getTema, temSerie };
+module.exports = { init, abrir, setWindow, getTema, temSerie, nomesBiblioteca };   // nomesBiblioteca: o cérebro usa (cerebro:197 falhava a cada 30 min)

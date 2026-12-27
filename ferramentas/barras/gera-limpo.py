@@ -41,8 +41,8 @@ css = f'''/* ===== Barra limpa (classe .limpo, posta pelo estiloApply no mesmo e
    o formato, o orbe, as letras em japonês, os glitches e as animações de cada estilo. Desligando, voltam todos os enfeites. ===== */
 html.limpo #fora,html.limpo #foraT{{display:none}}                   /* enfeites soltos: bolhas, quadradinhos, folhas, cristais */
 /* desenhos de fundo empilhados (grade, anéis, azulejos...): fora, menos as fitas do Aurora e o "pensando" que usa essa camada */
-.limpo:not([data-sty=aurora]):not([data-sty=metro]):not([data-sty=technozen]):not([data-sty=vidro]):not([data-sty=lamina]) .pill::after,
-.limpo:not(.bz):is([data-sty=metro],[data-sty=technozen],[data-sty=vidro]) .pill::after{{display:none}}
+.limpo:not([data-sty=aurora]):not([data-sty=metro]):not([data-sty=technozen]):not([data-sty=vidro]):not([data-sty=lamina]):not([data-sty=asfalto]) .pill::after,
+.limpo:not(.bz):is([data-sty=metro],[data-sty=technozen],[data-sty=vidro],[data-sty=asfalto]) .pill::after{{display:none}}
 /* Frutiger Aqua: água sutil dentro da barra (duas ondas devagar, em sentidos opostos, e poucas bolhas subindo), cortada na borda */
 {A}{{--gloss:linear-gradient(180deg,rgba(255,255,255,.3),rgba(255,255,255,.05) 42%,transparent 42.4%)}}
 {A} .pill>.sw::before{{inset:auto;left:0;bottom:0;width:calc(100% + 160px);height:40%;opacity:1;mix-blend-mode:normal;transform:none;

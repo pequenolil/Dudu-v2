@@ -12,7 +12,7 @@ const gIpc = R('src/main/features/galeria/ipc.js'), arq = R('src/main/features/b
 const gjs = R('src/renderer/galeria.js'), ghtml = R('src/renderer/galeria.html');
 const cjs = R('src/renderer/command/renderer.js'), ccss = R('src/renderer/command/styles.css');
 const ajs = R('src/renderer/arrastar/alvo.js'), acss = R('src/renderer/arrastar/alvo.css');
-checa('main avisa quando soltou (o startDrag do Windows espera o fim)', /startDrag\(\{ file: files\[0\], files, icon \}\);\s*\n\s*try \{ e\.sender\.send\('galeria:arrasteFim'\)/.test(gIpc) && /startDrag\(\{ file: c[^\n]*\n\s*try \{ e\.sender\.send\('arquivos:arrasteFim'\)/.test(arq));
+checa('main avisa quando soltou (o startDrag do Windows espera o fim)', /startDrag\(\{ file: files\[0\], files, icon \}\);\s*\n(?:[^\n]*soltouNaNebulosa[^\n]*\n)?\s*try \{ e\.sender\.send\('galeria:arrasteFim'\)/.test(gIpc) && /startDrag\(\{ file: c[^\n]*\n(?:[^\n]*soltouNaNebulosa[^\n]*\n)?\s*try \{ e\.sender\.send\('arquivos:arrasteFim'\)/.test(arq));
 checa('preload entrega o aviso (galeria e barra)', /onArrasteFim: \(cb\) => \{ ipcRenderer\.removeAllListeners\('galeria:arrasteFim'\)/.test(pre) && /onArquivosArrasteFim: \(cb\)/.test(pre));
 checa('Galeria: grade e imagem aberta levantam e pousam', /voar\(ids\.map\(\(x\) => S\.nos\.get\(x\)\)/.test(gjs) && /voar\(\[lbI\]\)/.test(gjs) && /G\.onArrasteFim\(pousar\)/.test(gjs) && /\.card:not\(\.linha\)\.voando \.th\{/.test(ghtml) && /@keyframes pousa\{/.test(ghtml) && /#lbI\.voando\{scale:\.94/.test(ghtml));
 checa('Galeria: sem o aviso, pousa sozinha (mexer do mouse ou 8 s)', /_voaT = setTimeout\(pousar, 8000\)/.test(gjs) && /addEventListener\('mousemove', pousar, true\)/.test(gjs));

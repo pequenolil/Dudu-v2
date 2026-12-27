@@ -373,6 +373,7 @@ function abrirAnimatrix(alvos) {
   if (!alvos.length) return { ok: false, msg: 'Nada para abrir.' };
   try { spawn(exe, argsAnimatrix(alvos), { cwd: path.dirname(exe), detached: true, stdio: 'ignore', windowsHide: false }).unref(); }
   catch (e) { return { ok: false, msg: 'Não consegui abrir o Animatrix: ' + e.message }; }
+  try { require('./diary').autoLog('animacao', alvos.length ? 'abriu ' + alvos.length + ' referência(s) no GIF ref da Bancada' : 'abriu o GIF ref da Bancada'); } catch (e) { /* esperado: diário desligado */ }
   return { ok: true, msg: 'Abrindo no Animatrix (GIF ref)…' };
 }
 /* o programa inteiro, sem arquivo (coluna de programas ao lado da barra) */
@@ -381,6 +382,7 @@ function abrirAnimatrixApp() {
   if (!exe) return { ok: false, msg: 'Não achei o Animatrix (C:\\Animatrix).' };
   try { spawn(exe, [], { cwd: path.dirname(exe), detached: true, stdio: 'ignore', windowsHide: false }).on('error', () => {}).unref(); }
   catch (e) { return { ok: false, msg: 'Não consegui abrir o Animatrix: ' + e.message }; }
+  try { require('./diary').autoLog('animacao', 'abriu a Bancada de Animação'); } catch (e) { /* esperado: diário desligado */ }
   return { ok: true };
 }
 

@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Roda de programas</title>
+<!-- Roda de programas (ideia do Lucas, 24/12; refeita em 27/12 a pedido dele; menor e nas cores do estilo da barra): anel translúcido em volta do mouse,
+     sem fundo nenhum atrás (não escurece a tela), centro vazado com o nome, e a fatia escolhida cresce de leve.
+     Visual próprio do Du-Du. -->
+<link rel="stylesheet" href="../shared/estilos.css">
+<script src="../shared/estilos.js"></script>
+<script src="../shared/pergunta.js"></script>
+<script src="../shared/sons-ui.js" data-prog="roda"></script>
+<style>
+html,body{margin:0;height:100%;background:transparent!important;overflow:hidden;user-select:none;font:14px system-ui,"Segoe UI",sans-serif;cursor:var(--cur-n,default)}
+body::before,body::after{display:none!important}
+#r{position:absolute;left:50%;top:50%;width:420px;height:420px;margin:-210px 0 0 -210px;opacity:0;transform:scale(.9);transition:opacity .12s ease,transform .16s cubic-bezier(.2,.9,.3,1.2)}
+body.on #r{opacity:1;transform:none}
+/* roda fixa no meio da tela (opção): a janela cobre a tela, a roda fica no centro e a direção conta a partir de onde o mouse estava */
+body.fixo #r{inset:auto;left:50%;top:50%;width:420px;height:420px;margin:-210px 0 0 -210px}
+/* subdivisões: anel menor por fora do programa escolhido (sites do navegador, pastas, murais) */
+/* o anel de fora usa o mesmo material da barra que as fatias (um 2º .pill, recortado no formato das filhas) */
+#sombraSub{position:absolute;inset:-70px;filter:drop-shadow(0 3px 7px rgba(0,0,0,.38));pointer-events:none;opacity:0;transition:opacity .14s}
+#sombraSub.on{opacity:1}
+.sf{fill:rgba(0,0,0,.1);stroke:var(--rb,rgba(0,0,0,.55));stroke-width:var(--rbw,1.3);transition:fill .1s;animation:subEntra .16s ease-out backwards}
+.sf.on{fill:color-mix(in srgb,var(--ac) 45%,transparent)}
+.sf.mais{fill:rgba(0,0,0,.28);stroke-dasharray:3 3}
+.sf.mais.on{fill:color-mix(in srgb,var(--ac) 30%,transparent)}
+.sfa{fill:none;stroke:var(--ac);stroke-width:4;stroke-linecap:round;opacity:0;transition:opacity .1s;filter:drop-shadow(0 0 3px var(--ac));pointer-events:none}
+.sfa.on{opacity:1}
+.st{font:600 19px/1 system-ui;text-anchor:middle;dominant-baseline:central;pointer-events:none;fill:var(--rt,#fff);animation:subEntra .16s ease-out backwards}
+.sti{pointer-events:none;animation:subEntra .16s ease-out backwards;filter:drop-shadow(0 1px 1px rgba(0,0,0,.5))}
+.stn{font:600 9.5px/1 var(--fonte,system-ui);text-anchor:middle;pointer-events:none;fill:var(--lt,#fff);paint-order:stroke;stroke:var(--lo,rgba(0,0,0,.65));stroke-width:2.5px}
+@keyframes subEntra{from{opacity:0}}
+/* a caixinha de "Site novo" (shared/pergunta.js): a roda não tem painel claro e o texto dela é branco — sem isto ficava tudo branco no branco */
+.pergunta-fundo{background:transparent!important}   /* sem o quadro escuro na janela da roda */
+.pergunta-fundo>div{background:#fbfcfe!important;color:#1d2430!important;font-family:system-ui,"Segoe UI",sans-serif}
+.pergunta-fundo input{color:#1d2430!important;border-color:rgba(0,0,0,.22)!important}
+.pergunta-fundo button{color:#1d2430}
+.pergunta-fundo button[style*="color:#fff"]{color:#fff}
+svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+/* O material da barra no anel (27/12, pedido do Lucas: "veja como as coisas acontecem na barra"): um .pill de verdade, com
+   as mesmas camadas da barra (tinta, brilho, enfeites, faísca e as animações de cada estilo), recortado no formato das
+   fatias por uma máscara. O SVG por cima só põe profundidade, contorno, a fatia escolhida e o miolo. */
+#sombra{position:absolute;inset:0;filter:drop-shadow(0 3px 7px rgba(0,0,0,.38))}
+.pill.mat{position:absolute!important;inset:0!important;width:auto!important;height:auto!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;
+  box-shadow:none!important;clip-path:none!important;transform:none!important;translate:none!important;rotate:none!important;scale:none!important;
+  -webkit-mask-size:100% 100%;mask-size:100% 100%;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;-webkit-app-region:no-drag;background-color:var(--t1,rgba(28,30,34,.6))}
+.pill.mat>.tn{background:var(--tn,none)}
+html.reto .fat,html.reto .anelin{stroke-linejoin:miter}
+html.reto .arco{stroke-linecap:butt;stroke-width:7}
+g.f{transform-box:view-box;transform-origin:210px 210px;transition:transform .14s ease}
+g.f.on{transform:scale(1.075)}   /* a fatia escolhida cresce (o Lucas gosta) */
+/* cores do estilo da barra: o painel (--t1) translúcido, o texto (--tx) e a cor de destaque do estilo */
+:root{--rf:var(--t1,rgba(28,30,34,.6));--rt:var(--tx,#fff);--ac:var(--ac2,hsl(var(--h,200) calc(var(--s,80) * 1%) 55%))}
+.fat.vazia{fill:rgba(0,0,0,.28);stroke:rgba(0,0,0,.25);pointer-events:none}
+/* vaga vazia com "+": apontar mostra "Adicionar programa" e clicar abre a lista (27/12, pedido do Lucas) */
+.fat.vazia.on{fill:color-mix(in srgb,var(--ac) 30%,transparent)}
+.ico.mais span{font-size:30px;font-weight:300;line-height:1;color:var(--lt,#fff);opacity:.55;filter:none;text-shadow:0 0 3px var(--lo,#000)}
+.ico.mais.on span{opacity:1}
+.fat{fill:url(#gf);stroke:var(--rb,rgba(0,0,0,.55));stroke-width:var(--rbw,1.3);transition:fill .12s}   /* sombra suave perto do miolo por cima do material + contorno na cor da borda da barra */
+.brilho{fill:none;stroke:rgba(255,255,255,.18);stroke-width:1;pointer-events:none}
+g.f.on .fat{fill:url(#gfOn)}
+.arco{fill:none;stroke:var(--ac);stroke-width:6;stroke-linecap:round;opacity:0;transition:opacity .12s;filter:drop-shadow(0 0 4px var(--ac))}
+g.f.on .arco{opacity:1}
+.anelin{fill:rgba(0,0,0,.22);stroke:var(--rb,rgba(0,0,0,.55));stroke-width:var(--rbw,1.3)}   /* miolo cheio: o que está atrás da roda não atrapalha o nome */
+.anelin2{fill:none;stroke:rgba(255,255,255,.16);stroke-width:1;pointer-events:none}
+.ico{position:absolute;width:46px;height:46px;margin:-23px 0 0 -23px;display:grid;place-items:center;font-size:24px;pointer-events:none;transition:transform .14s ease;filter:drop-shadow(0 0 1px rgba(0,0,0,.85)) drop-shadow(0 2px 3px rgba(0,0,0,.4))}
+.ico img{width:32px;height:32px}
+.ico.on{transform:translate(var(--dx),var(--dy)) scale(1.16)}
+/* entrada em leque (as fatias chegam uma depois da outra, como nas rodas de jogo) */
+body.on g.f,body.on .fat.vazia{animation:entra .22s cubic-bezier(.2,.9,.3,1.15) backwards;   /* backwards: depois de entrar a animação solta o transform, senão a fatia escolhida não crescia */
+  animation-delay:calc(var(--k,0) * 18ms)}
+body.on .ico{animation:entraIco .26s cubic-bezier(.2,.9,.3,1.3) backwards;animation-delay:calc(var(--k,0) * 18ms + 40ms)}
+@keyframes entra{from{opacity:0;transform:scale(.82) rotate(-8deg)}to{opacity:1;transform:none}}
+@keyframes entraIco{from{opacity:0;scale:.4}to{opacity:1;scale:1}}
+/* ponteiro no miolo apontando para o mouse (como o do Blender): mostra para onde a roda está "olhando" */
+.ponta{fill:var(--ac);opacity:0;transition:opacity .1s;filter:drop-shadow(0 0 3px var(--ac));pointer-events:none}
+.ponta.on{opacity:.95}
+/* número de cada fatia (atalho 1–8), discreto na borda */
+.num{position:absolute;width:16px;height:16px;margin:-8px 0 0 -8px;font:700 10px/16px var(--fonte,system-ui);text-align:center;color:var(--lt,#fff);opacity:.45;pointer-events:none;text-shadow:0 0 2px var(--lo,#000)}
+.num.on{opacity:0}
+@media (prefers-reduced-motion:reduce){body.on g.f,body.on .fat.vazia,body.on .ico{animation:none}}
+/* família de ícones conforme o estilo da barra (data-fam vem do tema): o desenho é o mesmo, muda a moldura e o acabamento */
+.ico{isolation:isolate}
+.ico::before{content:"";position:absolute;inset:4px;z-index:-1;border-radius:50%;opacity:0;transition:opacity .12s}
+html[data-fam=vidro] .ico::before{opacity:1;border-radius:50%;background:radial-gradient(circle at 50% 28%,rgba(255,255,255,.75),transparent 46%),radial-gradient(circle at 50% 80%,color-mix(in srgb,var(--ac) 85%,#fff),color-mix(in srgb,var(--ac) 70%,#000));box-shadow:inset 0 0 0 1px rgba(255,255,255,.55),0 2px 6px rgba(0,0,0,.35)}
+html[data-fam=vidro] .ico img{width:28px;height:28px}
+html[data-fam=neon] .ico{filter:none}
+html[data-fam=neon] .ico img,html[data-fam=neon] .ico span{filter:grayscale(1) brightness(1.5) contrast(1.2) drop-shadow(0 0 3px var(--ac)) drop-shadow(0 0 7px var(--ac))}
+html[data-fam=neon] .ico.on img{filter:grayscale(.2) brightness(1.3) drop-shadow(0 0 4px var(--ac)) drop-shadow(0 0 10px var(--ac))}
+html[data-fam=chapado] .ico{filter:none}
+html[data-fam=chapado] .ico::before{opacity:1;inset:3px;border-radius:2px;background:var(--ac)}
+html[data-fam=chapado] .ico img,html[data-fam=chapado] .ico span{filter:grayscale(1) brightness(3) contrast(1.4)}
+html[data-fam=chapado] .ico img{width:26px;height:26px}
+html[data-fam=tinta] .ico{filter:none}
+html[data-fam=tinta] .ico::before{opacity:1;inset:3px;border-radius:9px;background:#fff8ea;border:2.5px solid #111;box-shadow:3px 3px 0 #111;transform:rotate(-5deg)}
+html[data-fam=tinta] .ico img{width:28px;height:28px;transform:rotate(-5deg)}
+html[data-fam=pixel] .ico img{image-rendering:pixelated;filter:grayscale(1) sepia(1) hue-rotate(40deg) saturate(2.2) contrast(1.3) drop-shadow(2px 2px 0 rgba(0,0,0,.45))}
+html[data-fam=pixel] .ico span{filter:grayscale(1) sepia(1) hue-rotate(40deg) saturate(2.2)}
+html[data-fam=luna] .ico::before{opacity:1;inset:4px;border-radius:7px;background:linear-gradient(180deg,#fff 0,#dfe9fb 48%,#c4d6f5 52%,#e8f0ff 100%);border:1px solid #0a246a;box-shadow:0 2px 3px rgba(0,0,0,.35)}
+html[data-fam=luna] .ico img{width:28px;height:28px}
+#c{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);max-width:140px;text-align:center;pointer-events:none;color:var(--lt,#fff);text-shadow:0 0 2px var(--lo,#000),0 0 3px var(--lo,#000),0 1px 2px var(--lo,#000)}  /* letra na cor mais clara ou mais escura do tema, com contorno da outra */
+#c b{font-family:var(--fonte,inherit);display:inline-block;font-size:15px;line-height:1.2;font-weight:800;letter-spacing:.2px;padding:3px 10px;border-radius:99px;background:color-mix(in srgb,var(--rf) 70%,#000 12%);border:1px solid rgba(0,0,0,.35);box-shadow:inset 0 1px 0 rgba(255,255,255,.12);text-shadow:none}   /* plaquinha atrás do nome: lê em qualquer fundo */
+#c b:empty{display:none}
+#pg{position:absolute;left:50%;top:calc(50% + 22px);transform:translateX(-50%);display:flex;gap:8px;align-items:center;font-size:12.5px;font-weight:800;color:var(--lt,#fff);padding:2px 8px;border-radius:99px;background:color-mix(in srgb,var(--rf) 70%,#000 12%);border:1px solid rgba(0,0,0,.35);box-shadow:inset 0 1px 0 rgba(255,255,255,.12);text-shadow:none}
+#pg button{background:none;border:0;color:var(--ac);font-size:18px;font-weight:700;cursor:var(--cur-p,pointer);padding:0 4px;text-shadow:none}
+/* nome e páginas no balão do Du-Du daquele estilo (mesma cor, borda e cantos do balão da barra) */
+#c b,#pg{background:var(--bbg,rgba(0,0,0,.5))!important;color:var(--btx,#fff)!important;border:1px solid var(--bbd,rgba(0,0,0,.35))!important;border-radius:var(--brad,99px)!important;box-shadow:var(--bsh,0 2px 6px rgba(0,0,0,.3))!important;text-shadow:none!important}
+#pg button{color:var(--bbd,var(--ac))!important}
+/* Asfalto (HUD de mundo aberto): fatias coladas com filete claro, ícones brancos, nome solto em letra condensada e setas azuis */
+html[data-sty=asfalto] .fat{stroke:rgba(255,255,255,.16);stroke-width:1}
+html[data-sty=asfalto] .anelin{fill:rgba(0,0,0,.18);stroke:rgba(255,255,255,.12)}
+html[data-sty=asfalto] .brilho,html[data-sty=asfalto] .anelin2{display:none}
+html[data-sty=asfalto] g.f.on .fat{fill:rgba(255,255,255,.14)}
+html[data-sty=asfalto] .arco{stroke-width:8;stroke-linecap:butt;filter:none}
+html[data-sty=asfalto] .ico{filter:drop-shadow(0 1px 2px rgba(0,0,0,.8))}
+html[data-sty=asfalto] .ico img{filter:grayscale(1) contrast(1.08) brightness(1.08)}
+html[data-sty=asfalto] .ico span{filter:grayscale(1) brightness(1.15)}
+html[data-sty=asfalto] #c b,html[data-sty=asfalto] #pg{background:none!important;border:0!important;box-shadow:none!important;color:#fff!important;text-shadow:0 1px 3px rgba(0,0,0,.9)!important;font-family:var(--fonte)!important}
+html[data-sty=asfalto] #c b{font-size:19px;font-weight:500}
+html[data-sty=asfalto] #pg{font-size:15px;font-weight:500}
+html[data-sty=asfalto] #pg button{color:hsl(var(--h) 75% 58%)!important;font-size:22px}
+html[data-sty=asfalto] .num{display:none}
+</style>
+</head>
+<body>
+<div id="r">
+  <div id="sombra"><div class="pill mat" id="mat"><i class="gl"></i><i class="tn"></i><i class="sw"></i></div></div>
+  <div id="sombraSub"><div class="pill mat" id="matSub"><i class="gl"></i><i class="tn"></i><i class="sw"></i></div></div>
+  <svg id="sv" viewBox="0 0 420 420"></svg>
+  <div id="icos"></div>
+  <div id="c"><b id="nome">Roda</b></div>
+  <div id="pg" hidden><button id="ant" title="Página anterior">‹</button><span id="pgt">1 / 1</span><button id="prox" title="Próxima página">›</button></div>
+</div>
+<script>
+(function(){
+  /* só a cor de destaque vem do estilo da barra (nada de fundo de janela) */
+  /* segue o estilo da barra (cores do painel, texto e destaque), sem nenhum fundo de janela */
+  function tema(t){ try { if (t && t.estilo && window.estiloApply) window.estiloApply(document.documentElement, { estilo: t.estilo, cor: t.cor, cor2: t.cor2, wh: t.wh, ws: t.ws, dark: t.dark, alpha: t.alpha, extra: t.extra }); } catch (e) { /* esperado: estilo desconhecido, fica o padrão */ } }
+  // Letra do centro: a cor mais clara do tema se o fundo da roda for escuro, a mais escura se for claro (contorno da outra cor).
+  function corLetra(){
+    try {
+      var cs = getComputedStyle(document.documentElement), h = parseFloat(cs.getPropertyValue("--h")) || 200, sa = parseFloat(cs.getPropertyValue("--s")); if (isNaN(sa)) sa = 50;
+      var pr = document.createElement("i"); pr.style.color = "var(--rf)"; document.body.appendChild(pr); var m = getComputedStyle(pr).color.match(/[\d.]+/g) || [0,0,0]; pr.remove();
+      var lum = (0.2126 * m[0] + 0.7152 * m[1] + 0.0722 * m[2]) / 255;
+      var claro = "hsl(" + h + " " + Math.min(sa, 60) + "% 94%)", escuro = "hsl(" + h + " " + Math.min(sa, 60) + "% 13%)";
+      document.documentElement.style.setProperty("--lt", lum > 0.5 ? escuro : claro);
+      document.documentElement.style.setProperty("--lo", lum > 0.5 ? claro : escuro);
+    } catch (e) { /* esperado: sem tema ainda, fica branco com contorno preto */ }
+  }
+  // família de ícones de cada estilo da barra (o que não está aqui fica com os ícones coloridos de sempre)
+  var FAM = { w7:"vidro", w7t:"vidro", aero:"vidro", oasis:"vidro", prata:"vidro", aqua:"vidro", eco:"vidro", aurora:"vidro", vidro:"vidro", w11:"vidro", technozen:"vidro", eagle:"vidro", kh:"vidro", castelo:"vidro",
+    dark:"neon", cyber:"neon", cmin:"neon", cmin2:"neon", cmin3:"neon", capri:"neon", miami:"neon", retrowave:"neon", vhs:"neon", metal:"neon", mononoke:"neon",
+    metro:"chapado", lamina:"chapado", asfalto:"chapado", dorfic:"chapado", bocchi:"chapado", bocchil:"chapado", tatami:"chapado", mosaico:"chapado", quadra:"chapado", pop:"chapado",
+    papel:"tinta", dudu:"tinta", jojo:"tinta", jojo4:"tinta", p5:"tinta", dmc:"tinta", chaveiro:"tinta", garden:"tinta",
+    gameboy:"pixel", xp:"luna" };
+  var FAMILIAS_LIGADAS = false;   // desligado em 27/12 (ficou estranho em vários estilos): volta aos ícones de sempre; o CSS fica para refazer depois
+  var temaOrig = tema; tema = function(t){ temaOrig(t); corLetra(); try { var f = FAMILIAS_LIGADAS && t && t.menus !== false && FAM[t.estilo]; if (f) document.documentElement.setAttribute("data-fam", f); else document.documentElement.removeAttribute("data-fam"); } catch (e) { /* esperado: sem tema */ } };
+  /* borda das fatias na cor e grossura da borda da barra; estilo de cantos retos (Metro, Lâmina...) = fatias de quina viva */
+  function bordaDaBarra(){
+    try {
+      var cs = getComputedStyle(document.documentElement), pr = document.createElement("i");
+      pr.style.cssText = "position:absolute;visibility:hidden;border:" + (cs.getPropertyValue("--pbd").trim() || "1px solid rgba(0,0,0,.5)");
+      document.body.appendChild(pr); var bc = getComputedStyle(pr), w = parseFloat(bc.borderTopWidth) || 0, cor = bc.borderTopColor; pr.remove();
+      var root = document.documentElement;
+      if (w > 0 && cor && !/rgba\(\d+, \d+, \d+, 0\)/.test(cor)) { root.style.setProperty("--rb", cor); root.style.setProperty("--rbw", Math.min(2, Math.max(1, w)) + "px"); }
+      else { root.style.removeProperty("--rb"); root.style.removeProperty("--rbw"); }
+      root.classList.toggle("reto", (parseFloat(cs.getPropertyValue("--rad")) || 0) <= 2 && cs.getPropertyValue("--rad").trim() !== "");
+    } catch (e) { /* esperado: sem tema ainda */ }
+  }
+  var temaB = tema; tema = function(t){ temaB(t); bordaDaBarra(); try { if (sv.childNodes.length) desenha(); } catch (e) { /* esperado: roda ainda não montada */ } };
+  corLetra();
+  if (window.api && window.api.onNoteTheme) { try { window.api.onNoteTheme(tema); } catch (e) { /* esperado: janela sem tema */ } }
+  var NOMES = { guardaroupa:["Guarda-roupa do Du-Du","👕"], bancada:["Eizou","../dock/bancada.svg"], editor:["Editor da barra","🎛️"], galeria:["Galeria","../dock/galeria.svg"], tarefas:["Tarefas e projetos","✅"], mural:["Mural","../dock/mural.svg"], diario:["Diário","../dock/diario.svg"],
+    leitor:["Leitor","../dock/leitor.svg"], lembrete:["Lembretes","../dock/lembrete.svg"], spotify:["Spotify","../dock/spotify.svg"], ytmusic:["YT Music","../dock/ytmusic.svg"],
+    animatrix:["Animatrix","../dock/animatrix.svg"], aparencia:["Aparência","🎨"], config:["Configurações","⚙️"], modos:["Modos","🎛️"] };
+  var POR_PAG = 8, C = 210, R1 = 82, R2 = 186, GAP = .02, ITENS = [], PAGS = [[]], pag = 0, sel = -1;
+  var sv = document.getElementById("sv"), icos = document.getElementById("icos");
+  function api(){ return window.api && window.api.roda; }
+  /* aba 1: programas do Du-Du; aba 2: programas do PC que a pessoa escolheu (ou "escolher programas") */
+  var ICONES = {};   // ícones trocados pela pessoa (botão direito numa fatia): { id: data URL }
+  function info(k){ var r = k && typeof k === "object" ? [k.nome, k.ico || "🖥️"] : (NOMES[k] || [k, "•"]); var c = ICONES[idDe(k)]; return c ? [r[0], c] : r; }
+  function idDe(k){ return k && typeof k === "object" ? k.id : k; }
+  var ROT = ["Du-Du", "PC"];
+  function montaPags(dudu, pc, ctx){ ITENS = dudu || []; PAGS = [ITENS.slice(0, POR_PAG), (pc && pc.length) ? pc.slice(0, POR_PAG) : [{ id: "pc:+", nome: "Escolher programas do PC", ico: "➕" }]]; ROT = ["Du-Du", "PC"];
+    if (ctx && ctx.acoes && ctx.acoes.length) { PAGS.unshift(ctx.acoes.slice(0, POR_PAG)); ROT.unshift(ctx.nome || "Ações"); } }   // em cima de um programa do Du-Du: a 1ª aba são as ações dele
+  function pagina(){ return PAGS[pag] || []; }
+  /* dá para pôr programa nas vagas vazias da aba Du-Du e da aba PC (não nas ações de um programa) */
+  function abaAtual(){ return ROT[pag] === "Du-Du" ? "dudu" : ROT[pag] === "PC" ? "pc" : ""; }
+  function podeAdd(){ return !!abaAtual() && !!(window.api && window.api.roda && window.api.roda.adicionar) && !pagina().some(function(k){ return idDe(k) === "pc:+"; }); }
+  function vagas(){ return Math.max(pagina().length, POR_PAG); }
+  function pt(a, r){ return [C + r * Math.cos(a), C + r * Math.sin(a)]; }
+  function fatia(a0, a1){ a0 += GAP; a1 -= GAP; var p1 = pt(a0, R2), p2 = pt(a1, R2), p3 = pt(a1, R1), p4 = pt(a0, R1), g = a1 - a0 > Math.PI ? 1 : 0;
+    return "M"+p1+" A"+R2+","+R2+" 0 "+g+" 1 "+p2+" L"+p3+" A"+R1+","+R1+" 0 "+g+" 0 "+p4+" Z"; }
+  function arco(a0, a1){ var r = R2 - 2.5, p1 = pt(a0 + GAP, r), p2 = pt(a1 - GAP, r); return "M"+p1+" A"+r+","+r+" 0 0 1 "+p2; }
+  function desenha(){
+    GAP = document.documentElement.getAttribute("data-sty") === "asfalto" ? 0.004 : 0.02;   // HUD de mundo aberto: fatias coladas
+    var L = pagina(), n = vagas(), passo = Math.PI * 2 / n, ini = -Math.PI / 2 - passo / 2, ns = "http://www.w3.org/2000/svg";
+    sv.textContent = ""; icos.textContent = ""; sel = -1;
+    var defs = document.createElementNS(ns, "defs");   // degradês: mais escuro perto do miolo, mais claro na borda
+    /* por cima do material da barra: sombra perto do miolo e luz na borda; a escolhida ganha a cor de destaque */
+    [["gf", [["#000", .26], ["#000", .08], ["#fff", .07]]], ["gfOn", [["var(--ac)", .55], ["var(--ac)", .3], ["#fff", .22]]]].forEach(function(d){
+      var g0 = document.createElementNS(ns, "radialGradient"); g0.id = d[0]; g0.setAttribute("gradientUnits", "userSpaceOnUse"); g0.setAttribute("cx", C); g0.setAttribute("cy", C); g0.setAttribute("r", R2);
+      [R1 / R2, (R1 / R2 + 1) / 2, 1].forEach(function(of, k){ var e = document.createElementNS(ns, "stop"); e.setAttribute("offset", of); e.setAttribute("style", "stop-color:" + d[1][k][0] + ";stop-opacity:" + d[1][k][1]); g0.appendChild(e); });
+      defs.appendChild(g0); });
+    sv.appendChild(defs);
+    L.forEach(function(k, i){
+      var a0 = ini + i * passo, a1 = a0 + passo, mid = (a0 + a1) / 2;
+      var g = document.createElementNS(ns, "g"); g.setAttribute("class", "f"); g.dataset.i = i; g.style.setProperty("--k", i);
+      var f = document.createElementNS(ns, "path"); f.setAttribute("d", fatia(a0, a1)); f.setAttribute("class", "fat"); g.appendChild(f);
+      var br = document.createElementNS(ns, "path"); br.setAttribute("d", arco(a0, a1)); br.setAttribute("class", "brilho"); g.appendChild(br);
+      var ar = document.createElementNS(ns, "path"); ar.setAttribute("d", arco(a0, a1)); ar.setAttribute("class", "arco"); g.appendChild(ar);
+      sv.appendChild(g);
+      var m = pt(mid, (R1 + R2) / 2), d = document.createElement("div"), inf = info(k);
+      d.className = "ico"; d.style.left = m[0] + "px"; d.style.top = m[1] + "px"; d.dataset.i = i; d.style.setProperty("--k", i);
+      var nm = pt(mid, R2 - 13), nu = document.createElement("div"); nu.className = "num"; nu.dataset.i = i; nu.textContent = i + 1; nu.style.left = nm[0] + "px"; nu.style.top = nm[1] + "px"; icos.appendChild(nu);
+      d.style.setProperty("--dx", (Math.cos(mid) * 8).toFixed(1) + "px"); d.style.setProperty("--dy", (Math.sin(mid) * 8).toFixed(1) + "px");
+      if (/\.svg$|^data:image\//.test(inf[1])) { var im = document.createElement("img"); im.src = inf[1]; im.alt = ""; d.appendChild(im); } else { var sp = document.createElement("span"); sp.textContent = inf[1]; d.appendChild(sp); }
+      icos.appendChild(d);
+    });
+    for (var j = L.length; j < n; j++) {   // vagas sem programa: fatia apagadinha (a roda fica sempre com 8 lugares, sem um anel inteiro de um item só)
+      var a0v = ini + j * passo, gv = document.createElementNS(ns, "path"); gv.setAttribute("d", fatia(a0v, a0v + passo)); gv.setAttribute("class", "fat vazia"); gv.style.setProperty("--k", j); if (podeAdd()) { gv.dataset.i = j; var mm = pt(a0v + passo / 2, (R1 + R2) / 2), dm = document.createElement("div"); dm.className = "ico mais"; dm.dataset.i = j; dm.style.left = mm[0] + "px"; dm.style.top = mm[1] + "px"; dm.style.setProperty("--k", j); dm.innerHTML = "<span>+</span>"; icos.appendChild(dm); } sv.appendChild(gv);
+    }
+    /* máscara do material: todas as fatias (com as vagas) e o miolo */
+    var forma = "";
+    for (var q = 0; q < n; q++) forma += fatia(ini + q * passo, ini + (q + 1) * passo) + " ";
+    var svgM = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 420 420'><path d='" + forma + "' fill='#000'/><circle cx='" + C + "' cy='" + C + "' r='" + (R1 - 7) + "' fill='#000'/></svg>";
+    var mat = document.getElementById("mat"), u = 'url("data:image/svg+xml,' + encodeURIComponent(svgM) + '")';
+    mat.style.webkitMaskImage = u; mat.style.maskImage = u;
+    var ai = document.createElementNS(ns, "circle"); ai.setAttribute("cx", C); ai.setAttribute("cy", C); ai.setAttribute("r", R1 - 7); ai.setAttribute("class", "anelin"); sv.appendChild(ai);
+    var a2 = document.createElementNS(ns, "circle"); a2.setAttribute("cx", C); a2.setAttribute("cy", C); a2.setAttribute("r", R1 - 9); a2.setAttribute("class", "anelin2"); sv.appendChild(a2);
+    var po = document.createElementNS(ns, "path"); po.setAttribute("id", "ponta"); po.setAttribute("class", "ponta");
+    po.setAttribute("d", "M" + (C + R1 - 1) + "," + C + " l-15,-11 q5,11 0,22 z"); sv.appendChild(po);
+    var tot = PAGS.length;
+    document.getElementById("pg").hidden = tot < 2; document.getElementById("pgt").textContent = (ROT[pag] || "") + "  " + (pag + 1) + " / " + tot;
+    marca(-1);
+  }
+  function marca(i){
+    if (i >= 0 && i !== sel && document.body.classList.contains("on")) som("passa", i);
+    if (i !== sel) mostraSub(i);
+    sel = i;
+    [].forEach.call(document.querySelectorAll("[data-i]"), function(e){ e.classList.toggle("on", +e.dataset.i === i); });
+    var k = pagina()[i];
+    document.getElementById("nome").textContent = k ? info(k)[0] : (i >= 0 && podeAdd() ? "Adicionar programa" : "");
+  }
+  function qual(x, y){
+    var dx = x - C, dy = y - C, r = Math.sqrt(dx * dx + dy * dy), n = vagas(), tem = pagina().length;
+    if (!tem || r < R1 - 6) return -1;          // no centro: nada (soltar ali cancela)
+    var passo = Math.PI * 2 / n, a = Math.atan2(dy, dx) + Math.PI / 2 + passo / 2;
+    a = ((a % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+    var i = Math.floor(a / passo) % n;
+    return i < tem ? i : -1;   // vaga vazia: nada
+  }
+  /* ---- sons (pedido do Lucas, 27/12): um tique ao passar por um programa e um "abre" ao escolher. Sintetizados na
+   * hora (Web Audio), com o timbre da família do estilo da barra: bolha nos de vidro, chip nos neon e pixel, clique
+   * limpo nos chapados, pluck nos de tinta. A nota do tique sobe conforme a fatia (escala pentatônica). Segue o
+   * "sons ligados" da barra (config sounds.enabled). ---- */
+  var somLigado = true, AC = null;
+  try { if (window.api && window.api.cmdSfxConfig) window.api.cmdSfxConfig().then(function(cfg){ if (cfg && cfg.ok === true && cfg.data) cfg = cfg.data; var sn = cfg && (cfg.sounds || cfg); somLigado = !(sn && sn.enabled === false); }).catch(function(){ /* esperado: versão sem a config, fica ligado */ }); } catch (e) { /* esperado: fora do Du-Du */ }
+  var PENTA = [0, 2, 4, 7, 9, 12, 14, 16];
+  function familiaSom(){ var s = document.documentElement.getAttribute("data-sty") || ""; return FAM[s] || "suave"; }
+  function nota(freq, ini, dur, tipo, vol, desliza){
+    var t = AC.currentTime + ini, o = AC.createOscillator(), g = AC.createGain();
+    o.type = tipo; o.frequency.setValueAtTime(freq, t); if (desliza) o.frequency.exponentialRampToValueAtTime(freq * desliza, t + dur);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.006); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(AC.destination); o.start(t); o.stop(t + dur + 0.02);
+  }
+  function ruido(ini, dur, vol, corte){
+    var t = AC.currentTime + ini, n = Math.floor(AC.sampleRate * dur), b = AC.createBuffer(1, n, AC.sampleRate), d = b.getChannelData(0);
+    for (var i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n);
+    var s = AC.createBufferSource(), f = AC.createBiquadFilter(), g = AC.createGain(); s.buffer = b; f.type = "bandpass"; f.frequency.value = corte; g.gain.value = vol;
+    s.connect(f); f.connect(g); g.connect(AC.destination); s.start(t);
+  }
+  function som(qual, i){
+    if (!somLigado) return;
+    var SU = window.SonsUI; if (SU) { if (!SU.ligado()) return; if (SU.escolhido() !== 'auto') { SU.toca(qual, i); return; } }   // pacote escolhido nas Configurações; 'auto' = o som próprio da roda
+    try {
+      if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)();
+      if (AC.state === "suspended") AC.resume();
+      var fam = familiaSom(), base = 660 * Math.pow(2, PENTA[(i || 0) % 8] / 12);
+      if (qual === "passa") {
+        if (fam === "vidro") nota(base, 0, 0.07, "sine", 0.05, 1.35);
+        else if (fam === "neon" || fam === "pixel") nota(base, 0, 0.035, "square", 0.022);
+        else if (fam === "tinta") { ruido(0, 0.03, 0.05, 2200); nota(base / 2, 0, 0.05, "triangle", 0.04); }
+        else if (fam === "chapado") nota(base, 0, 0.03, "triangle", 0.05);
+        else nota(base, 0, 0.05, "sine", 0.04);
+      } else {   // abre: duas notas subindo
+        var tp = fam === "neon" || fam === "pixel" ? "square" : fam === "chapado" ? "triangle" : "sine", v = tp === "square" ? 0.03 : 0.07;
+        nota(523, 0, 0.09, tp, v, fam === "vidro" ? 1.2 : 0); nota(784, 0.07, 0.16, tp, v, fam === "vidro" ? 1.15 : 0);
+        if (fam === "tinta") ruido(0, 0.05, 0.06, 1800);
+      }
+    } catch (e) { /* esperado: sem saída de áudio */ }
+  }
+  /* ---- subdivisões (27/12): parar num programa que tem "filhas" abre um anel menor por fora dele; apontar além da
+   * roda, dentro do arco dele, escolhe a filha. Navegador → sites (e "+" para pôr outro); Explorador → pastas;
+   * Mural → as seus murais. Botão direito numa filha do PC: tirar. ---- */
+  var SUBD = {}, SUB = null, SUBSEL = -1, RS1 = R2 + 10, RS2 = R2 + 64;
+  function subsDoItem(k){
+    if (k && typeof k === "object" && Array.isArray(k.sub)) return { tipo: "pc", i: +String(k.id).split(":")[1], subTipo: k.subTipo, itens: k.sub.slice(0, 8), mais: k.sub.length < 8 };
+    if (k === "mural" && SUBD.mural && SUBD.mural.length) return { tipo: "neb", itens: SUBD.mural.slice(0, 8), mais: false };
+    return null;
+  }
+  function mostraSub(i){
+    var velho = document.getElementById("subg"); if (velho) velho.remove();
+    SUB = null; SUBSEL = -1; document.getElementById("sombraSub").classList.remove("on");
+    var k = pagina()[i], s = i >= 0 ? subsDoItem(k) : null; if (!s) return;
+    var n = s.itens.length + (s.mais ? 1 : 0); if (!n) return;
+    var passoM = Math.PI * 2 / vagas(), mid = -Math.PI / 2 + i * passoM, ps = Math.max(0.2, Math.min(0.34, (passoM * 2.2) / n)), a0 = mid - ps * n / 2;
+    var ns = "http://www.w3.org/2000/svg", g = document.createElementNS(ns, "g"); g.id = "subg"; var formaS = "";
+    for (var j = 0; j < n; j++) {
+      var b0 = a0 + j * ps + 0.012, b1 = a0 + (j + 1) * ps - 0.012, p1 = pt(b0, RS2), p2 = pt(b1, RS2), p3 = pt(b1, RS1), p4 = pt(b0, RS1);
+      var e = document.createElementNS(ns, "path"), mais = j >= s.itens.length, dS = "M" + p1 + " A" + RS2 + "," + RS2 + " 0 0 1 " + p2 + " L" + p3 + " A" + RS1 + "," + RS1 + " 0 0 0 " + p4 + " Z";
+      e.setAttribute("d", dS); if (!mais) formaS += dS + " ";
+      e.setAttribute("class", "sf" + (mais ? " mais" : "")); e.dataset.s = j; e.style.animationDelay = (j * 15) + "ms"; g.appendChild(e);
+      var q1 = pt(b0 + 0.02, RS2 - 2), q2 = pt(b1 - 0.02, RS2 - 2), ar = document.createElementNS(ns, "path"); ar.setAttribute("d", "M" + q1 + " A" + (RS2 - 2) + "," + (RS2 - 2) + " 0 0 1 " + q2); ar.setAttribute("class", "sfa"); ar.dataset.s = j; g.appendChild(ar);
+      var c = pt((b0 + b1) / 2, (RS1 + RS2) / 2), it = s.itens[j];
+      if (!mais && it.img) {   // ícone do site (favicon), guardado pelo Du-Du
+        var im = document.createElementNS(ns, "image"); im.setAttribute("class", "sti"); im.setAttribute("href", it.img); im.setAttribute("width", 24); im.setAttribute("height", 24); im.setAttribute("x", c[0] - 12); im.setAttribute("y", c[1] - 12); g.appendChild(im);
+      } else { var t = document.createElementNS(ns, "text"); t.setAttribute("class", "st"); t.setAttribute("x", c[0]); t.setAttribute("y", c[1]); t.textContent = mais ? "+" : (it.ico || "•"); g.appendChild(t); }
+      /* só o ícone (pedido do Lucas): o nome aparece no meio da roda ao apontar */
+    }
+    sv.appendChild(g);
+    var svgS = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='-70 -70 560 560'><path d='" + formaS + "' fill='#000'/></svg>", ms = document.getElementById("matSub"), uS = 'url("data:image/svg+xml,' + encodeURIComponent(svgS) + '")';
+    ms.style.webkitMaskImage = uS; ms.style.maskImage = uS; document.getElementById("sombraSub").classList.add("on");
+    SUB = { k: k, s: s, a0: a0, ps: ps, n: n };
+  }
+  function qualSub(x, y){
+    if (!SUB) return -1;
+    var dx = x - C, dy = y - C; if (dx * dx + dy * dy < (R2 + 2) * (R2 + 2)) return -1;
+    var a = Math.atan2(dy, dx), d = a - SUB.a0; d = ((d % (Math.PI * 2)) + Math.PI * 3) % (Math.PI * 2) - Math.PI;
+    if (d < -0.05 || d > SUB.ps * SUB.n + 0.05) return -1;
+    return Math.max(0, Math.min(SUB.n - 1, Math.floor(d / SUB.ps)));
+  }
+  function marcaSub(j){
+    if (j === SUBSEL) return; if (j >= 0) som("passa", j + 3);
+    SUBSEL = j;
+    [].forEach.call(document.querySelectorAll(".sf,.sfa"), function(e){ e.classList.toggle("on", +e.dataset.s === j); });
+    if (j >= 0) document.getElementById("nome").textContent = j < SUB.s.itens.length ? SUB.s.itens[j].nome : (SUB.s.subTipo === "pasta" ? "Adicionar pasta" : "Adicionar site");
+    else { var k = pagina()[sel]; document.getElementById("nome").textContent = k ? info(k)[0] : ""; }
+  }
+  /* lista nova de filhas (depois de pôr ou tirar): mantém os ícones dos sites que já estavam */
+  function atualizaSubs(L){
+    if (!L || !SUB) return;
+    var velhos = {}; SUB.s.itens.forEach(function(x){ if (x.img) velhos[x.nome] = x.img; });
+    SUB.k.sub = L.map(function(x){ var site = /^https?:/i.test(x.alvo); return { nome: x.nome, ico: site ? "🌐" : "📁", img: site ? velhos[x.nome] : undefined }; });
+    mostraSub(sel);
+  }
+  function escolheSub(j){
+    var s = SUB && SUB.s; if (!s) return;
+    if (j >= s.itens.length) {   // "+": pôr um site/pasta novo
+      var ehPasta = s.subTipo === "pasta";
+      window.perguntaTexto(ehPasta ? "Pasta nova" : "Site novo", "", { campos: [{ rotulo: ehPasta ? "Caminho da pasta" : "Endereço (ex.: pixiv.net)", valor: "" }, { rotulo: "Nome (opcional)", valor: "" }] }).then(function(v){
+        if (!v || !String(v[0] || "").trim()) return;
+        window.api.roda.subAdicionar(s.i, { alvo: v[0], nome: v[1] }).then(atualizaSubs);
+      });
+      return;
+    }
+    som("abre", j); document.body.classList.remove("on");
+    if (api()) api().escolher(s.tipo === "pc" ? "sub:pc:" + s.i + ":" + j : s.itens[j].id);
+  }
+  document.addEventListener("contextmenu", function(e){
+    var j = qualSub(px(e), py(e)); if (j < 0 || !SUB || SUB.s.tipo !== "pc" || !window.api.roda.subMenu) return;
+    if (j >= SUB.s.itens.length) { escolheSub(j); return; }   // botão direito no "+": adicionar
+    var s0 = SUB.s, nome = s0.itens[j].nome;
+    window.api.roda.subMenu(nome, s0.subTipo).then(function(op){
+      if (op === "add") escolheSub(s0.itens.length);
+      else if (op === "tirar") window.api.roda.subTirar(s0.i, j).then(atualizaSubs);
+    });
+  });
+  function escolhe(i){ if (SUBSEL >= 0) return escolheSub(SUBSEL); var k = pagina()[i];
+    if (!k && i >= 0 && podeAdd()) { som("abre", i); var fora = Object.keys(NOMES).filter(function(id){ return ITENS.map(idDe).indexOf(id) < 0; }).map(function(id){ return { id: id, nome: NOMES[id][0] }; }); window.api.roda.adicionar({ aba: abaAtual(), opcoes: fora }); return; }
+    if (!k) return fecha(); som("abre", i); document.body.classList.remove("on"); if (api()) api().escolher(idDe(k)); }
+  function fecha(){ document.body.classList.remove("on"); if (api()) api().fechar(); }
+  /* gesto (pedido do Lucas, 27/12): segurar o botão e arrastar na direção do programa, até além do ícone e da roda,
+   * e soltar abre. Clique simples numa fatia continua abrindo; clique no meio sem arrastar fecha. */
+  /* origem da direção: o centro da roda, ou (roda fixa no meio da tela) o ponto onde o mouse estava ao abrir */
+  var ORX = 210, ORY = 210;
+  function px(e){ return e.clientX - ORX + C; }
+  function py(e){ return e.clientY - ORY + C; }
+  function qualDir(x, y){
+    var dx = x - C, dy = y - C, n = vagas(), tem = pagina().length;
+    if (!tem || dx * dx + dy * dy < 24 * 24) return -1;
+    var passo = Math.PI * 2 / n, a = Math.atan2(dy, dx) + Math.PI / 2 + passo / 2;
+    a = ((a % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+    var i = Math.floor(a / passo) % n;
+    return i < tem || (podeAdd() && i < n) ? i : -1;
+  }
+  var gesto = null;
+  /* Escolha pela direção, não pela posição (o que faz uma roda ser rápida): passou do miolo, vale o ângulo — dentro,
+   * na borda ou fora do anel. O ponteiro do miolo mostra a direção. */
+  function aponta(x, y){
+    var po = document.getElementById("ponta"); if (!po) return;
+    var dx = x - C, dy = y - C, longe = dx * dx + dy * dy > 28 * 28;
+    po.classList.toggle("on", longe && sel >= 0);
+    if (longe) po.setAttribute("transform", "rotate(" + (Math.atan2(dy, dx) * 180 / Math.PI).toFixed(1) + " " + C + " " + C + ")");
+  }
+  document.addEventListener("pointermove", function(e){ var js = qualSub(px(e), py(e)); if (js >= 0) { marcaSub(js); return; } if (SUBSEL >= 0) marcaSub(-1); var i = qualDir(px(e), py(e)); if (i !== sel) marca(i); aponta(px(e), py(e)); if (gesto && !gesto.mexeu && Math.abs(e.clientX - gesto.x) + Math.abs(e.clientY - gesto.y) > 6) gesto.mexeu = true; });
+  document.addEventListener("pointerdown", function(e){
+    if (e.target.closest && e.target.closest("#pg")) return;
+    if (e.button === 2) {   // botão direito: numa fatia, trocar o ícone; numa filha do anel, o contextmenu tira; no resto, fecha
+      if (qualSub(px(e), py(e)) >= 0) return;
+      var ib = qualDir(px(e), py(e)), kb = ib >= 0 ? pagina()[ib] : null;
+      if (kb && idDe(kb) !== "pc:+" && window.api && window.api.roda && window.api.roda.icone) { window.api.roda.icone(idDe(kb), info(kb)[0]); return; }
+      fecha(); return;
+    }
+    if (e.button !== 0) return;
+    if (qualSub(px(e), py(e)) >= 0) { gesto = { x: e.clientX, y: e.clientY, mexeu: false, meio: false, sub: true }; try { document.documentElement.setPointerCapture(e.pointerId); } catch (er) { /* esperado: sem captura */ } return; }   // em cima de uma filha (site/pasta): não marca a fatia de baixo, senão o anel troca e o clique cai no programa errado
+    gesto = { x: e.clientX, y: e.clientY, mexeu: false, meio: qualDir(px(e), py(e)) < 0 };
+    try { document.documentElement.setPointerCapture(e.pointerId); } catch (er) { /* esperado: sem captura, o gesto vale só dentro da janela */ }
+    if (!gesto.meio) marca(qualDir(px(e), py(e)));
+  });
+  document.addEventListener("pointerup", function(e){
+    if (!gesto || e.button !== 0) return;
+    var g = gesto; gesto = null;
+    try { document.documentElement.releasePointerCapture(e.pointerId); } catch (er) { /* esperado: captura já solta */ }
+    var js2 = qualSub(px(e), py(e)); if (js2 >= 0) { escolheSub(js2); return; }
+    var i = qualDir(px(e), py(e));
+    if (i >= 0) escolhe(i);
+    else if (g.meio && !g.mexeu) fecha();   // clique no meio: fecha (como antes)
+  });
+  document.addEventListener("contextmenu", function(e){ e.preventDefault(); });
+  document.addEventListener("wheel", function(e){ var tot = PAGS.length; if (tot < 2) return; pag = (pag + (e.deltaY > 0 ? 1 : tot - 1)) % tot; desenha(); }, { passive: true });
+  document.getElementById("ant").onclick = function(){ var tot = PAGS.length; pag = (pag + tot - 1) % tot; desenha(); };
+  document.getElementById("prox").onclick = function(){ var tot = PAGS.length; pag = (pag + 1) % tot; desenha(); };
+  document.addEventListener("keydown", function(e){
+    var n = pagina().length;
+    if (e.key === "Escape") fecha();
+    else if (e.key === "Enter" && sel >= 0) escolhe(sel);
+    else if (/^[1-8]$/.test(e.key) && +e.key <= n) escolhe(+e.key - 1);
+    else if (e.key === "ArrowRight" || e.key === "ArrowDown") marca(n ? (sel + 1 + n) % n : -1);
+    else if (e.key === "ArrowLeft" || e.key === "ArrowUp") marca(n ? (sel - 1 + n) % n : -1);
+    else if (e.key === "PageDown" || e.key === "Tab") { e.preventDefault(); document.getElementById("prox").click(); }
+  });
+  /* Segurar o atalho e soltar escolhe (como Blender e as rodas de arma): aperta Alt+Q, aponta, solta. Um toque rápido
+   * (menos de 0,3 s) deixa a roda aberta para clicar com calma. Só conta a tecla que abriu a roda (soltou sem ter
+   * apertado aqui dentro), e só nos primeiros segundos. */
+  var abriuEm = 0, apertadas = {};
+  document.addEventListener("keydown", function(e){ apertadas[e.key] = 1; }, true);
+  document.addEventListener("keyup", function(e){
+    var minha = !apertadas[e.key]; delete apertadas[e.key];
+    if (!minha || !abriuEm) return;
+    var dt = Date.now() - abriuEm; abriuEm = 0;
+    if (dt > 300 && dt < 8000 && sel >= 0) escolhe(sel);
+  }, true);
+  function abre(d){
+    abriuEm = Date.now(); apertadas = {};
+    document.body.classList.toggle("fixo", !!(d && d.fixo));
+    if (d && d.fixo && d.cx != null) { ORX = d.cx; ORY = d.cy; } else { ORX = window.innerWidth / 2; ORY = window.innerHeight / 2; }   // a roda fica no meio da janela
+    SUBD = (d && d.subDudu) || {}; SUB = null; SUBSEL = -1; ICONES = (d && d.icones) || {};
+    montaPags((d && d.itens) || [], (d && d.pc) || [], d && d.ctx); pag = 0; desenha();
+    document.body.classList.remove("on"); void document.body.offsetWidth; document.body.classList.add("on");
+  }
+  if (window.api && window.api.roda && window.api.roda.aoIcones) window.api.roda.aoIcones(function(m){ ICONES = m || {}; desenha(); });
+  if (api()) { api().aoAbrir(abre); api().itens().then(function(l){ if (!ITENS.length) { montaPags(l || [], []); desenha(); } }).catch(function(){ /* esperado: janela abrindo antes do main registrar */ }); }
+  window.__roda = { tema: function(t){ tema(t); }, abre: abre, qual: qual, pagina: pagina, marca: marca };   // testes
+})();
+</script>
+</body>
+</html>

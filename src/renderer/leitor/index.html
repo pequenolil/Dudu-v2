@@ -139,6 +139,30 @@ body.has-bg .lw{background:color-mix(in srgb,var(--bg) 82%,transparent);backdrop
 .bar{height:3px;background:var(--line);border-radius:2px;overflow:hidden}
 .bar i{display:block;height:100%;background:var(--acc);width:0}
 #msg{position:absolute;bottom:12px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bar);padding:6px 14px;border-radius:20px;font-size:.85rem;z-index:6}
+
+/* ---- estilo Folio (27/12): estante 3D, página virando, marca-texto/caneta/lápis por livro ---- */
+body.estante #grid,body.estante #recent{display:flex;flex-wrap:wrap;gap:40px 24px;padding:8px 22px 34px;perspective:1100px}
+body.estante .card{width:130px;transform-style:preserve-3d}
+body.estante .card::after{content:"";position:absolute;left:-13px;right:-13px;bottom:-16px;height:13px;background:linear-gradient(#b07a45,#6b4226);box-shadow:0 7px 9px rgba(0,0,0,.32);border-radius:2px;pointer-events:none}
+body.estante .open{gap:2px}
+body.estante .cv{position:relative;overflow:visible;border-radius:2px 6px 6px 2px;transform:rotateY(-24deg);transform-origin:left center;transform-style:preserve-3d;box-shadow:6px 6px 14px rgba(0,0,0,.35);transition:transform .25s ease,box-shadow .25s}
+body.estante .cv::before{content:"";position:absolute;left:0;top:0;bottom:0;width:22px;transform-origin:left center;transform:rotateY(90deg);background:linear-gradient(90deg,rgba(0,0,0,.45),rgba(0,0,0,.15)),var(--acc);border-radius:2px 0 0 2px}
+body.estante .cv::after{content:"";position:absolute;right:0;top:3px;bottom:3px;width:20px;transform-origin:right center;transform:rotateY(-90deg);background:repeating-linear-gradient(90deg,#f4f0e6 0 2px,#dcd5c6 2px 3px)}
+body.estante .cv img{border-radius:2px 6px 6px 2px}
+body.estante .open:hover .cv,body.estante .open:focus-visible .cv{transform:rotateY(-6deg) translateZ(30px) translateY(-10px);box-shadow:14px 18px 26px rgba(0,0,0,.45)}
+body.estante .nm{font-size:.78rem;max-height:2.4em;overflow:hidden}body.estante .dr,body.estante .pg{display:none}
+#spread.vira-f>*:last-child,#spread.vira-t>*:first-child{animation:viraF .42s cubic-bezier(.3,.7,.3,1)}
+#spread.vira-t>*:first-child{animation-name:viraT}
+@keyframes viraF{from{transform:perspective(1600px) rotateY(-80deg);transform-origin:left center;filter:brightness(.6)}to{transform:perspective(1600px) rotateY(0);transform-origin:left center}}
+@keyframes viraT{from{transform:perspective(1600px) rotateY(80deg);transform-origin:right center;filter:brightness(.6)}to{transform:perspective(1600px) rotateY(0);transform-origin:right center}}
+@media (prefers-reduced-motion:reduce){#spread.vira-f>*,#spread.vira-t>*{animation:none!important}}
+.pgw{position:relative;display:block}
+#spread .pgw canvas.anot{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;background:transparent}
+body.anotando #spread .pgw canvas.anot{pointer-events:auto;cursor:var(--cur-desenho,crosshair)}
+#ferrAnot{position:fixed;right:14px;top:calc(var(--hh,52px) + 12px);z-index:30;display:flex;flex-direction:column;gap:4px;padding:5px;border-radius:12px;background:var(--bar);border:1px solid var(--line);box-shadow:0 6px 20px rgba(0,0,0,.25)}
+#ferrAnot button{width:36px;height:36px;padding:0;border-radius:9px;font-size:17px;line-height:1}
+#ferrAnot button.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+#ferrAnot.hidden{display:none}
 </style>
 </head>
 <body>
@@ -163,6 +187,7 @@ body.has-bg .lw{background:color-mix(in srgb,var(--bg) 82%,transparent);backdrop
     <div class="lw">
       <div class="lh"><h2>Biblioteca</h2><span id="count"></span></div>
       <div class="lt">
+        <button id="estanteB" title="Ver a biblioteca como uma estante de livros">📚 Estante</button>
         <button class="primary" id="pick">Escolher pasta</button>
         <button id="reopen" class="hidden"></button>
         <label class="btn">Abrir PDF ou imagens<input id="file2" type="file" accept="application/pdf,image/*" multiple hidden></label>
@@ -191,6 +216,14 @@ body.has-bg .lw{background:color-mix(in srgb,var(--bg) 82%,transparent);backdrop
   <div id="thumbs" class="hidden"><div id="tg"></div></div>
   <div id="drop">Solte o PDF aqui</div>
   <div id="msg" class="hidden"></div>
+  <div id="ferrAnot" class="hidden" role="toolbar" aria-label="Anotar na página">
+    <button data-f="" class="on" title="Só ler (Esc)">✋</button>
+    <button data-f="marca" title="Marca-texto">🖍️</button>
+    <button data-f="caneta" title="Caneta">🖊️</button>
+    <button data-f="lapis" title="Lápis">✏️</button>
+    <button data-f="borra" title="Borracha (apaga o traço que tocar)">🧽</button>
+    <button data-f="limpa" title="Apagar as anotações desta página">🗑️</button>
+  </div>
 </main>
 
 <footer class="hidden" id="foot">
@@ -263,14 +296,17 @@ async function render(){
     const vp = pages[i].getViewport({scale:k*dpr});
     c.width = Math.floor(vp.width); c.height = Math.floor(vp.height);
     c.style.width = (vp.width/dpr)+'px'; c.style.height = (vp.height/dpr)+'px';
-    c.setAttribute('aria-label','Página '+nums[i]);
+    c.setAttribute('aria-label','Página '+nums[i]); c.dataset.pg = nums[i];
     await pages[i].render({canvasContext:c.getContext('2d'), viewport:vp}).promise;
     if(tk!==st.token) return;
     canv.push(c);
   }
   // No mangá (RTL) a página de número menor fica à direita
   if(st.rtl) canv.reverse();
-  const sp = $('spread'); sp.replaceChildren(...canv);
+  const sp = $('spread'); sp.replaceChildren(...canv.map(embrulhaAnot));
+  if(st.vira && localStorage.getItem('lt:virar') !== '0'){ sp.classList.remove('vira-f','vira-t'); void sp.offsetWidth; sp.classList.add((st.vira>0) !== !!st.rtl ? 'vira-f' : 'vira-t'); }
+  st.vira = 0;
+  $('ferrAnot').classList.remove('hidden');
   stage.scrollTo(0,0);
   const lbl = nums.length>1 ? nums[0]+'–'+nums[1] : nums[0];
   $('info').textContent = lbl+' / '+st.n;
@@ -282,12 +318,61 @@ async function render(){
   if(nums[nums.length-1] < st.n) getPage(nums[nums.length-1]+1);
 }
 
+/* ---- estilo Folio (27/12): anotações por livro (marca-texto, caneta, lápis) e estante 3D ----
+ * Cada página ganha uma camada transparente por cima; os traços ficam no localStorage por livro e página
+ * (mg:ann:<livro>:<página>), em coordenadas de 0 a 1 (valem em qualquer zoom). */
+const FERR = { marca: { c: 'rgba(255,225,40,.38)', w: .022 }, caneta: { c: '#c8312b', w: .0035 }, lapis: { c: 'rgba(60,60,70,.75)', w: .0022 } };
+let ferr = '';
+const anKey = (pg) => 'mg:ann:' + (st.key || 'solto') + ':' + pg;
+function anLer(pg){ try { return JSON.parse(localStorage.getItem(anKey(pg)) || '[]'); } catch(e){ return []; } }
+function anGrava(pg, L){ try { if (L.length) localStorage.setItem(anKey(pg), JSON.stringify(L)); else localStorage.removeItem(anKey(pg)); } catch(e){ toast('Não deu para guardar a anotação (memória cheia?).'); } }
+function anDesenha(cv, L){
+  const x = cv.getContext('2d'), W = cv.width, H = cv.height; x.clearRect(0, 0, W, H);
+  for (const t of L) { const f = FERR[t.f]; if (!f || !t.p || t.p.length < 2) continue;
+    x.strokeStyle = f.c; x.lineWidth = f.w * W; x.lineCap = t.f === 'marca' ? 'butt' : 'round'; x.lineJoin = 'round';
+    if (t.f === 'marca') x.globalCompositeOperation = 'multiply'; else x.globalCompositeOperation = 'source-over';
+    x.beginPath(); x.moveTo(t.p[0][0] * W, t.p[0][1] * H); for (let i = 1; i < t.p.length; i++) x.lineTo(t.p[i][0] * W, t.p[i][1] * H); x.stroke(); }
+  x.globalCompositeOperation = 'source-over';
+}
+function embrulhaAnot(c){
+  const w = document.createElement('div'); w.className = 'pgw';
+  const a = document.createElement('canvas'); a.className = 'anot'; a.width = c.width; a.height = c.height;
+  w.append(c, a);
+  const pg = c.dataset.pg; let L = anLer(pg), atual = null;
+  anDesenha(a, L);
+  const ponto = (e) => { const r = a.getBoundingClientRect(); return [Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)), Math.max(0, Math.min(1, (e.clientY - r.top) / r.height))]; };
+  a.addEventListener('pointerdown', (e) => { if (!ferr) return; e.preventDefault(); e.stopPropagation(); a.setPointerCapture(e.pointerId);
+    if (ferr === 'borra') { apaga(ponto(e)); return; }
+    atual = { f: ferr, p: [ponto(e)] }; L.push(atual); });
+  a.addEventListener('pointermove', (e) => { if (!ferr) return;
+    if (ferr === 'borra') { if (e.buttons) apaga(ponto(e)); return; }
+    if (!atual) return; const p = ponto(e), u = atual.p[atual.p.length - 1];
+    if (atual.f === 'marca') { atual.p = [atual.p[0], [p[0], atual.p[0][1]]]; }   // marca-texto: reto, na linha do texto
+    else if (Math.abs(p[0] - u[0]) + Math.abs(p[1] - u[1]) > .002) atual.p.push(p);
+    anDesenha(a, L); });
+  a.addEventListener('pointerup', () => { if (atual) { atual.p = atual.p.map((q) => [Math.round(q[0] * 1e4) / 1e4, Math.round(q[1] * 1e4) / 1e4]); atual = null; anGrava(pg, L); } });
+  function apaga(p){ const n = L.length; L = L.filter((t) => !t.p.some((q) => Math.abs(q[0] - p[0]) < .015 && Math.abs(q[1] - p[1]) < .015)); if (L.length !== n) { anDesenha(a, L); anGrava(pg, L); } }
+  a._limpa = () => { L = []; anDesenha(a, L); anGrava(pg, L); };
+  return w;
+}
+function escolheFerr(f){
+  if (f === 'limpa') { const cs = [...document.querySelectorAll('#spread canvas.anot')]; if (!cs.length) return; if (!confirm('Apagar as anotações ' + (cs.length > 1 ? 'destas páginas' : 'desta página') + '?')) return; cs.forEach((c) => c._limpa && c._limpa()); return; }
+  ferr = f || ''; document.body.classList.toggle('anotando', !!ferr);
+  document.querySelectorAll('#ferrAnot button').forEach((b) => b.classList.toggle('on', (b.dataset.f || '') === ferr));
+}
+document.querySelectorAll('#ferrAnot button').forEach((b) => b.addEventListener('click', (e) => { e.stopPropagation(); escolheFerr(b.dataset.f); }));
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && ferr) { e.stopImmediatePropagation(); escolheFerr(''); } }, true);
+/* estante 3D: a mesma biblioteca, como livros numa prateleira */
+function estante(on){ document.body.classList.toggle('estante', on); $('estanteB').setAttribute('aria-pressed', on); try { localStorage.setItem('lt:estante', on ? '1' : '0'); } catch(e){ /* esperado: sem armazenamento */ } }
+$('estanteB').addEventListener('click', () => estante(!document.body.classList.contains('estante')));
+try { estante(localStorage.getItem('lt:estante') === '1'); } catch(e){ /* esperado: sem armazenamento */ }
+
 function go(dir){ // dir: 1 = avançar na leitura, -1 = voltar
   if(!st.doc || inLobby) return;
   const target = dir>0 ? nextStart() : prevStart();
   if(dir>0 && target>st.n){ toast(lob.idx>=0 && lob.idx<lob.items.length-1 ? 'Fim do volume. Aperte N para o próximo.' : 'Fim do arquivo'); return; }
   if(dir<0 && st.page<=1){ toast('Início do arquivo'); return; }
-  st.page = Math.max(1, target); render();
+  st.page = Math.max(1, target); st.vira = dir; render();
 }
 // Seta/zona direita: no modo RTL, volta; no LTR, avança
 const right = () => go(st.rtl ? -1 : 1);
@@ -484,7 +569,7 @@ function buildCard(it,i){
 }
 function showLobby(){
   if(inLobby) return;
-  saveProg(); inLobby = true; document.body.classList.add('lobby'); st.token++; $('pgs').classList.add('hidden'); closeThumbs();
+  saveProg(); inLobby = true; document.body.classList.add('lobby'); $('ferrAnot').classList.add('hidden'); escolheFerr(''); st.token++; $('pgs').classList.add('hidden'); closeThumbs();
   $('title').textContent = 'Leitor de Mangá';
   $('empty').classList.remove('hidden'); $('spread').classList.add('hidden');
   ['foot','zl','zr'].forEach(id => $(id).classList.add('hidden'));

@@ -212,6 +212,8 @@ html.wsty[data-sty=xp] body,html.wsty[data-sty=xp] input,html.wsty[data-sty=xp] 
 </style>
 <link rel="stylesheet" href="estilos.css">
 <script src="estilos.js"></script>
+<script src="shared/mandar-para.js"></script>
+<script src="shared/sons-ui.js" data-prog="diario" data-auto="1"></script>
 </head>
 <body>
 <div id="lock" class="ov hide"><div class="card" id="lockcard"><h2>Diário</h2><p>Digite o PIN para abrir.</p><input id="lockpin" type="password" autocomplete="off" inputmode="numeric" placeholder="PIN"><div class="err" id="lockerr"></div><div class="r"><button class="pri" id="lockok">Abrir</button></div></div></div>
@@ -502,7 +504,8 @@ html.wsty[data-sty=xp] body,html.wsty[data-sty=xp] input,html.wsty[data-sty=xp] 
       var b=el("button","it"+(cur&&cur.id===e.id?" on":""));b.type="button";
       var l1=el("div","l1");l1.appendChild(el("span","",curta(e.data)));if(e.humor)l1.appendChild(el("span","",HUM[e.humor]));if(e.fav)l1.appendChild(el("span","f","★"));
       b.appendChild(l1);b.appendChild(el("div","l2",(e.titulo||(e.texto||"").replace(/\s+/g," ").trim()||"(vazia)").slice(0,90)));
-      b.onclick=function(){abrir(e)};box.appendChild(b);
+      b.onclick=function(){abrir(e)};b.title="Clique para abrir; botão direito: mandar para outro programa";
+      b.oncontextmenu=function(ev){if(!window.mandarPara)return;ev.preventDefault();var tx=String(e.texto||"").replace(/<[^>]+>/g," ").replace(/[ \t]+/g," ").trim();window.mandarPara({tipo:"texto",titulo:e.titulo||("Diário de "+curta(e.data)),texto:tx.slice(0,4000),origem:"diario"},ev.clientX,ev.clientY,"diario",toast)};box.appendChild(b);
     });
   }
   $("busca").oninput=function(){q=this.value.trim();$("bclr").classList.toggle("hide",!q);renderLista()};
@@ -813,6 +816,11 @@ html.wsty[data-sty=xp] body,html.wsty[data-sty=xp] input,html.wsty[data-sty=xp] 
 
   // quando a janela volta ao foco, atualiza o que o Du-Du anotou (ex.: depois de ouvir músicas)
   window.addEventListener("focus",function(){if(S&&!S.locked)api.diaEstado().then(function(s){if(s.locked){carrega();return}S.autoDias=s.autoDias;S.auto=s.auto;S.seq=s.seq;renderCal();renderAuto()})});
+  /* roda de programas aberta em cima do Diário: ações daqui (windows.js RODA_ACOES) */
+  if(api.roda&&api.roda.aoAcao)api.roda.aoAcao(function(a){
+    var b={nova:"novo",hoje:"hojeb",metas:"bMetas"}[a];if(b&&$(b)){$(b).click();return}
+    if(a==="trancar"){if(S&&S.temPin)bloquear();else toast("Crie um PIN nas opções do diário primeiro.")}
+  });
   carrega();
 })();
 </script>

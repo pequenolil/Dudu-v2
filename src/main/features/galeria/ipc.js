@@ -31,7 +31,7 @@ function register(windows) {
   h('galeria:consultaInicial', () => windows.galeriaConsultaInicial());
   h('galeria:extraInicial', () => (windows.galeriaExtraInicial ? windows.galeriaExtraInicial() : null));
   h('galeria:reindexar', () => gal.reindexar());
-  h('galeria:pausarLeitura', (_e, on) => gal.pausarLeitura(!!on));   // faixa "Lendo suas pastas…": pausar/continuar
+  h('galeria:pausarLeitura', (on) => gal.pausarLeitura(!!on));   // (antes o 1º argumento era tratado como o evento e o Pausar nunca pausava)   // faixa "Lendo suas pastas…": pausar/continuar
   h('galeria:removerPasta', (p) => gal.removerPasta(p));
   h('galeria:mudarPasta', async (antiga) => {   // botão "mudou de lugar" da pasta: escolhe onde ela está agora
     const win = BrowserWindow.getFocusedWindow() || windows.getGaleria();
@@ -119,6 +119,14 @@ function register(windows) {
     return Object.assign(r, { nome: 'imagem colada' });
   });
   h('galeria:porImagemUrl', async (url) => gal.parecidasDeUrl(String(url || '').slice(0, 60 * 1024 * 1024)));
+  h('galeria:quadros', () => gal.quadros());
+  h('galeria:gifs', () => gal.marcaGifs());   // confere quais GIFs mexem (aba GIFs)
+  h('galeria:abrirEm', (id, onde) => {   // GIF/vídeo: na Bancada (GIF ref) ou no Quadros de vídeo
+    const p = gal.caminhoDe(id); if (!p) return { ok: false, msg: 'Não achei o arquivo dessa imagem.' };
+    if (onde === 'bancada') windows.openBancada([p]); else windows.openQuadros(p);
+    return { ok: true };
+  });
+  h('galeria:secoes', (q) => gal.secoes(q && typeof q === 'object' ? q : {}));   // seções automáticas de uma pasta grande (tags e estilos)   // vista Pastas (capas das coleções e subpastas)
   h('galeria:importarUrl', async (o) => {
     o = o && typeof o === 'object' ? o : {};
     return gal.importarUrl({ url: String(o.url || '').slice(0, 60 * 1024 * 1024), pagina: String(o.pagina || '').slice(0, 2000), raiz: typeof o.raiz === 'string' ? o.raiz : undefined });
@@ -227,6 +235,16 @@ function register(windows) {
   h('galeria:wdOpcoes', (o) => marcador.opcoesWd(o && typeof o === 'object' && typeof o.ligado === 'boolean' ? { ligado: o.ligado } : {}));
   h('galeria:esconderAdulto', (on) => require('./index').esconderAdulto(on === true));
   /* o que fica de fora (pedido do Otaene, 23/12): imagens ocultas, subpastas ignoradas e pastas ocultas do Windows */
+  /* Estilo/estética (galeria/estilos.js): lista com contagem, calcular com o CLIP, corrigir à mão, estilos próprios */
+  /* "Organizar sozinha": grupos pelas parecidas (vetores da busca por imagem) com nome pelas tags; sem IA de conversa */
+  h('galeria:organizaSugerir', (o) => require('./organiza').sugerir(o && typeof o === 'object' ? { k: +o.k || 0 } : {}));
+  h('galeria:organizaAplicar', (grupos) => require('./organiza').aplicar(grupos, gal.salvar));
+  const est = () => require('./estilos');
+  h('galeria:estilos', () => est().lista());
+  h('galeria:estilosCalcular', () => est().calcular((n, tot) => { try { const w = windows.getGaleria(); if (w && !w.isDestroyed()) w.webContents.send('galeria:estilosAndar', { n, tot }); } catch (e) { /* esperado: janela fechou */ } }));
+  h('galeria:estiloMarca', (id, e, on) => ({ ok: true, estilos: est().marca(String(id || ''), String(e || ''), !!on) }));
+  h('galeria:estiloNovo', (nome, en) => est().addProprio(nome, en));
+  h('galeria:estiloTira', (id) => est().tiraProprio(String(id || '')));
   h('galeria:ocultar', (ids, on) => gal.ocultar([].concat(ids || []).slice(0, 5000).map(String), on !== false));
   h('galeria:ignorarOcultas', (on) => gal.ignorarOcultas(on === true));
   h('galeria:ignorarPasta', async (o) => {
@@ -291,6 +309,7 @@ function register(windows) {
       if (m) { const ni = nativeImage.createFromPath(m); if (ni && !ni.isEmpty()) icon = ni.resize({ width: 72 }); }
       if (!icon || icon.isEmpty()) icon = nativeImage.createFromDataURL('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAH0lEQVR4XmO8WR7+n4ECwESBXjAYNWA0DEbTwWDJCwABTQLGw7YwuAAAAABJRU5ErkJggg==');
       e.sender.startDrag({ file: files[0], files, icon });
+      try { require('../../windows').soltouNaNebulosa(files); } catch (err) { require('../../utils/aviso-erro').avisa('galeria-ipc:soltou', err); }   // soltou no Mural (drop entre janelas do Du-Du)
       try { e.sender.send('galeria:arrasteFim'); } catch (_) {}   // no Windows o startDrag só volta depois de soltar: a miniatura "pousa"
     } catch (err) { console.error('[galeria] arrastar:', err && err.message); }
   });

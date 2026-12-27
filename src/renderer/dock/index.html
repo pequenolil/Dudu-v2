@@ -17,6 +17,7 @@ body{padding:14px;font-family:"Segoe UI",system-ui,sans-serif}
 .dock button{position:relative;z-index:3;width:42px;height:42px;padding:0;border:0;border-radius:calc(var(--rad,12px) * .7);background:transparent;cursor:var(--cur-p,pointer);display:grid;place-items:center;
   transition:transform .12s ease,background-color .12s ease}
 .dock button img{width:34px;height:34px;display:block;pointer-events:none;filter:drop-shadow(0 1px 1.5px rgba(0,0,0,.25))}
+.dock button img.proprio{object-fit:contain;border-radius:7px}   /* ícone escolhido pela pessoa (botão direito) */
 .dock button:hover{transform:translateY(-1px) scale(1.07);background:color-mix(in srgb,var(--tx,#000) 12%,transparent)}
 .dock button:active{transform:scale(.94)}
 .dock button:focus-visible{outline:2px solid var(--tx,#000);outline-offset:1px}
@@ -43,6 +44,7 @@ body.recolhida .dock button[data-p] ~ button[data-p]{display:none}
   <button data-p="leitor"   title="Leitor"             aria-label="Leitor"><img src="leitor.svg" alt=""></button>
   <button data-p="diario"   title="Diário"             aria-label="Diário"><img src="diario.svg" alt=""></button>
   <button data-p="lembrete" title="Lembretes"          aria-label="Lembretes"><img src="lembrete.svg" alt=""></button>
+  <button data-p="mural"    title="Mural (mural)"   aria-label="Mural"><img src="mural.svg" alt=""></button>
   <button data-p="animatrix" title="Animatrix (programa de animação)" aria-label="Animatrix (programa de animação)" hidden><img src="animatrix.svg" alt=""></button>
 </div>
 <script>
@@ -94,6 +96,22 @@ body.recolhida .dock button[data-p] ~ button[data-p]{display:none}
     }
     var b = e.target.closest('button[data-p]');
     if (b && api.dockAbrir) api.dockAbrir(b.dataset.p);
+  });
+  /* ícones próprios (27/12): botão direito num programa troca a imagem; vale aqui e na roda (o mesmo config roda.icones) */
+  var R = api.roda || {};
+  function aplicaIcones(m) {
+    m = m || {};
+    [].forEach.call(dock.querySelectorAll('button[data-p] img'), function (im) {
+      var id = im.parentNode.dataset.p;
+      if (!im.dataset.orig) im.dataset.orig = im.getAttribute('src');
+      if (m[id]) { im.src = m[id]; im.classList.add('proprio'); } else { im.src = im.dataset.orig; im.classList.remove('proprio'); }
+    });
+  }
+  if (R.icones) R.icones().then(aplicaIcones).catch(function (er) { console.warn('[dock] ícones:', er && er.message); });
+  if (R.aoIcones) R.aoIcones(aplicaIcones);
+  dock.addEventListener('contextmenu', function (e) {
+    var b = e.target.closest('button[data-p]'); if (!b || !R.icone) return;
+    e.preventDefault(); R.icone(b.dataset.p, b.getAttribute('aria-label') || b.dataset.p);
   });
 })();
 </script>

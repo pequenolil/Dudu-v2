@@ -86,7 +86,7 @@ console.log('4) Soltar perto da borda (o boneco sumia)');
   checa('soltou na borda direita com o boneco do lado esquerdo: o lado vira "right" e a janela anda; o boneco fica no mesmo lugar e inteiro na tela', S.compSide === 'right' && bx === antes && bx + 120 <= 2560, JSON.stringify({ p: win.p, S }));
   win.p = [5000, 5000]; S.compSide = 'right';
   checa('boneco fora de todos os monitores: volta para o canto (o atalho abre o chat nele)', f.garantirVisivel() === true && win.p[0] + 420 <= 2560 && win.p[1] + 460 <= 1080);
-  checa('o atalho, no modo companheiro, garante o boneco na tela antes de abrir o chat', /companion'\)\.garantirVisivel\(\); \} catch \(_\) \{\}   \/\/ o chat abre no boneco/.test(ler('src/main/windows.js')));
+  checa('o atalho, no modo companheiro, garante o boneco na tela antes de abrir o chat', /companion'\)\.garantirVisivel\(\); \} catch \((?:_|e)\) \{[^}]*\}   \/\/ o chat abre no boneco/.test(ler('src/main/windows.js')));
 }
 console.log('\n' + ok + ' ok, ' + falhas + ' falha(s)');
 process.exit(falhas ? 1 : 0);

@@ -1,0 +1,33 @@
+'use strict';
+/* Sons dos programas (27/12), engrenagem → Configurações de verdade, menu da bandeja enxuto e subdivisões da roda. */
+const fs = require('fs'), path = require('path'), vm = require('vm');
+const R = (p) => fs.readFileSync(path.join(__dirname, '..', p), 'utf8');
+let ok = 0, falhas = 0;
+const t = (d, c) => { if (c) { ok++; console.log('  ok  ' + d); } else { falhas++; console.log('  FALHA  ' + d); } };
+const su = R('src/renderer/shared/sons-ui.js');
+t('sons-ui.js compila', (() => { try { new vm.Script(su); return true; } catch (_) { return false; } })());
+['suave', 'maquina', 'mecanico', 'madeira', 'bolha', 'chip', 'papel'].forEach((p) => t('pacote ' + p, new RegExp('\\b' + p + ': function').test(su)));
+t('mudo geral e por programa', /CFG\.mudo/.test(su) && /CFG\.programas\[PROG\] === false/.test(su));
+for (const [f, p] of [['galeria.html', 'galeria'], ['mural.html', 'mural'], ['tarefas.html', 'tarefas'], ['diario.html', 'diario'], ['bancada/index.html', 'bancada'], ['editor-barra.html', 'editor'], ['guarda-roupa.html', 'guardaroupa']])
+  t('sons em ' + f, new RegExp('sons-ui\\.js" data-prog="' + p + '" data-auto="1"').test(R('src/renderer/' + f)));
+const ipc = R('src/main/ipc/janelas-v1.js');
+t('IPC sons:uiLer/uiDefinir', /'sons:uiLer'/.test(ipc) && /'sons:uiDefinir'/.test(ipc));
+t('preload api.sonsUI', /sonsUI: \{ ler:/.test(R('src/preload/preload.js')));
+t('seção nas Configurações (settings) + atalho em config.html', /id="sonsSec"/.test(R('src/renderer/settings/index.html')) && /\["o","sonsUI"/.test(R('src/renderer/config.html')));
+t('roda usa o pacote escolhido', /SU\.escolhido\(\) !== 'auto'/.test(R('src/renderer/roda/index.html')));
+t('comando "mutar sons"', /mutar\|mute\|silenciar/.test(R('src/main/ipc/barra.js')));
+const w = R('src/main/windows.js');
+t('engrenagem abre openConfig (config.html)', /=== 'config'\) \{ openConfig\(\)/.test(w) && /config: \(\) => openConfig\(\)/.test(w));
+const idx = R('src/main/index.js'), menu = idx.slice(idx.indexOf('_tray.setContextMenu'), idx.indexOf("label: 'Sair'"));
+t('bandeja: Abrir/Brincadeiras em submenu', /label: 'Abrir', submenu: abrir/.test(menu) && /label: 'Brincadeiras', submenu: brinc/.test(menu));
+t('bandeja: ajustes foram pras Configurações', !/Sempre por cima|Iniciar com o sistema|Tutorial \/ Guia|Aparência da barra/.test(menu));
+const roda = R('src/renderer/roda/index.html');
+t('roda: anel de subdivisões', /function mostraSub/.test(roda) && /function qualSub/.test(roda) && /sub:pc:/.test(roda));
+t('roda: centrada na janela', /ORX = window\.innerWidth \/ 2/.test(roda));
+t('roda: clicar numa filha não marca a fatia de baixo', /if \(qualSub\(px\(e\), py\(e\)\) >= 0\) \{ gesto = /.test(roda));
+t('roda: anel de fora com o material da barra e ícone dos sites', /id="matSub"/.test(roda) && /it\.img/.test(roda) && /function favicon\(url\)/.test(R('src/main/features/roda.js')));
+t('Configurações: botões do Obsidian e dos sons no estilo da página', /id="obsMandar" type="button" class="btn-secondary"/.test(R('src/renderer/settings/index.html')));
+t('roda: botão direito numa fatia troca o ícone (cópia em AppData, config roda.icones)', /window\.api\.roda\.icone\(idDe\(kb\)/.test(roda) && /var c = ICONES\[idDe\(k\)\]/.test(roda) && /function rodaIconeMenu/.test(w) && /icones: _rodaIcones\(\)/.test(w));
+t('coluna de programas: mesmos ícones próprios da roda (botão direito troca)', /function aplicaIcones/.test(R('src/renderer/dock/index.html')) && /'icones:ler'/.test(R('src/main/ipc/janelas-v1.js')) && /for \(const w of \[_roda, _dock\]\)/.test(w));
+console.log(`\n${ok} ok, ${falhas} falha(s)`);
+process.exit(falhas ? 1 : 0);

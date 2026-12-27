@@ -69,6 +69,16 @@ aside{grid-column:1;grid-row:1/3;background:var(--sb);border-right:1px solid var
 .nav.pe span:not(.seta){font-size:12.5px}
 html body>.modalF{position:fixed;inset:0;background:rgba(0,0,0,.5);display:grid;place-items:center;z-index:60}
 .modal{width:min(420px,calc(100vw - 40px));background:var(--pn);color:var(--tx);border:1px solid var(--bd2);border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:10px;box-shadow:0 20px 60px rgba(0,0,0,.5);user-select:text}
+/* Organizar sozinha */
+.orgModal{width:min(720px,calc(100vw - 40px))}
+.orgLista{max-height:56vh;overflow:auto;display:flex;flex-direction:column;gap:6px}
+.orgLin{display:flex;align-items:center;gap:10px;padding:6px 8px;border:1px solid var(--bd2);border-radius:8px}
+.orgInfo{flex:1;display:flex;flex-direction:column;gap:2px;min-width:0}
+.orgInfo small{opacity:.7;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.orgNome{font:inherit;font-weight:600;background:transparent;color:inherit;border:1px solid transparent;border-radius:6px;padding:2px 4px}
+.orgNome:hover,.orgNome:focus{border-color:var(--bd2)}
+.orgTiras{display:flex;gap:3px}
+.orgTiras img{width:46px;height:46px;object-fit:cover;border-radius:5px}
 .modal b{font-size:15px}
 .modal input{width:100%}
 .modal .sm{align-self:flex-start}
@@ -390,6 +400,55 @@ footer .sp{flex:1}
 .card .cap small{font-size:11px;color:var(--mu)}
 .card.sel .cap b{color:var(--tx)}
 .card.semCap .cap{display:none}.card.semCap .th{bottom:0}
+/* abas de pastas em cima da grade e vista "Pastas" com capas (27/12, como as pastas do Pinterest) */
+#abas{display:flex;gap:4px;padding:6px 14px 0;overflow-x:auto;scrollbar-width:none;flex:none;mask-image:linear-gradient(90deg,#000 calc(100% - 40px),transparent)}
+#abas::-webkit-scrollbar{display:none}
+#abas button{flex:none;border:0;background:none;color:var(--mu);font:inherit;font-size:13px;font-weight:600;padding:7px 10px 8px;border-radius:8px;cursor:var(--cur-p,pointer);position:relative;white-space:nowrap}
+#abas button:hover{color:var(--tx);background:var(--pn2)}
+#abas button.on{color:var(--tx)}
+#abas button.on::after{content:"";position:absolute;left:10px;right:10px;bottom:2px;height:2px;border-radius:2px;background:var(--tx)}
+#quadros{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:22px 16px;padding:14px 16px 30px}
+.qd{border:0;background:none;padding:0;text-align:left;color:var(--tx);font:inherit;cursor:var(--cur-p,pointer)}
+.qd .col{display:grid;grid-template-columns:2fr 1fr;grid-template-rows:1fr 1fr;gap:2px;aspect-ratio:3/2;border-radius:16px;overflow:hidden;background:var(--pn2);transition:filter .15s,transform .15s}
+.qd:hover .col{filter:brightness(.88)}
+.qd:active .col{transform:scale(.985)}
+.qd .col i{background:var(--pn2) center/cover no-repeat}
+.qd .col i:first-child{grid-row:1 / 3}
+.qd b{display:block;font-size:16px;font-weight:700;margin:9px 2px 2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.qd small{display:block;font-size:12px;color:var(--mu);margin:0 2px}
+.qd .tp{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--mu);margin-left:6px}
+#quadros .vazio{grid-column:1/-1}
+.card .gifS{position:absolute;left:8px;bottom:8px;font-size:10px;font-weight:800;letter-spacing:.04em;background:rgba(0,0,0,.6);color:#fff;border-radius:6px;padding:2px 6px;pointer-events:none}
+.card.pin:hover .gifS{opacity:0}
+#quadros .qGrupo{grid-column:1/-1;display:flex;align-items:baseline;gap:10px;margin:12px 2px -6px;padding-top:14px;border-top:1px solid var(--bd)}
+#quadros .qGrupo b{font-size:18px;font-weight:700}
+#quadros .qGrupo small{color:var(--mu);font-size:12px}
+/* seções automáticas de uma pasta grande (tags e estilos), como as seções de uma pasta do Pinterest */
+#secoes{padding:10px 16px 4px}
+#secoes .sT{display:flex;align-items:baseline;gap:10px;margin:0 2px 8px;font-size:13px;font-weight:700}
+#secoes .sT small{font-weight:400;color:var(--mu);font-size:12px}
+#secoes .sL{display:flex;gap:12px;overflow-x:auto;padding-bottom:8px;scrollbar-width:thin}
+#secoes .qd{flex:none;width:150px}
+#secoes .qd .col{border-radius:12px}
+#secoes .qd b{font-size:13px;margin-top:6px}
+#secoes .qd .tp{font-size:9px}
+#secoes .volta{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--bd);background:var(--pn);color:var(--tx);font:inherit;font-size:12px;font-weight:600;border-radius:99px;padding:5px 12px;cursor:var(--cur-p,pointer)}
+#secoes .volta:hover{background:var(--pn2)}
+@media (prefers-reduced-motion:reduce){.qd .col{transition:none}}
+/* modo Pinterest (27/12) */
+.card.pin .th{bottom:0;border-radius:16px;transition:outline-color .08s,filter .15s}
+.card.pin:hover .th{filter:brightness(.82)}
+.card.pin .pov{position:absolute;inset:0;border-radius:16px;opacity:0;transition:opacity .14s;pointer-events:none;display:flex;flex-direction:column;justify-content:space-between;padding:8px}
+.card.pin:hover .pov,.card.pin.sel .pov{opacity:1}
+.card.pin .pbt{display:flex;gap:6px;justify-content:flex-end}
+.card.pin .pb{pointer-events:auto;width:32px;height:32px;border-radius:50%;border:0;background:rgba(255,255,255,.92);color:#111;font-size:15px;line-height:1;display:grid;place-items:center;cursor:var(--cur-p,pointer);box-shadow:0 1px 4px rgba(0,0,0,.25);transition:transform .1s,background .1s}
+.card.pin .pb:hover{transform:scale(1.08);background:#fff}
+.card.pin .pb.on{color:#e0245e}
+.card.pin .pnm{color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.7);font-size:12px;line-height:1.3;overflow:hidden}
+.card.pin .pnm b{display:block;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card.pin .pnm small{opacity:.85;font-size:11px}
+.card.pin.sel .th{outline-width:3px}
+@media (prefers-reduced-motion:reduce){.card.pin .th,.card.pin .pov,.card.pin .pb{transition:none}}
 /* painel da direita sempre aberto */
 #pnl{display:flex;width:auto;flex-direction:column;overflow:hidden}
 .pnlTopo{height:var(--barra);flex:none;display:flex;align-items:center;padding:0 8px}
@@ -491,6 +550,7 @@ html.gsty #lbBar button.on,html.gsty #lbRel{background:hsl(var(--hs) 54%)}
   .ignL{display:flex;align-items:center;gap:6px;font-size:12px}
   .ignL span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 </style>
+<script src="shared/sons-ui.js" data-prog="galeria" data-auto="1"></script>
 </head>
 <body>
 <aside>
@@ -518,15 +578,19 @@ html.gsty #lbBar button.on,html.gsty #lbRel{background:hsl(var(--hs) 54%)}
       <div id="inteligentes"></div>
     </div>
     <div class="grupo">
-      <h3>Coleções</h3>
+      <h3>Coleções <button id="orgSozinha" title="Organizar sozinha: junta as imagens parecidas em coleções, com nome pelas tags (no PC, sem IA de conversa)">🪄</button></h3>
       <div id="colecoes"></div>
+    </div>
+    <div class="grupo">
+      <h3>Estilo <button id="estCalc" title="Descobrir o estilo das imagens de novo (usa a busca por imagem, aqui no PC)">↻</button><button id="estNovo" title="Criar um estilo seu (nome + descrição em inglês)">＋</button></h3>
+      <div id="estilosSb"></div>
     </div>
     <div class="grupo">
       <h3 id="hArt" hidden><button type="button" class="dobra" data-sec="art" aria-expanded="false" title="Mostrar ou esconder os artistas (@)">Artistas</button></h3>
       <div id="artistasSb"></div>
     </div>
     <div class="grupo">
-      <h3><button type="button" class="dobra" data-sec="tags" aria-expanded="false" title="Mostrar ou esconder as tags">Tags</button><span style="flex:1"></span><button id="sugTag" title="Sugerir tag: escreva uma tag e a IA acha onde ela encaixa">✨</button><button id="gerTags" title="Todas as tags: juntar, renomear, apagar, grupos">⋯</button></h3>
+      <h3><button type="button" class="dobra" data-sec="tags" aria-expanded="false" title="Mostrar ou esconder as tags">Tags</button><span style="flex:1"></span><button id="sugTag" title="Sugerir tag: escreva uma tag e a IA acha onde ela encaixa">✨</button><button id="agrTags" title="Agrupar as tags sozinho: personagem, roupa, cabelo, cenário e cor (dá para mudar depois em ⋯)">🗂</button><button id="gerTags" title="Todas as tags: juntar, renomear, apagar, grupos">⋯</button></h3>
       <div id="tagsSb" class="tagsSb"></div>
     </div>
   </div>
@@ -584,6 +648,7 @@ html.gsty #lbBar button.on,html.gsty #lbRel{background:hsl(var(--hs) 54%)}
       <button class="ib" id="btLay" title="Layout da grade"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="9" rx="1.5"/><rect x="13" y="4" width="7" height="5" rx="1.5"/><rect x="4" y="15" width="7" height="5" rx="1.5"/><rect x="13" y="11" width="7" height="9" rx="1.5"/></svg></button>
       <div class="pop popLay" id="popLay">
         <div class="popT">Layout</div>
+        <button class="lay" data-lay="pin"><b>Pinterest</b><small>Só as imagens, cantos redondos; nome e botões ao passar o mouse</small></button>
         <button class="lay" data-lay="cascata"><b>Cascata</b><small>Colunas, cada imagem na proporção dela (como o Pinterest)</small></button>
         <button class="lay" data-lay="justificado"><b>Justificado</b><small>Linhas da mesma altura, sem espaço sobrando</small></button>
         <button class="lay" data-lay="grade"><b>Grade</b><small>Quadrados iguais, a imagem inteira dentro</small></button>
@@ -601,7 +666,8 @@ html.gsty #lbBar button.on,html.gsty #lbRel{background:hsl(var(--hs) 54%)}
   </div>
   <div class="filtros" id="filtros"><span id="info"></span></div>
   <div id="faixaLeitura" role="status" hidden><span class="txt"></span><button type="button" id="btPausaLeitura"></button></div>
-  <div id="grade"><div id="trilho"></div></div>
+  <nav id="abas" aria-label="Pastas"></nav>
+  <div id="grade"><div id="secoes" hidden></div><div id="trilho"></div><div id="quadros" hidden></div></div>
 </main>
 
 <div id="pnl"><div class="pnlTopo arrasta"><button class="ib" id="btTopo" title="Manter a galeria por cima dos outros programas"><svg viewBox="0 0 24 24"><path d="M12 17v5M8 3h8l-1 6 3 3v2H6v-2l3-3z"/></svg></button></div><div id="pnlC"></div></div>
@@ -638,6 +704,8 @@ html.gsty #lbBar button.on,html.gsty #lbRel{background:hsl(var(--hs) 54%)}
 <div id="soltaBusca" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 8a2 2 0 0 1 2-2h2l1.5-2h5L16 6h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><circle cx="12" cy="12.5" r="3.5"/></svg><b>Solte aqui para buscar imagens parecidas</b><small>Fora daqui, a imagem é salva na Galeria</small></div>
 <div id="toast"></div>
 
+<script src="shared/mandar-para.js"></script>
+<script src="shared/pergunta.js"></script>
 <script src="galeria.js"></script>
 </body>
 </html>

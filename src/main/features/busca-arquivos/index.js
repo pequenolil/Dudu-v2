@@ -664,6 +664,7 @@ function iniciar() {
     if (!icone || icone.isEmpty()) { try { icone = await app.getFileIcon(c, { size: 'normal' }); } catch (_) {} }
     if (!icone || icone.isEmpty()) return;
     try { e.sender.startDrag({ file: c, icon: icone.resize({ width: 48 }) }); } catch (err) { console.warn('[arquivos] arrastar:', err && err.message); }
+    try { require('../../windows').soltouNaNebulosa([c]); } catch (err) { require('../../utils/aviso-erro').avisa('busca-arquivos:soltou', err); }   // soltou no Mural (drop entre janelas do Du-Du)
     try { e.sender.send('arquivos:arrasteFim'); } catch (_) {}   // soltou (no Windows o startDrag espera): a linha "pousa" de volta
   });
   /* começa depois que o Du-Du terminou de abrir. Com a lista já salva, só carrega o arquivo (rápido): 8 s; sem lista

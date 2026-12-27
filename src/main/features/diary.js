@@ -159,9 +159,12 @@ function _gravaJa() {
     }
     if (_sujoAuto) { _gravaAtomico(AUTOF(), _auto); _sujoAuto = false; }
   } catch (e) { console.error('[diary] não consegui gravar:', e.message); }
+  try { require('./obsidian').agenda('diario'); } catch (e) { _avisaErro('diario:162', e); }   // manda pro Obsidian, se ligado
 }
+/** Todas as entradas escritas (para o Obsidian); null se o diário estiver trancado. */
+function todasEntradas() { _load(); if (_travado()) return null; return _entries.map((e) => Object.assign({}, e)); }
 function _grava() { if (!_timer) _timer = setTimeout(_gravaJa, 400); }
-try { app.on('before-quit', _gravaJa); } catch (_e) { _avisaErro('diario:164', _e); }
+try { app.on('before-quit', _gravaJa); } catch (_e) { _avisaErro('diario:167', _e); }
 
 const _travado = () => !!config.get('diary.pinHash', null) && !_desbloqueado;
 const _hash = (s) => crypto.createHash('sha256').update(String(s || '')).digest('hex');
@@ -257,6 +260,19 @@ function apagar(id) {
   return false;
 }
 
+/** Diário de bordo do projeto: entradas com a tag do projeto, ou que citam o nome (ou #nome). Trancado com PIN: nada. */
+function doProjeto(nome) {
+  _load();
+  if (_travado()) return { trancado: true, itens: [] };
+  const n = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  const k = n(nome).trim();
+  if (k.length < 2) return { trancado: false, itens: [] };
+  const re = new RegExp('(^|[^a-z0-9])#?' + k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '($|[^a-z0-9])');
+  const itens = _entries.filter((e) => (e.tags || []).some((t) => n(t) === k) || re.test(n(e.titulo)) || re.test(n(String(e.texto || '').replace(/<[^>]+>/g, ' '))))
+    .sort((a, b) => String(b.data).localeCompare(String(a.data))).slice(0, 30)
+    .map((e) => ({ id: e.id, data: e.data, titulo: e.titulo || '', trecho: String(e.texto || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 220) }));
+  return { trancado: false, itens };
+}
 function listar(data) { _load(); const alvo = data || _today(); return _entries.filter((e) => e.data === alvo); }
 
 function auto(data) {
@@ -310,7 +326,7 @@ async function resumo(data) {
       [{ role: 'user', content: 'Eventos do dia ' + dk + ':\n' + linhas }], { maxTokens: 300 });
     const txt = String(t || '').trim();
     if (txt.length > 20) return { ok: true, texto: txt, ia: true };
-  } catch (_e) { _avisaErro('diario:313', _e); }
+  } catch (_e) { _avisaErro('diario:329', _e); }
   return { ok: true, texto: _resumoLocal(L), ia: false };
 }
 
@@ -373,4 +389,4 @@ function metaApagar(id) {
   return true;
 }
 
-module.exports = { init, estado, look, lookSet, unlock, lock, salvar, anotarRapido, apagar, listar, auto, autoSet, autoLog, pin, setPin, resumo, exportar, metas, metaSalvar, metaApagar, _gravaJa };
+module.exports = { todasEntradas, doProjeto, init, estado, look, lookSet, unlock, lock, salvar, anotarRapido, apagar, listar, auto, autoSet, autoLog, pin, setPin, resumo, exportar, metas, metaSalvar, metaApagar, _gravaJa };

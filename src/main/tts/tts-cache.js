@@ -131,7 +131,17 @@ function _pruneIfNeeded() {
     for (let i = 0; i < toRemove; i++) {
       try { fs.unlinkSync(files[i].path); } catch (_e) { _avisaErro('tts-cache:132', _e); }
     }
-  } catch (_e) { _avisaErro('tts-cache:134', _e); }
+    _limpaHits(dir);
+  } catch (_e) { _avisaErro('tts-cache:135', _e); }
+}
+
+/** Tira do contador as frases cujo áudio já foi apagado (senão state.vozHits cresce para sempre). */
+function _limpaHits(dir) {
+  const hits = state.get('vozHits', {});
+  const vivos = new Set(fs.readdirSync(dir).map((f) => f.split('.')[0]));
+  let mudou = false;
+  for (const h of Object.keys(hits)) if (!vivos.has(h)) { delete hits[h]; mudou = true; }
+  if (mudou) state.set('vozHits', hits);
 }
 
 /**
@@ -143,10 +153,10 @@ function clearAll() {
   try {
     const dir = paths.voiceCacheDir();
     for (const f of fs.readdirSync(dir)) {
-      try { fs.unlinkSync(path.join(dir, f)); n++; } catch (_e) { _avisaErro('tts-cache:146', _e); }
+      try { fs.unlinkSync(path.join(dir, f)); n++; } catch (_e) { _avisaErro('tts-cache:156', _e); }
     }
     state.set('vozHits', {});
-  } catch (_e) { _avisaErro('tts-cache:149', _e); }
+  } catch (_e) { _avisaErro('tts-cache:159', _e); }
   return n;
 }
 
@@ -156,4 +166,4 @@ function count() {
   catch (_) { return 0; }
 }
 
-module.exports = { lookup, store, read, readBase64, remove, clearAll, count };
+module.exports = { lookup, store, read, readBase64, remove, clearAll, count, _limpaHits };

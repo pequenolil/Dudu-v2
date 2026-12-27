@@ -135,7 +135,7 @@ function _compacto(i) {
   const ia = i.ia || {};
   return {
     id: i.id, fonte: i.fonte, nome: i.nome, ext: i.ext, w: i.w || 0, h: i.h || 0, tam: i.tam || 0,
-    estrelas: i.estrelas || 0, marcada: !!i.ia, semMini: !!i.semMini,
+    estrelas: i.estrelas || 0, marcada: !!i.ia, semMini: !!i.semMini, anim: i.animado === true,
     tags: tg().tagsDe(i).slice(0, 6),
     cor: (i.cores && i.cores[0] && i.cores[0].c) || null
   };
@@ -771,6 +771,7 @@ function _filtra(q) {
   const adulto = _escondeAdulto();
   const fonte = q.fonte === 'pasta' || q.fonte === 'eagle' ? q.fonte : null;
   const raiz = q.raiz ? path.resolve(q.raiz).toLowerCase() : null;
+  const sub = q.subpasta ? path.resolve(q.subpasta).toLowerCase() + path.sep : null;
   const tag = q.tag ? _norm(q.tag) : null;
   const atual = (t) => _norm(tg().troca(t) || t);
   const com = (Array.isArray(q.tags) ? q.tags : []).map(atual).filter(Boolean);       // estas tags (todas, ou qualquer uma)
@@ -795,8 +796,11 @@ function _filtra(q) {
     if (board && !board.has(i.id)) return false;
     if (fonte && i.fonte !== fonte) return false;
     if (raiz && !(i.raiz && i.raiz.toLowerCase() === raiz)) return false;
+    if (sub && !(i.path && i.path.toLowerCase().startsWith(sub))) return false;   // uma subpasta (vista Pastas, 27/12)
     if (pastasE && !(i.pastasEagle || []).some((f) => pastasE.has(f))) return false;
     if (q.colecao && !(i.colecoes || []).includes(q.colecao)) return false;
+    if (q.estilo && !require('./estilos').tem(i.id, String(q.estilo))) return false;   // categoria Estilo (CLIP)
+    if (q.animado === true && i.animado !== true) return false;   // aba GIFs: só os que mexem
     if (tag || com.length || sem.length) {
       const ts = new Set(tg().tagsDe(i).map(_norm));
       if (tag && !ts.has(atual(tag))) return false;
@@ -1137,7 +1141,7 @@ function item(id) {
     ..._compacto(i), path: i.fonte === 'pasta' ? i.path : arquivo(id), raiz: i.raiz || null, tam: i.tam || 0,
     tagsPessoa: tg().lista(i.tags || []), tagsAuto: tg().lista(i.tagsAuto || []), descPin: i.descPin || '', nota: i.nota || '', colecoes: i.colecoes || [], cores: i.cores || [], url: i.url || '',
     ia: i.ia ? { pt: tg().lista(i.ia.pt || []), en: i.ia.en || [], sin: i.ia.sin || [], desc: i.ia.desc || '', tipo: i.ia.tipo || '' } : null,
-    eid: i.eid || null, add: i.add || 0
+    eid: i.eid || null, add: i.add || 0, estilos: require('./estilos').de(id)
   };
 }
 
@@ -1335,6 +1339,103 @@ async function aplicarTag(o = {}) {
   return { ok: true, n, eagle, msg };
 }
 
+/** Vista "Pastas" (27/12, como as pastas do Pinterest): cada coleção e cada subpasta de 1º nível das pastas da
+ * Galeria (ou a pasta inteira, se não tiver subpastas) vira um cartão com 3 imagens de capa (as mais novas), o total e
+ * quando entrou a última. Ocultas e (com a opção ligada) adultas ficam de fora das capas. */
+function quadros() {
+  const adulto = _escondeAdulto(), ocultas = _ocultasMapa();
+  const ok = (i) => !ocultas.has(i.id) && !(adulto && _adulta(i));
+  const M = new Map();   // chave -> { tipo, nome, filtro, n, recente, top: [[add,id]...] }
+  const poe = (k, base, i) => {
+    let b = M.get(k); if (!b) { b = Object.assign({ n: 0, recente: 0, top: [] }, base); M.set(k, b); }
+    b.n++; const a = i.add || 0; if (a > b.recente) b.recente = a;
+    if (b.top.length < 3 || a > b.top[b.top.length - 1][0]) { b.top.push([a, i.id]); b.top.sort((x, y) => y[0] - x[0]); if (b.top.length > 3) b.top.pop(); }
+  };
+  const raizes = _pastas().map((p) => path.resolve(p));
+  const raizDe = new Map(raizes.map((r) => [r.toLowerCase(), r]));
+  for (const i of banco.todos()) {
+    if (!ok(i)) continue;
+    for (const c of i.colecoes || []) poe('c:' + c, { tipo: 'colecao', nome: c, filtro: { colecao: c } }, i);
+    if (i.fonte === 'pasta' && i.raiz && i.path) {
+      const r = raizDe.get(String(i.raiz).toLowerCase()); if (!r) continue;
+      const rel = _relDentro(r, i.path); if (!rel) continue;
+      const partes = rel.split(/[\\/]/);
+      if (partes.length > 1) { const sp = path.join(r, partes[0]); poe('s:' + sp.toLowerCase(), { tipo: 'pasta', nome: partes[0], filtro: { raiz: r, subpasta: sp } }, i); }
+      else poe('r:' + r.toLowerCase(), { tipo: 'pasta', nome: path.basename(r) + ' (soltas)', filtro: { raiz: r }, solta: true }, i);
+    }
+  }
+  for (const [k, b] of M) if (b.solta) { const r = k.slice(2); if (![...M.keys()].some((x) => x.startsWith('s:' + r + path.sep))) b.nome = b.nome.replace(/ \(soltas\)$/, ''); }   // sem subpastas: o nome da pasta, sem "(soltas)"
+  return [...M.values()].map((b) => ({ tipo: b.tipo, nome: b.nome, filtro: b.filtro, n: b.n, recente: b.recente, capas: b.top.map((t) => t[1]), solta: !!b.solta }))
+    .sort((a, b) => (a.tipo === b.tipo ? 0 : a.tipo === 'colecao' ? -1 : 1) || b.recente - a.recente);
+}
+/** Seções de uma pasta grande (27/12, pedido do Lucas: "fragmente a lepequenopetit em pastas pelas tags e pelos
+ * estilos"): como as seções de uma pasta do Pinterest, mas montadas sozinhas e sem mexer em arquivo nenhum. Cada
+ * seção é um filtro (o estilo do CLIP ou uma tag) por cima da pasta aberta. Tags que estão em quase tudo (o nome da
+ * pasta, "solo"…) ou em quase nada ficam de fora; duas tags que pegam quase as mesmas imagens viram uma seção só. */
+const _GENERICAS = new Set(['solo', '1girl', '1boy', 'female', 'male', 'girl', 'boy', 'person', 'pessoa', 'mulher', 'homem', 'image', 'imagem', 'art', 'arte', 'illustration', 'ilustracao', 'highres', 'absurdres', 'commentary', 'translated', 'looking at viewer', 'olhando para o espectador', 'simple background', 'fundo simples', 'white background', 'fundo branco', 'no humans', 'sem humanos']);
+function secoes(q) {
+  const q2 = _limpaRegra(q); delete q2.texto;
+  const lista = _filtra(q2);
+  const N = lista.length;
+  if (N < 150) return { n: N, secoes: [] };
+  const est = require('./estilos'), nomesE = new Map(est.todos().map((e) => [e.id, e.nome]));
+  const minimo = Math.max(12, Math.round(N * 0.008)), maximo = N * 0.6;
+  const porE = new Map(), porT = new Map();
+  const recente = (a) => a.sort((x, y) => (y.add || 0) - (x.add || 0));
+  for (const i of lista) {
+    for (const e of est.de(i.id)) { let s = porE.get(e); if (!s) porE.set(e, s = []); s.push(i); }
+    for (const t0 of tg().tagsDe(i)) { const t = _norm(t0); if (!t || t.length < 3 || _GENERICAS.has(t) || /^@/.test(t)) continue; let s = porT.get(t); if (!s) porT.set(t, s = { nome: t0, l: [] }); s.l.push(i); }
+  }
+  const capas = (l) => recente(l.slice()).slice(0, 3).map((i) => i.id);
+  const out = [];
+  [...porE.entries()].filter(([, l]) => l.length >= minimo && l.length <= maximo).sort((a, b) => b[1].length - a[1].length).slice(0, 14)
+    .forEach(([id, l]) => out.push({ tipo: 'estilo', nome: nomesE.get(id) || id, extra: { estilo: id }, n: l.length, capas: capas(l) }));
+  const escolhidas = [];
+  for (const [t, s] of [...porT.entries()].filter(([, s]) => s.l.length >= minimo && s.l.length <= maximo).sort((a, b) => b[1].l.length - a[1].l.length).slice(0, 80)) {
+    const ids = new Set(s.l.map((i) => i.id));
+    if (escolhidas.some((o) => { let c = 0; for (const x of o.ids) if (ids.has(x)) c++; return c / (o.ids.size + ids.size - c) > 0.7; })) continue;   // quase as mesmas imagens de outra
+    escolhidas.push({ t, s, ids });
+    if (escolhidas.length >= 24) break;
+  }
+  for (const o of escolhidas) out.push({ tipo: 'tag', nome: o.s.nome, extra: { tags: [o.t] }, n: o.s.l.length, capas: capas(o.s.l) });
+  return { n: N, secoes: out };
+}
+/* ---- GIFs que mexem (27/12, o Lucas: "tem gifs que não são gifs"): muito .gif do Pinterest é uma imagem parada.
+ * Conta os quadros lendo os blocos do arquivo (para no 2º quadro) e guarda i.animado. ---- */
+function _gifAnimado(arq) {
+  let b; try { b = fs.readFileSync(arq); } catch (e) { return null; /* esperado: arquivo sumiu ou está preso */ }
+  if (b.length < 13 || b.toString('latin1', 0, 3) !== 'GIF') return false;
+  let p = 13; if (b[10] & 0x80) p += 3 * (1 << ((b[10] & 7) + 1));
+  const pula = () => { while (p < b.length) { const n = b[p++]; if (!n) return; p += n; } };
+  let quadros = 0;
+  while (p < b.length) {
+    const t = b[p++];
+    if (t === 0x21) { p++; pula(); }
+    else if (t === 0x2C) { quadros++; if (quadros > 1) return true; const f = b[p + 8]; p += 9; if (f & 0x80) p += 3 * (1 << ((f & 7) + 1)); p++; pula(); }
+    else break;   // 0x3B (fim) ou lixo
+  }
+  return quadros > 1;
+}
+let _gifRodando = null;
+/** Marca os GIFs ainda não conferidos (devagar, sem travar). → quantos conferiu. */
+function marcaGifs() {
+  if (_gifRodando) return _gifRodando;
+  _gifRodando = (async () => {
+    let n = 0, mudou = false;
+    const L = banco.todos().filter((i) => _extN(i.ext) === 'gif' && i.animado === undefined);
+    for (const i of L) {
+      let arq = null; try { arq = i.fonte === 'pasta' ? i.path : arquivo(i.id); } catch (e) { _avisaErro('galeria:1427', e); }
+      const a = arq ? _gifAnimado(arq) : null;
+      if (a !== null) { i.animado = a; banco.poe(i); mudou = true; }
+      if (++n % 25 === 0) await new Promise((r) => setImmediate(r));
+    }
+    if (mudou) _avisa('itens');
+    return n;
+  })().finally(() => { _gifRodando = null; });
+  return _gifRodando;
+}
+/** Caminho do arquivo de uma imagem (para abrir na Bancada ou no Quadros de vídeo). */
+function caminhoDe(id) { const i = banco.pega(String(id || '')); if (!i) return null; let p = null; try { p = i.fonte === 'pasta' ? i.path : arquivo(i.id); } catch (e) { _avisaErro('galeria:1438', e); } return p && fs.existsSync(p) ? p : null; }
 function colecoes() {
   const n = new Map();
   for (const i of banco.todos()) for (const c of i.colecoes || []) n.set(c, (n.get(c) || 0) + 1);
@@ -1504,8 +1605,10 @@ function _limpaRegra(q) {
   if (q.fonte === 'pasta' || q.fonte === 'eagle') r.fonte = q.fonte;
   if (q.semTag === true) r.semTag = true;
   if (typeof q.raiz === 'string' && q.raiz.trim()) r.raiz = q.raiz.slice(0, 600);
+  if (typeof q.subpasta === 'string' && q.subpasta.trim()) r.subpasta = q.subpasta.slice(0, 900);
   if (typeof q.pastaEagle === 'string' && /^[A-Z0-9]{1,40}$/i.test(q.pastaEagle)) r.pastaEagle = q.pastaEagle;
   if (typeof q.colecao === 'string' && q.colecao.trim()) r.colecao = q.colecao.slice(0, 80);
+  if (typeof q.estilo === 'string' && /^[a-z0-9]{1,32}$/i.test(q.estilo)) r.estilo = q.estilo;
   return r;
 }
 const _intLista = () => { const v = config().get('galeria.inteligentes', []); return (Array.isArray(v) ? v : []).filter((p) => p && typeof p.id === 'string' && typeof p.nome === 'string'); };
@@ -1733,6 +1836,7 @@ function init() {
   setTimeout(() => {
     try { if (_renomeiaPins() + _recuperaPins()) _avisa('itens'); } catch (_) {}
     try { require('./extensoes').atualizar(); } catch (_) {}   // extensões do navegador: cópia acompanha a versão do Du-Du
+    marcaGifs().catch((e) => _avisaErro('galeria:1839', e));   // GIFs novos: parado ou animado
     for (const r of _pastas()) { const raiz = path.resolve(r); _vigia(raiz); indexarPasta(raiz); }
     sincronizarEagle();
     try { require('./marcador').init(); } catch (e) { console.error('[galeria] marcador:', e && e.message); }
@@ -1760,6 +1864,7 @@ function shutdown() {
 }
 
 module.exports = {
+  quadros, secoes, marcaGifs, caminhoDe, _gifAnimado,
   todasAsTags, gruposDeTags, aplicarTagsNoEagle,
   tagsQueBatem, _leBusca,
   parecidasDeArquivo, preparaBusca,

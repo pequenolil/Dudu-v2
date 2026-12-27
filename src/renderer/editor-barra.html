@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<title>Editor da barra</title>
+<!-- Editor da barra (27/12, refeito no espírito de um editor de avatar, pedido do Lucas): à esquerda a barra grande,
+     viva; à direita as partes em cartões grandes, cada um com a sua prévia. Clicar numa parte mostra as opções (também
+     em cartões com prévia); passar o mouse mostra na prévia e na barra de verdade; clicar escolhe. Visual próprio. -->
+<link rel="stylesheet" href="estilos.css">
+<script src="estilos.js"></script>
+<script src="shared/pergunta.js"></script>
+<style>
+:root{--fundo1:#5c6b5a;--fundo2:#2d3436;--pn:rgba(255,255,255,.92);--tx:#1d1f24;--mu:#5f6470;--ac:#7cc242}
+html,body{margin:0;height:100%;overflow:hidden;font:13px "Segoe UI",system-ui,sans-serif;color:#fff;cursor:var(--cur-n,default)}
+body{background:radial-gradient(ellipse at 30% 20%,#8aa36f 0,var(--fundo1) 35%,var(--fundo2) 100%);display:grid;grid-template-columns:minmax(360px,42%) 1fr;grid-template-rows:1fr auto}
+#esq{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;gap:16px}
+#palco{width:100%;max-width:640px;padding:46px 24px;border-radius:18px;display:flex;flex-direction:column;align-items:center;gap:18px;background:radial-gradient(ellipse at 50% 110%,rgba(255,255,255,.35),transparent 60%);transition:background .3s}
+#palco.escuro{background:radial-gradient(ellipse at 50% 110%,rgba(0,0,0,.45),transparent 60%)}
+#grande{width:520px;max-width:100%}
+#grande .pill{width:520px;max-width:100%}
+.chao{width:70%;height:14px;border-radius:50%;background:radial-gradient(ellipse,rgba(0,0,0,.35),transparent 70%)}
+#esqBot{display:flex;gap:8px}
+#esqBot button,#rodape button{font:inherit;color:#fff;background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.35);border-radius:8px;padding:6px 12px;cursor:var(--cur-p,pointer)}
+#esqBot button:hover,#rodape button:hover{background:rgba(255,255,255,.18)}
+#esqBot button.on{background:var(--ac);border-color:var(--ac);color:#10200a}
+#nomeAtual{font-size:12px;opacity:.85}
+#dir{overflow:auto;padding:26px 28px 20px 10px}
+#dir h1{margin:0 0 14px;font-size:22px;font-weight:300;letter-spacing:.3px;display:flex;align-items:center;gap:12px}
+#dir h1 button{font:inherit;font-size:13px;color:#fff;background:rgba(0,0,0,.25);border:1px solid rgba(255,255,255,.3);border-radius:6px;padding:3px 10px;cursor:var(--cur-p,pointer)}
+.grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px}
+.card{position:relative;height:170px;border:0;padding:0;border-radius:4px;overflow:hidden;background:linear-gradient(180deg,#e9ecef,#cfd5db);cursor:var(--cur-p,pointer);text-align:left;transition:transform .12s,box-shadow .12s;box-shadow:0 2px 6px rgba(0,0,0,.3)}
+.card:hover,.card:focus-visible{transform:scale(1.04);z-index:2;box-shadow:0 0 0 3px var(--ac),0 10px 24px rgba(0,0,0,.45);outline:0}
+.card.on{box-shadow:0 0 0 3px #fff,0 6px 16px rgba(0,0,0,.4)}
+.card .vis{position:absolute;inset:0 0 44px 0;display:flex;align-items:center;justify-content:flex-start;overflow:hidden}
+.card .vis>:not(.mini){margin:0 auto}
+.card .rot{position:absolute;left:0;right:0;bottom:0;height:44px;padding:6px 10px;background:rgba(60,64,72,.9);color:#fff;display:flex;flex-direction:column;justify-content:center;line-height:1.2}
+.card:hover .rot,.card.on .rot{background:var(--ac);color:#10200a}
+.card .rot b{font-size:13px;font-weight:600}
+.card .rot small{font-size:11px;opacity:.8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mini{width:520px;transform:scale(.46);transform-origin:left center;margin-left:10px;flex:none;pointer-events:none}   /* mostra o começo da barra (orbe e campo) bem grande */
+.mini .pill{width:520px}
+.card .emoji{font-size:44px;filter:drop-shadow(0 3px 4px rgba(0,0,0,.25))}
+.amostraCor{width:72px;height:72px;border-radius:50%;box-shadow:0 3px 10px rgba(0,0,0,.35),inset 0 0 0 4px rgba(255,255,255,.6)}
+.amostraFonte{font-size:30px;color:#2a2d33}
+#corLivre{display:flex;gap:10px;align-items:center;margin:12px 0 0;color:#fff}
+#corLivre input{width:48px;height:32px;border:0;background:none}
+#alpha{width:260px}
+#rodape{grid-column:1 / -1;display:flex;gap:8px;align-items:center;padding:10px 18px;background:rgba(0,0,0,.35);border-top:1px solid rgba(255,255,255,.15)}
+#rodape span{flex:1}
+#rodape .pri{background:var(--ac);border-color:var(--ac);color:#10200a;font-weight:600}
+#msg{position:fixed;left:50%;bottom:64px;transform:translateX(-50%);background:rgba(20,22,26,.92);color:#fff;padding:7px 14px;border-radius:10px;display:none;z-index:5}
+.lin{display:flex;gap:14px;align-items:center;margin-top:16px}
+</style>
+<script src="shared/sons-ui.js" data-prog="editor" data-auto="1"></script>
+</head>
+<body>
+<section id="esq">
+  <div id="palco"><div id="grande"></div><div class="chao"></div></div>
+  <div id="nomeAtual"></div>
+  <div id="esqBot"><button id="vClaro" title="Ver a prévia num fundo claro">☀️ Fundo claro</button><button id="vEscuro" title="Ver a prévia num fundo escuro">🌙 Fundo escuro</button></div>
+</section>
+<section id="dir"><h1 id="tit">Minha barra</h1><div id="conteudo"></div></section>
+<footer id="rodape">
+  <button id="bDesfaz" title="Volta a escolha anterior">↶ Desfazer</button>
+  <button id="bBase" title="Tira as trocas (cantos, borda, sombra, fonte) e fica só o estilo base">Voltar ao estilo base</button>
+  <button id="bSurpresa" title="Uma mistura aleatória que combina">🎲 Surpresa</button>
+  <span></span>
+  <button id="bImp" title="Abrir um estilo que um amigo mandou">Importar</button>
+  <button id="bExp" title="Salvar este visual num arquivo para mandar a alguém">Exportar</button>
+  <button id="bSalva" class="pri" title="Guardar este visual com um nome, para trocar rápido depois">Salvar como…</button>
+</footer>
+<div id="msg"></div>
+<script>
+(function(){
+  "use strict";
+  var E = window.api && window.api.editorBarra, $ = function(id){ return document.getElementById(id); };
+  var A = null, HIST = [], MEUS = [], PARTE = null, FUNDO_ESCURO = false;
+  function toast(m){ var e = $("msg"); e.textContent = m; e.style.display = "block"; clearTimeout(toast.t); toast.t = setTimeout(function(){ e.style.display = "none"; }, 3000); }
+  function junta(a, p){ var o = JSON.parse(JSON.stringify(a || {})); o.extra = Object.assign({}, o.extra || {});
+    for (var k in p) { if (k === "extra") { for (var x in p.extra) { if (p.extra[x] == null) delete o.extra[x]; else o.extra[x] = p.extra[x]; } } else o[k] = p[k]; }
+    if (!Object.keys(o.extra).length) o.extra = null; return o; }
+  /* a barra de mentira (mesmas classes da barra de verdade, então o estilo pinta igual) */
+  function barra(texto){
+    var d = document.createElement("div");
+    d.innerHTML = '<div class="pill"><i class="gl"></i><i class="tn"></i><i class="jp"></i><i class="jv"></i><i class="sw"></i><div class="row"><svg class="ic" viewBox="0 0 24 24"></svg><div class="orb"></div><input class="q" readonly tabindex="-1"><div class="wb"><button type="button" tabindex="-1">🎤</button><button type="button" tabindex="-1">📌</button></div></div></div>';
+    d.querySelector(".q").placeholder = texto || "Peça ao Du-Du: abrir um mangá, criar um lembrete…";
+    return d;
+  }
+  function pinta(el, look){ try { if (window.estiloApply) window.estiloApply(el, look); } catch (e) { /* esperado: estilo desconhecido */ } }
+  var G = barra();
+  $("grande").appendChild(G);
+  function mostra(look){ pinta(G, look); }
+  function previa(p){ var l = p ? junta(A, p) : A; mostra(l); if (E) E.previa(l).catch(function(){ /* esperado: barra fechando */ }); }
+  function escolhe(p){ HIST.push(A); if (HIST.length > 40) HIST.shift(); A = junta(A, p); if (E) E.aplicar(A).then(function(r){ if (r) A = r; desenha(); }).catch(function(){ toast("Não consegui gravar."); }); desenha(); }
+  function cartao(box, rotulo, sub, patch, on, vis){
+    var b = document.createElement("button"); b.type = "button"; b.className = "card" + (on ? " on" : "");
+    var v = document.createElement("div"); v.className = "vis";
+    if (vis === "barra") { var m = barra(); m.className = "mini"; pinta(m, junta(A, patch)); v.appendChild(m); }
+    else if (vis) v.appendChild(vis);
+    var r = document.createElement("div"); r.className = "rot"; r.innerHTML = "<b></b><small></small>"; r.firstChild.textContent = rotulo; r.lastChild.textContent = sub || "";
+    b.appendChild(v); b.appendChild(r);
+    if (patch) { b.onmouseenter = function(){ previa(patch); }; b.onmouseleave = function(){ previa(null); }; b.onfocus = b.onmouseenter; b.onblur = b.onmouseleave; b.onclick = function(){ escolhe(patch); }; }
+    box.appendChild(b); return b;
+  }
+  function emoji(t){ var s = document.createElement("span"); s.className = "emoji"; s.textContent = t; return s; }
+  var EX = function(k){ return (A && A.extra && A.extra[k]) || null; };
+  var RAD = [["Do estilo", null], ["Retos", "0px"], ["Leves", "6px"], ["Médios", "12px"], ["Redondos", "22px"], ["Pílula", "999px"]];
+  var BORDA = [["Do estilo", null, ""], ["Nenhuma", "0 solid transparent", "sem contorno"], ["Fina", "1px solid rgba(255,255,255,.45)", "um fio claro"], ["Grossa", "3px solid hsl(var(--h) calc(var(--s) * 1%) 55%)", "na cor do tema"], ["Dupla", "4px double hsl(var(--h) calc(var(--s) * 1%) 60%)", "dois fios"], ["Escura", "2px solid rgba(0,0,0,.75)", "contorno de desenho"]];
+  var SOMBRA = [["Do estilo", null, ""], ["Nenhuma", "none", "plana"], ["Suave", "0 4px 14px rgba(0,0,0,.25)", "leve, flutuando"], ["Forte", "0 10px 30px rgba(0,0,0,.5)", "bem destacada"], ["Neon", "0 0 12px hsl(var(--h) 100% 60%), 0 0 28px hsl(var(--h) 100% 50%)", "brilho na cor do tema"], ["Carimbo", "5px 5px 0 rgba(0,0,0,.8)", "sombra dura de quadrinho"]];
+  var FONTE = [["Do estilo", null], ["Segoe UI", '"Segoe UI", sans-serif'], ["Georgia", "Georgia, serif"], ["Consolas", "Consolas, monospace"], ["Trebuchet", '"Trebuchet MS", sans-serif'], ["Comic Sans", '"Comic Sans MS", cursive'], ["Impact", "Impact, sans-serif"], ["Yu Gothic", '"Yu Gothic UI", "Yu Gothic", sans-serif']];
+  var HUES = [0, 20, 40, 55, 90, 130, 165, 190, 210, 235, 270, 300, 330];
+  function hex(h, s, l){ s /= 100; l /= 100; var k = function(n){ return (n + h / 30) % 12; }, a = s * Math.min(l, 1 - l), f = function(n){ return l - a * Math.max(-1, Math.min(k(n) - 3, Math.min(9 - k(n), 1))); };
+    return "#" + [f(0), f(8), f(4)].map(function(x){ return Math.round(x * 255).toString(16).padStart(2, "0"); }).join(""); }
+  function nomeEstilo(k){ var S = window.ESTILOS || {}; return S[k] ? S[k].n : k; }
+  /* as partes (a tela inicial, como "minhas características") */
+  var PARTES = [
+    ["estilo", "Estilo base", function(){ return nomeEstilo(A.estilo); }, "barra"],
+    ["cor", "Cor", function(){ return A.cor ? A.cor.toUpperCase() : "a do estilo"; }, function(){ var d = document.createElement("div"); d.className = "amostraCor"; d.style.background = A.cor || "conic-gradient(red,yellow,lime,cyan,blue,magenta,red)"; return d; }],
+    ["luz", "Claro ou escuro", function(){ return A.dark ? "escuro" : "claro"; }, function(){ return emoji(A.dark ? "🌙" : "☀️"); }],
+    ["transp", "Transparência", function(){ return A.alpha ? Math.round(A.alpha * 100) + "%" : "a do estilo"; }, function(){ return emoji("🫧"); }],
+    ["cantos", "Cantos", function(){ return (RAD.find(function(r){ return r[1] === EX("rad"); }) || RAD[0])[0]; }, "barra"],
+    ["borda", "Borda", function(){ return (BORDA.find(function(r){ return r[1] === EX("borda"); }) || BORDA[0])[0]; }, "barra"],
+    ["sombra", "Sombra", function(){ return (SOMBRA.find(function(r){ return r[1] === EX("sombra"); }) || SOMBRA[0])[0]; }, "barra"],
+    ["fonte", "Fonte", function(){ return (FONTE.find(function(r){ return r[1] === EX("fonte"); }) || FONTE[0])[0]; }, function(){ var s = document.createElement("span"); s.className = "amostraFonte"; s.textContent = "Aa"; if (EX("fonte")) s.style.fontFamily = EX("fonte"); return s; }],
+    ["enfeites", "Enfeites", function(){ return (A.limpo !== false ? "barra limpa" : "com enfeites") + (A.ja ? " · japonês" : ""); }, function(){ return emoji("✨"); }],
+    ["meus", "Meus estilos", function(){ return MEUS.length ? MEUS.length + " salvo(s)" : "nenhum ainda"; }, function(){ return emoji("💾"); }]
+  ];
+  function desenha(){
+    if (!A) return;
+    mostra(A); $("nomeAtual").textContent = nomeEstilo(A.estilo) + (A.cor ? " · " + A.cor.toUpperCase() : "") + (A.dark ? " · escuro" : "");
+    var box = $("conteudo"); box.textContent = "";
+    var t = $("tit"); t.textContent = "";
+    if (!PARTE) {
+      t.textContent = "Minha barra";
+      var g = document.createElement("div"); g.className = "grade"; box.appendChild(g);
+      PARTES.forEach(function(p){
+        var vis = p[3] === "barra" ? "barra" : p[3]();
+        var c = cartao(g, p[1], p[2](), null, false, vis);
+        if (vis === "barra") pinta(c.querySelector(".mini"), A);
+        c.onclick = function(){ PARTE = p[0]; desenha(); $("dir").scrollTop = 0; };
+      });
+      return;
+    }
+    var volta = document.createElement("button"); volta.textContent = "‹ Voltar"; volta.onclick = function(){ PARTE = null; previa(null); desenha(); };
+    t.appendChild(volta); t.appendChild(document.createTextNode(" " + PARTES.find(function(p){ return p[0] === PARTE; })[1]));
+    var gr = document.createElement("div"); gr.className = "grade"; box.appendChild(gr);
+    if (PARTE === "estilo") { var S = window.ESTILOS || {}; Object.keys(S).forEach(function(k){ cartao(gr, S[k].n, S[k].d, { estilo: k }, A.estilo === k, "barra"); }); }
+    else if (PARTE === "cor") {
+      cartao(gr, "A do estilo", "", { cor: null }, !A.cor, "barra");
+      HUES.forEach(function(h){ var c = hex(h, 75, 50); cartao(gr, c.toUpperCase(), "", { cor: c }, A.cor === c, "barra"); });
+      var cl = document.createElement("div"); cl.id = "corLivre"; cl.innerHTML = "Outra cor: "; var ci = document.createElement("input"); ci.type = "color"; ci.value = A.cor || "#4a8bf5"; ci.oninput = function(){ previa({ cor: ci.value }); }; ci.onchange = function(){ escolhe({ cor: ci.value }); }; cl.appendChild(ci); box.appendChild(cl);
+    }
+    else if (PARTE === "luz") { cartao(gr, "Claro", "", { dark: false }, !A.dark, "barra"); cartao(gr, "Escuro", "", { dark: true }, !!A.dark, "barra"); }
+    else if (PARTE === "transp") { [0, 0.2, 0.4, 0.6, 0.8].forEach(function(v){ cartao(gr, v ? Math.round(v * 100) + "%" : "A do estilo", v ? "transparente" : "", { alpha: v }, Math.abs((A.alpha || 0) - v) < 0.01, "barra"); }); }
+    else if (PARTE === "cantos") RAD.forEach(function(r){ cartao(gr, r[0], "", { extra: { rad: r[1] } }, EX("rad") === r[1], "barra"); });
+    else if (PARTE === "borda") BORDA.forEach(function(r){ cartao(gr, r[0], r[2], { extra: { borda: r[1] } }, EX("borda") === r[1], "barra"); });
+    else if (PARTE === "sombra") SOMBRA.forEach(function(r){ cartao(gr, r[0], r[2], { extra: { sombra: r[1] } }, EX("sombra") === r[1], "barra"); });
+    else if (PARTE === "fonte") FONTE.forEach(function(r){ cartao(gr, r[0], "Peça ao Du-Du…", { extra: { fonte: r[1] } }, EX("fonte") === r[1], "barra"); });
+    else if (PARTE === "enfeites") { cartao(gr, "Barra limpa", "sem enfeites empilhados", { limpo: true }, A.limpo !== false, "barra"); cartao(gr, "Com enfeites", "marca-d'água, arcos…", { limpo: false }, A.limpo === false, "barra");
+      cartao(gr, "Texto japonês", "frases decorativas", { ja: true }, !!A.ja, "barra"); cartao(gr, "Sem japonês", "", { ja: false }, !A.ja, "barra"); }
+    else if (PARTE === "meus") {
+      if (!MEUS.length) { var v = document.createElement("p"); v.textContent = "Nenhum ainda. Monte um visual e clique em “Salvar como…” (embaixo)."; box.appendChild(v); }
+      MEUS.forEach(function(m){ var c = cartao(gr, m.nome, "clique para usar · botão direito apaga", null, false, "barra"); pinta(c.querySelector(".mini"), m.look);
+        c.onmouseenter = function(){ mostra(m.look); if (E) E.previa(m.look); }; c.onmouseleave = function(){ previa(null); };
+        c.onclick = function(){ E.usar(m.nome).then(function(r){ if (r && r.ok) { HIST.push(A); A = r.look; desenha(); } toast((r && r.msg) || "Pronto."); }); };
+        c.oncontextmenu = function(e){ e.preventDefault(); if (confirm("Apagar o estilo “" + m.nome + "”?")) E.apagar(m.nome).then(function(L){ MEUS = L || []; desenha(); }); }; });
+    }
+  }
+  $("vClaro").onclick = function(){ FUNDO_ESCURO = false; $("palco").classList.remove("escuro"); $("vClaro").classList.add("on"); $("vEscuro").classList.remove("on"); };
+  $("vEscuro").onclick = function(){ FUNDO_ESCURO = true; $("palco").classList.add("escuro"); $("vEscuro").classList.add("on"); $("vClaro").classList.remove("on"); };
+  $("vClaro").classList.add("on");
+  $("bDesfaz").onclick = function(){ var v = HIST.pop(); if (!v) { toast("Nada para desfazer."); return; } A = v; if (E) E.aplicar(A).then(function(r){ if (r) A = r; desenha(); }); desenha(); };
+  $("bBase").onclick = function(){ escolhe({ extra: { rad: null, borda: null, sombra: null, fonte: null } }); toast("Voltou ao estilo base."); };
+  $("bSurpresa").onclick = function(){
+    var pick = function(l){ return l[Math.floor(Math.random() * l.length)]; }, ks = Object.keys(window.ESTILOS || {});
+    escolhe({ estilo: pick(ks), cor: Math.random() < .5 ? null : hex(pick(HUES), 75, 50), dark: Math.random() < .5, extra: { rad: pick(RAD)[1], borda: pick(BORDA)[1], sombra: pick(SOMBRA)[1], fonte: Math.random() < .6 ? null : pick(FONTE)[1] } });
+  };
+  $("bSalva").onclick = function(){ window.perguntaTexto("Nome deste estilo:", "Meu estilo").then(function(n){ if (n === null) return; E.salvarComo(n, A).then(function(r){ toast((r && r.msg) || "Pronto."); if (r && r.meus) { MEUS = r.meus; desenha(); } }); }); };
+  $("bExp").onclick = function(){ window.perguntaTexto("Nome do estilo no arquivo:", "Meu estilo").then(function(n){ if (n === null) return; E.exportar(n, A).then(function(r){ if (r && r.msg) toast(r.msg); }); }); };
+  $("bImp").onclick = function(){ E.importar().then(function(r){ if (!r || (!r.ok && !r.msg)) return; toast(r.msg || "Pronto."); if (r.meus) { MEUS = r.meus; desenha(); } }); };
+  document.addEventListener("keydown", function(e){ if (e.key === "Escape" && PARTE) { PARTE = null; previa(null); desenha(); } });
+  window.addEventListener("beforeunload", function(){ previa(null); });
+  if (!E) { A = { estilo: "cmin", cor: null, dark: false, alpha: 0, limpo: true, ja: false, extra: null }; desenha(); toast("Prévia sem o Du-Du (só para ver)."); return; }
+  E.get().then(function(d){ A = d.atual; MEUS = d.meus || []; desenha(); });
+})();
+</script>
+</body>
+</html>

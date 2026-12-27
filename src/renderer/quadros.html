@@ -148,7 +148,8 @@ html.wsty header button:not(.pri){color:var(--nbarink);border-color:color-mix(in
   document.addEventListener("dragover",function(e){e.preventDefault()});
   document.addEventListener("drop",function(e){e.preventDefault();var f=e.dataTransfer.files&&e.dataTransfer.files[0];if(f){var c=Q.caminhoDe(f);if(c)separar({arquivo:c});return}var t=(e.dataTransfer.getData("text/uri-list")||e.dataTransfer.getData("text/plain")||"").trim().split(/\s+/)[0];if(/^https?:/i.test(t)){$("link").value=t;separar({link:t})}});
   if(Q)Q.onProgresso(function(p){p=p||{};if(p.msg)st(p.msg);if(p.pct!=null)prog(p.pct)});
-  if(Q&&Q.onLink)Q.onLink(function(l){if(l){$("link").value=l;st("Link recebido. Escolha como separar e clique em Separar.")}});
+  var ehArq=function(l){return /^[a-zA-Z]:[\\/]|^\\\\/.test(l)};   // caminho do PC (veio da Galeria): separa direto
+  if(Q&&Q.onLink)Q.onLink(function(l){if(!l)return;if(ehArq(l)){separar({arquivo:l});return}$("link").value=l;st("Link recebido. Escolha como separar e clique em Separar.")});
 
   /* ---- visualizador ---- */
   function mostra(r){
@@ -191,7 +192,7 @@ html.wsty header button:not(.pri){color:var(--nbarink);border-color:color-mix(in
     if(!Q){st("A janela não carregou direito (reinicie o Du-Du).","er");return}
     try{var d=await Q.destinos();var s=$("destino");(d.pastas||[]).forEach(function(p){var o=document.createElement("option");o.value=p.id;o.textContent="\u00a0\u00a0".repeat(p.nivel||0)+p.nome;s.appendChild(o)});if(!s.options.length){var o=document.createElement("option");o.textContent="(Galeria sem pastas)";s.appendChild(o);s.disabled=true}}catch(e){}
     try{var r=await Q.recentes();if(r&&r.lista&&r.lista.length){$("recBox").hidden=false;r.lista.forEach(function(x){var b=document.createElement("button");b.type="button";var n=document.createElement("span");n.textContent=x.nome;var t=document.createElement("small");t.textContent=new Date(x.t).toLocaleDateString("pt-BR");b.appendChild(n);b.appendChild(t);b.onclick=async function(){var a=await Q.abrirAntigo(x.pasta);if(a&&a.ok){mostra(a);st(a.quadros.length+" quadros.","ok")}};$("recentes").appendChild(b)})}}catch(e){}
-    var l=new URLSearchParams(location.search).get("link");if(l){$("link").value=l;st("Link recebido. Escolha como separar e clique em Separar.")}else $("link").focus();
+    var l=new URLSearchParams(location.search).get("link");if(l&&ehArq(l)){separar({arquivo:l})}else if(l){$("link").value=l;st("Link recebido. Escolha como separar e clique em Separar.")}else $("link").focus();
   })();
 })();
 </script>

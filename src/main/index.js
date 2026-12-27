@@ -18,6 +18,8 @@
 
 /* ---- "Galeria do Du-Du" sozinha (npm run galeria): o programa é outro, só a Galeria — ver src/galeria-app/main.js ---- */
 if (process.argv.includes('--galeria')) { require('../galeria-app/main'); return; }   // eslint-disable-line no-unreachable
+/* ---- "Bancada" sozinha (npm run bancada): desenho quadro a quadro sem o resto do Du-Du — src/bancada-app/main.js ---- */
+if (process.argv.includes('--bancada')) { require('../bancada-app/main'); return; }   // eslint-disable-line no-unreachable
 
 /* ---- Force IPv4 first to avoid IPv6 timeout on Windows ---- */
 require('dns').setDefaultResultOrder('ipv4first');
@@ -223,40 +225,42 @@ function _buildTrayMenu() {
       return items;
     })();
 
+    /* 27/12: menu da bandeja enxuto (pedido do Lucas). O que é ajuste (sempre por cima, iniciar com o Windows, aparência,
+     * tutorial) mora nas Configurações; os programas ficam em "Abrir" e as brincadeiras num submenu só. */
+    const brinc = [
+      { label: 'Partida de tênis (Du-Du × Du-Du)', type: 'checkbox', checked: require('./features/tenis').ativo(), click: () => { require('./features/tenis').alterna(); setTimeout(_buildTrayMenu, 500); } },
+      { label: 'Partida de vôlei (2 × 2)', type: 'checkbox', checked: require('./features/volei').ativo(), click: () => { require('./features/volei').alterna(); setTimeout(_buildTrayMenu, 500); } },
+      { label: 'Dado D20', type: 'checkbox', checked: require('./features/dado').aberta(), click: () => { const D = require('./features/dado'); if (D.aberta()) D.fechar(); else D.rolar(); setTimeout(_buildTrayMenu, 500); } },
+      { label: 'Bolinha de tênis', type: 'checkbox', checked: require('./features/bola').aberta(), click: () => { require('./features/bola').alterna(); setTimeout(_buildTrayMenu, 500); } }
+    ];
+    const abrir = [
+      { label: 'Galeria de referências', click: () => windows.openGaleria() },
+      { label: 'Diário',                 click: () => windows.openDiario() },
+      { label: 'Lembretes (notas)',      click: () => windows.openNotes() },
+      { label: 'Leitor de mangá',        click: () => windows.openLeitor('') },
+      { label: 'Texto (da tela, traduzir, corrigir inglês)', click: () => windows.openTexto() },
+      { label: 'YouTube Music (mini player)', click: () => windows.openYtMusic() },
+      { label: 'Mixer de sons',          click: () => windows.openMixer() },
+      { type: 'separator' },
+      { label: 'Modos',                  click: () => windows.openModos() },
+      { label: 'Liga/Desliga modos',     click: () => windows.openLigaDesliga() },
+      { label: 'Gatilhos',               click: () => windows.openGatilhos() },
+      { label: 'Lista de comandos',      click: () => windows.openComandos('') },
+      { label: 'Programas mapeados',     click: () => windows.openProgramas() },
+      { label: 'Tokens & Créditos',      click: () => windows.openTokens() }
+    ];
     _tray.setContextMenu(Menu.buildFromTemplate([
       { label: 'Mostrar / ocultar', click: toggleCmd },
       { type: 'separator' },
       { label: 'Modo companheiro', type: 'checkbox', checked: compOn(), click: (mi) => setComp(mi.checked) },
-      { label: 'Partida de tênis (Du-Du × Du-Du)', type: 'checkbox', checked: require('./features/tenis').ativo(), click: () => { require('./features/tenis').alterna(); setTimeout(_buildTrayMenu, 500); } },
-      { label: 'Partida de vôlei (2 × 2)', type: 'checkbox', checked: require('./features/volei').ativo(), click: () => { require('./features/volei').alterna(); setTimeout(_buildTrayMenu, 500); } },
-      { label: 'Dado D20', type: 'checkbox', checked: require('./features/dado').aberta(), click: () => { const D = require('./features/dado'); if (D.aberta()) D.fechar(); else D.rolar(); setTimeout(_buildTrayMenu, 500); } },
-      { label: 'Bolinha de tênis', type: 'checkbox', checked: require('./features/bola').aberta(), click: () => { require('./features/bola').alterna(); setTimeout(_buildTrayMenu, 500); } },
       { label: 'Assistir tela (comentar)', type: 'checkbox', checked: screenComments.status().on, click: (mi) => { screenComments.setOn(mi.checked); windows.emitChange(); } },
       _itemPausa(),
       { type: 'separator' },
-      { label: 'Liga/Desliga modos…', click: () => windows.openLigaDesliga() },
-      { label: 'Modos…',          click: () => windows.openModos() },
-      { label: 'Gatilhos…',       click: () => windows.openGatilhos() },
-      { label: 'Diário…',         click: () => windows.openDiario() },
-      { label: 'Mixer de sons…',  click: () => windows.openMixer() },
-      { label: 'YouTube Music (mini player)…', click: () => windows.openYtMusic() },
-      { label: 'Lembretes (notas)…', click: () => windows.openNotes() },
-      { label: 'Galeria de referências…', click: () => windows.openGaleria() },
-      { label: 'Texto (da tela, traduzir, corrigir inglês)…', click: () => windows.openTexto() },
-      { label: 'Leitor de mangá…',   click: () => windows.openLeitor('') },
-      { label: 'Lista de comandos…', click: () => windows.openComandos('') },
-      { label: 'Programas mapeados…', click: () => windows.openProgramas() },
-      { label: 'Tokens & Créditos…', click: () => windows.openTokens() },
-      { type: 'separator' },
-      { label: 'Aparência da barra…', click: () => windows.openAparencia() },
+      { label: 'Abrir', submenu: abrir },
+      { label: 'Brincadeiras', submenu: brinc },
       { label: 'Personagem', submenu: charItems },
       { type: 'separator' },
       { label: 'Configurações…', click: () => windows.openConfig() },
-      { label: 'Tutorial / Guia rápido…', click: () => windows.openTutorial() },
-      { type: 'separator' },
-      { label: 'Sempre por cima', type: 'checkbox', checked: pinned(), click: (mi) => setPin(mi.checked) },
-      { label: 'Iniciar com o sistema', type: 'checkbox', checked: _loginOn(), click: (mi) => _setLogin(mi.checked) },
-      { type: 'separator' },
       { label: 'Reiniciar o Du-Du…', click: () => windows.openReiniciar('RESTART???') },   // F6: pede confirmação, igual ao comando de texto
       { label: 'Sair', click: () => { app.isQuitting = true; app.quit(); } }
     ]));
@@ -306,13 +310,14 @@ function _piscaTray() {
 function _buildLook(estilo) {
   return {
     estilo:  estilo || config.get('appearance.style', 'cmin'),
-    cor:     config.get('appearance.cor',   null),
+    cor:     (require('./features/capa-cor').cor() || config.get('appearance.cor', null)),   // "Cor da música": a cor da capa do Spotify, se ligada
     cor2:    config.get('appearance.cor2',  null),
     dark:    config.get('appearance.dark',  false),
     alpha:   config.get('appearance.alpha', 0),
     voz:     require('./utils/bar-look').vozInfo(),
     ja:      config.get('appearance.ja',   false),
     limpo:   config.get('appearance.limpo', true),
+    extra:   config.get('appearance.extra', null),   // Editor da barra
     gv:      config.get('appearance.gv',   {})
   };
 }
@@ -393,8 +398,10 @@ app.whenReady().then(async () => {
   try { await tts.init(); } catch (e) { console.error('[index] tts.init:', e && e.message); }
   _passo('companion.init', () => companion.init(windows.getCompanion()));
   _passo('calendario', () => require('./features/calendario').iniciar());
-  _passo('vigia', () => require('./features/vigia-problemas').iniciar());   // algo deu errado: sugere o relatório   // datas especiais (Feliz Natal na véspera…)
+  _passo('vigia', () => require('./features/vigia-problemas').iniciar());
+  _passo('roda', () => require('./features/roda').iniciar());   // atalho da roda de programas (Alt+Q)   // algo deu errado: sugere o relatório   // datas especiais (Feliz Natal na véspera…)
   try { await spotify.init(); } catch (e) { console.error('[index] spotify.init:', e && e.message); }
+  try { require('./features/capa-cor').iniciar(); } catch (e) { console.error('[index] capa-cor:', e && e.message); }   // "Cor da música"
   _passo('tarefas.iniciar', () => require('./features/tarefas').iniciar());
   _passo('gatilhos.iniciar', () => require('./features/gatilhos').iniciar());
   _passo('metas.iniciar', () => require('./features/lembra-metas').iniciar());   // de vez em quando cita uma meta do diário

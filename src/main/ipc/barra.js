@@ -165,6 +165,103 @@ function _registerCmdRun(windows) {
         return { msg: 'Verificando atualizações…', humor: 'animado', semUso: true };
       }
 
+      // ---- Mural (mural; antes "Constela" e "Varal"): "varal", "mural", "abre o varal", "quadro de visão", "varal do projeto X" ----
+      {
+        const nm = String(t || '').trim().toLowerCase().replace(/[.!?,]+$/g, '');
+        const mm = nm.match(/^(?:(?:abre|abrir|abra|mostra|mostrar) )?(?:o |meu |a |minha )?(?:mural|varal|constela|nebulosa)(?: (?:do|da|de) (?:projeto |lista )?(.+))?$/);   // "nebulosa": o nome do mural (27/12)
+        const mv = /^(?:(?:abre|abrir|abra|mostra|mostrar) )?(?:o |meu )?quadro (?:de visão|de visao|do ano|de \d{4})$/.test(nm);
+        if (mm || mv) {
+          const M = require('../features/mural');
+          let id = 'geral';
+          if (mv) { const ano = (nm.match(/\d{4}/) || [])[0]; const d = new Date(); id = 'visao-' + (ano || (d.getMonth() === 11 ? d.getFullYear() + 1 : d.getFullYear())); }
+          else if (mm[1]) {
+            const l = require('../features/tarefas').listaPeloNome(mm[1]);
+            if (!l) return { msg: 'Não achei o projeto “' + mm[1] + '”. Os projetos são as listas da janela Tarefas.', humor: 'confuso', semUso: true };
+            id = 'p-' + l.id;
+          }
+          const r = M.abrir(id);
+          return { msg: r.msg, humor: 'ok', semUso: true, semFala: true };
+        }
+      }
+      // ---- Projetos pela barra (27/12): "o que falta no X", "anota no projeto X: …", "move … para fazendo", "o que vence hoje", "marco do X em 10/03: …" ----
+      {
+        const np = String(t || '').trim().replace(/[.!?]+$/g, '');
+        const lo = np.toLowerCase();
+        const TF = () => require('../features/tarefas');
+        let m1;
+        if ((m1 = lo.match(/^(?:o que )?falta (?:no|na|em|do|da) (?:projeto |lista )?(.+)$/))) { if (TF().listaPeloNome(m1[1])) { const r = TF().falta(m1[1]); return { msg: r.msg, humor: 'ok', semUso: true }; } }   // sem projeto com esse nome: segue (pode ser conversa)
+        if ((m1 = np.match(/^anota(?:r)? no projeto (.+?)\s*:\s*(.+)$/i))) { const r = TF().anotaProjeto(m1[1], m1[2]); return { msg: r.msg, humor: r.ok ? 'feliz' : 'confuso', semUso: true }; }
+        if ((m1 = lo.match(/^(?:move|mover|mova|passa|passar) (.+?) (?:para|pra|pro) (a fazer|fazendo|feito|feita|em andamento|conclu[ií]do|conclu[ií]da)$/))) { if (TF().acharTarefa(m1[1], false)) { const r = TF().moverTarefa(m1[1], m1[2].normalize('NFD').replace(/[\u0300-\u036f]/g, '')); return { msg: r.msg, humor: r.ok ? 'ok' : 'confuso', semUso: true }; } }
+        if (/^(?:o que vence hoje|tarefas de hoje|hoje nas tarefas|resumo das tarefas|o que tenho (?:pra|para) hoje)$/.test(lo)) { const r = TF().textoHoje(); return { msg: r.texto || 'Nada vencendo hoje nem atrasado. 🎉', humor: 'ok', semUso: true }; }
+        if ((m1 = np.match(/^marco (?:do|da|de) (.+?) (?:em|dia|no dia) (\d{1,2})\/(\d{1,2})(?:\/(\d{4}))?(?:\s*[:-]\s*(.+))?$/i))) {
+          const hj = new Date(), ano = m1[4] ? +m1[4] : hj.getFullYear() + ((+m1[3] - 1 < hj.getMonth()) ? 1 : 0);
+          const d = ano + '-' + String(+m1[3]).padStart(2, '0') + '-' + String(+m1[2]).padStart(2, '0');
+          const r = TF().marcoPeloNome(m1[1], d, m1[5] || 'Marco'); return { msg: r.msg, humor: r.ok ? 'feliz' : 'confuso', semUso: true };
+        }
+      }
+      // ---- Bancada de Animação (Animatrix do amigo do Lucas): "abre a bancada", "gif ref", "pomodoro de animação" ----
+      {
+        const nb = String(t || '').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[.!?,]+$/g, '');
+        const QV = () => require('../features/quadros-video');
+        if (/^(?:(?:abre|abrir|abra) )?(?:a |o )?(?:bancada(?: du ?du)?|eizou)$/.test(nb)) { setTimeout(() => { try { windows.openBancada(); } catch (e) { _avisaErro('ipc-barra:206', e); } }, 120); return { msg: 'Abrindo o Eizou.', humor: 'animado', semUso: true, semFala: true }; }   // a refeita (27/12)
+        if (/^(?:(?:abre|abrir|abra) )?(?:a )?(?:bancada (?:de animacao|antiga|do amigo)|animatrix)$/.test(nb)) { const r = QV().abrirAnimatrixApp(); return { msg: r.ok ? 'Abrindo a Bancada Animação (a original).' : r.msg, humor: r.ok ? 'animado' : 'confuso', semUso: true }; }
+        if (/^(?:(?:abre|abrir|abra) )?(?:o )?gif ?ref$/.test(nb)) { const r = QV().abrirAnimatrix([]); return { msg: r.msg, humor: r.ok ? 'animado' : 'confuso', semUso: true }; }
+        if (/^(?:pomodoro|foco) de animacao$|^(?:vou |quero )?animar$/.test(nb)) {
+          setTimeout(() => { try { windows.openBancada(); } catch (e) { _avisaErro('ipc-barra:210', e); } }, 120); const r = { ok: true };
+          try { require('../features/pomodoro').start({}); } catch (e) { _avisaErro('ipc-barra:211', e); }
+          return { msg: (r.ok ? 'Abri o Eizou e ' : '') + 'comecei um foco. Bom desenho! 🎬', humor: 'animado', semUso: true };
+        }
+      }
+      // ---- Guarda-roupa do Du-Du 3D (27/12): "guarda-roupa", "roupa do dudu", "trocar a roupa" ----
+      {
+        const ng = String(t || '').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[.!?,]+$/g, '');
+        if (/^(?:(?:abre|abrir|abra) )?(?:o )?guarda[- ]?roupas?(?: do du ?du)?$|^(?:troca|trocar|muda|mudar) (?:a )?roupa(?: do du ?du)?$|^roupas? do du ?du$/.test(ng)) { setTimeout(() => { try { windows.openGuardaRoupa(); } catch (e) { _avisaErro('ipc-barra:218', e); } }, 120); return { msg: 'Abrindo o guarda-roupa.', humor: 'feliz', semUso: true, semFala: true }; }
+      }
+      // ---- Sons dos programas (27/12): "mutar sons dos programas", "desmutar sons", "som de maquina de escrever" ----
+      {
+        const ns = String(t || '').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[.!?,]+$/g, '');
+        const PAC = { 'maquina de escrever': 'maquina', 'teclado mecanico': 'mecanico', mecanico: 'mecanico', madeira: 'madeira', bolha: 'bolha', '8-bit': 'chip', '8 bit': 'chip', papel: 'papel', suave: 'suave', automatico: 'auto' };
+        let mSom = /^(mutar|mute|silenciar|desligar) (?:os )?sons(?: dos programas)?$/.test(ns) ? { mudo: true }
+          : /^(desmutar|unmute|ligar) (?:os )?sons(?: dos programas)?$/.test(ns) ? { mudo: false } : null;
+        const mp = !mSom && ns.match(/^(?:sons?|efeitos?)(?: dos programas)? (?:de |do |da )?(maquina de escrever|teclado mecanico|mecanico|madeira|bolha|8-bit|8 bit|papel|suave|automatico)$/);
+        if (mp) mSom = { pacote: PAC[mp[1]], mudo: false };
+        if (mSom) {
+          try {
+            const cs = require('../config-store'); const c = Object.assign({}, cs.get('sons.ui', {}) || {}, mSom); cs.set('sons.ui', c);
+            return { msg: mSom.mudo === true ? 'Sons dos programas no mudo.' : mSom.pacote ? 'Sons dos programas: ' + mp[1] + '.' : 'Sons dos programas ligados.', humor: 'feliz', semUso: true };
+          } catch (e) { _avisaErro('ipc-barra:232', e); return { msg: 'Não consegui mudar os sons.', humor: 'triste', semUso: true }; }
+        }
+      }
+      // ---- Obsidian (27/12): "manda pro obsidian", "sincroniza com o obsidian" ----
+      {
+        const ng = String(t || '').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[.!?,]+$/g, '');
+        if (/^(?:traz|trazer|puxa|puxar|importa|importar|pega|pegar)(?: (?:tudo|as mudancas|as tarefas|o diario))? (?:do|da) obsidian$/.test(ng)) {
+          try { const obs = require('../features/obsidian'); if (!obs.vault()) return { msg: 'Escolha o seu vault em Configurações → Obsidian primeiro.', humor: 'pensando', semUso: true }; return { msg: obs.puxar().msg, humor: 'feliz', semUso: true }; }
+          catch (e) { _avisaErro('ipc-barra:240', e); return { msg: 'Não consegui trazer do Obsidian.', humor: 'triste', semUso: true }; }
+        }
+        if (/^(?:manda|mandar|envia|enviar|exporta|exportar|sincroniza|sincronizar|salva|salvar)(?: (?:tudo|a nebulosa|o diario|as tarefas))? (?:pro|para o|pra o|no|com o) obsidian$|^obsidian$/.test(ng)) {
+          try {
+            const obs = require('../features/obsidian');
+            if (!obs.vault()) return { msg: 'Escolha o seu vault em Configurações → Obsidian primeiro.', humor: 'pensando', semUso: true };
+            const r = obs.mandar(); return { msg: r.msg, humor: r.ok ? 'feliz' : 'triste', semUso: true };
+          } catch (e) { _avisaErro('ipc-barra:247', e); return { msg: 'Não consegui mandar para o Obsidian.', humor: 'triste', semUso: true }; }
+        }
+      }
+      // ---- Editor da barra (27/12): "editor da barra", "abre o editor da barra", "montar a barra" ----
+      {
+        const ne = String(t || '').trim().toLowerCase().replace(/[.!?,]+$/g, '');
+        if (/^(?:(?:abre|abrir|abra|mostra) )?(?:o )?editor da barra$|^(?:montar|personalizar|editar) (?:a )?(?:minha )?barra$/.test(ne)) { setTimeout(() => { try { windows.openEditorBarra(); } catch (e) { _avisaErro('ipc-barra:253', e); } }, 120); return { msg: 'Abrindo o Editor da barra.', humor: 'animado', semUso: true, semFala: true }; }
+        const mu = ne.match(/^(?:usa|usar|use|troca para|trocar para|muda para) (?:o )?(?:meu )?estilo (.+)$/);
+        if (mu) { const r = require('../features/editor-barra').usar(mu[1]); if (r.ok) { try { require('../utils/bar-look'); windows.broadcast('cmd:theme', require('../utils/bar-look').buildLook()); windows.pushTemaMenus && windows.pushTemaMenus(); } catch (e) { _avisaErro('ipc-barra:255', e); } } return { msg: r.msg, humor: r.ok ? 'feliz' : 'confuso', semUso: true }; }
+      }
+      // ---- Roda de programas: "roda", "abre a roda", "roda de programas" ----
+      {
+        const nr = String(t || '').trim().toLowerCase().replace(/[.!?,]+$/g, '');
+        if (/^(?:(?:abre|abrir|abra|mostra|mostrar) )?(?:a )?roda(?: de programas)?$/.test(nr)) {
+          setTimeout(() => { try { windows.openRoda(); } catch (e) { _avisaErro('ipc-barra:261', e); } }, 120);   // depois da barra sumir
+          return { msg: 'Roda aberta (atalho: ' + require('../features/roda').atalho() + ').', humor: 'ok', semUso: true, semFala: true };
+        }
+      }
       // ---- Diagnóstico: "status gamer" / "status voz" ----
       {
         const ns = String(t || '').trim().toLowerCase().replace(/[.!?,]+$/g, '');
@@ -294,7 +391,7 @@ function _registerCmdRun(windows) {
       //      (atalhos e skills têm prioridade; sem arquivo com esse nome, segue para a conversa normal)
       {
         let _ehAtalho = false;
-        try { _ehAtalho = !!skillEngine.findByTrigger(t) || !!v1CommandExecutor.atalhoRapido(t); } catch (_e) { _avisaErro('ipc-barra:297', _e); }
+        try { _ehAtalho = !!skillEngine.findByTrigger(t) || !!v1CommandExecutor.atalhoRapido(t); } catch (_e) { _avisaErro('ipc-barra:394', _e); }
         if (!_ehAtalho) {   // "abre o programa de gravar tela" (também por voz)
           let rp = null;
           try { rp = await require('../features/busca-arquivos').comandoPrograma(t); } catch (e) { console.error('[arquivos] programa:', e && e.message); }
@@ -311,7 +408,7 @@ function _registerCmdRun(windows) {
             return Object.assign({ humor: ab && ab.ok ? 'ok' : 'erro', semUso: true }, ab);
           }
           if (ns) {
-            let comIA = false; try { comIA = require('../ai/cerebro').disponivel(); } catch (_e) { _avisaErro('ipc-barra:314', _e); }
+            let comIA = false; try { comIA = require('../ai/cerebro').disponivel(); } catch (_e) { _avisaErro('ipc-barra:411', _e); }
             if (!comIA) { console.log('[arquivos] livre "' + String(t).slice(0, 60) + '" → ' + ns.lista.arquivos.length); return Object.assign({ semUso: true }, ns.lista); }
             console.log('[arquivos] nome solto "' + String(t).slice(0, 60) + '" → abrir');
             t = 'abrir ' + String(t).trim();
@@ -326,7 +423,7 @@ function _registerCmdRun(windows) {
         const cer = (() => { try { return require('../ai/cerebro'); } catch (e) { console.error('[cerebro] carregar:', e && e.message); return null; } })();
         const nei = cer && cer.naoEraIsso(t);
         if (nei) { await _falaResp(nei, windows, _event); return nei; }
-        let _ehSkill = false; try { _ehSkill = !!skillEngine.findByTrigger(t); } catch (_e) { _avisaErro('ipc-barra:329', _e); }
+        let _ehSkill = false; try { _ehSkill = !!skillEngine.findByTrigger(t); } catch (_e) { _avisaErro('ipc-barra:426', _e); }
         if (cer && cer.disponivel() && !_ehSkill && !v1CommandExecutor.atalhoRapido(t)) {
           let rc = null;
           try { rc = await cer.pensar(t, { persona: _personaDudu(), hist: _historico() }); }
@@ -355,7 +452,7 @@ function _registerCmdRun(windows) {
           const app = L.findVoz(t);
           if (app) {
             const r = (await L.run(app)) || { msg: 'Abrindo ' + app.nome + '…' };
-            try { require('../features/diary').autoLog('app', 'Abriu ' + app.nome); } catch (_e) { _avisaErro('ipc-barra:358', _e); }
+            try { require('../features/diary').autoLog('app', 'Abriu ' + app.nome); } catch (_e) { _avisaErro('ipc-barra:455', _e); }
             if (r.msg || r.error) await _falaResp(r, windows, _event);
             return r;
           }
@@ -370,7 +467,7 @@ function _registerCmdRun(windows) {
       const _aberta = ehPerguntaAberta(t);   // conversa aberta: nem consulta o roteador local, vai direto para a IA
       if (!_aberta && _ml && _ml.isEnabled() && _ml.isReady()) {
         let av = null;
-        try { av = await _ml.avaliaIntent(t); } catch (_e) { _avisaErro('ipc-barra:373', _e); }
+        try { av = await _ml.avaliaIntent(t); } catch (_e) { _avisaErro('ipc-barra:470', _e); }
         if (av && av.tipo === 'executar' && av.score >= ML_EXECUTA_MIN) {   // limiar alto: na dúvida, conversa com a IA
           const r = await _execInterno(av.cmd);
           if (r) {
@@ -426,7 +523,7 @@ function _registerCmdRun(windows) {
 
       // D6: cache semântico (opcional; só sem conversa em andamento, nunca para hora/data/tela)
       let msg = '';
-      if (!hist.length && _ml) { try { msg = (await _ml.cacheBusca(pergunta)) || ''; } catch (_e) { _avisaErro('ipc-barra:429', _e); } }
+      if (!hist.length && _ml) { try { msg = (await _ml.cacheBusca(pergunta)) || ''; } catch (_e) { _avisaErro('ipc-barra:526', _e); } }
       if (!msg) {
         let reply;
         try {
@@ -434,7 +531,7 @@ function _registerCmdRun(windows) {
         } catch (e) {
           // F5: nenhuma IA configurada -> aviso claro + atalho para as Configurações
           if (!aiRouter.hasCloudProvider()) {
-            try { windows.openSettings(); } catch (_e) { _avisaErro('ipc-barra:437', _e); }
+            try { windows.openSettings(); } catch (_e) { _avisaErro('ipc-barra:534', _e); }
             const out = { error: 'Ainda não tenho nenhuma IA configurada para conversar. Abri as Configurações: cole uma chave (o Gemini tem plano grátis) ou ligue o Ollama.', humor: 'confuso' };
             await _falaResp(out, windows, _event);
             return out;

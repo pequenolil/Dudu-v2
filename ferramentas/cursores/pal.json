@@ -4,6 +4,16 @@
 "topo": "#b1e5f6",
 "base": "#20a9d7"
 },
+"oasis": {
+"borda": "#ffffff",
+"topo": "#b9ecff",
+"base": "#2fa0e0"
+},
+"prata": {
+"borda": "#3d4756",
+"topo": "#f4f6f9",
+"base": "#aab3c0"
+},
 "aqua": {
 "borda": "#ffffff",
 "topo": "#aee1f9",
@@ -208,5 +218,10 @@
 "borda": "#e8416f",
 "topo": "#e4f84e",
 "base": "#a8cc14"
+},
+"asfalto": {
+"borda": "#111111",
+"topo": "#ffffff",
+"base": "#c9ced6"
 }
 }

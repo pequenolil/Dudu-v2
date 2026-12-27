@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Configurações do Du-Du</title>
+<link rel="stylesheet" href="../shared/estilos.css">
+<script src="../shared/estilos.js"></script>
+<script>/* visual salvo aplicado antes de desenhar */
+try { var __lk = new URLSearchParams(location.search).get('look'); if (__lk) { __lk = JSON.parse(__lk); if (__lk && __lk.estilo && window.estiloApply) window.estiloApply(document.documentElement, __lk); } } catch (e) { /* esperado: sem visual salvo na URL */ }
+</script>
+<style>
+/* Engrenagem solta ao lado da barra (27/12): abre as Configurações. Mesmo visual da barra (Chaveiro, Quadra, Aero...). */
+html,body{margin:0;background:transparent;overflow:hidden;user-select:none}
+body{padding:14px;font-family:"Segoe UI",system-ui,sans-serif}
+.pill.eng{width:50px;height:50px;padding:0;display:grid;place-items:center;-webkit-app-region:no-drag;box-sizing:border-box}
+.eng button{position:relative;z-index:3;width:40px;height:40px;padding:0;border:0;border-radius:calc(var(--rad,12px) * .7);background:transparent;cursor:var(--cur-p,pointer);display:grid;place-items:center;transition:background-color .12s ease}
+.eng svg{width:26px;height:26px;fill:none;stroke:var(--tx,#000);stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;transition:transform .35s ease;filter:drop-shadow(0 1px 1px rgba(0,0,0,.2))}
+.eng button:hover{background:color-mix(in srgb,var(--tx,#000) 12%,transparent)}
+.eng button:hover svg{transform:rotate(60deg)}
+.eng button:active svg{transform:rotate(90deg) scale(.92)}
+.eng button:focus-visible{outline:2px solid var(--tx,#000);outline-offset:1px}
+@media (prefers-reduced-motion:reduce){.eng svg{transition:none}.eng button:hover svg{transform:none}}
+</style>
+</head>
+<body>
+<div class="pill eng" id="eng">
+  <i class="gl"></i><i class="tn"></i>
+  <button id="b" title="Configurações" aria-label="Configurações"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+</div>
+<script>
+(function () {
+  var api = window.api || {};
+  if (api.onCmdTheme) api.onCmdTheme(function (t) {
+    if (!t || !window.estiloApply) return;
+    window.estiloApply(document.documentElement, { estilo: t.estilo, cor: t.cor, cor2: t.cor2, dark: t.dark, alpha: t.alpha, wh: t.wh, ws: t.ws, extra: t.extra });
+  });
+  document.getElementById('b').addEventListener('click', function () { if (api.dockAbrir) api.dockAbrir('config'); });
+})();
+</script>
+</body>
+</html>

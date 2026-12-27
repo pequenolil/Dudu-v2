@@ -17,16 +17,16 @@
   };
   const MINI = (id) => 'dudu-asset://gal/t/' + encodeURIComponent(id);
   const ORIG = (id) => 'dudu-asset://gal/o/' + encodeURIComponent(id);
-  const GAP = 12;
+  const GAP0 = 12, GAP = GAP0;
   const CAP = 38;   // nome + dimensões embaixo da miniatura (como no Eagle)
   const CORES = [['#e53935', 'vermelho'], ['#fb8c00', 'laranja'], ['#fdd835', 'amarelo'], ['#43a047', 'verde'], ['#00acc1', 'ciano'], ['#1e88e5', 'azul'], ['#8e24aa', 'roxo'], ['#ec407a', 'rosa'], ['#795548', 'marrom'], ['#111111', 'preto'], ['#f5f5f5', 'branco'], ['#9e9e9e', 'cinza']];
 
   const S = {
     vista: 'tudo', filtro: {}, texto: '', ordem: '', itens: [], total: 0, sel: new Set(), ancora: -1,
     pos: [], altura: 0, nos: new Map(), est: null, base: null, atual: null, lbIdx: -1, seq: 0, sentido: false,
-    semente: Math.floor(Math.random() * 1e9), lay: 'cascata'
+    semente: Math.floor(Math.random() * 1e9), lay: 'pin'
   };
-  try { const l = localStorage.getItem('galeria.layout'); if (['cascata', 'justificado', 'grade', 'lista'].includes(l)) S.lay = l; } catch (_) {}
+  try { const l = localStorage.getItem('galeria.layout'); if (['pin', 'cascata', 'justificado', 'grade', 'lista'].includes(l)) S.lay = l; if (!localStorage.getItem('galeria.pinVisto')) { S.lay = 'pin'; localStorage.setItem('galeria.pinVisto', '1'); } } catch (_) {}   // 27/12: o modo Pinterest entra uma vez para todo mundo (dá para voltar em Layout)
   try { if (localStorage.getItem('galeria.aleatorioSempre') === '1') S.ordem = 'aleatorio'; } catch (_) {}
 
   /* ---------------- toast ---------------- */
@@ -39,6 +39,37 @@
   const resp = (r, okMsg) => { if (r && r.ok === false) { if (!r.cancelado) toast(r.msg || 'Não deu certo.', true); return false; } if (okMsg || (r && r.msg)) toast((r && r.msg) || okMsg); return true; };
 
   /* ---------------- busca ---------------- */
+  /* barra lateral "Estilo" (galeria/estilos.js): estéticas calculadas pelo CLIP, com contagem; ↻ recalcula, + cria um estilo próprio */
+  let _estT = 0;
+  function estilosSb(agora) {
+    const box = document.getElementById('estilosSb');
+    if (!box || !G.estilos) return;
+    clearTimeout(_estT);
+    _estT = setTimeout(() => G.estilos().then((r) => {
+      if (!r || !r.estilos) return;
+      S.estilos = r.estilos;
+      const com = r.estilos.filter((e) => e.n > 0);
+      if (!r.calculado) { box.replaceChildren(el('div', { class: 'vazioSb', text: 'Clique em ↻ para o Du-Du descobrir o estilo das imagens (y2k, gótico, cottagecore…). Usa a busca por imagem, tudo aqui no PC.' })); return; }
+      const itens = com.map((e) => { const b = el('button', { class: 'nav', title: e.proprio ? 'Estilo seu (botão direito: apagar)' : '', onclick: () => { S.vista = 'tudo'; S.filtro = { estilo: e.id }; marcaNav(); carregar(); } }, el('span', { text: e.nome }), el('em', { text: e.n }));
+        b.dataset.estilo = e.id;
+        if (e.proprio) b.addEventListener('contextmenu', (ev) => { ev.preventDefault(); if (confirm('Apagar o estilo “' + e.nome + '”? As imagens continuam, só perdem esse estilo.')) G.estiloTira(e.id).then(() => estilosSb(true)); });
+        return b; });
+      box.replaceChildren(...(itens.length ? itens : [el('div', { class: 'vazioSb', text: 'Nenhuma imagem se destacou num estilo. Crie um estilo seu com +.' })]));
+      marcaNav();
+    }).catch(() => { /* esperado: versão sem estilos ou janela fechando */ }), agora ? 0 : 300);
+  }
+  {
+    const bc = document.getElementById('estCalc'), bn = document.getElementById('estNovo');
+    if (bc && G.estilosCalcular) bc.addEventListener('click', () => {
+      toast('Descobrindo os estilos das imagens… (pode levar uns minutos)');
+      if (G.onEstilosAndar) G.onEstilosAndar((d) => { const box = document.getElementById('estilosSb'); if (box && d) box.replaceChildren(el('div', { class: 'vazioSb', text: 'Calculando… ' + d.n + '/' + d.tot + ' estilos' })); });
+      G.estilosCalcular().then((r) => { toast((r && r.msg) || 'Pronto.', !(r && r.ok)); estilosSb(true); }).catch(() => toast('Não consegui calcular os estilos.', true));
+    });
+    if (bn && G.estiloNovo) bn.addEventListener('click', () => {
+      window.perguntaTexto('Novo estilo', '', { campos: [{ rotulo: 'Nome do estilo', dica: 'ex.: Ghibli, Barbiecore' }, { rotulo: 'Descrição em inglês (o modelo lê inglês)', dica: 'ex.: studio ghibli style, soft painted backgrounds' }] })
+        .then((v) => { if (!v) return; G.estiloNovo(v[0], v[1]).then((r) => { toast((r && r.msg) || 'Pronto.', !(r && r.ok)); estilosSb(true); }); });
+    });
+  }
   function consulta() {
     const q = { texto: S.texto, ordem: S.ordem || undefined, limite: 2000, ...S.filtro };
     if (S.ordem === 'aleatorio') q.semente = S.semente;
@@ -49,7 +80,87 @@
     return q;
   }
 
+  /* ---- abas de pastas + vista "Pastas" (27/12, pedido do Lucas: "o estilo das pastas do Pinterest") ----
+   * Em cima da grade: Todos · Pastas · uma aba para cada coleção e subpasta. "Pastas" mostra os cartões com 3 capas. */
+  const quando = (t) => { if (!t) return ''; const d = (Date.now() - t) / 1000; return d < 3600 ? Math.max(1, Math.round(d / 60)) + ' min' : d < 86400 ? Math.round(d / 3600) + ' h' : d < 604800 ? Math.round(d / 86400) + ' d' : d < 2592000 ? Math.round(d / 604800) + ' sem' : d < 31536000 ? Math.round(d / 2592000) + (Math.round(d / 2592000) === 1 ? ' mês' : ' meses') : Math.round(d / 31536000) + ' a'; };
+  const mesmoFiltro = (a, b) => JSON.stringify(a || {}) === JSON.stringify(b || {});
+  async function pegaQuadros(forca) {
+    if (!G.quadros) return [];
+    if (!S.quadros || forca || Date.now() - (S.quadrosT || 0) > 30000) { try { S.quadros = (await G.quadros()) || []; S.quadrosT = Date.now(); } catch (e) { console.warn('[galeria] quadros:', e && e.message); S.quadros = S.quadros || []; } }
+    return S.quadros;
+  }
+  function abas() {
+    const nav = $('#abas'); if (!nav) return;
+    const L = S.quadros || [];
+    const semFiltro = !Object.keys(S.filtro || {}).length;
+    const b = (txt, on, fn, tt) => el('button', { class: on ? 'on' : '', text: txt, title: tt || txt, onclick: fn });
+    nav.replaceChildren(
+      b('Todos', S.vista === 'tudo' && semFiltro && !S.texto, () => { S.texto = ''; const q = $('#q'); if (q) q.value = ''; vista('tudo'); }),
+      b('Pastas', S.vista === 'quadros', () => vista('quadros'), 'Suas pastas e coleções, com capa'),
+      b('GIFs', S.vista === 'tudo' && mesmoFiltro(S.filtro, { animado: true }), async () => { if (G.gifs) { toast('Conferindo os GIFs…'); try { await G.gifs(); } catch (e) { console.warn('[galeria] gifs:', e && e.message); } } S.vista = 'tudo'; S.filtro = { animado: true }; marcaNav(); carregar(); }, 'Só os GIFs que mexem (animam ao passar o mouse)'),
+      ...L.slice(0, 60).map((x) => b(x.nome, S.vista === 'tudo' && mesmoFiltro(S.filtro, x.filtro), () => { S.vista = 'tudo'; S.filtro = Object.assign({}, x.filtro); marcaNav(); carregar(); }, x.nome + ' · ' + x.n + ' imagens')));
+    const on = nav.querySelector('.on'); if (on && on.scrollIntoView) on.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }
+  async function mostraQuadros() {
+    const box = $('#quadros'), tr = $('#trilho');
+    tr.hidden = true; box.hidden = false; $('#titulo').textContent = 'Pastas';
+    const L = await pegaQuadros(true);
+    abas();
+    if (S.vista !== 'quadros') return;
+    if (!L.length) { box.replaceChildren(el('div', { class: 'vazio' }, el('b', { text: 'Nenhuma pasta ainda' }), el('div', { text: 'As subpastas das pastas da Galeria e as coleções que você criar aparecem aqui como cartões.' }))); return; }
+    const cartao = (nome, tp, n, capas, sub, fn) => el('button', { class: 'qd', title: nome, onclick: fn },
+      el('div', { class: 'col' }, ...[0, 1, 2].map((k) => { const i = el('i'); if (capas[k]) i.style.backgroundImage = 'url("' + MINI(capas[k]) + '")'; return i; })),
+      el('b', {}, nome, tp ? el('span', { class: 'tp', text: tp }) : null),
+      el('small', { text: n.toLocaleString('pt-BR') + (n === 1 ? ' imagem' : ' imagens') + (sub ? ' · ' + sub : '') }));
+    box.replaceChildren(...L.map((x) => cartao(x.nome, x.tipo === 'colecao' ? 'coleção' : '', x.n, x.capas, x.recente ? quando(x.recente) : '', () => { S.vista = 'tudo'; S.filtro = Object.assign({}, x.filtro); marcaNav(); carregar(); })));
+    $('#info') && ($('#info').textContent = L.length + (L.length === 1 ? ' pasta' : ' pastas'));
+    /* as seções das pastas grandes entram aqui mesmo, cada pasta com o seu grupo (pedido do Lucas: "as separações
+       direto aqui"); guardadas por 2 min para a vista abrir na hora da 2ª vez */
+    if (!G.secoes) return;
+    S.secCache = S.secCache || {};
+    for (const x of L.filter((q) => q.n >= 150).sort((a, b) => b.n - a.n)) {
+      const k = JSON.stringify(x.filtro), c = S.secCache[k];
+      let r;
+      try { r = c && Date.now() - c.t < 120000 ? c.r : await G.secoes(x.filtro); } catch (e) { console.warn('[galeria] seções:', e && e.message); continue; }
+      S.secCache[k] = { t: Date.now(), r };
+      if (S.vista !== 'quadros') return;
+      const sec = (r && r.secoes) || []; if (!sec.length) continue;
+      box.append(el('div', { class: 'qGrupo' }, el('b', { text: x.nome }), el('small', { text: sec.length + ' seções montadas pelas tags e pelos estilos (os arquivos não mudam de lugar)' })),
+        ...sec.map((s) => cartao(s.nome, s.tipo === 'estilo' ? 'estilo' : 'tag', s.n, s.capas, '', () => { S.vista = 'tudo'; S.filtro = Object.assign({}, x.filtro, s.extra); marcaNav(); carregar(); })));
+    }
+  }
+  /* seções de uma pasta grande (main: secoes): uma fileira de cartões em cima da grade, por estilo e por tag */
+  const semExtra = (f) => { const o = Object.assign({}, f || {}); delete o.estilo; delete o.tags; delete o.tagsModo; return o; };
+  let _secSeq = 0;
+  function secoesUI() {
+    const box = $('#secoes'); if (!box || !G.secoes) return;
+    const seq = ++_secSeq, L = S.quadros || [];
+    const base = S.vista === 'tudo' && !S.texto ? L.find((x) => mesmoFiltro(S.filtro, x.filtro)) : null;
+    const pai = !base && S.vista === 'tudo' && !S.texto && (S.filtro.estilo || (S.filtro.tags || []).length) ? L.find((x) => mesmoFiltro(semExtra(S.filtro), x.filtro)) : null;
+    if (pai) {
+      box.hidden = false;
+      box.replaceChildren(el('div', { class: 'sT' }, el('button', { class: 'volta', text: '‹ ' + pai.nome, title: 'Voltar para a pasta inteira', onclick: () => { S.filtro = Object.assign({}, pai.filtro); carregar(); } })));
+      return;
+    }
+    if (!base) { box.hidden = true; box.replaceChildren(); return; }
+    G.secoes(base.filtro).then((r) => {
+      if (seq !== _secSeq) return;
+      const sec = (r && r.secoes) || [];
+      if (!sec.length) { box.hidden = true; box.replaceChildren(); return; }
+      box.hidden = false;
+      box.replaceChildren(el('div', { class: 'sT' }, 'Seções', el('small', { text: 'montadas sozinhas pelas tags e pelos estilos; os arquivos não mudam de lugar' })),
+        el('div', { class: 'sL' }, ...sec.map((x) => el('button', { class: 'qd', title: x.nome + ' · ' + x.n + ' imagens', onclick: () => { S.filtro = Object.assign({}, base.filtro, x.extra); carregar(); } },
+          el('div', { class: 'col' }, ...[0, 1, 2].map((k) => { const i = el('i'); if (x.capas[k]) i.style.backgroundImage = 'url("' + MINI(x.capas[k]) + '")'; return i; })),
+          el('b', {}, x.nome, el('span', { class: 'tp', text: x.tipo === 'estilo' ? 'estilo' : 'tag' })),
+          el('small', { text: x.n.toLocaleString('pt-BR') + ' imagens' })))));
+      layoutDepois();
+    }).catch((e) => console.warn('[galeria] seções:', e && e.message));
+  }
   async function carregar(manterScroll) {
+    if (S.vista === 'quadros') { ++S.seq; const sb = $('#secoes'); if (sb) sb.hidden = true; mostraQuadros(); return; }
+    if (!manterScroll) { if (!S.quadros) pegaQuadros().then(secoesUI); else secoesUI(); }
+    { const qb = $('#quadros'); if (qb && !qb.hidden) { qb.hidden = true; $('#trilho').hidden = false; } }
+    if (!S.quadros) pegaQuadros().then(abas); else abas();
     const seq = ++S.seq;
     const t0 = performance.now(), textoB = S.texto;
     let r, tPrinc = 0;
@@ -115,8 +226,9 @@
     }
     if (S.filtro.pastaEagle) add('Pasta do Eagle: ' + (S._nomePastaE || ''), () => { delete S.filtro.pastaEagle; carregar(); marcaNav(); });
     else if (S.filtro.fonte === 'eagle') add('Só Eagle', () => { delete S.filtro.fonte; carregar(); marcaNav(); });
-    if (S.filtro.raiz) add('Pasta: ' + nomePasta(S.filtro.raiz), () => { delete S.filtro.raiz; delete S.filtro.fonte; carregar(); marcaNav(); });
+    if (S.filtro.raiz) add('Pasta: ' + (S.filtro.subpasta ? String(S.filtro.subpasta).split(/[\\/]/).pop() : nomePasta(S.filtro.raiz)), () => { delete S.filtro.raiz; delete S.filtro.subpasta; delete S.filtro.fonte; carregar(); marcaNav(); });
     if (S.filtro.colecao) add('Coleção: ' + S.filtro.colecao, () => { delete S.filtro.colecao; carregar(); marcaNav(); });
+    if (S.filtro.estilo) add('Estilo: ' + ((S.estilos || []).find((e) => e.id === S.filtro.estilo) || { nome: S.filtro.estilo }).nome, () => { delete S.filtro.estilo; carregar(); marcaNav(); });
     if (S.filtro.tag) add('#' + S.filtro.tag, () => { delete S.filtro.tag; carregar(); tagsSb(); });
     if ((S.filtro.tags || []).length > 1) {
       const qq = S.filtro.tagsModo === 'qualquer';
@@ -176,14 +288,17 @@
     tr.className = 'lay-' + S.lay;
     /* miniaturas já na tela deslizam até o lugar novo (o className acima limpa a marca; ela volta aqui) */
     if (S.nos.size) { tr.classList.add('reflui'); clearTimeout(S._rfT); S._rfT = setTimeout(() => $('#trilho').classList.remove('reflui'), 340); }
-    if (S.lay !== 'cascata') { layoutOutro(tr, W, alvo); return; }
+    if (S.lay !== 'cascata' && S.lay !== 'pin') { layoutOutro(tr, W, alvo); return; }
+    /* "pin" (27/12, como o Pinterest): só a imagem, na proporção dela, cantos bem redondos e mais espaço entre as
+       colunas; o nome e os botões aparecem ao passar o mouse */
+    const PIN = S.lay === 'pin', GAP = PIN ? 16 : GAP0, CAPx = PIN ? 0 : CAP;
     const n = Math.max(1, Math.floor((W + GAP) / (alvo + GAP)));
     const cw = (W - GAP * (n - 1)) / n;
     const cols = new Array(n).fill(0);
     tr.style.setProperty('--cap', CAP + 'px');
     S.pos = S.itens.map((i) => {
       let h = i.w && i.h ? cw * (i.h / i.w) : cw;
-      h = Math.max(cw * 0.45, Math.min(cw * 2.4, h)) + CAP;
+      h = Math.max(cw * 0.45, Math.min(cw * (PIN ? 2.8 : 2.4), h)) + CAPx;
       let c = 0;
       for (let k = 1; k < n; k++) if (cols[k] < cols[c]) c = k;
       const p = { x: c * (cw + GAP), y: cols[c], w: cw, h };
@@ -253,9 +368,23 @@
       ? el('div', { class: 'card linha' + (S.sel.has(i.id) ? ' sel' : ''), draggable: 'true', title: nomeC }, th,
         el('div', { class: 'lin' }, el('b', { text: nomeC }), el('span', { text: med }), el('span', { text: fmtTam(i.tam) }), el('span', { text: String(i.ext || '').toUpperCase() }),
           el('span', { class: 'tg', text: (i.tags || []).join(', ') }), el('span', { text: i.estrelas ? '★'.repeat(i.estrelas) : '' })))
-      : el('div', { class: 'card' + (S.sel.has(i.id) ? ' sel' : '') + (S.lay === 'justificado' ? ' semCap' : ''), draggable: 'true', title: nomeC + (med ? ' · ' + med : '') },
-        th,
-        el('div', { class: 'cap' }, el('b', { text: nomeC }), el('small', { text: med || String(i.ext || '').toUpperCase() })));
+      : S.lay === 'pin'
+        ? el('div', { class: 'card pin' + (S.sel.has(i.id) ? ' sel' : ''), draggable: 'true', title: nomeC + (med ? ' · ' + med : '') },
+          th,
+          el('div', { class: 'pov' },
+            el('div', { class: 'pbt' },
+              el('button', { class: 'pb' + (i.estrelas ? ' on' : ''), 'data-pa': 'fav', title: i.estrelas ? 'Tirar das favoritas' : 'Favoritar', text: i.estrelas ? '♥' : '♡' }),
+              el('button', { class: 'pb', 'data-pa': 'parecidas', title: 'Parecidas com esta', text: '🔍' }),
+              el('button', { class: 'pb', 'data-pa': 'mural', title: 'Mandar para o Mural', text: '✨' })),
+            el('div', { class: 'pnm' }, el('b', { text: nomeC }), el('small', { text: med }))))
+        : el('div', { class: 'card' + (S.sel.has(i.id) ? ' sel' : '') + (S.lay === 'justificado' ? ' semCap' : ''), draggable: 'true', title: nomeC + (med ? ' · ' + med : '') },
+          th,
+          el('div', { class: 'cap' }, el('b', { text: nomeC }), el('small', { text: med || String(i.ext || '').toUpperCase() })));
+    if (i.anim && S.lay !== 'lista') {   // GIF que mexe (os parados ficam como imagem): selo e anima ao passar o mouse
+      th.append(el('span', { class: 'gifS', text: 'GIF' }));
+      c.addEventListener('mouseenter', () => { im.src = ORIG(i.id); });
+      c.addEventListener('mouseleave', () => { im.src = MINI(i.id); });
+    }
     c.dataset.id = i.id;
     c.dataset.sig = assinatura(i);
     c.style.left = '0'; c.style.top = '0';
@@ -350,10 +479,13 @@
   function tituloVista() {
     const pi = intelAtual(); if (pi) return pi.nome;
     if (S.vista === 'porimagem') return 'Parecidas com ' + (S.porImg && S.porImg.nome || 'a imagem');
+    if (S.vista === 'quadros') return 'Pastas';
+    if (S.filtro.subpasta) return String(S.filtro.subpasta).split(/[\\/]/).pop();
     if (S.filtro.raiz) return nomePasta(S.filtro.raiz);
     if (S.filtro.pastaEagle) return S._nomePastaE || 'Pasta do Eagle';
     if (S.filtro.fonte === 'eagle') return (S.est && S.est.eagleStatus && S.est.eagleStatus.biblioteca && S.est.eagleStatus.biblioteca.nome) || 'Biblioteca do Eagle';
     if (S.filtro.colecao) return S.filtro.colecao;
+    if (S.filtro.estilo) return 'Estilo: ' + ((S.estilos || []).find((e) => e.id === S.filtro.estilo) || { nome: S.filtro.estilo }).nome;
     if (S.texto) return 'Busca: ' + S.texto;
     if (S.filtro.tag) return '#' + S.filtro.tag;
     if ((S.filtro.tags || []).length) return S.filtro.tags.map((t) => '#' + t).join(S.filtro.tagsModo === 'qualquer' ? ' ou ' : ' + ');
@@ -429,6 +561,14 @@
     inCol.addEventListener('keydown', (e) => { if (e.key === 'Enter' && inCol.value.trim()) salva({ colecoes: it.colecoes.concat([inCol.value.trim()]) }); });
     const secCol = el('div', { class: 'sec' }, el('h4', { text: 'Coleções' }), cols, inCol, dl);
 
+    // estilo/estética (calculado pelo CLIP; a pessoa corrige)
+    const nomeEst = (id) => { const x = (S.estilos || []).find((e) => e.id === id); return x ? x.nome : id; };
+    const marcaEst = (e, on) => G.estiloMarca && G.estiloMarca(it.id, e, on).then((r) => { if (r && r.ok) { it.estilos = r.estilos; estilosSb(true); painel(); } });
+    const selEst = el('select', { class: 'addTag', title: 'Pôr um estilo nesta imagem' }, el('option', { value: '', text: '+ estilo…' }), ...(S.estilos || []).filter((e) => !(it.estilos || []).includes(e.id)).map((e) => el('option', { value: e.id, text: e.nome })));
+    selEst.addEventListener('change', () => { if (selEst.value) marcaEst(selEst.value, true); });
+    const secEst = G.estiloMarca ? el('div', { class: 'sec' }, el('h4', { text: 'Estilo' }),
+      el('div', { class: 'tags' }, (it.estilos || []).map((e) => el('span', { class: 'tag' }, el('a', { text: nomeEst(e), href: '#', onclick: (ev) => { ev.preventDefault(); S.vista = 'tudo'; S.filtro = { estilo: e }; marcaNav(); carregar(); } }), el('button', { text: '×', title: 'Não é desse estilo', onclick: () => marcaEst(e, false) })))), selEst) : null;
+
     // cores
     const secCor = it.cores.length ? el('div', { class: 'sec' }, el('h4', { text: 'Cores' }),
       el('div', { class: 'swatches' }, it.cores.map((c) => el('button', { style: 'background:' + c.c, title: c.c + ' · ' + Math.round(c.r * 100) + '% — clique para achar imagens com essa cor', onclick: () => { S.filtro.cor = c.c; cores(); carregar(); } })))) : null;
@@ -440,6 +580,8 @@
       el('button', { class: 'sm', text: 'Copiar', onclick: () => G.copiar(it.id).then(resp) }),
       el('button', { class: 'sm', text: 'Explorar', title: 'Navegar pelas parecidas, uma levando à outra (como no Pinterest)', onclick: () => explorar(it.id) }),
       el('button', { class: 'sm', text: 'Parecidas', onclick: () => { S.base = it.id; vista('parecidas'); } }),
+      it.anim && G.abrirEm ? el('button', { class: 'sm', text: 'No Eizou', title: 'Abre o GIF no Eizou (o programa de animação), em quadros e no GIF ref', onclick: () => G.abrirEm(it.id, 'bancada').then(resp) }) : null,
+      it.anim && G.abrirEm ? el('button', { class: 'sm', text: 'Quadro a quadro', title: 'Separa o GIF em quadros no Quadros de vídeo', onclick: () => G.abrirEm(it.id, 'quadros').then(resp) }) : null,
       el('button', { class: 'sm', text: noBoard(it.id) ? 'Tirar do board' : 'Pôr no board', title: 'Tecla B', onclick: () => alternaBoard([it.id]) }),
       it.eid ? el('button', { class: 'sm', text: 'Abrir no Eagle', onclick: () => G.abrirEagle(it.id).then(resp) }) : null,
       it.fonte === 'pasta' && online ? el('button', { class: 'sm', text: 'Mandar pro Eagle', onclick: () => G.mandarEagle([it.id]).then(resp) }) : null,
@@ -457,7 +599,7 @@
       ['Origem', it.fonte === 'eagle' ? 'Biblioteca do Eagle' : (it.raiz ? nomePasta(it.raiz) : '—')]];
     const secProps = el('div', {}, el('div', { class: 'pnlSec', text: 'Propriedades' }),
       el('dl', { class: 'props' }, ...props.flatMap(([a, b]) => [el('dt', { text: a }), el('dd', {}, b)])));
-    return [prev, campoCores, nomeEl, campoNota, campoLink, secTags, secIa, secCol, secProps, secAc].filter(Boolean);
+    return [prev, campoCores, nomeEl, campoNota, campoLink, secTags, secIa, secCol, secEst, secProps, secAc].filter(Boolean);
   }
 
   /* ocultar (pedido do Otaene, 23/12): a imagem sai da Galeria e o arquivo fica onde está. Na vista "Ocultas", mostra de novo */
@@ -851,9 +993,10 @@
   /* ---------------- barra lateral ---------------- */
   function marcaNav() {
     document.querySelectorAll('.nav').forEach((n) => {
-      const on = (n.dataset.vista && n.dataset.vista === S.vista && !S.filtro.raiz && !S.filtro.colecao && S.filtro.fonte !== 'eagle' && !intelAtual())
+      const on = (n.dataset.vista && n.dataset.vista === S.vista && !S.filtro.raiz && !S.filtro.colecao && !S.filtro.estilo && S.filtro.fonte !== 'eagle' && !intelAtual())
         || (n.dataset.raiz && n.dataset.raiz === S.filtro.raiz)
         || (n.dataset.col && n.dataset.col === S.filtro.colecao)
+        || (n.dataset.estilo && n.dataset.estilo === S.filtro.estilo)
         || (n.dataset.eagle && S.filtro.fonte === 'eagle' && !S.filtro.pastaEagle)
         || (n.dataset.peid && n.dataset.peid === S.filtro.pastaEagle);
       n.classList.toggle('on', n.dataset.int ? !!(intelAtual() && intelAtual().id === n.dataset.int) : !!on);
@@ -922,6 +1065,7 @@
     }) : [el('div', { class: 'vazioSb', text: 'Selecione imagens e ponha numa coleção pelo painel da direita.' })]));
     tagsSb();
     artistasSb();
+    estilosSb();
     marcaNav();
     filtraSb();
   }
@@ -1033,6 +1177,46 @@
     box.classList.toggle('tagsSb', !grupos.length);
     box.replaceChildren(...(grupos.length ? [...blocos, blOutras] : outras.map((t) => chip(t))));
   }
+  /* agrupar as tags por categoria (sugestão do Prognosis, 26/12): cria grupos Personagem, Roupa, Cabelo, Cenário e Cor
+   * pelas palavras de cada tag. Só mexe nas tags que ainda não estão num grupo; os grupos da pessoa ficam como estão. */
+  const CATS = [
+    ['cabelo', 'Cabelo', '#c084fc', /\b(cabelo|franja|rabo de cavalo|tranca|trança|coque|careca|mecha|ahoge|penteado|marias?-chiquinhas?)/],
+    ['roupa', 'Roupa', '#60a5fa', /\b(camis|vestido|saia|calca|calça|jaqueta|casaco|moletom|uniforme|sapato|tenis|tênis|bota|chapeu|chapéu|bone|boné|luva|meia|gravata|kimono|quimono|biquini|biquíni|maio|maiô|short|colete|cachecol|brinco|colar|armadura|capuz|avental|roupa|blusa|sueter|suéter|terno|pijama|cinto|laço|laco|manga)/],
+    ['cenario', 'Cenário', '#34d399', /\b(ceu|céu|nuvem|cidade|rua|floresta|arvore|árvore|praia|mar\b|oceano|montanha|quarto|sala|escola|interior|exterior|noite|chuva|neve|predio|prédio|paisagem|fundo|janela|jardim|campo|rio|lago|ponte|estrada|por do sol|pôr do sol|lua\b|estrelas?)/],
+    ['personagem', 'Personagem', '#fb923c', /\b(menina|garota|menino|garoto|mulher|homem|crianca|criança|olhos?|sorri|maos|mãos|mao\b|mão\b|pose|rosto|orelha|boca|corpo|pernas?|bracos?|braços?|solo|dois|duas|grupo|personagem)/],
+    ['cor', 'Cor', '#f472b6', /^(vermelh|azul|verde|amarel|pret|branc|rosa|roxo|roxa|laranja|cinza|marrom|dourad|prateado|monocrom|colorid)/]
+  ];
+  async function agrupaTags() {
+    const e = S.est || {}, grupos = (e.tagGrupos || []).map((g) => ({ id: g.id, nome: g.nome, cor: g.cor, tags: g.tags.map((t) => t.nome), aberto: g.aberto }));
+    const usadas = new Set(grupos.flatMap((g) => g.tags.map((t) => t.toLowerCase())));
+    let n = 0;
+    for (const t of (e.tags || [])) {
+      const nm = String(t.nome || ''), k = nm.toLowerCase();
+      if (usadas.has(k)) continue;
+      const c = CATS.find((x) => x[3].test(k));
+      if (!c) continue;
+      let g = grupos.find((x) => x.nome === c[1]);
+      if (!g) { g = { id: 'auto-' + c[0], nome: c[1], cor: c[2], tags: [], aberto: true }; grupos.push(g); }
+      g.tags.push(nm); usadas.add(k); n++;
+    }
+    if (!n) { toast('Nenhuma tag nova para agrupar.'); return; }
+    await G.tagGrupos(grupos); await atualizaEstado(); tagsSb(); filtraSb();
+    toast(n + (n === 1 ? ' tag agrupada' : ' tags agrupadas') + ' por categoria. Dá para ajustar em ⋯.');
+  }
+  /* roda de programas aberta em cima da Galeria: ações daqui (windows.js RODA_ACOES) */
+  if (window.api && window.api.roda && window.api.roda.aoAcao) window.api.roda.aoAcao((a) => {
+    const id = S.sel && S.sel.size ? [...S.sel][0] : ((S.itens || [])[S.lbIdx] || {}).id;
+    const precisa = () => { if (!id) { toast('Escolha uma imagem primeiro.'); return false; } return true; };
+    if (a === 'aleatorio') { const b = document.getElementById('btAlea'); if (b) b.click(); }
+    else if (a === 'parecidas') { if (precisa()) { S.base = id; vista('parecidas'); } }
+    else if (a === 'nebulosa') { if (precisa() && window.api.ponte) { const it = (S.itens || []).find((x) => x.id === id) || {}; window.api.ponte.mandar('nebulosa:geral', { tipo: 'imagem', gal: id, nome: it.nome || '', origem: 'galeria' }).then((r) => toast((r && r.msg) || 'Pronto.')); } }
+    else if (a === 'favoritar') { if (precisa()) G.item(id).then((it) => G.salvar(id, { estrelas: it && it.estrelas ? 0 : 5 })).then((r) => { toast(r && r.ok ? (r.item && r.item.estrelas ? 'Favoritada.' : 'Tirada das favoritas.') : 'Não consegui.'); painel(); }); }
+    else if (a === 'ocultar') { if (precisa()) ocultarIds(S.sel && S.sel.size ? [...S.sel] : [id]); }
+    else if (a === 'board') vista('board');
+    else if (a === 'tudo') { S.filtro = {}; vista('tudo'); }
+    else if (a === 'estilos') { const b = document.getElementById('estCalc'); if (b) b.click(); }
+  });
+  { const ba = document.getElementById('agrTags'); if (ba && G.tagGrupos) ba.addEventListener('click', () => agrupaTags().catch(() => toast('Não consegui agrupar agora.', true))); }
   const lidoLs = (k) => { try { return !!localStorage.getItem(k); } catch (_) { return false; } };
   const gravaLs = (k, v) => { try { localStorage.setItem(k, v ? '1' : ''); } catch (_) {} };
   async function alternaGrupo(id) {
@@ -1057,7 +1241,7 @@
 
   /* ---------------- pastas inteligentes ---------------- */
   /* a regra da pasta = os filtros + o texto da busca; ela fica "acesa" enquanto a tela mostra exatamente essa regra */
-  const _CH_REGRA = ['texto', 'tags', 'semTags', 'tagsModo', 'estrelas', 'tipo', 'cor', 'formato', 'minLado', 'ext', 'desde', 'fonte', 'semTag', 'raiz', 'pastaEagle', 'colecao'];
+  const _CH_REGRA = ['texto', 'tags', 'semTags', 'tagsModo', 'estrelas', 'tipo', 'cor', 'formato', 'minLado', 'ext', 'desde', 'fonte', 'semTag', 'raiz', 'pastaEagle', 'colecao', 'estilo'];
   function regraAtual() {
     const q = Object.assign({}, S.filtro, { texto: S.texto });
     if (S.vista === 'semtag') q.semTag = true;
@@ -1152,6 +1336,41 @@
     fundo.addEventListener('mousedown', (e) => { if (e.target === fundo) fundo.remove(); });
     document.body.append(fundo);
     inp.focus();
+  }
+
+  /* "Organizar sozinha" (27/12): a Galeria sugere coleções juntando as imagens parecidas (busca por imagem, no PC) e dá
+   * nome pelas tags; dá para renomear, desmarcar e escolher quantos grupos antes de criar. Nada muda até "Criar". */
+  async function modalOrganiza(k) {
+    const fundo = el('div', { class: 'modalF' }), lista = el('div', { class: 'orgLista' }), msg = el('div', { class: 'dica', text: 'Pensando…' });
+    const qtd = el('input', { type: 'number', min: '2', max: '24', value: String(k || ''), placeholder: 'auto', style: 'width:70px' });
+    const criar = el('button', { class: 'pri', text: 'Criar as coleções marcadas', disabled: true });
+    fundo.append(el('div', { class: 'modal orgModal' },
+      el('b', { text: '🪄 Organizar sozinha' }),
+      el('div', { class: 'dica', text: 'Junta as imagens parecidas e dá nome pelas tags. Tudo no seu PC, sem IA de conversa. Cada grupo vira uma coleção (as imagens não saem do lugar).' }),
+      el('div', { class: 'lin', style: 'display:flex;gap:8px;align-items:center' }, 'Quantos grupos:', qtd, el('button', { text: 'Refazer', onclick: () => { fundo.remove(); modalOrganiza(+qtd.value || 0); } })),
+      msg, lista,
+      el('div', { class: 'botoes' }, criar, el('button', { text: 'Fechar', onclick: () => fundo.remove() }))));
+    fundo.addEventListener('mousedown', (e) => { if (e.target === fundo) fundo.remove(); });
+    document.body.append(fundo);
+    const r = await G.organizaSugerir({ k: k || 0 });
+    if (!r || !r.ok) { msg.textContent = (r && r.msg) || 'Não deu para organizar agora.'; return; }
+    msg.textContent = r.grupos.length + ' grupo(s) de ' + r.total + ' imagens' + (r.modo === 'tags' ? ' (só pelas tags: a busca por imagem ainda não leu as imagens)' : r.semVetor ? ' · ' + r.semVetor + ' ainda sem leitura da busca por imagem ficaram de fora' : '') + '.';
+    const linhas = r.grupos.map((g) => {
+      const marca = el('input', { type: 'checkbox' }); marca.checked = true;
+      const nome = el('input', { value: g.nome, maxlength: '60', class: 'orgNome' });
+      const lin = el('div', { class: 'orgLin' }, marca, el('div', { class: 'orgInfo' }, nome, el('small', { text: g.n + ' imagens · ' + (g.tags || []).slice(0, 4).join(', ') })),
+        el('div', { class: 'orgTiras' }, ...g.amostra.map((id) => el('img', { src: MINI(id), loading: 'lazy', alt: '' }))));
+      return { g, marca, nome, lin };
+    });
+    lista.replaceChildren(...linhas.map((x) => x.lin));
+    criar.disabled = false;
+    criar.onclick = async () => {
+      const esc = linhas.filter((x) => x.marca.checked && x.nome.value.trim()).map((x) => ({ nome: x.nome.value.trim(), ids: x.g.ids }));
+      if (!esc.length) return;
+      criar.disabled = true; msg.textContent = 'Criando…';
+      const q = await G.organizaAplicar(esc);
+      fundo.remove(); toast((q && q.msg) || 'Pronto.'); await atualizaEstado();
+    };
   }
 
   /* ---------------- layout ---------------- */
@@ -1929,6 +2148,14 @@
     /* 1º clique escolhe a imagem (o painel mostra os detalhes); clicar de novo na que já está escolhida abre em tela
        cheia (pedido do Lucas, 23/12). Ctrl/Shift+clique só escolhe. Depois de arrastar (PureRef…) não abre */
     tr.addEventListener('click', (e) => {
+      const pb = e.target.closest('.pb');
+      if (pb) {   // botões do cartão no modo Pinterest: não escolhem nem abrem a imagem
+        e.stopPropagation(); const id = pb.closest('.card').dataset.id, pa = pb.dataset.pa;
+        if (pa === 'parecidas') { S.base = id; vista('parecidas'); }
+        else if (pa === 'mural' && window.api.ponte) { const it = (S.itens || []).find((x) => x.id === id) || {}; window.api.ponte.mandar('nebulosa:geral', { tipo: 'imagem', gal: id, nome: it.nome || '', origem: 'galeria' }).then((r) => toast((r && r.msg) || 'Pronto.')); }
+        else if (pa === 'fav') G.item(id).then((it) => G.salvar(id, { estrelas: it && it.estrelas ? 0 : 5 })).then((r) => { if (r && r.ok) { const ii = (S.itens || []).find((x) => x.id === id); if (ii) ii.estrelas = r.item && r.item.estrelas; const no = S.nos.get(id); if (no) { no.remove(); S.nos.delete(id); } desenha(); toast(r.item && r.item.estrelas ? 'Favoritada.' : 'Tirada das favoritas.'); } }).catch((er) => toast('Não consegui: ' + (er && er.message), true));
+        return;
+      }
       const c = e.target.closest('.card'); if (!c) return;
       const jaEscolhida = S.sel.size === 1 && S.sel.has(c.dataset.id);
       clica(e, c.dataset.id);
@@ -1971,6 +2198,8 @@
       ctx = el('div', { class: 'ctxMenu', role: 'menu' },
         op('Copiar imagem', () => G.copiar(id).then((r) => resp(r, 'Imagem copiada.')).catch(() => toast('Não consegui copiar essa imagem.', true))),
         op('Explorar a partir desta', () => explorar(id)),
+        ...(it && it.anim && G.abrirEm ? [op('Abrir no Eizou (animação)', () => G.abrirEm(id, 'bancada').then(resp)), op('Ver quadro a quadro (Quadros)', () => G.abrirEm(id, 'quadros').then(resp))] : []),
+        ...(window.mandarPara ? [op('Mandar para…', () => window.mandarPara({ tipo: 'imagem', gal: id, nome: it && it.nome ? it.nome + (it.ext ? '.' + it.ext : '') : '', origem: 'galeria' }, e.clientX, e.clientY, 'galeria', (m) => toast(m)))] : []),
         op('Mostrar na pasta', () => G.mostrar(id).then(resp).catch(() => {})),
         op(S.vista === 'ocultas' ? 'Mostrar de novo na Galeria' : 'Ocultar da Galeria', () => ocultarIds(S.sel.has(id) && S.sel.size > 1 ? [...S.sel] : [id])),
         ...(it && it.fonte === 'pasta' && S.vista !== 'ocultas' ? [op('Não ler esta pasta…', () => ignorarPastaDe({ id }))] : []),
@@ -2018,6 +2247,7 @@
     });
     $('#btSalvaInt').addEventListener('click', () => { $('#popFiltro').classList.remove('on'); modalIntel(null); });
     $('#addInt').addEventListener('click', () => modalIntel(null));
+    if ($('#orgSozinha')) $('#orgSozinha').addEventListener('click', () => modalOrganiza(0));
     $('#btLay').addEventListener('click', (e) => { e.stopPropagation(); $('#popFiltro').classList.remove('on'); $('#popLay').classList.toggle('on'); });
     $('#popLay').addEventListener('click', (e) => { e.stopPropagation(); const b = e.target.closest('.lay'); if (b) { trocaLayout(b.dataset.lay); $('#popLay').classList.remove('on'); } });
     document.addEventListener('click', () => $('#popLay').classList.remove('on'));

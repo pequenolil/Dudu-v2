@@ -38,7 +38,7 @@ const assetProtocol = require('../utils/asset-protocol');
 function _buildThemePayload() {
   return {
     estilo: state.get('barEstilo') || config.get('appearance.style', 'cmin'),
-    cor:    config.get('appearance.cor',   null),
+    cor:    require('./capa-cor').cor() || config.get('appearance.cor',   null),
     cor2:   config.get('appearance.cor2',  null),
     dark:   config.get('appearance.dark',  false),
     alpha:  config.get('appearance.alpha', 0)
@@ -116,6 +116,28 @@ function char3d() {
     }
   } catch (_) {}
   return { imgs, imgsCabeca, modelo: assetProtocol.url('personagens', '3d/dudu_' + r + '.glb'), roupa: r, roupas: rs };
+}
+
+/* ---- Guarda-roupa do Du-Du 3D (27/12, no espírito de um editor de avatar): o que a janela mostra e as trocas ---- */
+const EXPRESSOES = ['idle', 'feliz', 'animado', 'rindo', 'ok', 'carinho', 'timido', 'surpresa', 'pensando', 'concentrado', 'confuso', 'entediado', 'sonolento', 'sono', 'triste', 'bravo', 'assustado', 'tonto', 'erro'];
+function guardaRoupa() {
+  const rs = roupas3d();
+  const atual0 = String(config.get('appearance.roupa3d', 'marinheiro')), atual = rs.includes(atual0) ? atual0 : (rs[0] || '');
+  return {
+    roupas: rs.map((r) => ({ id: r, nome: NOMES_ROUPA[r] || r, modelo: assetProtocol.url('personagens', '3d/dudu_' + r + '.glb'), foto: assetProtocol.url('personagens', '3d/sprites/' + r + '/feliz.webp') })),
+    atual,
+    expressoes: EXPRESSOES.map((e) => ({ id: e, foto: atual ? assetProtocol.url('personagens', '3d/sprites/' + atual + '/' + e + '.webp') : '' })),
+    tamanho: state.get('compSize', 'm'), lado: state.get('compSide', 'right'),
+    personagem: String(state.get('personagem') || config.get('appearance.character', 'aleatorio')).toLowerCase()
+  };
+}
+/** Veste o Du-Du 3D com a roupa (e passa a usar o Du-Du 3D, se outro personagem estava na tela). */
+function vestir(r, windows) {
+  if (!roupas3d().includes(r)) return { ok: false, msg: 'Essa roupa não existe.' };
+  config.set('appearance.roupa3d', r);
+  state.set('personagem', 'dudu3d'); config.set('appearance.character', 'dudu3d');
+  try { syncChar(); if (windows) pushCharToCommand(windows); } catch (e) { require('../utils/aviso-erro').avisa('companion:vestir', e); }
+  return { ok: true, msg: 'Du-Du vestido de ' + (NOMES_ROUPA[r] || r).toLowerCase() + '.' };
 }
 
 let _lastChar = null;
@@ -668,7 +690,9 @@ module.exports = {
   cw: _cw,
   openChat,
   isOpen,
-  setLayout
+  setLayout,
+  guardaRoupa,
+  vestir
 };
 
 

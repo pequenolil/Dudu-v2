@@ -56,6 +56,20 @@
   --deco:radial-gradient(circle at 32% 28%,rgba(255,255,255,.9) 0 6%,rgba(255,255,255,.2) 7% 58%,hsl(var(--hs) 75% /.35) 100%) no-repeat right 18px bottom -24px/50px 50px,radial-gradient(circle,rgba(255,255,255,.35),rgba(255,255,255,.06)) no-repeat right 80px bottom 4px/20px 20px,radial-gradient(120% 70% at 15% 130%,hsl(calc(var(--h) + 70) 70% 55% /.4),transparent 60%);
   --inbg:rgba(255,255,255,.62);--inbd:1px solid rgba(255,255,255,.9);--intx:#08283d;--inrad:15px;--insh:inset 0 1px 3px rgba(0,60,90,.25);--inpr:12px;
   --sgbg:rgba(255,255,255,.62);--sgbd:rgba(255,255,255,.7);--itbd:rgba(255,255,255,.8);--itrad:11px;--itsel:linear-gradient(rgba(255,255,255,.85),rgba(255,255,255,.3));--itmu:#4a7388;--mtx:#08283d;--brad:18px}
+[data-sty=prata]{--a0:.5;--tx:#08283d;--mu:#4a7388;--pbd:1px solid rgba(255,255,255,.75);--rad:22px;--psh:0 3px 9px rgba(0,60,90,.35);
+  --t1:hsl(var(--hs) calc(64% - var(--dk)*28%) / var(--a));--t2:hsl(calc(var(--h) + 42) calc(var(--s)*1%) calc(52% - var(--dk)*24%) / var(--a));--tn:linear-gradient(180deg,var(--t1),var(--t2));
+  --ring:inset 0 1px 0 rgba(255,255,255,.95),inset 0 0 0 1px rgba(255,255,255,.25),inset 0 -14px 26px hsl(var(--hs) 70% /.25);
+  --gloss:linear-gradient(180deg,rgba(255,255,255,calc(.6 - var(--dk)*.36)),rgba(255,255,255,calc(.14 - var(--dk)*.1)) 50%,transparent 50.4%);
+  --deco:radial-gradient(circle at 32% 28%,rgba(255,255,255,.9) 0 6%,rgba(255,255,255,.2) 7% 58%,hsl(var(--hs) 75% /.35) 100%) no-repeat right 18px bottom -24px/50px 50px,radial-gradient(circle,rgba(255,255,255,.35),rgba(255,255,255,.06)) no-repeat right 80px bottom 4px/20px 20px,radial-gradient(120% 70% at 15% 130%,hsl(calc(var(--h) + 70) 70% 55% /.4),transparent 60%);
+  --inbg:rgba(255,255,255,.62);--inbd:1px solid rgba(255,255,255,.9);--intx:#08283d;--inrad:15px;--insh:inset 0 1px 3px rgba(0,60,90,.25);--inpr:12px;
+  --sgbg:rgba(255,255,255,.62);--sgbd:rgba(255,255,255,.7);--itbd:rgba(255,255,255,.8);--itrad:11px;--itsel:linear-gradient(rgba(255,255,255,.85),rgba(255,255,255,.3));--itmu:#4a7388;--mtx:#08283d;--brad:18px}
+[data-sty=oasis]{--a0:.5;--tx:#08283d;--mu:#4a7388;--pbd:1px solid rgba(255,255,255,.75);--rad:22px;--psh:0 3px 9px rgba(0,60,90,.35);
+  --t1:hsl(var(--hs) calc(64% - var(--dk)*28%) / var(--a));--t2:hsl(calc(var(--h) + 42) calc(var(--s)*1%) calc(52% - var(--dk)*24%) / var(--a));--tn:linear-gradient(180deg,var(--t1),var(--t2));
+  --ring:inset 0 1px 0 rgba(255,255,255,.95),inset 0 0 0 1px rgba(255,255,255,.25),inset 0 -14px 26px hsl(var(--hs) 70% /.25);
+  --gloss:linear-gradient(180deg,rgba(255,255,255,calc(.6 - var(--dk)*.36)),rgba(255,255,255,calc(.14 - var(--dk)*.1)) 50%,transparent 50.4%);
+  --deco:radial-gradient(circle at 32% 28%,rgba(255,255,255,.9) 0 6%,rgba(255,255,255,.2) 7% 58%,hsl(var(--hs) 75% /.35) 100%) no-repeat right 18px bottom -24px/50px 50px,radial-gradient(circle,rgba(255,255,255,.35),rgba(255,255,255,.06)) no-repeat right 80px bottom 4px/20px 20px,radial-gradient(120% 70% at 15% 130%,hsl(calc(var(--h) + 70) 70% 55% /.4),transparent 60%);
+  --inbg:rgba(255,255,255,.62);--inbd:1px solid rgba(255,255,255,.9);--intx:#08283d;--inrad:15px;--insh:inset 0 1px 3px rgba(0,60,90,.25);--inpr:12px;
+  --sgbg:rgba(255,255,255,.62);--sgbd:rgba(255,255,255,.7);--itbd:rgba(255,255,255,.8);--itrad:11px;--itsel:linear-gradient(rgba(255,255,255,.85),rgba(255,255,255,.3));--itmu:#4a7388;--mtx:#08283d;--brad:18px}
 
 /* ---------- Frutiger Aqua: água profunda, muitas bolhas ---------- */
 [data-sty=aqua]{--a0:.6;--tx:#f2fbff;--mu:#a9d4e6;--pbd:1px solid hsl(var(--hs) 82% /.65);--rad:16px;--psh:0 2px 8px hsl(var(--hs) 30% /.45);
@@ -330,6 +344,8 @@ html.gb[data-sty=cyber] .q,html.gb[data-sty=cmin] .q{animation:cybTxtB .55s step
 .pill>.jp::after,#note>.jp::after{content:var(--jp2,none);margin-left:1em;opacity:.7}
 [data-sty=w7]{--jp:"エアロ";--jp2:"透明";--jpc:#0d2a4d;--jpo:.8;--jpi:2px 30px auto auto}
 [data-sty=aero]{--jp:"フルーティガーエアロ";--jp2:"空と泡";--jpc:#0b4a66;--jpo:.8;--jpi:3px 20px auto auto}
+[data-sty=prata]{--jp:"フルーティガーエアロ";--jp2:"空と泡";--jpc:#0b4a66;--jpo:.8;--jpi:3px 20px auto auto}
+[data-sty=oasis]{--jp:"フルーティガーエアロ";--jp2:"空と泡";--jpc:#0b4a66;--jpo:.8;--jpi:3px 20px auto auto}
 [data-sty=aqua]{--jp:"水の中";--jp2:"泡";--jpc:#d4f1ff;--jpo:.8}
 [data-sty=eco]{--jp:"自然";--jp2:"森と光";--jpc:#1d5a2a;--jpo:.8;--jpi:3px 26px auto auto}
 [data-sty=dark]{--jp:"暗闇";--jp2:"システム";--jpc:hsl(var(--hs) 70%);--jpo:.855}
@@ -346,6 +362,8 @@ html.gb[data-sty=cyber] .q,html.gb[data-sty=cmin] .q{animation:cybTxtB .55s step
 
 [data-sty=w7]{--jpv:"窓"}
 [data-sty=aero]{--jpv:"空"}
+[data-sty=prata]{--jpv:"空"}
+[data-sty=oasis]{--jpv:"空"}
 [data-sty=aqua]{--jpv:"水"}
 [data-sty=eco]{--jpv:"森"}
 [data-sty=dark]{--jpv:"闇"}
@@ -426,6 +444,8 @@ html:has(.ic.spin)[data-sty=tatami] .orb{animation:tatHop .5s ease-in-out infini
   --nbarc:hsl(var(--hs) calc(72% - var(--nk)*40%));--nfield:rgba(255,255,255,calc(.7 - var(--nk)*.6));--nbarbg:var(--nbarc);--nbarink:var(--nink)}
 [data-sty=w7]{--nbarbg:linear-gradient(180deg,rgba(255,255,255,.5),transparent 50%),hsl(var(--hs) 58%);--nbarink:#0d2a4d;--nbarc:hsl(var(--hs) 70%)}
 [data-sty=aero]{--nbarbg:linear-gradient(180deg,rgba(255,255,255,.55),transparent 50%),linear-gradient(90deg,hsl(var(--hs) 66%),hsl(calc(var(--h) + 42) calc(var(--s)*1%) 58%));--nbarink:#08283d}
+[data-sty=prata]{--nbarbg:linear-gradient(180deg,rgba(255,255,255,.55),transparent 50%),linear-gradient(90deg,hsl(var(--hs) 66%),hsl(calc(var(--h) + 42) calc(var(--s)*1%) 58%));--nbarink:#08283d}
+[data-sty=oasis]{--nbarbg:linear-gradient(180deg,rgba(255,255,255,.55),transparent 50%),linear-gradient(90deg,hsl(var(--hs) 66%),hsl(calc(var(--h) + 42) calc(var(--s)*1%) 58%));--nbarink:#08283d}
 [data-sty=aqua]{--nk:1;--nbarbg:linear-gradient(180deg,hsl(var(--hs) 44%),hsl(calc(var(--h) - 14) calc(var(--s)*1%) 24%));--nbarink:#f2fbff;--npaper:hsl(var(--h) 30% 14%)}
 [data-sty=eco]{--nbarbg:linear-gradient(120deg,hsl(var(--hs) 66%),hsl(calc(var(--h) + 38) calc(var(--s)*1%) 52%));--nbarink:#12301a}
 [data-sty=dark]{--nk:1;--nbarbg:hsl(var(--h) 38% 13%);--nbarink:#e8f1ff;--nbd:1px solid hsl(var(--hs) 58%);--npaper:rgb(10,13,22)}
@@ -596,6 +616,8 @@ html.nsty[data-sty=bocchi] #note::before,html.nsty[data-sty=bocchil] #note::befo
 [data-sty=xp]{--cgh:11px;--cgr:3px;--cgbg:#fff;--cgbd:1px solid #686868;--cgsh:inset 1px 1px 0 #9a9a9a;--cgtx:#fff;--cgts:0 1px 1px #0a2a6a;
   --cgf:repeating-linear-gradient(90deg,transparent 0 6px,#fff 6px 8px),linear-gradient(180deg,#9be58a 0,#3fb81f 45%,#2d9a14 55%,#6fd35a 100%);--cgfl:repeating-linear-gradient(90deg,transparent 0 6px,#fff 6px 8px),linear-gradient(180deg,#ffb08a,#e0481f 50%,#c02f0f)}
 [data-sty=w7],[data-sty=aero],[data-sty=aqua]{--cgh:10px;--cgbg:rgba(255,255,255,.28);--cgbd:1px solid rgba(255,255,255,.8);--cgsh:inset 0 1px 3px rgba(0,40,80,.45),0 1px 0 rgba(255,255,255,.5);--cgts:0 1px 0 rgba(255,255,255,.8)}
+[data-sty=prata]{--cgh:10px;--cgbg:rgba(255,255,255,.28);--cgbd:1px solid rgba(255,255,255,.8);--cgsh:inset 0 1px 3px rgba(0,40,80,.45),0 1px 0 rgba(255,255,255,.5);--cgts:0 1px 0 rgba(255,255,255,.8)}
+[data-sty=oasis]{--cgh:10px;--cgbg:rgba(255,255,255,.28);--cgbd:1px solid rgba(255,255,255,.8);--cgsh:inset 0 1px 3px rgba(0,40,80,.45),0 1px 0 rgba(255,255,255,.5);--cgts:0 1px 0 rgba(255,255,255,.8)}
 [data-sty=eco]{--cgts:0 1px 0 rgba(255,255,255,.8);--cgbg:rgba(255,255,255,.3)}
 [data-sty=dark]{--cgbg:rgba(0,10,25,.6);--cgbd:1px solid hsl(var(--h) 90% 55%/.8);--cgsh:0 0 6px hsl(var(--h) 95% 55%/.55);--cgtx:#dff4ff}
 [data-sty=technozen],[data-sty=vidro]{--cgh:4px;--cgbg:rgba(120,130,140,.25);--cgbd:0;--cgsh:none;--cgf:hsl(var(--h) 55% 48%);--cgfl:#d2603a}
@@ -643,6 +665,8 @@ html.nsty[data-sty=bocchi] #note::before,html.nsty[data-sty=bocchil] #note::befo
 .pill>.sw{display:none;position:absolute;inset:0;z-index:2;pointer-events:none;border-radius:inherit;overflow:hidden}
 .pill>.sw::before,.pill>.sw::after{content:"";position:absolute;pointer-events:none}
 [data-sty=w7] .pill>.sw,[data-sty=aero] .pill>.sw,[data-sty=aqua] .pill>.sw,[data-sty=eco] .pill>.sw,[data-sty=dorfic] .pill>.sw,[data-sty=dark] .pill>.sw,[data-sty=xp] .pill>.sw,[data-sty=bocchi] .pill>.sw,[data-sty=bocchil] .pill>.sw,[data-sty=dmc] .pill>.sw,[data-sty=jojo] .pill>.sw,[data-sty=w7t] .pill>.sw,[data-sty=garden] .pill>.sw,[data-sty=metal] .pill>.sw{display:block}
+[data-sty=prata] .pill>.sw{display:block}
+[data-sty=oasis] .pill>.sw{display:block}
 @keyframes swp{0%{transform:translateX(-130%) skewX(-14deg);opacity:1}100%{transform:translateX(340%) skewX(-14deg);opacity:1}}
 @keyframes swpI{0%{transform:translateX(-130%) skewX(-14deg);opacity:1}12%{transform:translateX(340%) skewX(-14deg);opacity:1}13%,100%{transform:translateX(340%) skewX(-14deg);opacity:0}}
 /* entradas */
@@ -712,17 +736,35 @@ html.bz[data-sty=w7t] .pill>.sw::after{animation:w7tBreath 1.1s ease-in-out infi
 /* Frutiger Aero: bolhinhas subindo por trás do texto; abre como bolha (estica e assenta); pensando: as bolhas sobem rápido */
 [data-sty=aero]{--bbG:radial-gradient(circle 4px at 50% 50%,rgba(255,255,255,.95) 0 1.1px,rgba(255,255,255,.22) 1.7px 2.9px,rgba(255,255,255,.75) 3.3px 3.9px,transparent 4.3px);
   --bbP:radial-gradient(circle 2.5px at 50% 50%,rgba(255,255,255,.9) 0 .8px,rgba(255,255,255,.2) 1.2px 1.8px,rgba(255,255,255,.7) 2px 2.4px,transparent 2.7px)}
+[data-sty=prata]{--bbG:radial-gradient(circle 4px at 50% 50%,rgba(255,255,255,.95) 0 1.1px,rgba(255,255,255,.22) 1.7px 2.9px,rgba(255,255,255,.75) 3.3px 3.9px,transparent 4.3px);
+  --bbP:radial-gradient(circle 2.5px at 50% 50%,rgba(255,255,255,.9) 0 .8px,rgba(255,255,255,.2) 1.2px 1.8px,rgba(255,255,255,.7) 2px 2.4px,transparent 2.7px)}
+[data-sty=oasis]{--bbG:radial-gradient(circle 4px at 50% 50%,rgba(255,255,255,.95) 0 1.1px,rgba(255,255,255,.22) 1.7px 2.9px,rgba(255,255,255,.75) 3.3px 3.9px,transparent 4.3px);
+  --bbP:radial-gradient(circle 2.5px at 50% 50%,rgba(255,255,255,.9) 0 .8px,rgba(255,255,255,.2) 1.2px 1.8px,rgba(255,255,255,.7) 2px 2.4px,transparent 2.7px)}
 @keyframes aeroBub{from{transform:translateY(0)}to{transform:translateY(-64px)}}
 [data-sty=aero] .pill>.sw::after{left:0;right:0;top:0;height:calc(100% + 64px);opacity:.8;
   background:var(--bbG) 9% 0/10px 64px repeat-y,var(--bbP) 27% 23px/6px 64px repeat-y,var(--bbG) 49% 44px/10px 64px repeat-y,var(--bbP) 66% 10px/6px 64px repeat-y,var(--bbP) 79% 37px/6px 64px repeat-y,var(--bbG) 93% 54px/10px 64px repeat-y;
   animation:aeroBub 7s linear infinite}
+[data-sty=prata] .pill>.sw::after{left:0;right:0;top:0;height:calc(100% + 64px);opacity:.8;
+  background:var(--bbG) 9% 0/10px 64px repeat-y,var(--bbP) 27% 23px/6px 64px repeat-y,var(--bbG) 49% 44px/10px 64px repeat-y,var(--bbP) 66% 10px/6px 64px repeat-y,var(--bbP) 79% 37px/6px 64px repeat-y,var(--bbG) 93% 54px/10px 64px repeat-y;
+  animation:aeroBub 7s linear infinite}
+[data-sty=oasis] .pill>.sw::after{left:0;right:0;top:0;height:calc(100% + 64px);opacity:.8;
+  background:var(--bbG) 9% 0/10px 64px repeat-y,var(--bbP) 27% 23px/6px 64px repeat-y,var(--bbG) 49% 44px/10px 64px repeat-y,var(--bbP) 66% 10px/6px 64px repeat-y,var(--bbP) 79% 37px/6px 64px repeat-y,var(--bbG) 93% 54px/10px 64px repeat-y;
+  animation:aeroBub 7s linear infinite}
 html.bz[data-sty=aero] .pill>.sw::after{opacity:1;animation-duration:1.5s}
+html.bz[data-sty=prata] .pill>.sw::after{opacity:1;animation-duration:1.5s}
+html.bz[data-sty=oasis] .pill>.sw::after{opacity:1;animation-duration:1.5s}
 @keyframes aOpenBubble{0%{opacity:0;transform:scale(.9,.82);filter:brightness(1.35)}55%{opacity:1;transform:scale(1.025,1.05)}78%{transform:scale(.995,.98)}100%{transform:none;filter:none}}
 html.ab[data-sty=aero] .pill{animation:aOpenBubble .55s ease-out}
+html.ab[data-sty=prata] .pill{animation:aOpenBubble .55s ease-out}
+html.ab[data-sty=oasis] .pill{animation:aOpenBubble .55s ease-out}
 /* Frutiger Aero (refs. do GPT): uma onda de luz passa pela barra em intervalos irregulares; com o mouse em cima as bolhas sobem mais rápido */
 @keyframes aeroShine{0%{transform:translateX(-130%) skewX(-14deg);opacity:1}9%{transform:translateX(360%) skewX(-14deg);opacity:1}9.1%,45%{transform:translateX(360%) skewX(-14deg);opacity:0}45.1%{transform:translateX(-130%) skewX(-14deg);opacity:1}52%{transform:translateX(360%) skewX(-14deg);opacity:1}52.1%,100%{transform:translateX(360%) skewX(-14deg);opacity:0}}
 [data-sty=aero] .pill>.sw::before{top:-20%;bottom:-20%;left:0;width:30%;opacity:0;background:linear-gradient(105deg,transparent 25%,rgba(255,255,255,.65) 50%,transparent 75%);animation:aeroShine 11s ease-in-out 2s infinite}
+[data-sty=prata] .pill>.sw::before{top:-20%;bottom:-20%;left:0;width:30%;opacity:0;background:linear-gradient(105deg,transparent 25%,rgba(255,255,255,.65) 50%,transparent 75%);animation:aeroShine 11s ease-in-out 2s infinite}
+[data-sty=oasis] .pill>.sw::before{top:-20%;bottom:-20%;left:0;width:30%;opacity:0;background:linear-gradient(105deg,transparent 25%,rgba(255,255,255,.65) 50%,transparent 75%);animation:aeroShine 11s ease-in-out 2s infinite}
 .ab[data-sty=aero] .pill>.sw::before{animation:swp .8s ease-out}
+.ab[data-sty=prata] .pill>.sw::before{animation:swp .8s ease-out}
+.ab[data-sty=oasis] .pill>.sw::before{animation:swp .8s ease-out}
 .pill:hover ~ .fz-cam .fa-sobe{animation-duration:1.6s}
 /* Frutiger Aqua: luz de piscina (cáusticas) mexendo no fundo; abre espirrando a partir do orbe; pensando: uma onda corre embaixo */
 @keyframes aqCaus{0%,100%{transform:translate(-4%,2%) rotate(-2deg)}50%{transform:translate(3%,-3%) rotate(1.5deg)}}
@@ -805,6 +847,8 @@ html.mini #fora{display:none!important}
 .fz-cam .fh{fill:none;stroke:#fff;stroke-width:1.7;stroke-linecap:round}
 .fz-cam .fw{fill:#fff}
 [data-sty=aero] .fz-cam{--lh:105}
+[data-sty=prata] .fz-cam{--lh:105}
+[data-sty=oasis] .fz-cam{--lh:105}
 [data-sty=eco] .fz-cam{--lh:var(--h)}
 .fz-cam .fl{fill:hsl(var(--lh,110) 62% 50%);stroke:hsl(var(--lh,110) 60% 22%);stroke-width:1.4;stroke-linejoin:round}
 .fz-cam .fv{fill:none;stroke:hsl(var(--lh,110) 60% 26% /.7);stroke-width:1;stroke-linecap:round}
@@ -908,6 +952,8 @@ html.ab .fz-cam .fz-i.f-scan{animation:foScan .6s ease-in-out!important}
 /* Frutiger Aero: reflexo líquido no orbe */
 @keyframes aeroLiq{0%,100%{border-radius:50%/60% 60% 40% 40%;translate:0 0}33%{border-radius:46% 54% 50% 50%/64% 56% 44% 36%;translate:1px 0}66%{border-radius:54% 46% 48% 52%/56% 64% 36% 44%;translate:-1px .5px}}
 [data-sty=aero] .orb::before{animation:aeroLiq 3.2s ease-in-out infinite}
+[data-sty=prata] .orb::before{animation:aeroLiq 3.2s ease-in-out infinite}
+[data-sty=oasis] .orb::before{animation:aeroLiq 3.2s ease-in-out infinite}
 /* passar o mouse: os enfeites reagem (mais balanço, bolhas sobem um pouco, tudo mais vivo) */
 @keyframes foBalH{0%,100%{rotate:-4deg}50%{rotate:12deg}}
 .pill:hover ~ .fz-cam .fa-balanca{animation:foBalH 1.4s ease-in-out infinite}
@@ -938,7 +984,9 @@ html.ab .fz-cam .fz-i.f-scan{animation:foScan .6s ease-in-out!important}
 .fz-cam [data-ck=metal]>svg:nth-child(1){animation:ckCaco1 .8s ease-in-out forwards}
 .fz-cam [data-ck=metal]>svg:nth-child(2){animation:ckCaco2 .8s ease-in-out forwards}
 .fz-cam [data-ck=metal]>svg:nth-child(3){animation:ckCaco3 .8s ease-in-out forwards}
-@media (prefers-reduced-motion:reduce){.fz-cam .fz-ck{display:none}[data-sty=aero] .orb::before{animation:none}}
+@media (prefers-reduced-motion:reduce){.fz-cam .fz-ck{display:none}[data-sty=aero] .orb::before{animation:none}
+[data-sty=prata] .orb::before{animation:none}
+[data-sty=oasis] .orb::before{animation:none}}
 /* ---- versão "exagerada": camada de trás (#foraT, por trás da barra) e peças grandes ---- */
 #foraT{display:none;position:absolute;z-index:0;pointer-events:none}
 html.fx #foraT{display:block}
@@ -1055,6 +1103,8 @@ html.ab[data-sty=jojo4] .pill{animation:j4Open .45s cubic-bezier(.2,.9,.3,1)}
 .fa-borb{animation:foBorb 14s ease-in-out infinite}
 .fa-borb .f-img{animation:foBatida .35s ease-in-out infinite}
 [data-sty=aero]{--jp:"エーテル"}
+[data-sty=prata]{--jp:"エーテル"}
+[data-sty=oasis]{--jp:"エーテル"}
 /* pensando: tudo mais agitado */
 html.bz .fz-cam .fz-i{animation-duration:1.2s}
 html.bz .fz-cam .fa-gira5{animation-duration:1.6s}
@@ -1587,8 +1637,8 @@ html.wsty[data-sty=technozen]{--inrad:14px}
    o formato, o orbe, as letras em japonês, os glitches e as animações de cada estilo. Desligando, voltam todos os enfeites. ===== */
 html.limpo #fora,html.limpo #foraT{display:none}                   /* enfeites soltos: bolhas, quadradinhos, folhas, cristais */
 /* desenhos de fundo empilhados (grade, anéis, azulejos...): fora, menos as fitas do Aurora e o "pensando" que usa essa camada */
-.limpo:not([data-sty=aurora]):not([data-sty=metro]):not([data-sty=technozen]):not([data-sty=vidro]):not([data-sty=lamina]) .pill::after,
-.limpo:not(.bz):is([data-sty=metro],[data-sty=technozen],[data-sty=vidro]) .pill::after{display:none}
+.limpo:not([data-sty=aurora]):not([data-sty=metro]):not([data-sty=technozen]):not([data-sty=vidro]):not([data-sty=lamina]):not([data-sty=asfalto]) .pill::after,
+.limpo:not(.bz):is([data-sty=metro],[data-sty=technozen],[data-sty=vidro],[data-sty=asfalto]) .pill::after{display:none}
 /* Frutiger Aqua: água sutil dentro da barra (duas ondas devagar, em sentidos opostos, e poucas bolhas subindo), cortada na borda */
 .limpo[data-sty=aqua]{--gloss:linear-gradient(180deg,rgba(255,255,255,.3),rgba(255,255,255,.05) 42%,transparent 42.4%)}
 .limpo[data-sty=aqua] .pill>.sw::before{inset:auto;left:0;bottom:0;width:calc(100% + 160px);height:40%;opacity:1;mix-blend-mode:normal;transform:none;
@@ -1640,3 +1690,60 @@ html.limpo.wsty[data-sty=aqua] body::after,html.limpo.nsty[data-sty=aqua] #note:
 html.ab[data-sty=lamina] .pill{animation:aOpenWipe .34s cubic-bezier(.7,0,.2,1)}
 html.bz[data-sty=lamina] .pill::after{background:linear-gradient(90deg,transparent,hsl(calc(var(--h) + 8) 95% 58%),transparent) 0 100%/38% 3px no-repeat;animation:thinkSlide 1s ease-in-out infinite alternate}
 html.wsty[data-sty=lamina]{--inrad:4px}
+
+/* Editor da barra (27/12): fonte escolhida pela pessoa vale por cima da fonte do estilo */
+html[data-fonte] .pill,html[data-fonte] .pill input,html[data-fonte] .pill button,html[data-fonte] .sug,html[data-fonte] .bal{font-family:var(--fonte)!important}
+/* ---------- Asfalto (27/12, pedido do Lucas: "meio GTA V"): HUD de jogo de mundo aberto — fumê escuro translúcido,
+   letra condensada branca, nada de brilho, um azul só para o que está escolhido. Visual próprio do Du-Du. ---------- */
+[data-sty=asfalto]{--a0:.52;--tx:#f4f4f2;--mu:rgba(255,255,255,.62);--fonte:"Bahnschrift SemiCondensed","Bahnschrift","Arial Narrow","Segoe UI",sans-serif;
+  --pbd:1px solid rgba(0,0,0,.55);--rad:3px;--psh:0 2px 8px rgba(0,0,0,.45);
+  --t1:hsl(var(--h) 6% calc(11% + var(--dk)*0%) / var(--a));--t2:hsl(var(--h) 6% 6% / calc(var(--a) + .1));
+  --tn:linear-gradient(180deg,var(--t1),var(--t2));
+  --ring:inset 0 0 0 1px rgba(255,255,255,.07);
+  --gloss:none;--deco:none;
+  --orbs:22px;--orbr:50%;--orbgl:0;--orbbd:2px solid #f4f4f2;--orbsh:0 0 0 1px rgba(0,0,0,.6),0 1px 4px rgba(0,0,0,.6);
+  --orb:radial-gradient(circle,hsl(var(--hs) 58%) 0 34%,rgba(0,0,0,.55) 38%);
+  --inbg:rgba(0,0,0,.32);--inbd:0;--inrad:2px;--intx:#fff;--inph:rgba(255,255,255,.5);--inpr:12px;--insh:inset 0 -2px 0 rgba(255,255,255,.12);--infoc:inset 0 -2px 0 hsl(var(--hs) 58%);--inh:32px;
+  --sgbg:rgba(10,10,10,.86);--sgbd:rgba(255,255,255,.08);--ittx:#f0f0ee;--itmu:rgba(255,255,255,.55);--itrad:0;--itsel:linear-gradient(90deg,hsl(var(--hs) 58%) 0 3px,rgba(255,255,255,.12) 3px);--itbd:transparent;--mtx:rgba(255,255,255,.75);
+  --bbg:rgba(0,0,0,.8);--bbd:rgba(0,0,0,.8);--btx:#fff;--brad:0;--bsh:none;
+  --jpd:none;--jpv:none}
+[data-sty=asfalto] .pill,[data-sty=asfalto] .q,[data-sty=asfalto] .it,[data-sty=asfalto] #bubble{font-family:var(--fonte);letter-spacing:.2px}
+[data-sty=asfalto]{--nbarbg:rgba(12,12,12,.92);--nbarink:#f4f4f2;--nbd:1px solid rgba(0,0,0,.7);--npaper:#1a1a1b;--nink:#f0f0ee;--nmu:rgba(255,255,255,.55);--nline:rgba(255,255,255,.1);--nbarc:#222224}
+[data-sty=asfalto]{--cgh:5px;--cgr:0;--cgbg:rgba(255,255,255,.18);--cgbd:0;--cgsh:none;--cgtx:#fff;--cgf:#f4f4f2;--cgfl:hsl(var(--hs) 58%)}
+html.ab[data-sty=asfalto] .pill{animation:aOpenGlass .2s ease-out}
+html.bz[data-sty=asfalto] .pill::after{background:linear-gradient(90deg,transparent,hsl(var(--hs) 60%),transparent) 0 100%/36% 2px no-repeat;animation:thinkSlide 1s ease-in-out infinite alternate}
+html.wsty[data-sty=asfalto]{--inrad:2px}
+
+/* ---------- Oásis (27/12, pedido do Lucas): Aero de player de música de 2007 — céu azul com nuvem, morro de grama,
+   e o campo de texto num visor verde. Limpo: sem enfeites em volta (pedido do Lucas). Herda tudo do Frutiger Aero (as regras
+   [data-sty=oasis] duplicadas acima) e troca a "paisagem". Desenhos próprios do Du-Du. ---------- */
+[data-sty=oasis]{--tx:#06304a;--mu:#2f6a86;--rad:18px;--pbd:1px solid rgba(255,255,255,.9);--psh:0 4px 14px rgba(0,70,120,.38),0 0 0 1px rgba(0,90,140,.25);
+  --tn:radial-gradient(ellipse 22% 38% at 22% 24%,rgba(255,255,255,.95),rgba(255,255,255,0) 70%),radial-gradient(ellipse 16% 30% at 30% 30%,rgba(255,255,255,.8),rgba(255,255,255,0) 70%),radial-gradient(ellipse 18% 32% at 64% 20%,rgba(255,255,255,.75),rgba(255,255,255,0) 70%),
+    radial-gradient(ellipse 85% 60% at 30% 118%,rgba(54,160,34,var(--a)) 0 58%,rgba(54,160,34,0) 59%),radial-gradient(ellipse 80% 55% at 85% 125%,rgba(110,200,60,var(--a)) 0 58%,rgba(110,200,60,0) 59%),
+    linear-gradient(180deg,rgba(40,150,230,var(--a)) 0%,rgba(140,210,255,var(--a)) 55%,rgba(200,240,255,var(--a)) 100%);
+  --deco:none;
+  --ring:inset 0 1px 0 rgba(255,255,255,1),inset 0 0 0 1px rgba(255,255,255,.35),inset 0 -10px 18px rgba(255,255,255,.18);
+  --gloss:linear-gradient(180deg,rgba(255,255,255,.55),rgba(255,255,255,.12) 48%,transparent 48.5%);
+  --inbg:linear-gradient(180deg,#f2fff0,#cdf3c0 55%,#b5eaa4);--inbd:1px solid rgba(40,120,30,.45);--intx:#14520e;--inph:rgba(20,82,14,.55);--inrad:10px;--insh:inset 0 1px 3px rgba(20,90,10,.35),0 1px 0 rgba(255,255,255,.8);
+  --sgbg:rgba(235,250,255,.82);--sgbd:rgba(255,255,255,.9);--itsel:linear-gradient(180deg,rgba(210,255,190,.95),rgba(150,225,120,.7));--itbd:rgba(70,160,40,.5);
+  --jp:"";--jp2:"";--jpv:""}
+[data-sty=oasis] .pill>.tn{background:var(--tn)}
+[data-sty=oasis]{--nbarbg:linear-gradient(180deg,rgba(255,255,255,.6),transparent 50%),linear-gradient(90deg,#2f9be0,#5cc23a);--nbarink:#06304a}
+@media (prefers-reduced-motion:reduce){[data-sty=oasis] .pill>.sw::after{animation:none}}
+
+/* ---------- Prata (27/12, pedido do Lucas): player prateado de 2003 com a cara do XP — metal escovado com bisel,
+   visor escuro com letra verde de LCD e a faixa azul do XP. Limpo, sem enfeites em volta. Herda o Frutiger Aero
+   (as regras [data-sty=prata] duplicadas acima) e troca o material. Desenho próprio do Du-Du. ---------- */
+[data-sty=prata]{--tx:#1b2430;--mu:#4c5868;--rad:9px;--pbd:1px solid #6f7a88;--psh:0 3px 10px rgba(10,20,40,.35),0 0 0 1px rgba(255,255,255,.55) inset;
+  --tn:repeating-linear-gradient(90deg,rgba(255,255,255,calc(var(--a)*.10)) 0 1px,rgba(0,0,0,calc(var(--a)*.035)) 1px 2px,rgba(255,255,255,0) 2px 3px),
+    linear-gradient(180deg,rgba(250,251,253,calc(var(--a)*.45 + .55)) 0%,rgba(214,219,227,calc(var(--a)*.45 + .55)) 45%,rgba(184,191,202,calc(var(--a)*.45 + .55)) 52%,rgba(205,211,220,calc(var(--a)*.45 + .55)) 100%);
+  --deco:none;
+  --ring:inset 0 1px 0 rgba(255,255,255,.95),inset 0 -1px 0 rgba(70,80,95,.55),inset 1px 0 0 rgba(255,255,255,.5),inset -1px 0 0 rgba(90,100,115,.35);
+  --gloss:linear-gradient(180deg,rgba(255,255,255,.55),rgba(255,255,255,.08) 46%,transparent 47%);
+  --inbg:linear-gradient(180deg,#0b1016,#141c26 60%,#0d131b);--inbd:1px solid #46505e;--intx:#3dff74;--inph:rgba(61,255,116,.45);--inrad:4px;--insh:inset 0 2px 4px rgba(0,0,0,.7),0 1px 0 rgba(255,255,255,.75);--infoc:inset 0 2px 4px rgba(0,0,0,.7),0 0 0 2px rgba(61,140,240,.6);
+  --sgbg:rgba(232,236,242,.94);--sgbd:rgba(110,120,135,.7);--itsel:linear-gradient(180deg,#5d9bf0,#2a64d4);--itbd:#1f4fb0;
+  --jp:"";--jp2:"";--jpv:""}
+[data-sty=prata] .pill>.tn{background:var(--tn)}
+[data-sty=prata] .q{font-family:"Lucida Console",Consolas,monospace;letter-spacing:.04em;text-shadow:0 0 6px rgba(61,255,116,.45)}
+[data-sty=prata]{--nbarbg:linear-gradient(180deg,#3d8af0 0%,#1d5fd6 45%,#1550c4 55%,#2a6ee0 100%);--nbarink:#fff}
+@media (prefers-reduced-motion:reduce){[data-sty=prata] .pill>.sw::after{animation:none}}

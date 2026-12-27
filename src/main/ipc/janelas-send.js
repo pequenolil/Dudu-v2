@@ -86,6 +86,7 @@ function _registerSend(windows) {
       diario: () => windows.openDiario(), reiniciar: () => windows.openReiniciar('RESTART???'),
       tutorial: () => windows.openTutorial(), diagnostico: () => _copiaDiagnostico(), ligadesliga: () => windows.openLigaDesliga(),
       galeria: () => windows.openGaleria(),
+      sonsUI: () => windows.openSettings('sonsSec'), obsidian: () => windows.openSettings('obsSec'), roda: () => windows.openSettings('rodaOrdemSec'),
       backupExportar: () => require('../features/backup').exportar(windows.getConfig && windows.getConfig()).catch((e) => console.error('[backup]', e && e.message)),
       backupRestaurar: () => require('../features/backup').restaurar(windows.getConfig && windows.getConfig()).catch((e) => console.error('[backup]', e && e.message))
     }[String(nome || '')];
@@ -127,7 +128,7 @@ function _registerSend(windows) {
   /* A barra avisa quando o mouse está numa parte transparente (sobra em volta, espaço acima): aí o clique vai para a janela de trás. */
   on(SEND.CMD_PASSA,      (v) => {
     const c = windows.getCommand(); if (!c || c.isDestroyed()) return;
-    try { c.setIgnoreMouseEvents(!!v, { forward: true }); } catch (_e) { _avisaErro('ipc-janelas:130', _e); }
+    try { c.setIgnoreMouseEvents(!!v, { forward: true }); } catch (_e) { _avisaErro('ipc-janelas:131', _e); }
   });
   /* look:set do Lembretes manda só {color} (cor da nota): não deve mexer no estilo da barra nem reenviar cmd:theme. */
   on(SEND.LOOK_SET,       (look) => {
@@ -163,7 +164,7 @@ function _registerSend(windows) {
     // sessão do Modo Gamer ativa: os cliques passam para o jogo; só com Ctrl pressionado o companheiro aceita clique.
     // Exceção: com o chat aberto, o balão/mascote aceita clique sem Ctrl — senão não dá para clicar na caixa
     // de texto e, como o jogo segura o teclado, não dava para digitar nada.
-    let jogo = false; try { jogo = require('../game/game-overlay').cliquePassaDireto(); } catch (_e) { _avisaErro('ipc-janelas:166', _e); }
+    let jogo = false; try { jogo = require('../game/game-overlay').cliquePassaDireto(); } catch (_e) { _avisaErro('ipc-janelas:167', _e); }
     c.setIgnoreMouseEvents(jogo && !ctrl && !_compChat ? true : !v, { forward: true });
     /* Em jogo o Ctrl do evento de mouse chega sempre "solto" (o teclado está com o jogo): enquanto o mouse
      * estiver sobre o mascote, lê o Ctrl direto do teclado e libera o clique enquanto ele estiver pressionado. */
@@ -174,7 +175,7 @@ function _registerSend(windows) {
    * com o mouse em cima, segurar Ctrl libera o clique (o cursor some no jogo e era fácil clicar sem querer). */
   ipcMain.removeAllListeners('janela:hit');
   ipcMain.on('janela:hit', (e, v) => {
-    let w = null; try { w = BrowserWindow.fromWebContents(e.sender); } catch (_e) { _avisaErro('ipc-janelas:177', _e); }
+    let w = null; try { w = BrowserWindow.fromWebContents(e.sender); } catch (_e) { _avisaErro('ipc-janelas:178', _e); }
     if (!w || w.isDestroyed()) return;
     if (!_emJogo()) { _paraCtrlDe(w); w.setIgnoreMouseEvents(false); return; }   // fora do jogo: clique normal sempre
     if (v === 'ctrl') {   // passou com Ctrl apertado: libera já; a vigia trava de novo quando soltar
@@ -194,11 +195,11 @@ function _registerSend(windows) {
     if (v) {
       c.setIgnoreMouseEvents(false);   // a caixa de texto recebe o clique já (o próximo movimento do mouse reajusta)
       c.setFocusable(true);
-      try { c.moveTop(); } catch (_e) { _avisaErro('ipc-janelas:197', _e); }
+      try { c.moveTop(); } catch (_e) { _avisaErro('ipc-janelas:198', _e); }
       c.focus();
     } else {
       c.blur(); c.setFocusable(false);
-      let jogo = false; try { jogo = require('../game/game-overlay').cliquePassaDireto(); } catch (_e) { _avisaErro('ipc-janelas:201', _e); }
+      let jogo = false; try { jogo = require('../game/game-overlay').cliquePassaDireto(); } catch (_e) { _avisaErro('ipc-janelas:202', _e); }
       if (jogo) c.setIgnoreMouseEvents(true, { forward: true });   // chat fechado no jogo: clique volta a atravessar
     }
   });
@@ -261,7 +262,7 @@ function _registerSend(windows) {
     ]).popup({ window: c && !c.isDestroyed() ? c : undefined });
   });
   on(SEND.COMP_SOLTA,     () => {});
-  on(SEND.SP_CAPA,        (url) => windows.broadcast('sp:capa', url));
+  on(SEND.SP_CAPA,        (url) => { windows.broadcast('sp:capa', url); try { require('../features/capa-cor').poe(url); } catch (e) { require('../utils/aviso-erro').avisa('janelas-send:capa', e); } });   // o gadget calculou a cor da capa
   on(SEND.SHORTCUT_CLOSE, () => windows.openSettings());
   on(SEND.FAB_CLICK,      () => {});
   on(SEND.FAB_MOVE,       () => {});

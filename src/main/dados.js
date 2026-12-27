@@ -82,20 +82,21 @@ function gravar(alvo, obj, opc) {
     fs.mkdirSync(path.dirname(f), { recursive: true });
     fs.writeFileSync(tmp, txt, 'utf8');
   } catch (e) { _avisaErro('dados:84', e); return _direto(f, txt); }
+  if (!(opc && opc.semHistorico)) _historicoGuarda(f);   // Fase 0 parte 3: a versão de antes vai para o histórico (desfazer)
   try {
     if (!_estragados.has(f) && fs.existsSync(f)) fs.renameSync(f, f + '.bak');   // o atual (bom) vira a cópia anterior
     fs.renameSync(tmp, f);
     _estragados.delete(f);
     return true;
   } catch (e) {
-    _avisaErro('dados:91', e);
+    _avisaErro('dados:92', e);
     try { fs.unlinkSync(tmp); } catch (_) { /* esperado: o .tmp pode já ter sumido */ }
     return _direto(f, txt);
   }
 }
 function _direto(f, txt) {
   try { fs.writeFileSync(f, txt, 'utf8'); _estragados.delete(f); return true; }
-  catch (e) { _avisaErro('dados:98', e); return false; }
+  catch (e) { _avisaErro('dados:99', e); return false; }
 }
 
 /* ---- gravar depois (junta pedidos seguidos) ---- */
@@ -111,7 +112,7 @@ function gravarDepois(alvo, pega, ms, opc) {
 }
 function _grava(f, item) {
   let obj;
-  try { obj = item.pega(); } catch (e) { _avisaErro('dados:114', e); return false; }
+  try { obj = item.pega(); } catch (e) { _avisaErro('dados:115', e); return false; }
   if (obj === undefined) return false;
   return gravar(f, obj, item.opc);
 }
@@ -128,15 +129,63 @@ function apagar(alvo) {
   const item = _filas.get(f); if (item) { clearTimeout(item.timer); _filas.delete(f); }
   let ok = true;
   for (const p of [f, f + '.bak', f + '.tmp']) {
-    try { fs.unlinkSync(p); } catch (e) { if (e && e.code !== 'ENOENT') { ok = false; _avisaErro('dados:131', e); } }
+    try { fs.unlinkSync(p); } catch (e) { if (e && e.code !== 'ENOENT') { ok = false; _avisaErro('dados:132', e); } }
   }
   _estragados.delete(f);
   return ok;
 }
+/* ---- Fase 0, parte 3 (27/12): registro de mudanças + desfazer ----
+ * Antes de cada gravação de um arquivo de dados (dentro da pasta de dados), a versão anterior vai para
+ * historico/<carimbo>-<nome>.json, com uma linha no historico/indice.json. Junta gravações seguidas do mesmo arquivo
+ * (só guarda uma versão a cada 2 min por arquivo), pula arquivos grandes (> 3 MB) e fica com as últimas 80.
+ * Restaurar grava a versão escolhida de volta (a atual também vai para o histórico, então dá para desfazer o desfazer). */
+const HIST_MAX = 80, HIST_TAM = 3 * 1024 * 1024;
+let _janela = 2 * 60 * 1000;   // testes trocam
+const _histPasta = () => path.join(pasta(), 'historico');
+const _histIndice = () => path.join(_histPasta(), 'indice.json');
+const _histUlt = new Map();   // arquivo -> quando guardou a última versão
+let _hist = null;
+function _histLer() {
+  if (!_hist) { try { const o = _parse(fs.readFileSync(_histIndice(), 'utf8')); _hist = Array.isArray(o) ? o : []; } catch (e) { _hist = []; /* esperado: ainda sem histórico */ } }
+  return _hist;
+}
+function _histGravaIndice() { try { fs.mkdirSync(_histPasta(), { recursive: true }); fs.writeFileSync(_histIndice(), JSON.stringify(_hist), 'utf8'); } catch (e) { _avisaErro('dados:152', e); } }
+function _historicoGuarda(f) {
+  try {
+    const raiz = path.resolve(pasta()), rel = path.relative(raiz, path.resolve(f));
+    if (!rel || rel.startsWith('..') || path.isAbsolute(rel) || rel.startsWith('historico')) return;   // só os dados do Du-Du, e não o próprio histórico
+    if (_estragados.has(f) || !fs.existsSync(f)) return;
+    const st = fs.statSync(f);
+    if (st.size > HIST_TAM) return;
+    const agora = Date.now();
+    if (agora - (_histUlt.get(f) || 0) < _janela) return;
+    _histUlt.set(f, agora);
+    fs.mkdirSync(_histPasta(), { recursive: true });
+    const id = _carimbo() + '-' + Math.random().toString(36).slice(2, 6), copia = id + '-' + path.basename(f);
+    fs.copyFileSync(f, path.join(_histPasta(), copia));
+    const L = _histLer(); L.push({ id, t: agora, rel: rel.replace(/\\/g, '/'), copia, tam: st.size });
+    while (L.length > HIST_MAX) { const v = L.shift(); try { fs.unlinkSync(path.join(_histPasta(), v.copia)); } catch (e) { /* esperado: cópia já apagada */ } }
+    _histGravaIndice();
+  } catch (e) { _avisaErro('dados:169', e); }
+}
+/** As mudanças guardadas, da mais nova para a mais velha. */
+function historico() { return _histLer().slice().reverse().map((x) => ({ id: x.id, t: x.t, rel: x.rel, tam: x.tam })); }
+/** Volta o arquivo para a versão guardada (a de agora vai para o histórico antes). */
+function restaurar(id) {
+  const x = _histLer().find((h) => h.id === id);
+  if (!x) return { ok: false, msg: 'Essa versão não existe mais.' };
+  let obj;
+  try { obj = _parse(fs.readFileSync(path.join(_histPasta(), x.copia), 'utf8')); } catch (e) { _avisaErro('dados:178', e); return { ok: false, msg: 'Não consegui ler essa versão.' }; }
+  const f = path.join(pasta(), x.rel);
+  _histUlt.delete(f);
+  const ok = gravar(f, obj);
+  return ok ? { ok: true, rel: x.rel, msg: 'Voltei “' + x.rel + '” para como estava.' } : { ok: false, msg: 'Não consegui gravar a versão antiga.' };
+}
+
 let _saida = false;
 function _ligaSaida() {
   if (_saida) return; _saida = true;
   process.once('exit', gravarTudo);   // último recurso; o Du-Du também chama gravarTudo() no before-quit
 }
 
-module.exports = { ler, gravar, gravarDepois, gravarTudo, pendente, apagar, caminho, pasta, _teste: { estragados: _estragados, define: (p) => { _pasta = p; _estragados.clear(); } } };
+module.exports = { ler, gravar, gravarDepois, gravarTudo, pendente, apagar, caminho, pasta, historico, restaurar, _teste: { estragados: _estragados, define: (p) => { _pasta = p; _estragados.clear(); _hist = null; _histUlt.clear(); }, janela: (ms) => { _janela = ms; } } };
