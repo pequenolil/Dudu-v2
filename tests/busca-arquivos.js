@@ -66,6 +66,18 @@ const poe = (rel, dias) => { const p = path.join(TMP, ...C(rel).split('/')); fs.
   const ix2 = N.desserializa(N.serializa(ix));
   checa('salva e carrega igual (abrir o Du-Du não varre de novo)', ix2 && ix2.fins.length === ix.fins.length && N.nomeDe(ix2, 3) === N.nomeDe(ix, 3) && N.pastaDe(ix2, 2) === N.pastaDe(ix, 2));
 
+  { const T2 = fs.mkdtempSync(path.join(os.tmpdir(), 'bpasta-')); const mk = (r) => { const f = path.join(T2, r); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, 'x'); };
+    mk('Drawings/Projetos - Desenhos/Anos/2026/Dezembro/pickleball.clip'); mk('Drawings/Projetos - Desenhos/Anos/2026/Dezembro/xmas.png'); mk('Drawings/Projetos - Desenhos/Anos/2026/jan.png');
+    const ixp = await N.varrer([T2], {}), rp = N.buscar(ixp, N.interpreta('desenhos 2026'), null, 10);
+    const arqTop = rp.find((x) => !x.ehPasta);
+    checa('"desenhos 2026": a pasta 2026 (dentro de Desenhos) vem antes dos arquivos dela, mesmo se eles forem de hoje (+18 de data)', rp.length && rp[0].ehPasta && /2026$/.test(rp[0].caminho) && (!arqTop || rp[0].pontos - arqTop.pontos > 18), JSON.stringify(rp.slice(0, 3).map((x) => x.nome)));
+    try { fs.rmSync(T2, { recursive: true, force: true }); } catch (_) { /* esperado: Windows segurando a pasta */ } }
+  { const T3 = fs.mkdtempSync(path.join(os.tmpdir(), 'bmuitos-')); fs.mkdirSync(path.join(T3, 'aaa', 'gravacoes'), { recursive: true }); fs.mkdirSync(path.join(T3, 'zzz', 'Anos', '2026'), { recursive: true });
+    for (let i = 0; i < 6200; i++) fs.writeFileSync(path.join(T3, 'aaa', 'gravacoes', 'clip 2026.12.' + i + '.mp4'), '');
+    const ix3 = await N.varrer([T3], {}), r3 = N.buscar(ix3, N.interpreta('2026'), null, 10);
+    checa('palavra muito comum (6.200 arquivos com "2026" no nome): a pasta 2026 ainda aparece, e em primeiro', r3.length && r3[0].ehPasta && /2026$/.test(r3[0].caminho), JSON.stringify(r3.slice(0, 2).map((x) => x.nome)));
+    checa('bateu no limite: a busca diz de qual pasta veio a maioria (vai pro log)', r3.cheio && r3.cheio.n > 5000, JSON.stringify(r3.cheio));
+    try { fs.rmSync(T3, { recursive: true, force: true }); } catch (_) { /* esperado: Windows segurando a pasta */ } }
   console.log('3) Busca');
   let r = N.buscar(ix, N.interpreta('teste.mp4'), null, 10);
   checa('nome exato vem primeiro (e só o de fora das pastas puladas)', r.length === 1 && r[0].nome === 'teste.mp4' && /desktop/.test(r[0].caminho), JSON.stringify(r));

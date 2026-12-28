@@ -103,6 +103,14 @@ function getRecursos() {
 const PROXY_PADRAO = 'https://dudu-feedback.pequenolilcomissions.workers.dev';
 
 /** URL de envio: Configurações primeiro, depois variável de ambiente, depois o proxy padrão. */
+/** Fim do log (n linhas), cada linha pelo limpa() do aviso-erro: sem o que estava entre aspas, chaves, webhook e
+ * nome de usuário/PC. Vai como anexo no relatório de bug. */
+function _fimDoLog(n) {
+  const L = require('../utils/logger');
+  const { limpa } = require('../utils/aviso-erro');
+  return L.ultimasLinhas(n).map((l) => L.limpa(limpa(l))).join('\n').slice(-60000);
+}
+
 function _webhookUrl() {
   const cfg = String(config.get('feedback.discordWebhook', '') || '').trim();
   if (cfg) return cfg;
@@ -180,6 +188,18 @@ async function sendFeedback(message, type = 'bug') {
       } catch (_e) { console.warn('[feedback-webhook] diagnóstico:', _e && _e.message); diag = []; }
     }
 
+    /* bug: vai junto (1) onde o Du-Du estava se caiu da última vez e (2) o fim do log como arquivo anexo, limpo
+     * (sem aspas, chaves, nome de usuário) — assim ninguém precisa pedir print nem arquivo (28/12) */
+    let queda = null, logTxt = '';
+    if (/^(bug|reclam|complain|reportar)/i.test(String(type || ''))) {
+      try {
+        const q = require('../utils/rastro').quedaAnterior();
+        if (q) queda = 'fazendo: ' + (q.acao || '?') + '\n' + q.ultimas.slice(-8).join('\n');
+      } catch (e) { /* esperado: rastro desligado */ }
+      try { logTxt = _fimDoLog(200); } catch (e) { console.warn('[feedback-webhook] log:', e && e.message); }
+      if (queda) diag.unshift(['Caiu da última vez', queda]);
+    }
+
     // Mostrar ao usuário exatamente o que vai sair, e só seguir se ele confirmar
     const info = infoTipo(type);
     const tipoLegivel = info.legivel;
@@ -192,7 +212,7 @@ async function sendFeedback(message, type = 'bug') {
       ['Memória', memoria],
       ['Recursos', recursos],
       ['Erros recentes', recentErrors]
-    ].concat(diag));
+    ].concat(diag).concat(logTxt ? [['Anexo: fim do log (' + logTxt.split('\n').length + ' linhas, limpo)', logTxt.split('\n').slice(-6).join('\n') + '\n…']] : []));
     if (!confirmou) return { ok: false, msg: 'Envio cancelado. Nada foi enviado.' };
     _lastReportTime = Date.now();
 
@@ -216,13 +236,28 @@ async function sendFeedback(message, type = 'bug') {
       footer: { text: 'Sistema de relatórios do Du-Du v2' }
     };
 
+    /* limites do Discord (passou = HTTP 400 e o relatório "sumia"): valor de campo até 1024, até 25 campos, embed
+     * inteiro até 6000 letras. Corta cada campo e, se ainda passar, encurta os do diagnóstico (Lucas, 27/12). */
+    const corta = (s, n) => { s = String(s == null ? '' : s); if (s.length <= n) return s; const bloco = s.startsWith('```'); return (bloco ? s.slice(0, n - 8) + '…\n```' : s.slice(0, n - 1) + '…'); };
+    embed.description = corta(embed.description, 3000);
+    embed.fields = embed.fields.slice(0, 25).map((f) => ({ name: corta(f.name, 250) || '-', value: corta(f.value, 1000) || '-', inline: f.inline }));
+    const tamanho = () => embed.title.length + embed.description.length + embed.footer.text.length + embed.fields.reduce((t, f) => t + f.name.length + f.value.length, 0);
+    for (let lim = 600; tamanho() > 5800 && lim >= 100; lim -= 100) embed.fields = embed.fields.map((f, i) => (i >= 7 ? { name: f.name, value: corta(f.value, lim), inline: f.inline } : f));
+    while (tamanho() > 5800 && embed.fields.length > 7) embed.fields.pop();
     // Enviar ao Discord
     const payload = { embeds: [embed] };
+    let corpoReq, cab = { 'Content-Type': 'application/json' };
+    if (logTxt && typeof FormData === 'function' && typeof Blob === 'function') {
+      corpoReq = new FormData();
+      corpoReq.append('payload_json', JSON.stringify(payload));
+      corpoReq.append('files[0]', new Blob([logTxt], { type: 'text/plain' }), 'log-dudu.txt');
+      cab = {};   // o fetch põe o multipart/form-data com o boundary
+    } else corpoReq = JSON.stringify(payload);
     const res = await fetch(webhookUrl, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload),
-      signal: AbortSignal.timeout(10000)
+      headers: cab,
+      body: corpoReq,
+      signal: AbortSignal.timeout(15000)
     });
 
     if (res.ok) {
@@ -230,7 +265,9 @@ async function sendFeedback(message, type = 'bug') {
     } else if (res.status === 401 || res.status === 404) {
       return { ok: false, msg: 'Webhook inválido ou expirado.' };
     } else {
-      return { ok: false, msg: `Erro ao enviar (${res.status}).` };
+      let corpo = ''; try { corpo = (await res.text()).slice(0, 200); } catch (e2) { /* esperado: sem corpo */ }
+      console.warn('[feedback-webhook] o Discord recusou (' + res.status + '): ' + corpo);
+      return { ok: false, msg: `O Discord recusou o relatório (${res.status}). O motivo ficou no log.` };
     }
   } catch (e) {
     console.error('[feedback-webhook]', e && e.message);
@@ -238,4 +275,4 @@ async function sendFeedback(message, type = 'bug') {
   }
 }
 
-module.exports = { sendFeedback, infoTipo, getRecentErrors, getFocusedGame, getActiveAI };
+module.exports = { sendFeedback, infoTipo, getRecentErrors, getFocusedGame, getActiveAI, _fimDoLog };

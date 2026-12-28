@@ -3,7 +3,7 @@
  * @module features/mudo
  * @description Botão de mudo da barra (e "cala a boca" / "pode falar"): com o Du-Du no mudo
  *  - nada de voz;
- *  - nada de balão de comentário automático (tela, jogo, música, avisos proativos);
+ *  - tudo que ele ia falar aparece num balão (28/12; config dudu.mudoBalao = false volta ao antigo: comentário some);
  *  - o que VOCÊ pede continua aparecendo escrito na barra.
  * Guardado em config 'dudu.mudo'. Ao ligar, corta na hora o que estiver falando.
  *   get() / set(on) / alterna()
@@ -21,7 +21,7 @@ function set(on) {
     const { BrowserWindow } = require('electron');
     for (const w of BrowserWindow.getAllWindows()) { try { if (!w.isDestroyed()) w.webContents.send('dudu:mudo', on); } catch (_) {} }
   } catch (_) {}
-  return { ok: true, mudo: on, msg: on ? 'Fico quieto. (o botão de som na barra volta)' : 'Voltei a falar.' };
+  return { ok: true, mudo: on, msg: on ? 'Fico quieto: o que eu falaria aparece no balão. (o botão de som na barra volta)' : 'Voltei a falar.' };
 }
 const alterna = () => set(!get());
 

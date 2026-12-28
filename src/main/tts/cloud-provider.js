@@ -56,10 +56,19 @@ function _extraiErroReal(e) {
   return base;
 }
 
+/* 28/12: no PC do Lucas o Fish falhava às vezes com SELF_SIGNED_CERT_IN_CHAIN: algo no caminho (antivírus que confere
+ * HTTPS, VPN, proxy) põe um certificado próprio que o Windows conhece mas o fetch do Node não. O net.fetch do Electron
+ * usa a rede do Chromium, com os certificados e o proxy do Windows (como o navegador). A verificação do certificado
+ * continua ligada; fora do Electron (testes) usa o fetch normal. */
+function _fetchDoApp() {
+  try { const { net, app } = require('electron'); if (net && typeof net.fetch === 'function' && app && app.isReady && app.isReady()) return net.fetch.bind(net); } catch (e) { /* esperado: fora do Electron */ }
+  return fetch;
+}
 async function _fetch(url, opts = {}) {
   const ctrl = new AbortController();
   const t = setTimeout(() => ctrl.abort(), opts.timeout || 10000);
-  try { return await fetch(url, { ...opts, signal: ctrl.signal }); }
+  const { timeout: _t, ...resto } = opts;
+  try { return await _fetchDoApp()(url, { ...resto, signal: ctrl.signal }); }
   finally { clearTimeout(t); }
 }
 
@@ -153,22 +162,31 @@ function _tipoErroFish(status, corpo) {
   return 'http' + status;
 }
 
-async function _fishPede(text, lang, modelo, key, voz) {
+/* 28/12: o s3-pro-free passou a recusar prosody.volume (HTTP 400: "does not support custom prosody volume control").
+ * Nos modelos grátis o volume não vai (o volume do Du-Du continua valendo no player); se o Fish recusar outra parte da
+ * prosódia, _fishSpeak tenta de novo sem prosódia nenhuma. */
+async function _fishPede(text, lang, modelo, key, voz, semProsodia) {
   const speed = Math.min(2, Math.max(0.5, +config.get('tts.speed', 1.15) || 1));
   const vol = Math.min(10, Math.max(-20, Number.isFinite(+config.get('tts.fishVol', -6)) ? +config.get('tts.fishVol', -6) : -6));
   const body = {
-    text, reference_id: voz, format: 'mp3',
+    text, format: 'mp3',
     // 'balanced' = 1º áudio bem mais cedo (padrão da Fish); 'normal' = um pouco mais estável e mais lento
     latency: String(config.get('tts.fish.latency', 'balanced') || 'balanced'),
-    prosody: { speed, volume: vol }
+    prosody: _ehGratis(modelo) ? { speed } : { speed, volume: vol }
   };
+  if (semProsodia) delete body.prosody;
+  if (voz) body.reference_id = voz;
   const lg = FISH_LANG[lang];
   if (lg) body.language = lg;
+  /* 28/12: o grátis do Fish anda passando de 10 s; com 10 s o pedido era cortado e nem ia para o cache. Nos grátis
+   * espera até 30 s (sem repetir): a fala da vez já caiu para a reserva pelo limite da fila, mas o áudio chega e fica
+   * no cache para a próxima. */
+  const gratis = _ehGratis(modelo);
   return _fetchComRetry('https://api.fish.audio/v1/tts', {
-    method: 'POST', timeout: 10000,
+    method: 'POST', timeout: gratis ? 30000 : 10000,
     headers: { Authorization: 'Bearer ' + key, 'Content-Type': 'application/json', model: modelo },
     body: JSON.stringify(body) },
-    1  // 1 retry (só erro de rede rápido)
+    gratis ? 0 : 1  // 1 retry (só erro de rede rápido); no grátis, nenhum (já espera bastante)
   );
 }
 
@@ -176,8 +194,8 @@ async function _fishSpeak(text, lang = 'pt') {
   const key = _fishKey();
   if (!key) throw _erroFish('sem-chave', 0, 'chave não configurada');
   const voz = _fishVoz();
-  if (!voz) throw _erroFish('voz', 0, 'Voice ID vazio');
-  if (!/^[0-9a-f]{32}$/.test(voz)) throw _erroFish('voz', 0, 'Voice ID inválido: ' + voz.slice(0, 40));
+  /* 28/12: campo vazio = a voz padrão do próprio Fish (como a dica das Configurações diz); antes dava erro */
+  if (voz && !/^[0-9a-f]{32}$/.test(voz)) throw _erroFish('voz', 0, 'Voice ID inválido: ' + voz.slice(0, 40));
 
   let modelo = _fishModelo();
   let res = await _fishPede(text, lang, modelo, key, voz);
@@ -187,6 +205,10 @@ async function _fishSpeak(text, lang = 'pt') {
    * em quando). Tenta os grátis atuais antes de desistir, como no 402. */
   let corpo400 = '';
   if (res.status === 400 && res.clone) { corpo400 = await res.clone().text().catch(() => ''); }
+  if (res.status === 400 && /prosody|speed|volume/i.test(corpo400)) {
+    const r2 = await _fishPede(text, lang, modelo, key, voz, true).catch(() => null);
+    if (r2) { if (r2.ok) console.warn('[tts] Fish: modelo "' + modelo + '" não aceita a prosódia; indo sem ela.'); res = r2; corpo400 = r2.status === 400 && r2.clone ? await r2.clone().text().catch(() => '') : ''; }
+  }
   const modelo400 = res.status === 400 && _tipoErroFish(400, corpo400) === 'modelo';
   if (modelo400) {
     for (const m of FISH_MODELOS_GRATIS.filter((x) => x !== modelo)) {
@@ -209,6 +231,8 @@ async function _fishSpeak(text, lang = 'pt') {
 
   if (!res.ok) {
     const b = await res.text().catch(() => '');
+    /* 28/12: a resposta inteira vai para o log (o aviso da tela corta). O Fish não devolve a chave na resposta. */
+    console.warn('[tts] Fish HTTP ' + res.status + ' (modelo ' + modelo + ', voz ' + voz.slice(0, 6) + '…): ' + String(b).replace(/\s+/g, ' ').slice(0, 400));
     throw _erroFish(_tipoErroFish(res.status, b), res.status, b.slice(0, 200));
   }
   const buf = Buffer.from(await res.arrayBuffer());
@@ -281,6 +305,8 @@ async function speak(text, lang = 'pt') {
   if (primary) {
     try { const r = await primary(text); return { ...r, local: false, provider: pref }; }
     catch (e) {
+      /* 28/12: essa troca era silenciosa (o Lucas ouvia o ElevenLabs achando que era a voz local) */
+      if (secondary) console.warn('[tts] ' + (pref === 'eleven' ? 'ElevenLabs' : 'Fish') + ' falhou (' + String(e && e.message || e).slice(0, 160) + (e && e.cause && e.cause.code ? ', ' + e.cause.code : '') + '); falando com o ' + (pref === 'eleven' ? 'Fish' : 'ElevenLabs') + '.');
       if (secondary) { const r = await secondary(text); return { ...r, local: false, provider: pref === 'eleven' ? 'fish' : 'eleven' }; }
       throw e;
     }

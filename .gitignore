@@ -1,6 +1,8 @@
 node_modules/
 dist/
 dist-galeria/
+dist-bancada/
+dist-*/
 .env
 *.log
 stderr.txt

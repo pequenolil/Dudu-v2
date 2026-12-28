@@ -86,6 +86,10 @@ const INVOKE = {
   ELEVEN_VOZES:   'eleven:vozes',
   ELEVEN_CHAVE:   'eleven:chave',
   FISH_CHAVE:     'fish:chave',
+  VOZ_EXPORTAR:   'voz:exportar',     // voz local (features/voz-local.js, 28/12)
+  VOZ_IMPORTAR:   'voz:importar',
+  VOZ_FISH_CRIAR: 'voz:fishCriar',
+  VOZ_LOCAL_INFO: 'voz:localInfo',
   ELEVEN_CREDITOS:'eleven:creditos',
    OPENROUTER_USO: 'openrouter:uso',
 

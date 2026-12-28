@@ -21,6 +21,7 @@ let _restAcao = null;
  */
 function reiniciarDuDu() {
   try { app.releaseSingleInstanceLock(); } catch (_) {}
+  try { require('../utils/rastro').fechouBem(); } catch (_) { /* esperado: rastro desligado */ }   // reiniciar de propósito não é queda
   app.relaunch();
   app.exit(0);
 }
@@ -128,7 +129,7 @@ function _registerSend(windows) {
   /* A barra avisa quando o mouse está numa parte transparente (sobra em volta, espaço acima): aí o clique vai para a janela de trás. */
   on(SEND.CMD_PASSA,      (v) => {
     const c = windows.getCommand(); if (!c || c.isDestroyed()) return;
-    try { c.setIgnoreMouseEvents(!!v, { forward: true }); } catch (_e) { _avisaErro('ipc-janelas:131', _e); }
+    try { c.setIgnoreMouseEvents(!!v, { forward: true }); } catch (_e) { _avisaErro('ipc-janelas:132', _e); }
   });
   /* look:set do Lembretes manda só {color} (cor da nota): não deve mexer no estilo da barra nem reenviar cmd:theme. */
   on(SEND.LOOK_SET,       (look) => {
@@ -164,7 +165,7 @@ function _registerSend(windows) {
     // sessão do Modo Gamer ativa: os cliques passam para o jogo; só com Ctrl pressionado o companheiro aceita clique.
     // Exceção: com o chat aberto, o balão/mascote aceita clique sem Ctrl — senão não dá para clicar na caixa
     // de texto e, como o jogo segura o teclado, não dava para digitar nada.
-    let jogo = false; try { jogo = require('../game/game-overlay').cliquePassaDireto(); } catch (_e) { _avisaErro('ipc-janelas:167', _e); }
+    let jogo = false; try { jogo = require('../game/game-overlay').cliquePassaDireto(); } catch (_e) { _avisaErro('ipc-janelas:168', _e); }
     c.setIgnoreMouseEvents(jogo && !ctrl && !_compChat ? true : !v, { forward: true });
     /* Em jogo o Ctrl do evento de mouse chega sempre "solto" (o teclado está com o jogo): enquanto o mouse
      * estiver sobre o mascote, lê o Ctrl direto do teclado e libera o clique enquanto ele estiver pressionado. */
@@ -175,7 +176,7 @@ function _registerSend(windows) {
    * com o mouse em cima, segurar Ctrl libera o clique (o cursor some no jogo e era fácil clicar sem querer). */
   ipcMain.removeAllListeners('janela:hit');
   ipcMain.on('janela:hit', (e, v) => {
-    let w = null; try { w = BrowserWindow.fromWebContents(e.sender); } catch (_e) { _avisaErro('ipc-janelas:178', _e); }
+    let w = null; try { w = BrowserWindow.fromWebContents(e.sender); } catch (_e) { _avisaErro('ipc-janelas:179', _e); }
     if (!w || w.isDestroyed()) return;
     if (!_emJogo()) { _paraCtrlDe(w); w.setIgnoreMouseEvents(false); return; }   // fora do jogo: clique normal sempre
     if (v === 'ctrl') {   // passou com Ctrl apertado: libera já; a vigia trava de novo quando soltar
@@ -195,11 +196,11 @@ function _registerSend(windows) {
     if (v) {
       c.setIgnoreMouseEvents(false);   // a caixa de texto recebe o clique já (o próximo movimento do mouse reajusta)
       c.setFocusable(true);
-      try { c.moveTop(); } catch (_e) { _avisaErro('ipc-janelas:198', _e); }
+      try { c.moveTop(); } catch (_e) { _avisaErro('ipc-janelas:199', _e); }
       c.focus();
     } else {
       c.blur(); c.setFocusable(false);
-      let jogo = false; try { jogo = require('../game/game-overlay').cliquePassaDireto(); } catch (_e) { _avisaErro('ipc-janelas:202', _e); }
+      let jogo = false; try { jogo = require('../game/game-overlay').cliquePassaDireto(); } catch (_e) { _avisaErro('ipc-janelas:203', _e); }
       if (jogo) c.setIgnoreMouseEvents(true, { forward: true });   // chat fechado no jogo: clique volta a atravessar
     }
   });

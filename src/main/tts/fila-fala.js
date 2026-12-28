@@ -86,6 +86,7 @@ function _preGera() {
 
 function _ordena() { _fila.sort((a, b) => a.prio - b.prio || a.seq - b.seq); }
 function _expirou(item) { return Date.now() - item.criado > VALIDADE_MS[item.prio]; }
+function _balaoNoMudo() { try { return require('../config-store').get('dudu.mudoBalao', true) !== false; } catch (e) { return true; /* esperado: fora do app */ } }
 function _encerra(item, r) { if (item && !item.fim) { item.fim = true; try { item.resolve(r); } catch (_) { /* esperado: a promessa já tinha sido resolvida */ } } }
 
 /**
@@ -99,13 +100,15 @@ function falar(texto, opts = {}) {
   const t = String(texto || '').trim();
   if (!t) return Promise.resolve({ falou: false, motivo: 'vazio' });
   const prio = PRIO[opts.prioridade] != null ? PRIO[opts.prioridade] : PRIO.comentario;
-  /* mudo (botão da barra / "cala a boca"): comentário automático nem aparece; o que você pediu sai só escrito */
-  let mudo = false; try { mudo = require('../features/mudo').get(); } catch (_e) { _avisaErro('fila-fala:103', _e); }
-  if (mudo && prio !== PRIO.resposta) return Promise.resolve({ falou: false, motivo: 'mudo' });
+  /* mudo (botão da barra / "cala a boca"): sem voz. 28/12 (pedido do Lucas: "se ele estiver mutado, faça com que ele
+   * apareça com um balão de fala na tela, sempre que for falar"): tudo que ele ia falar sai num balão. Para voltar ao
+   * jeito antigo (comentário automático some no mudo), config dudu.mudoBalao = false. */
+  let mudo = false; try { mudo = require('../features/mudo').get(); } catch (_e) { _avisaErro('fila-fala:106', _e); }
+  if (mudo && prio !== PRIO.resposta && !_balaoNoMudo()) return Promise.resolve({ falou: false, motivo: 'mudo' });
   /* desenhando concentrado (programa de desenho em tela cheia/maximizado): comentário automático espera; o que você
    * pediu, alertas/lembretes e os comentários do próprio desenho continuam */
   if (prio >= PRIO.comentario && opts.origem !== 'desenho') {
-    let q = false; try { q = require('../features/modo-desenho').concentrado(); } catch (_e) { _avisaErro('fila-fala:108', _e); }
+    let q = false; try { q = require('../features/modo-desenho').concentrado(); } catch (_e) { _avisaErro('fila-fala:111', _e); }
     if (q) return Promise.resolve({ falou: false, motivo: 'desenhando' });
   }
   // a mesma frase já está na fila ou tocando: não repete
@@ -126,7 +129,7 @@ function falar(texto, opts = {}) {
 
 function _interrompe() {
   const w = _d().janela();
-  try { if (w && !w.isDestroyed()) w.webContents.send('tts:parar'); } catch (_e) { _avisaErro('fila-fala:129', _e); }
+  try { if (w && !w.isDestroyed()) w.webContents.send('tts:parar'); } catch (_e) { _avisaErro('fila-fala:132', _e); }
   if (_esperaFim) { clearTimeout(_esperaFim.timer); const r = _esperaFim.resolve; _esperaFim = null; r('cortado'); }
   if (_atual) { _atual.cortado = true; }
 }
@@ -170,11 +173,12 @@ async function _toca(item) {
   let balaoMostrado = false;
   const mostraBalao = () => {
     if (balaoMostrado || !item.balao) return; balaoMostrado = true;
-    if (item.say) { try { item.say(item.texto, item.humor, false, Math.max(dur, 4000)); } catch (_e) { _avisaErro('fila-fala:173', _e); } }
+    if (item.say) { try { item.say(item.texto, item.humor, false, Math.max(dur, 4000)); } catch (_e) { _avisaErro('fila-fala:176', _e); } }
     else d.balao(item.texto, item.humor, Math.max(dur, 4000));
   };
   // voz desligada: só o balão
-  let mudo = false; try { mudo = require('../features/mudo').get(); } catch (_e) { _avisaErro('fila-fala:177', _e); }
+  let mudo = false; try { mudo = require('../features/mudo').get(); } catch (_e) { _avisaErro('fila-fala:180', _e); }
+  if (mudo && _balaoNoMudo() && !item.say) item.balao = true;   // no mudo o balão aparece mesmo quando a fala ia só pela voz
   if (d.config.get('tts.enabled', true) === false || mudo) { mostraBalao(); return { falou: true, motivo: mudo ? 'mudo' : 'sem-voz' }; }
   _gera(item);
   const tBalao = setTimeout(mostraBalao, BALAO_ANTES_MS);

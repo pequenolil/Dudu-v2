@@ -17,7 +17,8 @@
     xp: 'brilho', w7: 'brilho', w7t: 'brilho', aero: 'brilho', oasis: 'brilho', prata: 'brilho', aqua: 'brilho', vidro: 'brilho', capri: 'brilho', eco: 'brilho',
     cyber: 'neon', cmin: 'neon', retrowave: 'neon', miami: 'neon', technozen: 'neon', vhs: 'neon', aurora: 'neon',
     papel: 'tinta', castelo: 'tinta', mononoke: 'tinta', garden: 'tinta', tatami: 'tinta', quadra: 'tinta', chaveiro: 'tinta', mosaico: 'tinta', bocchi: 'tinta', bocchil: 'tinta',
-    gameboy: 'pixel'
+    gameboy: 'pixel', autom: 'bloco',
+    xprosa: 'brilho', estrela: 'brilho', riacho: 'brilho', sigilo: 'brilho', penas: 'brilho', nanquim: 'brilho', indigo: 'brilho', galax: 'brilho', lilas: 'brilho', sepia: 'brilho'
   };
 
   var TIPOS = [

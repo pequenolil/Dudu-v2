@@ -264,6 +264,15 @@ function executarGit(raiz, versao) {
   try {
     // git add .
     execSync('git add .', { cwd: raiz, stdio: 'pipe' });
+    /* 28/12 (push recusado: o Eizou portátil de 143 MB em dist-bancada entrou no commit): o GitHub não aceita
+     * arquivo acima de 100 MB — tira do commit qualquer arquivo grande e avisa no log, em vez de travar o push */
+    try {
+      const novos = execSync('git diff --cached --name-only -z', { cwd: raiz, stdio: 'pipe' }).toString('utf8').split('\0').filter(Boolean);
+      for (const f of novos) {
+        let tam = 0; try { tam = fs.statSync(path.join(raiz, f)).size; } catch (_e) { continue; /* esperado: arquivo apagado no commit */ }
+        if (tam > 95 * 1024 * 1024) { execSync('git rm --cached -q -- "' + f.replace(/"/g, '') + '"', { cwd: raiz, stdio: 'pipe' }); console.warn('[release] arquivo grande fora do commit (' + Math.round(tam / 1048576) + ' MB): ' + f); }
+      }
+    } catch (e) { require('../utils/aviso-erro').avisa('release-publisher:275', e); }
     
     // git commit
     execSync(`git commit -m "release: v${versao}"`, { cwd: raiz, stdio: 'pipe' });
@@ -286,6 +295,18 @@ function executarGit(raiz, versao) {
  * @param {string} versao - Nova versão
  * @param {Function} onConclusao - Callback quando terminar
  */
+/* em que pé está a publicação (comando "status atualização") */
+let _est = { etapa: '', versao: '', inicio: 0, fim: 0, msg: '' };
+function _etapa(etapa, extra) { _est = Object.assign({}, _est, { etapa }, extra || {}); if (etapa === 'pronto' || etapa === 'erro') _est.fim = Date.now(); }
+const _ETAPAS = { preparando: 'preparando', testes: 'rodando os testes', git: 'fazendo commit e push', compilando: 'compilando o instalador', enviando: 'enviando o instalador para o GitHub' };
+function statusTexto() {
+  const e = _est; if (!e.etapa) return 'Nenhuma publicação desde que o Du-Du abriu.';
+  const min = (ms) => { const m = Math.max(0, Math.round(ms / 60000)); return m < 1 ? 'menos de 1 min' : m + ' min'; };
+  if (e.etapa === 'pronto') return 'A v' + e.versao + ' foi publicada no GitHub há ' + min(Date.now() - e.fim) + ' (levou ' + min(e.fim - e.inicio) + ').';
+  if (e.etapa === 'erro') return 'A publicação' + (e.versao ? ' da v' + e.versao : '') + ' deu erro há ' + min(Date.now() - e.fim) + ': ' + (e.msg || 'sem detalhe') + '.';
+  return 'Publicando' + (e.versao ? ' a v' + e.versao : '') + ': ' + (_ETAPAS[e.etapa] || e.etapa) + ' (começou há ' + min(Date.now() - e.inicio) + ').';
+}
+
 function executarBuilder(raiz, versao, onConclusao) {
   // Pega o token atualizado do Registro (se necessário)
   const token = getGithubToken();
@@ -308,6 +329,7 @@ function executarBuilder(raiz, versao, onConclusao) {
   
   processo.stdout.on('data', (data) => {
     saida += data.toString();
+    if (_est.etapa === 'compilando' && /uploading|publishing/i.test(String(data))) _etapa('enviando');
   });
   
   processo.stderr.on('data', (data) => {
@@ -381,6 +403,7 @@ async function publicar(descricao) {
   const raiz = path.join(__dirname, '..', '..', '..');
   
   notificar('Preparando publicação…', 'animado');
+  _est = { etapa: 'preparando', versao: '', inicio: Date.now(), fim: 0, msg: '' };
 
   // Cópia dos dois arquivos para desfazer se os testes falharem. Antes era "git checkout", que também apagava
   // mudanças ainda não commitadas (ex.: a nota de release escrita à mão).
@@ -393,6 +416,7 @@ async function publicar(descricao) {
     // 2. Incrementar versão
     const { versaoAntiga, versaoNova } = incrementarVersao(raiz);
     notificar(`Versão incrementada: ${versaoAntiga} → ${versaoNova}`, 'ok');
+    _etapa('testes', { versao: versaoNova });
     
     // 3. Adicionar nota de release
     adicionarNota(raiz, versaoNova, descricao);
@@ -407,6 +431,7 @@ async function publicar(descricao) {
       try { if (copiaNotas) fs.writeFileSync(notasPath, copiaNotas); } catch (_) {}
       
       const linhasErro = resultadoTestes.saida.split('\n').filter(l => /FALHA|ERRO|Error/i.test(l)).slice(0, 3);
+      _etapa('erro', { msg: 'os testes falharam' });
       return {
         error: 'Testes falharam! Corrija os erros antes de publicar.\n' + linhasErro.join('\n'),
         humor: 'erro'
@@ -414,11 +439,13 @@ async function publicar(descricao) {
     }
     
     notificar('Testes passaram! Fazendo commit e push…', 'feliz');
+    _etapa('git');
     
     // 5. Git add, commit, push
     const resultadoGit = executarGit(raiz, versaoNova);
     
     if (!resultadoGit.sucesso) {
+      _etapa('erro', { msg: 'erro no git: ' + resultadoGit.erro });
       return {
         error: 'Erro no git: ' + resultadoGit.erro,
         humor: 'erro'
@@ -426,9 +453,11 @@ async function publicar(descricao) {
     }
     
     notificar('Código enviado ao GitHub. Compilando instalador…', 'animado');
+    _etapa('compilando');
     
     // 6. Executar electron-builder em segundo plano
     executarBuilder(raiz, versaoNova, (resultado) => {
+      _etapa(resultado.sucesso ? 'pronto' : 'erro', { msg: resultado.sucesso ? '' : (resultado.erro || 'o instalador não compilou') });
       if (resultado.sucesso) {
         notificar(`Atualização v${resultado.versao} publicada no GitHub!`, 'feliz');
       } else {
@@ -443,6 +472,7 @@ async function publicar(descricao) {
     };
     
   } catch (err) {
+    _etapa('erro', { msg: err.message });
     return {
       error: 'Erro ao publicar: ' + err.message,
       humor: 'erro'
@@ -461,6 +491,7 @@ function parseComando(texto) {
   
   // Remove pontuação final
   const limpo = t.replace(/[.!?,]+$/, '');
+  if (/^(?:du ?du )?(?:status|estado|como (?:est[aá]|t[aá]))(?: d[ao]| a| o)? (?:atualiza[cç][aã]o|publica[cç][aã]o|update)$/.test(limpo)) return { tipo: 'status' };
   
   // Padrões: "upar atualização", "publicar atualização", "subir atualização"
   const match = limpo.match(/^(?:du ?du )?(?:upar|publicar|subir)(?: a)? atualiza[cç][aã]o(?:\s*:\s*(.+))?$/);
@@ -484,6 +515,7 @@ async function handleCommand(texto) {
   const cmd = parseComando(texto);
   if (!cmd) return null;
   
+  if (cmd.tipo === 'status') return { msg: statusTexto(), humor: 'ok', semUso: true };
   if (cmd.tipo === 'publicar') {
     return await publicar(cmd.descricao);
   }
@@ -494,6 +526,7 @@ async function handleCommand(texto) {
 module.exports = {
   handleCommand,
   parseComando,
+  statusTexto,
   isDevEnvironment,
   hasGithubToken,
   _incrementarVersao: incrementarVersao

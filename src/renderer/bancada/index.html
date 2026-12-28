@@ -9,13 +9,14 @@
      ícones, ferramentas à esquerda, painéis com título à direita, linha do tempo embaixo. Ícones e cores próprios.
      Não segue o estilo da barra do Du-Du (programa de trabalho, visual neutro). Lógica em bancada.js e ref.js. -->
 <link rel="stylesheet" href="bancada.css">
+<link rel="stylesheet" href="compacto.css"><!-- modo compacto (28/12): apagar esta linha e a do compacto.js tira -->
 <script src="../shared/pergunta.js"></script>
 <script src="../shared/sons-ui.js" data-prog="bancada" data-auto="1"></script>
 </head>
 <body>
 <nav id="menu" aria-label="Menu">
   <div class="mi"><span>Arquivo</span><div class="sub">
-    <button data-cmd="novo">Novo…<kbd>Ctrl+N</kbd></button><button data-cmd="abrir">Abrir…<kbd>Ctrl+O</kbd></button><button data-cmd="abrirFora">Abrir de outra pasta…</button><div class="recTit">Recentes</div><div id="recentes"></div><hr><button data-cmd="gifQuadros">Abrir GIF em quadros…</button><button data-cmd="video">Vídeo → quadros (app Quadros)…</button><button data-cmd="cenasVideo">Achar cenas com movimento num vídeo…</button><button data-cmd="copias">Cópias de segurança…</button>
+    <button data-cmd="novo">Novo…<kbd>Ctrl+N</kbd></button><button data-cmd="abrir">Abrir…<kbd>Ctrl+O</kbd></button><button data-cmd="abrirFora">Abrir de outra pasta…</button><div class="recTit">Recentes</div><div id="recentes"></div><hr><button data-cmd="gravarTela">Gravar a tela → GIF (até 2 min)…</button><button data-cmd="gifQuadros">Abrir GIF em quadros…</button><button data-cmd="video">Vídeo → quadros (app Quadros)…</button><button data-cmd="cenasVideo">Achar cenas com movimento num vídeo…</button><button data-cmd="copias">Cópias de segurança…</button>
     <button data-cmd="salvar">Salvar<kbd>Ctrl+S</kbd></button><button data-cmd="salvarComo">Salvar como…<kbd>Ctrl+Shift+S</kbd></button><hr>
     <button data-cmd="exp-gif">Exportar GIF…</button><button data-cmd="exp-mp4">Exportar vídeo MP4…</button><button data-cmd="exp-png">Exportar sequência de PNG…</button><button data-cmd="exp-mais">Exportar (WebM, APNG, folha de sprites, tamanho…)…</button><hr>
     <button data-cmd="pasta">Abrir a pasta dos projetos</button><button data-cmd="fechaAba">Fechar este projeto<kbd>Ctrl+W</kbd></button></div></div>
@@ -27,7 +28,7 @@
     <span class="msub">Transformar ›<span class="sub2"><button data-cmd="trH">Espelhar na horizontal</button><button data-cmd="trV">Espelhar na vertical</button><button data-cmd="trD">Girar 90° à direita</button><button data-cmd="trE">Girar 90° à esquerda</button><button data-cmd="mover">Mudar tamanho e lugar<kbd>Ctrl+T</kbd></button></span></span><hr>
     <button data-cmd="resolucao">Mudar a resolução da imagem…</button><button data-cmd="papel">Mudar o tamanho do papel…</button><button data-cmd="recortaSel">Recortar o papel na seleção</button>
     <span class="msub">Girar / espelhar o papel ›<span class="sub2"><button data-cmd="pD">Girar 90° à direita</button><button data-cmd="pE">Girar 90° à esquerda</button><button data-cmd="p180">Girar 180°</button><button data-cmd="pH">Espelhar na horizontal</button><button data-cmd="pV">Espelhar na vertical</button></span></span><hr>
-    <button data-cmd="limpaHist">Limpar o histórico de desfazer</button><button data-cmd="corTela">Pegar cor da tela…</button></div></div>
+    <button data-cmd="tamMenos">Pincel menor<kbd>[</kbd></button><button data-cmd="tamMais">Pincel maior<kbd>]</kbd></button><hr><button data-cmd="limpaHist">Limpar o histórico de desfazer</button><button data-cmd="corTela">Pegar cor da tela…</button></div></div>
   <div class="mi"><span>Animação</span><div class="sub">
     <button data-cmd="qNovo">Quadro novo<kbd>Shift+N</kbd></button><button data-cmd="qDup">Duplicar quadro<kbd>Shift+D</kbd></button><button data-cmd="qDel">Apagar quadro</button><hr>
     <button data-cmd="qMais">Durar um quadro a mais<kbd>Alt+↑</kbd></button><button data-cmd="qMenos">Durar um quadro a menos<kbd>Alt+↓</kbd></button><hr>
@@ -63,7 +64,7 @@
   <nav id="ferr" aria-label="Ferramentas"></nav>
   <section id="area"><canvas id="tela"></canvas><div id="info"></div></section>
   <aside id="refPainel" hidden>
-    <div class="ptit">GIF ref<span class="acoes"><button id="rSoltar" title="Soltar este GIF numa janelinha flutuante (dá para ter vários ao mesmo tempo)">Soltar</button><button id="rVideo" title="Separar um vídeo em quadros (app Quadros) e trazer para o Eizou">Vídeo…</button><button id="rAbrir" title="Abrir GIF, vídeo ou imagens">Abrir…</button><button id="rFecha" title="Fechar o GIF ref">✕</button></span></div>
+    <div class="ptit">GIF ref<span class="acoes"><button id="rSoltar" title="Soltar este GIF numa janelinha flutuante (dá para ter vários ao mesmo tempo)">Soltar</button><button id="rVideo" title="Separar um vídeo em quadros (app Quadros) e trazer para o Eizou">Vídeo…</button><button id="rWeb" title="Procurar GIFs e imagens na internet (Sakugabooru, Safebooru, Openverse, Wikimedia) e guardar">Internet…</button><button id="rAbrir" title="Abrir GIF, vídeo ou imagens">Abrir…</button><button id="rFecha" title="Fechar o GIF ref">✕</button></span></div>
     <div id="refTela"><canvas id="refCv"></canvas><div id="refVazio">Solte aqui um GIF, um vídeo ou imagens<br><small>ou clique em Abrir…</small></div></div>
     <div class="refCtl">
       <button id="rPrev" class="ic" title="Quadro anterior (←)"><svg viewBox="0 0 24 24"><path d="M6 5v14M18 5l-9 7 9 7z"/></svg></button><button id="rPlay" class="ic" title="Tocar (Espaço com o mouse aqui)"><svg viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></svg></button><button id="rProx" class="ic" title="Próximo quadro (→)"><svg viewBox="0 0 24 24"><path d="M18 5v14M6 5l9 7-9 7z"/></svg></button>
@@ -102,6 +103,7 @@
 <footer id="tira">
   <div class="ptit">Linha do tempo</div>
   <div class="tiraCtl">
+    <select id="animSel" title="Animações deste projeto (cada uma com os seus desenhos; as camadas são as mesmas)"></select>
     <button id="tPlay" class="ic" title="Tocar a animação (Enter)"><svg viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></svg></button>
     <label>FPS <input type="number" id="fps" min="1" max="60" value="12"></label>
     <label class="chk"><input type="checkbox" id="loop" checked> Repetir</label>
@@ -140,7 +142,17 @@
 </div><div class="fim"><button id="ajFecha">Fechar</button></div></div></div>
 <div id="msg"></div>
 <script src="ref.js"></script>
+<script src="corpo.js"></script>
 <script src="pinceis.js"></script>
 <script src="bancada.js"></script>
+<script src="compacto.js"></script>
+<!-- Extras do Eizou (28/12): cada ferramenta nova é um módulo à parte. Para tirar uma, apague a linha dela (ou desligue em Layout › Módulos). -->
+<script src="extras/nucleo.js"></script>
+<script src="extras/camera.js"></script>
+<script src="extras/composicao.js"></script>
+<script src="extras/perspectiva.js"></script>
+<script src="extras/perspectiva-objetos.js"></script>
+<script src="extras/perspectiva-detectar.js"></script>
+<script src="extras/reguas.js"></script>
 </body>
 </html>

@@ -75,6 +75,20 @@ function _limpaLinha(l, ids) {
   return o;
 }
 
+/** Tira um mural da lista (vai para <murais>\lixeira, não some do disco). O "Meu mural" (geral) fica. */
+function apagar(id) {
+  id = String(id || '');
+  if (!idOk(id)) return { ok: false, msg: 'Mural inválido.' };   // o geral também: volta vazio como "Meu mural"
+  try {
+    const lix = path.join(pasta(), 'lixeira');
+    fs.mkdirSync(lix, { recursive: true });
+    if (fs.existsSync(arq(id))) fs.renameSync(arq(id), path.join(lix, id + '-' + Date.now() + '.json'));
+    try { fs.unlinkSync(arq(id) + '.bak'); } catch (e) { /* esperado: sem cópia .bak */ }
+    try { require('./obsidian').esqueceMural(id); } catch (e) { _avisaErro('mural:87', e); }
+    return { ok: true };
+  } catch (e) { _avisaErro('mural:89', e); return { ok: false, msg: 'Não consegui apagar.' }; }
+}
+
 function ler(id) {
   id = idOk(String(id || '')) ? String(id) : 'geral';
   const m = dados.ler(arq(id), null);
@@ -94,14 +108,21 @@ function gravar(id, m) {
   const img = (l) => l.filter((c) => c && c.tipo === 'imagem').length;
   const n = img(cartoes) - img(antes.cartoes);
   if (n > 0) _diario('mural', 'pôs ' + (n === 1 ? '1 imagem' : n + ' imagens') + ' no mural “' + novo.nome + '”');
-  try { require('./obsidian').agenda('nebulosa'); } catch (e) { _avisaErro('mural:97', e); }   // manda pro Obsidian, se ligado
+  try { require('./obsidian').agenda('nebulosa'); } catch (e) { _avisaErro('mural:111', e); }   // manda pro Obsidian, se ligado
   return { ok: true, atualizado: novo.atualizado };
 }
 
 function lista() {
   let nomes = [];
-  try { nomes = fs.readdirSync(pasta()).filter((f) => /\.json$/.test(f) && !/\.(?:tmp|bak)/.test(f)); } catch (e) { _avisaErro('mural:103', e); }
-  return nomes.map((f) => { const m = ler(f.slice(0, -5)); return { id: m.id, nome: m.nome, n: m.cartoes.length, atualizado: m.atualizado }; })
+  try { nomes = fs.readdirSync(pasta()).filter((f) => /\.json$/.test(f) && !/\.(?:tmp|bak)/.test(f)); } catch (e) { _avisaErro('mural:117', e); }
+  /* capas: as primeiras imagens (como as pastas do Pinterest), ou a primeira cor/nota se não tiver imagem */
+  const capaDe = (m) => {
+    const imgs = m.cartoes.filter((c) => c && c.tipo === 'imagem' && typeof c.src === 'string').slice(0, 4).map((c) => c.src);
+    const cor = (m.cartoes.find((c) => c && c.tipo === 'cor' && c.cor) || {}).cor || null;
+    const nota = (m.cartoes.find((c) => c && (c.tipo === 'nota' || c.tipo === 'titulo') && c.texto) || {}).texto || '';
+    return { capas: imgs, cor, nota: String(nota).slice(0, 120), imagens: m.cartoes.filter((c) => c && c.tipo === 'imagem').length };
+  };
+  return nomes.map((f) => { const m = ler(f.slice(0, -5)); return Object.assign({ id: m.id, nome: m.nome, n: m.cartoes.length, atualizado: m.atualizado }, capaDe(m)); })
     .filter((m) => !/^m-/.test(m.id)).sort((a, b) => b.atualizado - a.atualizado);
 }
 
@@ -118,7 +139,7 @@ let _miniDe = (dest) => {
     const mini = dest.replace(/\.[a-z0-9]+$/i, '') + '_v.jpg';
     if (!fs.existsSync(mini)) fs.writeFileSync(mini, (width >= height ? im.resize({ width: 1600, quality: 'good' }) : im.resize({ height: 1600, quality: 'good' })).toJPEG(86));
     return require('url').pathToFileURL(mini).href;
-  } catch (e) { _avisaErro('mural:121', e); return null; }
+  } catch (e) { _avisaErro('mural:142', e); return null; }
 };
 /** Copia uma imagem/arquivo solto no mural para a pasta do mural. Devolve { ok, src, nome, tam, imagem }. */
 function guardaArquivo(caminho) {
@@ -134,7 +155,7 @@ function guardaArquivo(caminho) {
     const imagem = /^\.(?:png|jpe?g|gif|webp|bmp|avif|svg)$/.test(ext);
     const orig = require('url').pathToFileURL(dest).href, mini = imagem ? _miniDe(dest) : null;
     return { ok: true, src: mini || orig, orig: mini ? orig : undefined, nome: path.basename(caminho), tam: st.size, imagem };
-  } catch (e) { _avisaErro('mural:137', e); return { ok: false, msg: 'Não consegui copiar o arquivo.' }; }
+  } catch (e) { _avisaErro('mural:158', e); return { ok: false, msg: 'Não consegui copiar o arquivo.' }; }
 }
 
 /** Imagem arrastada de um site (endereço http/https ou data:image): baixa (só se for imagem de verdade, pelo
@@ -148,7 +169,7 @@ async function guardaUrl(url, referer) {
     if (!fs.existsSync(dest)) fs.writeFileSync(dest, r.buf);
     const orig = require('url').pathToFileURL(dest).href, mini = _miniDe(dest);
     return { ok: true, src: mini || orig, orig: mini ? orig : undefined, nome: r.nome || path.basename(dest), tam: r.buf.length, imagem: true };
-  } catch (e) { _avisaErro('mural:151', e); return { ok: false, msg: 'Não consegui baixar a imagem.' }; }
+  } catch (e) { _avisaErro('mural:172', e); return { ok: false, msg: 'Não consegui baixar a imagem.' }; }
 }
 
 /** Abre a janela do mural (cria o arquivo na 1ª vez com o nome certo). */
@@ -160,5 +181,5 @@ function abrir(id = 'geral') {
 
 const novoIdFilho = () => 'm-' + Date.now().toString(36) + crypto.randomBytes(3).toString('hex');
 
-module.exports = { ler, gravar, lista, abrir, guardaArquivo, guardaUrl, nomePadrao, novoIdFilho, TIPOS,
+module.exports = { ler, gravar, lista, apagar, abrir, guardaArquivo, guardaUrl, nomePadrao, novoIdFilho, TIPOS,
   _teste: { base: (f) => { _base = f; }, diario: (f) => { _diario = f; }, mini: (f) => { _miniDe = f; } } };

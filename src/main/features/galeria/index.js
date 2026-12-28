@@ -135,7 +135,7 @@ function _compacto(i) {
   const ia = i.ia || {};
   return {
     id: i.id, fonte: i.fonte, nome: i.nome, ext: i.ext, w: i.w || 0, h: i.h || 0, tam: i.tam || 0,
-    estrelas: i.estrelas || 0, marcada: !!i.ia, semMini: !!i.semMini, anim: i.animado === true,
+    estrelas: i.estrelas || 0, marcada: !!i.ia, semMini: !!i.semMini, anim: i.animado === true, video: !!i.video, dur: i.video ? i.dur || 0 : undefined,
     tags: tg().tagsDe(i).slice(0, 6),
     cor: (i.cores && i.cores[0] && i.cores[0].c) || null
   };
@@ -172,6 +172,9 @@ function miniaturaArquivo(id) {
  * renomear um arquivo muda a data da pasta no Windows). `agora` recebe as datas desta passada. `fora(pasta)` diz se a
  * pasta fica de fora (ignorada ou oculta); as imagens dela não são vistas, então saem da Galeria no fim da passada.
  */
+/* vídeos na Galeria (28/12, galeria/videos.js): entram junto das imagens; a 1ª vez com vídeos olha todas as pastas */
+const _vid = () => require('./videos');
+let _comVideos = true;
 async function* _anda(raiz, antes, agora, fora) {
   const pilha = [raiz];
   while (pilha.length) {
@@ -186,7 +189,7 @@ async function* _anda(raiz, antes, agora, fora) {
       if (e.name.startsWith('.') || e.name === 'node_modules' || e.name.startsWith('$')) continue;
       const p = path.join(d, e.name);
       if (e.isDirectory()) { if (!/\.library$/i.test(e.name)) pilha.push(p); }   // biblioteca do Eagle: vem pela API, não pela pasta
-      else if (!igual && e.isFile() && img.EXT_IMG.test(e.name)) yield p;
+      else if (!igual && e.isFile() && (img.EXT_IMG.test(e.name) || (_comVideos && _vid().EXT_VID.test(e.name)))) yield p;
     }
     if (igual) yield { pulou: d };
   }
@@ -196,7 +199,9 @@ const _arqDatas = () => path.join(banco.dir(), 'pastas.json');
 let _datas = null;
 function _datasDe(raiz) {
   if (!_datas) { const o = require('../../dados').ler(_arqDatas(), null); _datas = o && typeof o === 'object' ? o : {}; }
-  return _datas[raiz.toLowerCase()] || null;
+  const d = _datas[raiz.toLowerCase()] || null;
+  if (d && _comVideos && !d.__videos) return null;   // ainda não procurou vídeos nesta pasta: passa por todas uma vez
+  return d;
 }
 function _guardaDatas(raiz, d) {
   if (!_datas) _datasDe(raiz);
@@ -224,10 +229,10 @@ async function _ocultasDoWindows(raiz) {
         /* chcp 65001: nomes com acento saem certos. Sem nenhuma oculta o dir termina com erro ("não encontrado"): lista vazia */
         require('child_process').execFile('cmd.exe', ['/d', '/s', '/c', 'chcp 65001>nul & dir /s /b /a:dh "' + raiz + '"'],
           { windowsVerbatimArguments: true, windowsHide: true, timeout: 60000, maxBuffer: 64 * 1024 * 1024, encoding: 'utf8' },
-          (e, out) => { if (e && e.killed) _avisaErro('galeria:227', e); res(out || ''); });
+          (e, out) => { if (e && e.killed) _avisaErro('galeria:232', e); res(out || ''); });
       });
     }
-  } catch (e) { _avisaErro('galeria:230', e); }
+  } catch (e) { _avisaErro('galeria:235', e); }
   const lista = String(saida).split(/\r?\n/).map((l) => l.trim()).filter((l) => l && path.isAbsolute(l)).map((l) => path.resolve(l));
   _ocultasCache.set(k, { t: Date.now(), lista });
   return lista;
@@ -422,9 +427,17 @@ async function _processa(arq, raiz) {
     if (ant.raiz !== raiz || !Array.isArray(ant.tagsAuto) || String(ta) !== String(ant.tagsAuto)) { ant.raiz = raiz; ant.tagsAuto = ta || []; banco.poe(ant); }
     return id;
   }
-  const dim = img.dimensoes(arq);
-  _processa.novo = true; _processa.mp = dim ? (dim.w * dim.h) / 1e6 : 0;
-  const mini = await img.miniatura(arq, 320);
+  const ehVideo = _vid().EXT_VID.test(arq);
+  let dim = ehVideo ? null : img.dimensoes(arq), mini = null, dur = 0;
+  _processa.novo = true;
+  if (ehVideo) {   // um quadro, o tamanho e a duração numa chamada só do ffmpeg
+    const q = await _vid().quadro(arq, 320);
+    if (q.jpg) { const ni = require('electron').nativeImage.createFromBuffer(q.jpg); if (ni && !ni.isEmpty()) mini = ni; }
+    if (q.w && q.h) dim = { w: q.w, h: q.h }; else if (mini) dim = mini.getSize() && { w: mini.getSize().width, h: mini.getSize().height };
+    dur = q.dur || 0;
+  }
+  _processa.mp = dim ? (dim.w * dim.h) / 1e6 : 0;
+  if (!ehVideo) mini = await img.miniatura(arq, 320);
   let an = { hash: null, cores: [] };
   if (mini) {
     try { await fs.promises.writeFile(banco.miniaturaPath(id), mini.toJPEG(82)); } catch (_) {}
@@ -436,6 +449,7 @@ async function _processa(arq, raiz) {
     w: dim ? dim.w : (ant && ant.w) || 0, h: dim ? dim.h : (ant && ant.h) || 0,
     tam: st.size, mtime, hash: an.hash, cores: an.cores, semMini: !mini
   });
+  if (ehVideo) { item.video = true; item.dur = dur; } else { delete item.video; delete item.dur; }
   item.tagsAuto = _tagsDaPasta(arq, raiz);
   if (!ant) {   // imagem nova vinda do Pinterest: título vira o nome, descrição vira a nota, link do pin fica guardado
     const pin = _pinDoArquivo(arq);
@@ -456,6 +470,7 @@ function indexarPasta(raiz, opc = {}) {
     const vistos = new Set();
     let feitos = 0, novos = 0, completo = true;
     const v0 = banco.versao();
+    _comVideos = _vid().ligado();
     /* rápido (padrão): subpastas que não mudaram desde a última vez são puladas. Completo: "Reindexar" */
     const antes = opc.completo ? null : _datasDe(raiz);
     const agora = {};
@@ -480,7 +495,7 @@ function indexarPasta(raiz, opc = {}) {
     } catch (e) { completo = false; console.error('[galeria] indexar', raiz, e && e.message); }
     finally {
       if (completo) for (const i of banco.todos()) if (i.fonte === 'pasta' && i.raiz === raiz && !vistos.has(i.id)) banco.tira(i.id);
-      if (completo) _guardaDatas(raiz, agora);
+      if (completo) { if (_comVideos) agora.__videos = 1; _guardaDatas(raiz, agora); }
       _indexando.delete(raiz);
       _progresso = _indexando.size ? _progresso : null;
       try { _recuperaPins(); } catch (_) {}
@@ -507,7 +522,7 @@ function _vigia(raiz) {
         }, 5000);
         return;
       }
-      if (nome && !img.EXT_IMG.test(String(nome))) return;
+      if (nome && !img.EXT_IMG.test(String(nome)) && !(_comVideos && _vid().EXT_VID.test(String(nome)))) return;
       clearTimeout(_timersPasta.get(raiz));
       _timersPasta.set(raiz, setTimeout(() => indexarPasta(raiz), 4000));
     });
@@ -801,6 +816,7 @@ function _filtra(q) {
     if (q.colecao && !(i.colecoes || []).includes(q.colecao)) return false;
     if (q.estilo && !require('./estilos').tem(i.id, String(q.estilo))) return false;   // categoria Estilo (CLIP)
     if (q.animado === true && i.animado !== true) return false;   // aba GIFs: só os que mexem
+    if (q.video === true && !i.video) return false;   // aba Vídeos (28/12)
     if (tag || com.length || sem.length) {
       const ts = new Set(tg().tagsDe(i).map(_norm));
       if (tag && !ts.has(atual(tag))) return false;
@@ -1424,7 +1440,7 @@ function marcaGifs() {
     let n = 0, mudou = false;
     const L = banco.todos().filter((i) => _extN(i.ext) === 'gif' && i.animado === undefined);
     for (const i of L) {
-      let arq = null; try { arq = i.fonte === 'pasta' ? i.path : arquivo(i.id); } catch (e) { _avisaErro('galeria:1427', e); }
+      let arq = null; try { arq = i.fonte === 'pasta' ? i.path : arquivo(i.id); } catch (e) { _avisaErro('galeria:1443', e); }
       const a = arq ? _gifAnimado(arq) : null;
       if (a !== null) { i.animado = a; banco.poe(i); mudou = true; }
       if (++n % 25 === 0) await new Promise((r) => setImmediate(r));
@@ -1435,7 +1451,7 @@ function marcaGifs() {
   return _gifRodando;
 }
 /** Caminho do arquivo de uma imagem (para abrir na Bancada ou no Quadros de vídeo). */
-function caminhoDe(id) { const i = banco.pega(String(id || '')); if (!i) return null; let p = null; try { p = i.fonte === 'pasta' ? i.path : arquivo(i.id); } catch (e) { _avisaErro('galeria:1438', e); } return p && fs.existsSync(p) ? p : null; }
+function caminhoDe(id) { const i = banco.pega(String(id || '')); if (!i) return null; let p = null; try { p = i.fonte === 'pasta' ? i.path : arquivo(i.id); } catch (e) { _avisaErro('galeria:1454', e); } return p && fs.existsSync(p) ? p : null; }
 function colecoes() {
   const n = new Map();
   for (const i of banco.todos()) for (const c of i.colecoes || []) n.set(c, (n.get(c) || 0) + 1);
@@ -1836,7 +1852,7 @@ function init() {
   setTimeout(() => {
     try { if (_renomeiaPins() + _recuperaPins()) _avisa('itens'); } catch (_) {}
     try { require('./extensoes').atualizar(); } catch (_) {}   // extensões do navegador: cópia acompanha a versão do Du-Du
-    marcaGifs().catch((e) => _avisaErro('galeria:1839', e));   // GIFs novos: parado ou animado
+    marcaGifs().catch((e) => _avisaErro('galeria:1855', e));   // GIFs novos: parado ou animado
     for (const r of _pastas()) { const raiz = path.resolve(r); _vigia(raiz); indexarPasta(raiz); }
     sincronizarEagle();
     try { require('./marcador').init(); } catch (e) { console.error('[galeria] marcador:', e && e.message); }

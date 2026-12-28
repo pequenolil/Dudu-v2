@@ -25,7 +25,7 @@ checa('desliga de novo', M.get() === false && enviados[enviados.length - 1][1] =
 Module._load = orig;
 
 const fila = fs.readFileSync(path.join(RAIZ, 'src/main/tts/fila-fala.js'), 'utf8');
-checa('fila de falas: no mudo, comentário automático some e resposta sai sem voz', /if \(mudo && prio !== PRIO\.resposta\) return/.test(fila) && /tts\.enabled', true\) === false \|\| mudo\)/.test(fila));
+checa('fila de falas: no mudo, sai sem voz e tudo vira balão (dudu.mudoBalao, padrão ligado)', /if \(mudo && prio !== PRIO\.resposta && !_balaoNoMudo\(\)\) return/.test(fila) && /mudo && _balaoNoMudo\(\) && !item\.say\) item\.balao = true/.test(fila) && /tts\.enabled', true\) === false \|\| mudo\)/.test(fila) && /dudu\.mudoBalao', true\) !== false/.test(fila));
 const reg = fs.readFileSync(path.join(RAIZ, 'src/main/ipc-registry.js'), 'utf8') + fs.readFileSync(path.join(RAIZ, 'src/main/ipc/barra.js'), 'utf8');
 checa('"cala a boca" / "pode falar" usam o mesmo mudo; "silêncio" sozinho segue parando os sons', /parseCalar\(t\)/.test(reg) && /ns === 'silencio' \? null/.test(reg) && /ipcMain\.handle\('mudo:alterna'/.test(reg));
 const X = require(path.join(RAIZ, 'src/main/utils/extras.js'));

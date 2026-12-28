@@ -329,10 +329,85 @@ console.log('5) Chat aberto da barra (simulado)');
   else falha('roda.js', saida.split('\n').filter((l) => /FALHA|Error/.test(l)).slice(0, 3).join(' | '));
 }
 {
+  const r = spawnSync(process.execPath, [path.join(__dirname, 'gravar-tela.js')], { encoding: 'utf8', cwd: RAIZ, timeout: 60000 });
+  const saida = (r.stdout || '') + (r.stderr || '');
+  if (r.status === 0) passa('gravar a tela → GIF no Eizou (gdigrab, tamanho par, rodela e barra) — tests/gravar-tela.js');
+  else falha('gravar-tela.js', saida.split('\n').filter((l) => /FALHA|Error/.test(l)).slice(0, 3).join(' | '));
+}
+{
+  const r = spawnSync(process.execPath, [path.join(__dirname, 'eizou-corpo.js')], { encoding: 'utf8', cwd: RAIZ, timeout: 60000 });
+  const saida = (r.stdout || '') + (r.stderr || '');
+  if (r.status === 0) passa('Eizou › Rastrear o corpo: VitPose numa linha separada, esqueleto no GIF ref e na camada Corpo — tests/eizou-corpo.js');
+  else falha('eizou-corpo.js', saida.split('\n').filter((l) => /FALHA|Error/.test(l)).slice(0, 3).join(' | '));
+}
+{
+  const r = spawnSync(process.execPath, [path.join(__dirname, 'icones-tela.js')], { encoding: 'utf8', cwd: RAIZ, timeout: 60000 });
+  const saida = (r.stdout || '') + (r.stderr || '');
+  if (r.status === 0) passa('tela Ícones: trocar, voltar, pacote .zip, SVG limpo e botões da barra nos estilos novos — tests/icones-tela.js');
+  else falha('icones-tela.js', saida.split('\n').filter((l) => /FALHA|Error/.test(l)).slice(0, 3).join(' | '));
+}
+{
+  const r = spawnSync(process.execPath, [path.join(__dirname, 'galeria-videos.js')], { encoding: 'utf8', cwd: RAIZ, timeout: 60000 });
+  const saida = (r.stdout || '') + (r.stderr || '');
+  if (r.status === 0) passa('galeria: vídeos (miniatura pelo ffmpeg, aba, player) e pasta do Pinterest pelo link — tests/galeria-videos.js');
+  else falha('galeria-videos.js', saida.split('\n').filter((l) => /FALHA|Error/.test(l)).slice(0, 3).join(' | '));
+}
+{
+  const r = spawnSync(process.execPath, [path.join(__dirname, 'mural-extras.js')], { encoding: 'utf8', cwd: RAIZ, timeout: 60000 });
+  const saida = (r.stdout || '') + (r.stderr || '');
+  if (r.status === 0) passa('mural: desenho, vídeo/áudio, comentários, minimapa, páginas, tabelas e PDF — tests/mural-extras.js');
+  else falha('mural-extras.js', saida.split('\n').filter((l) => /FALHA|Error/.test(l)).slice(0, 3).join(' | '));
+}
+{
+  const r = spawnSync(process.execPath, [path.join(__dirname, 'eizou-camera.js')], { encoding: 'utf8', cwd: RAIZ, timeout: 60000 });
+  const saida = (r.stdout || '') + (r.stderr || '');
+  if (r.status === 0) passa('câmera do Eizou: chaves, ritmo, teclas, giro e exportar pela câmera — tests/eizou-camera.js');
+  else falha('eizou-camera.js', saida.split('\n').filter((l) => /FALHA|Error/.test(l)).slice(0, 3).join(' | '));
+  const rvl = spawnSync(process.execPath, [path.join(__dirname, 'voz-local.js')], { encoding: 'utf8', cwd: RAIZ, timeout: 60000 });
+  if (rvl.status === 0) passa('voz local: exportar sem chaves, importar no XTTS de outro PC — tests/voz-local.js');
+  else falha('voz-local.js', ((rvl.stdout || '') + (rvl.stderr || '')).split('\n').filter((l) => /FALHA|Error/.test(l)).slice(0, 3).join(' | '));
+  const rpd = spawnSync(process.execPath, [path.join(__dirname, 'eizou-persp-detectar.js')], { encoding: 'utf8', cwd: RAIZ, timeout: 60000 });
+  if (rpd.status === 0) passa('detectar perspectiva: pontos de fuga, lente, horizonte, giro e 3º ponto — tests/eizou-persp-detectar.js');
+  else falha('eizou-persp-detectar.js', ((rpd.stdout || '') + (rpd.stderr || '')).split('\n').filter((l) => /FALHA|Error/.test(l)).slice(0, 3).join(' | '));
+  const rpo = spawnSync(process.execPath, [path.join(__dirname, 'eizou-persp-objetos.js')], { encoding: 'utf8', cwd: RAIZ, timeout: 60000 });
+  if (rpo.status === 0) passa('objetos de perspectiva: câmera normal/olho de peixe/isométrica, chão, pontos de fuga — tests/eizou-persp-objetos.js');
+  else falha('eizou-persp-objetos.js', ((rpo.stdout || '') + (rpo.stderr || '')).split('\n').filter((l) => /FALHA|Error/.test(l)).slice(0, 3).join(' | '));
+}
+{
+  const r = spawnSync(process.execPath, [path.join(__dirname, 'icones-kit-2000.js')], { encoding: 'utf8', cwd: RAIZ, timeout: 60000 });
+  const saida = (r.stdout || '') + (r.stderr || '');
+  if (r.status === 0) passa('ícones dos programas para Autômato e Anos 2000: todo estilo, todo programa — tests/icones-kit-2000.js');
+  else falha('icones-kit-2000.js', saida.split('\n').filter((l) => /FALHA|Error/.test(l)).slice(0, 3).join(' | '));
+}
+{
+  const r = spawnSync(process.execPath, [path.join(__dirname, 'reguas-elipse.js')], { encoding: 'utf8', cwd: RAIZ, timeout: 60000 });
+  const saida = (r.stdout || '') + (r.stderr || '');
+  if (r.status === 0) passa('régua de elipse: largura e altura no próprio eixo, losango gira, Shift círculo — tests/reguas-elipse.js');
+  else falha('reguas-elipse.js', saida.split('\n').filter((l) => /FALHA|Error/.test(l)).slice(0, 3).join(' | '));
+}
+{
+  const r = spawnSync(process.execPath, [path.join(__dirname, 'eizou-extras.js')], { encoding: 'utf8', cwd: RAIZ, timeout: 60000 });
+  const saida = (r.stdout || '') + (r.stderr || '');
+  if (r.status === 0) passa('Eizou › extras em módulos (câmera, guias, perspectiva): só desenham por cima, desligam sozinhos se derem erro — tests/eizou-extras.js');
+  else falha('eizou-extras.js', saida.split('\n').filter((l) => /FALHA|Error/.test(l)).slice(0, 3).join(' | '));
+}
+{
+  const r = spawnSync(process.execPath, [path.join(__dirname, 'rastro.js')], { encoding: 'utf8', cwd: RAIZ, timeout: 60000 });
+  const saida = (r.stdout || '') + (r.stderr || '');
+  if (r.status === 0) passa('rastro de queda: diz o que o Du-Du fazia quando caiu, sem nome de usuário — tests/rastro.js');
+  else falha('rastro.js', saida.split('\n').filter((l) => /FALHA|Error/.test(l)).slice(0, 3).join(' | '));
+}
+{
   const r = spawnSync(process.execPath, [path.join(__dirname, 'eizou-video.js')], { encoding: 'utf8', cwd: RAIZ, timeout: 60000 });
   const saida = (r.stdout || '') + (r.stderr || '');
   if (r.status === 0) passa('Eizou: vídeo → GIF (metadados do ffmpeg, cenas, recorte) — tests/eizou-video.js');
   else falha('eizou-video.js', saida.split('\n').filter((l) => /FALHA|Error/.test(l)).slice(0, 3).join(' | '));
+}
+{
+  const r = spawnSync(process.execPath, [path.join(__dirname, 'busca-web.js')], { encoding: 'utf8', cwd: RAIZ, timeout: 60000 });
+  const saida = (r.stdout || '') + (r.stderr || '');
+  if (r.status === 0) passa('busca de imagens e GIFs na internet (Openverse, Wikimedia, Safebooru, Sakugabooru; só SFW) — tests/busca-web.js');
+  else falha('busca-web.js', saida.split('\n').filter((l) => /FALHA|Error/.test(l)).slice(0, 3).join(' | '));
 }
 {
   const r = spawnSync(process.execPath, [path.join(__dirname, 'capa-cor.js')], { encoding: 'utf8', cwd: RAIZ, timeout: 60000 });
@@ -441,6 +516,9 @@ console.log('5) Chat aberto da barra (simulado)');
   const saida = (r.stdout || '') + (r.stderr || '');
   if (r.status === 0) passa('voz: Fish lento não derruba tudo para a voz reserva (limite adaptável, cache, troca de modelo) — tests/voz-fish-lenta.js');
   else falha('voz-fish-lenta.js', saida.split('\n').filter((l) => /FALHA|Error/.test(l)).slice(0, 3).join(' | '));
+  const rp = spawnSync(process.execPath, [path.join(__dirname, 'voz-fish-prosodia.js')], { encoding: 'utf8', cwd: RAIZ, timeout: 60000 });
+  if (rp.status === 0) passa('voz: modelo grátis do Fish sem prosody.volume, e sem prosódia quando o Fish recusa — tests/voz-fish-prosodia.js');
+  else falha('voz-fish-prosodia.js', ((rp.stdout || '') + (rp.stderr || '')).split('\n').filter((l) => /FALHA|Error/.test(l)).slice(0, 3).join(' | '));
 }
 {
   const r = spawnSync(process.execPath, [path.join(__dirname, 'galeria-ocultar.js')], { encoding: 'utf8', cwd: RAIZ, timeout: 60000 });

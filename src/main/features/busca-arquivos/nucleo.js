@@ -255,6 +255,16 @@ function buscar(ix, q, extra, lim) {
     const chave = pal.slice().sort((a, b) => b.length - a.length)[0];
     for (const alt of grupos[pal.indexOf(chave)]) {
     const kb = Buffer.from(alt, 'utf8');
+    /* 0) as PASTAS com a palavra no nome entram primeiro: com palavra muito comum ("2026" está em milhares de nomes
+     * de arquivo) os arquivos enchiam o limite de candidatos e a pasta 2026 nem chegava a ser vista (Lucas, 28/12) */
+    if (!exts) {
+      let p0 = 0, nP = 0;
+      while (nP < 400 && (p0 = ix.dirsBuf.indexOf(kb, p0)) !== -1) {
+        const d = _acha(ix.dFins, p0), pasta = pastaDe(ix, d), base = pasta.slice(pasta.lastIndexOf(SEP) + 1);
+        if (pal.every((p) => pasta.includes(p)) && pal.some((p) => base.includes(p))) { poe(pasta, base, pasta.slice(0, pasta.lastIndexOf(SEP)), true); nP++; }
+        p0 = ix.dFins[d] + 1;
+      }
+    }
     /* 1) nomes de arquivo com a palavra mais longa (ou uma parecida) */
     if (!soPastas) {
       let pos = 0;
@@ -286,6 +296,15 @@ function buscar(ix, q, extra, lim) {
     const k = c.lastIndexOf(SEP), nome = c.slice(k + 1), pasta = c.slice(0, k);
     if ((pal.length ? confere(nome, pasta) : true) && extOk(nome) && !soPastas) poe(c, nome, pasta, false);
   }
+  /* bateu no limite? diz de onde veio a maioria (o log mostra "a busca X encheu com coisas de <pasta>") —
+   * foi assim que o "2026" sumiu: a extensão pylance-2026 e Anos\2026 lotaram os 6000 antes da pasta certa */
+  let cheio = null;
+  if (cand.size >= MAXC) {
+    const conta = new Map();
+    for (const v of cand.values()) { const ps = String(v.pasta || '').split(SEP).slice(0, 4).join(SEP); conta.set(ps, (conta.get(ps) || 0) + 1); }
+    let top = '', n = 0; for (const [k, c] of conta) if (c > n) { top = k; n = c; }
+    cheio = { pasta: top, n, total: cand.size };
+  }
   /* pontos */
   const frase = pal.join(' ');
   const out = [];
@@ -298,11 +317,16 @@ function buscar(ix, q, extra, lim) {
     else if (pal.length && !pal.every((x) => c.nome.includes(x) || c.pasta.includes(x))) p -= 10;   // só por palavra parecida
     if (PREFERIDAS.test(caminho)) p += 15;
     if (/^c:/i.test(caminho)) p += 8;   // pasta duplicada em outro disco (backup): a do C: na frente
+    /* "desenhos 2026": a pasta 2026 dentro de Desenhos vem antes dos arquivos dela (o nome da pasta tem a última palavra e
+     * o caminho tem todas). Antes os arquivos de dentro empatavam e passavam na frente (Otaene, 27/12) */
+    if (c.ehPasta && pal.length > 1 && _tem(c.nome, pal[pal.length - 1]) && !pal.every((x) => _tem(c.nome, x)) && pal.every((x) => _tem(c.nome, x) || _tem(c.pasta, x))) p += 40;   // só "caminho" (pai + pasta); 1 palavra fica como era
     p -= Math.min(12, caminho.split(SEP).length);
     out.push({ caminho, nome: c.nome, pasta: c.pasta, pontos: p, ehPasta: c.ehPasta });
   }
   out.sort((a, b) => b.pontos - a.pontos);
-  return out.slice(0, Math.max(lim, 300));   // o worker olha datas destes e corta em `lim`
+  const res = out.slice(0, Math.max(lim, 300));   // o worker olha datas destes e corta em `lim`
+  if (cheio) res.cheio = cheio;
+  return res;
 }
 
 /**

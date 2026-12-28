@@ -24,6 +24,7 @@ const MOD_TF = (workerData && workerData.tfModulo) || '@huggingface/transformers
 
 let _ort = null, _tf = null, _ex = null, _seq = 0;
 let _clipProc = null, _clipVis = null;   // CLIP (busca por imagem): processador e a parte de visão do modelo
+let _poseProc = null, _poseMdl = null;   // VitPose (28/12, Eizou › Rastrear o corpo): pontos do corpo numa imagem
 let _clipTok = null, _clipTxt = null, _clipTxtP = null;    // CLIP, parte de texto (sugerir tag: compara uma frase com as imagens)
 const _sessoes = new Map();
 
@@ -142,6 +143,36 @@ async function _trata(m) {
       }
       return { val: out, tr: out.map((f) => f.buffer) };
     }
+    case 'poseCarregar': {   // VitPose: 17 pontos do corpo (padrão COCO) de uma pessoa na imagem
+      if (!_tf) { const alvo = path.isAbsolute(MOD_TF) ? pathToFileURL(MOD_TF).href : MOD_TF; _tf = await import(alvo); }
+      if (_poseMdl) return { val: true };
+      _tf.env.cacheDir = m.cacheDir; _tf.env.allowLocalModels = false;
+      const prog = (p) => { if (p && p.status === 'progress' && p.file) parentPort.postMessage({ id: m.id, progresso: { status: p.status, file: p.file, loaded: +p.loaded || 0, total: +p.total || 0 } }); };
+      _poseProc = await _tf.AutoImageProcessor.from_pretrained(m.modelo, { progress_callback: prog });
+      const so = { intraOpNumThreads: Math.max(1, Math.min(4, +m.threads || 2)), interOpNumThreads: 1 };
+      try { _poseMdl = await _tf.VitPoseForPoseEstimation.from_pretrained(m.modelo, { dtype: 'q8', progress_callback: prog, session_options: so }); }
+      catch (e) { _poseMdl = await _tf.VitPoseForPoseEstimation.from_pretrained(m.modelo, { dtype: 'fp32', progress_callback: prog, session_options: so }); }   // sem a versão leve: a cheia
+      return { val: true };
+    }
+    case 'poseRodar': {
+      if (!_poseMdl) throw new Error('modelo do corpo não carregado');
+      const im = await _tf.RawImage.fromBlob(new Blob([require('fs').readFileSync(m.arq)]));
+      const ent = await _poseProc(im);
+      const { heatmaps } = await _poseMdl(ent);
+      /* o ponto de cada parte = o máximo do mapa de calor, refinado pela média em volta dele (o pós-processamento da
+       * biblioteca faz a média do mapa INTEIRO, o que puxa todo ponto para o meio) */
+      const [, nc, H, W] = heatmaps.dims, d = heatmaps.data, kp = [];
+      for (let c = 0; c < nc; c++) {
+        const o = c * H * W; let mx = -Infinity, bx = 0, by = 0;
+        for (let i = 0; i < H * W; i++) if (d[o + i] > mx) { mx = d[o + i]; bx = i % W; by = (i / W) | 0; }
+        let sx = 0, sy = 0, s = 0;
+        for (let y = Math.max(0, by - 2); y <= Math.min(H - 1, by + 2); y++) for (let x = Math.max(0, bx - 2); x <= Math.min(W - 1, bx + 2); x++) { const v = Math.max(0, d[o + y * W + x]); sx += (x + 0.5) * v; sy += (y + 0.5) * v; s += v; }
+        const px = s ? sx / s : bx + 0.5, py = s ? sy / s : by + 0.5;
+        kp.push([px * im.width / W, py * im.height / H, Math.max(0, Math.min(1, mx))]);
+      }
+      return { val: { kp, w: im.width, h: im.height } };
+    }
+    case 'poseSoltar': { const x = _poseMdl; _poseMdl = null; _poseProc = null; if (x && typeof x.dispose === 'function') { try { await x.dispose(); } catch (_) { /* esperado: já solto */ } } return { val: true }; }
     case 'imgSoltar': {
       const v = _clipVis, tx = _clipTxt; _clipVis = null; _clipProc = null; _clipTxt = null; _clipTok = null;
       for (const x of [v, tx]) if (x && typeof x.dispose === 'function') { try { await x.dispose(); } catch (_) {} }

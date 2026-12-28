@@ -1,9 +1,10 @@
-# electron-builder — "Bancada Du-Du" sozinha (desenho quadro a quadro, sem o resto do Du-Du). Para mandar a um amigo.
-#   npm run dist:bancada   →  dist-bancada\Bancada Du-Du <versão>.exe (instalador) e "... portatil" (um .exe só)
+# electron-builder — o Eizou sozinho (desenho quadro a quadro, sem o resto do Du-Du). Para mandar a um amigo.
+#   npm run dist:bancada   →  dist-bancada\Eizou <versão> portatil.exe (um .exe só, não instala nada) e o instalador
+# (28/12: nome novo "Eizou"; os projetos continuam em Documentos\Bancada Du-Du\Projetos para não perder nada.)
 # Usa o mesmo código (src/) do Du-Du; o ponto de entrada é src/bancada-app/main.js. O ffmpeg (exportar GIF/MP4)
 # vem da Bancada Animação (C:\Animatrix\ferramentas) ou do PATH.
 appId: com.local.dudu.bancada
-productName: Bancada Du-Du
+productName: Eizou
 copyright: "Du-Du Desktop Companion"
 asar: true
 directories:
@@ -11,15 +12,25 @@ directories:
 extraMetadata:
   name: dudu-bancada
   main: src/bancada-app/main.js
-  description: Bancada Du-Du — desenho quadro a quadro com GIF ref
+  description: Eizou — desenho quadro a quadro, layout e GIF ref
 
 files:
   - "src/**/*"
   - "!src/**/*.md"
+  # o Eizou só usa o electron-store: fora as bibliotecas pesadas do resto do Du-Du (IA, imagem, atualizador)
+  - "!node_modules/@huggingface/**"
+  - "!node_modules/onnxruntime-node/**"
+  - "!node_modules/onnxruntime-web/**"
+  - "!node_modules/onnxruntime-common/**"
+  - "!node_modules/sharp/**"
+  - "!node_modules/@img/**"
 
 extraResources:
   - from: "assets/build/icon.png"
     to: "build/icon.png"
+  # o ffmpeg vai junto (exportar GIF/MP4 no PC de quem não tem): o mesmo da pasta Animatrix
+  - from: "C:/Animatrix/ferramentas/ffmpeg/ffmpeg.exe"
+    to: "ffmpeg/ffmpeg.exe"
 
 win:
   target:
@@ -28,12 +39,12 @@ win:
   icon: "assets/build/icon.png"
 
 portable:
-  artifactName: "${productName} ${version} portatil.${ext}"
+  artifactName: "Eizou ${version} portatil.${ext}"
 
 nsis:
   oneClick: false
   allowToChangeInstallationDirectory: true
   perMachine: false
-  shortcutName: Bancada Du-Du
+  shortcutName: Eizou
 
 publish: null

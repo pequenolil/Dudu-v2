@@ -26,6 +26,9 @@ checa('nome com caracteres proibidos no Windows fica limpo', B.limpaNome('a<b>:c
 const L = B.lista();
 checa('lista os projetos com a capa', L.length === 1 && L[0].nome === 'Meu teste' && L[0].quadros === 2 && /^file:/.test(L[0].capa));
 checa('pasta que não é projeto não abre', !B.abrir('nada').ok);
+{ const PA = Object.assign({}, P, { quadros: [{ id: 'q1', dur: 1 }], anims: [{ id: 'a1', nome: 'Corre', quadros: [{ id: 'q1', dur: 1 }] }, { id: 'a2', nome: 'Pula', quadros: [{ id: 'p1', dur: 2 }, { id: 'p2', dur: 1 }] }], animAtual: 'a1' });
+  const ra = B.salvar('Varias', PA, { 'q1|c1': png, 'p2|c1': png }), aa = B.abrir('Varias');
+  checa('várias animações: guarda cada uma com os seus quadros e as células de todas', ra.ok && aa.ok && aa.projeto.anims.length === 2 && aa.projeto.anims[1].quadros.length === 2 && aa.projeto.animAtual === 'a1' && Object.keys(aa.celulas).sort().join() === 'p2|c1,q1|c1'); }
 const g = B.argsExport('gif', '/t', 12, '/s/a.gif', 641, 361);
 checa('GIF: paleta própria e repete', g.includes('-loop') && /palettegen/.test(g.join(' ')) && g[g.length - 1] === '/s/a.gif');
 const m = B.argsExport('mp4', '/t', 24, '/s/a.mp4', 641, 361);

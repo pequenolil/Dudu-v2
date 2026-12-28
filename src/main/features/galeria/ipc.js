@@ -120,6 +120,15 @@ function register(windows) {
   });
   h('galeria:porImagemUrl', async (url) => gal.parecidasDeUrl(String(url || '').slice(0, 60 * 1024 * 1024)));
   h('galeria:quadros', () => gal.quadros());
+  /* pasta do Pinterest pelo link (28/12, galeria/pinterest-pasta.js): o andamento vai para a janela que pediu */
+  try { ipcMain.removeHandler('galeria:pinterestPasta'); } catch (_) { /* esperado: ainda não registrado */ }
+  ipcMain.handle('galeria:pinterestPasta', async (e, url) => {
+    const quem = e.sender;
+    try { return await require('./pinterest-pasta').importar(String(url || '').slice(0, 600), { aoProgresso: (t) => { if (!quem.isDestroyed()) quem.send('galeria:pinProgresso', String(t)); } }); }
+    catch (err) { console.error('[galeria] pinterestPasta', err && err.message); return { ok: false, msg: 'Não consegui baixar essa pasta do Pinterest.' }; }
+  });
+  /* vídeo da Galeria (28/12): o endereço do arquivo, só se o id é um vídeo do índice */
+  h('galeria:videoSrc', (id) => { const i = require('./banco').pega(String(id || '')); if (!i || !i.video) return ''; const a = gal.arquivo(i.id); return a ? require('url').pathToFileURL(a).href : ''; });
   h('galeria:gifs', () => gal.marcaGifs());   // confere quais GIFs mexem (aba GIFs)
   h('galeria:abrirEm', (id, onde) => {   // GIF/vídeo: na Bancada (GIF ref) ou no Quadros de vídeo
     const p = gal.caminhoDe(id); if (!p) return { ok: false, msg: 'Não achei o arquivo dessa imagem.' };
@@ -245,6 +254,28 @@ function register(windows) {
   h('galeria:estiloMarca', (id, e, on) => ({ ok: true, estilos: est().marca(String(id || ''), String(e || ''), !!on) }));
   h('galeria:estiloNovo', (nome, en) => est().addProprio(nome, en));
   h('galeria:estiloTira', (id) => est().tiraProprio(String(id || '')));
+  /* Internet (27/12): procurar imagens (busca-web) e guardar numa pasta da Galeria ("Da internet" dentro da 1ª pasta;
+   * sem pasta nenhuma, cria Imagens\\Galeria Du-Du). A imagem entra na hora, com o link de onde veio. */
+  const web = () => require('../busca-web');
+  h('galeria:webBuscar', async (fonte, texto, pagina) => {
+    const r = await web().buscar(String(fonte || ''), String(texto || '').slice(0, 120), +pagina || 1);
+    if (r.ok) { r.itens = r.itens.filter((i) => i.tipo !== 'video'); await web().comMinis(r.itens); }   // a Galeria é de imagens (GIF entra)
+    return r;
+  });
+  h('galeria:webGuardar', async (item) => {
+    if (!item || typeof item !== 'object' || !/^https:\/\//.test(String(item.url || ''))) return { ok: false, msg: 'Endereço inválido.' };
+    const cfg = require('../../config-store');
+    let raiz = ((cfg.get('galeria.pastas', []) || []).filter((x) => typeof x === 'string' && x.trim())[0]) || '';
+    if (!raiz) {
+      raiz = path.join(require('electron').app.getPath('pictures'), 'Galeria Du-Du');
+      require('fs').mkdirSync(raiz, { recursive: true });
+      const a = await gal.adicionarPasta(raiz); if (!a.ok) return a;
+    }
+    const b = await web().baixar({ id: String(item.id || ''), titulo: String(item.titulo || ''), url: String(item.url), fonte: String(item.fonte || '') }, path.join(raiz, 'Da internet'));
+    if (!b.ok) return b;
+    const id = await gal.adicionarArquivo(b.arquivo, raiz, { url: /^https:\/\//.test(String(item.pagina || '')) ? item.pagina : item.url });
+    return { ok: true, id, ja: !!b.ja, arquivo: b.arquivo, msg: b.ja ? 'Já estava guardada.' : 'Guardada em ' + path.basename(raiz) + ' › Da internet.' };
+  });
   h('galeria:ocultar', (ids, on) => gal.ocultar([].concat(ids || []).slice(0, 5000).map(String), on !== false));
   h('galeria:ignorarOcultas', (on) => gal.ignorarOcultas(on === true));
   h('galeria:ignorarPasta', async (o) => {

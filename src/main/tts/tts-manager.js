@@ -94,6 +94,18 @@ function shutdown() {
   validator.destroy();
 }
 
+/* 28/12: o Fish (grátis) falhou ou demorou e a voz local (XTTS) está ligada e pronta: ela fala no lugar da voz do
+ * Windows (no PC do Lucas não há voz do Windows em português, então a reserva ficava muda). Não vai para o cache. */
+async function _tentaXtts(text, lang, motivo) {
+  try {
+    if (!xtts.isReady()) return null;
+    const r = await xtts.speak(text, lang);
+    if (!r || !r.buffer) return null;
+    console.warn('[tts] ' + motivo + ': usando a voz local (XTTS) no lugar da voz do Windows.');
+    return { audio: r.buffer.toString('base64'), local: true, tom: xtts.pitchRate(), cache: false, provider: 'xtts', fallback: true };
+  } catch (e) { _avisaErro('tts-manager:106', e); return null; }
+}
+
 /* ---- Provider selection ---- */
 
 /**
@@ -134,14 +146,18 @@ async function speak(text, lang = 'pt', opts = {}) {
     const lim = Math.max(3000, Math.min(20000, opts.timeoutMs && ehFish ? _limitePrimeiro(+opts.timeoutMs) : (+opts.timeoutMs || 12000)));
     const marca = { expirou: false };   // o pedido segue depois do limite; a marca diz que ele já não conta como "rápido"
     let tm = null;
+    const t0 = Date.now();
     try {
-      return await Promise.race([
+      const r = await Promise.race([
         _speakInterno(text, lang, Object.assign({}, opts, { _marca: marca })),
         new Promise((_, reject) => { tm = setTimeout(() => reject(Object.assign(
           new Error('Timeout na síntese de voz (' + Math.round(lim / 1000) + 's)'),
           { timeout: true }
         )), lim); })
       ]);
+      /* 28/12: uma linha por fala no log (quem falou, se veio do cache, quanto demorou), para achar lentidão */
+      if (!opts.prewarm && r) console.log('[tts] fala: ' + (r.provider || '?') + (r.cache ? ' (cache)' : '') + (r.fallback ? ' (reserva)' : '') + ', ' + ((Date.now() - t0) / 1000).toFixed(1) + ' s, ' + text.length + ' letras');
+      return r;
     } catch (e) {
       /* Demorou demais: em vez de rejeitar (e deixar cada chamador decidir, às vezes sem voz nenhuma),
        * devolve o mesmo resultado de fallback do resto do app: voz do Windows. */
@@ -150,6 +166,8 @@ async function speak(text, lang = 'pt', opts = {}) {
         if (ehFish) _registraTimeout();
         _ultimoFallbackMotivo = { motivo: 'Timeout (' + Math.round(lim / 1000) + 's)', provider: currentProvider() + '→sapi', t: Date.now(), explicacao: cloud.explicaErro(e) };
         _avisaFalhaVoz(e);
+        const rx = await _tentaXtts(text, lang, 'Fish demorou');
+        if (rx) return rx;
         return { audio: null, local: false, tom: 1.0, cache: false, provider: 'sapi', fallback: true };
       }
       throw e;
@@ -255,6 +273,7 @@ async function _speakInterno(text, lang = 'pt', opts = {}) {
       _ultimoFallbackMotivo = { motivo: motivoRaw, provider: provider + '→sapi', t: Date.now(), explicacao: cloud.explicaErro(e) };
       console.warn('[tts] fallback SAPI: ' + motivoRaw);
       _avisaFalhaVoz(e);
+      { const rx = await _tentaXtts(text, lang, provider + ' falhou'); if (rx) return rx; }
       return { audio: null, local: false, tom: 1.0, cache: false, provider: 'sapi', fallback: true };
     }
     throw e;
@@ -284,11 +303,11 @@ function _voiceOf(provider, useXtts) {
 const _avisados = new Set();   // um aviso por tipo de erro (chave, creditos, voz…) por execução
 
 function _avisa(msg) {
-  try { require('../features/companion').say(msg, 'timido', false, 9000); } catch (_e) { _avisaErro('tts:287', _e); }
+  try { require('../features/companion').say(msg, 'timido', false, 9000); } catch (_e) { _avisaErro('tts:306', _e); }
   try {
     const c = require('../windows').getCommand();
     if (c && !c.isDestroyed()) c.webContents.send('cmd:voz-status', msg);
-  } catch (_e) { _avisaErro('tts:291', _e); }
+  } catch (_e) { _avisaErro('tts:310', _e); }
 }
 
 function _avisaFalhaVoz(e) {
@@ -328,7 +347,7 @@ async function prewarm() {
     if (!cloud.hasProvider() || currentProvider() === 'off') return 0;
     let n = 0;
     for (const f of FALAS_FIXAS) {
-      try { if (require('../game/game-detector').isActive()) break; } catch (_e) { _avisaErro('tts:331', _e); }
+      try { if (require('../game/game-detector').isActive()) break; } catch (_e) { _avisaErro('tts:350', _e); }
       try { await speak(f, 'pt', { prewarm: true }); n++; } catch (_) { break; }   // falhou: não insiste
     }
     return n;
@@ -346,7 +365,7 @@ function status() {
     cacheCount: cache.count()
   };
   if (_ultimoFallbackMotivo) st.ultimoFallback = _ultimoFallbackMotivo;
-  try { st.fish = cloud.fishInfo(); } catch (_e) { _avisaErro('tts:349', _e); }
+  try { st.fish = cloud.fishInfo(); } catch (_e) { _avisaErro('tts:368', _e); }
   st.fishTempo = { mediana: _mediana(_fishMs), n: _fishMs.length, limite1: _limitePrimeiro(8000), timeoutsSeguidos: _timeoutsSeguidos, troca: _troca };
   return st;
 }

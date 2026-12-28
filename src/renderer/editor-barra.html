@@ -3,78 +3,103 @@
 <head>
 <meta charset="UTF-8">
 <title>Editor da barra</title>
-<!-- Editor da barra (27/12, refeito no espírito de um editor de avatar, pedido do Lucas): à esquerda a barra grande,
-     viva; à direita as partes em cartões grandes, cada um com a sua prévia. Clicar numa parte mostra as opções (também
-     em cartões com prévia); passar o mouse mostra na prévia e na barra de verdade; clicar escolhe. Visual próprio. -->
+<!-- Editor da barra (27/12, refeito como CRIADOR DE PERSONAGEM, aprovado pelo Lucas a partir do protótipo): palco com o
+     Du-Du ao lado da barra grande numa base iluminada; à direita as categorias em ícones (Base, Cor, Forma, Material,
+     Detalhes, Meus), cada uma com 🔒 para travar no Aleatório; cartões com a barra de verdade e sliders. Passar o mouse
+     mostra na prévia e na barra de verdade; clicar escolhe. "Antes:" guarda os últimos visuais para voltar. -->
 <link rel="stylesheet" href="estilos.css">
 <script src="estilos.js"></script>
 <script src="shared/pergunta.js"></script>
 <style>
-:root{--fundo1:#5c6b5a;--fundo2:#2d3436;--pn:rgba(255,255,255,.92);--tx:#1d1f24;--mu:#5f6470;--ac:#7cc242}
+:root{--ac:#ffd34d;--pn:rgba(18,20,30,.8);--bd:rgba(255,255,255,.14)}
 html,body{margin:0;height:100%;overflow:hidden;font:13px "Segoe UI",system-ui,sans-serif;color:#fff;cursor:var(--cur-n,default)}
-body{background:radial-gradient(ellipse at 30% 20%,#8aa36f 0,var(--fundo1) 35%,var(--fundo2) 100%);display:grid;grid-template-columns:minmax(360px,42%) 1fr;grid-template-rows:1fr auto}
-#esq{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;gap:16px}
-#palco{width:100%;max-width:640px;padding:46px 24px;border-radius:18px;display:flex;flex-direction:column;align-items:center;gap:18px;background:radial-gradient(ellipse at 50% 110%,rgba(255,255,255,.35),transparent 60%);transition:background .3s}
-#palco.escuro{background:radial-gradient(ellipse at 50% 110%,rgba(0,0,0,.45),transparent 60%)}
-#grande{width:520px;max-width:100%}
-#grande .pill{width:520px;max-width:100%}
-.chao{width:70%;height:14px;border-radius:50%;background:radial-gradient(ellipse,rgba(0,0,0,.35),transparent 70%)}
-#esqBot{display:flex;gap:8px}
-#esqBot button,#rodape button{font:inherit;color:#fff;background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.35);border-radius:8px;padding:6px 12px;cursor:var(--cur-p,pointer)}
-#esqBot button:hover,#rodape button:hover{background:rgba(255,255,255,.18)}
-#esqBot button.on{background:var(--ac);border-color:var(--ac);color:#10200a}
-#nomeAtual{font-size:12px;opacity:.85}
-#dir{overflow:auto;padding:26px 28px 20px 10px}
-#dir h1{margin:0 0 14px;font-size:22px;font-weight:300;letter-spacing:.3px;display:flex;align-items:center;gap:12px}
-#dir h1 button{font:inherit;font-size:13px;color:#fff;background:rgba(0,0,0,.25);border:1px solid rgba(255,255,255,.3);border-radius:6px;padding:3px 10px;cursor:var(--cur-p,pointer)}
-.grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px}
-.card{position:relative;height:170px;border:0;padding:0;border-radius:4px;overflow:hidden;background:linear-gradient(180deg,#e9ecef,#cfd5db);cursor:var(--cur-p,pointer);text-align:left;transition:transform .12s,box-shadow .12s;box-shadow:0 2px 6px rgba(0,0,0,.3)}
-.card:hover,.card:focus-visible{transform:scale(1.04);z-index:2;box-shadow:0 0 0 3px var(--ac),0 10px 24px rgba(0,0,0,.45);outline:0}
-.card.on{box-shadow:0 0 0 3px #fff,0 6px 16px rgba(0,0,0,.4)}
-.card .vis{position:absolute;inset:0 0 44px 0;display:flex;align-items:center;justify-content:flex-start;overflow:hidden}
-.card .vis>:not(.mini){margin:0 auto}
-.card .rot{position:absolute;left:0;right:0;bottom:0;height:44px;padding:6px 10px;background:rgba(60,64,72,.9);color:#fff;display:flex;flex-direction:column;justify-content:center;line-height:1.2}
-.card:hover .rot,.card.on .rot{background:var(--ac);color:#10200a}
-.card .rot b{font-size:13px;font-weight:600}
-.card .rot small{font-size:11px;opacity:.8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.mini{width:520px;transform:scale(.46);transform-origin:left center;margin-left:10px;flex:none;pointer-events:none}   /* mostra o começo da barra (orbe e campo) bem grande */
-.mini .pill{width:520px}
-.card .emoji{font-size:44px;filter:drop-shadow(0 3px 4px rgba(0,0,0,.25))}
-.amostraCor{width:72px;height:72px;border-radius:50%;box-shadow:0 3px 10px rgba(0,0,0,.35),inset 0 0 0 4px rgba(255,255,255,.6)}
-.amostraFonte{font-size:30px;color:#2a2d33}
-#corLivre{display:flex;gap:10px;align-items:center;margin:12px 0 0;color:#fff}
-#corLivre input{width:48px;height:32px;border:0;background:none}
-#alpha{width:260px}
-#rodape{grid-column:1 / -1;display:flex;gap:8px;align-items:center;padding:10px 18px;background:rgba(0,0,0,.35);border-top:1px solid rgba(255,255,255,.15)}
-#rodape span{flex:1}
-#rodape .pri{background:var(--ac);border-color:var(--ac);color:#10200a;font-weight:600}
+body{background:radial-gradient(ellipse at 28% 35%,#3c4a7a 0,#1d2240 45%,#0d0f1c 100%);display:grid;grid-template-columns:1fr minmax(400px,470px);grid-template-rows:auto 1fr auto}
+body.claro{background:radial-gradient(ellipse at 28% 35%,#f4f1e8 0,#cfd6e2 50%,#8d98ad 100%)}
+body.claro #palco{color:#1d2030}
+header{grid-column:1/-1;display:flex;align-items:center;gap:14px;padding:12px 20px}
+header h1{margin:0;font-size:20px;font-weight:700;letter-spacing:1px;text-transform:uppercase}
+header input{background:rgba(0,0,0,.35);border:1px solid var(--bd);color:#fff;border-radius:6px;padding:6px 10px;font:inherit;width:220px}
+header .esp{flex:1}
+header button{font:inherit;color:#fff;background:rgba(0,0,0,.3);border:1px solid var(--bd);border-radius:8px;padding:5px 10px;cursor:var(--cur-p,pointer)}
+#palco{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:0;overflow:hidden}
+#luz{position:absolute;top:6%;left:50%;width:560px;height:560px;transform:translateX(-50%);background:radial-gradient(circle,rgba(255,220,120,.22),transparent 60%);pointer-events:none}
+#heroi{position:relative;display:flex;align-items:flex-end;gap:18px;z-index:1;max-width:96%}
+#heroi img{width:110px;flex:none;filter:drop-shadow(0 10px 10px rgba(0,0,0,.4));animation:resp 3s ease-in-out infinite}
+@keyframes resp{50%{transform:translateY(-6px)}}
+#grande{width:540px;max-width:100%}#grande .pill{width:540px;max-width:100%}
+#base{width:620px;max-width:92%;height:70px;margin-top:-6px;border-radius:50%;background:radial-gradient(ellipse at 50% 40%,#4f5b8f,#232848 70%);box-shadow:0 0 0 3px rgba(255,211,77,.35),0 20px 40px rgba(0,0,0,.6);transform:perspective(500px) rotateX(55deg)}
+#nomeAtual{margin-top:10px;font-size:12px;opacity:.75}
+#stats{display:flex;gap:18px;margin-top:16px}
+.st{width:140px}.st b{display:block;font-size:11px;letter-spacing:.8px;text-transform:uppercase;opacity:.75;margin-bottom:4px}.st i{display:block;height:8px;border-radius:4px;background:rgba(127,127,127,.25);overflow:hidden}.st i u{display:block;height:100%;width:0;background:linear-gradient(90deg,#ffd34d,#ff8a4d);transition:width .25s}
+#hist{display:flex;gap:6px;margin-top:18px;align-items:center;flex-wrap:wrap;justify-content:center}#hist small{opacity:.65;margin-right:4px}
+#hist button{width:96px;height:30px;border:1px solid var(--bd);border-radius:6px;background:rgba(0,0,0,.3);overflow:hidden;padding:0;cursor:var(--cur-p,pointer);display:flex;align-items:center}
+#hist .mini2{width:540px;transform:scale(.17);transform-origin:left center;flex:none;pointer-events:none}
+aside{background:var(--pn);border-left:1px solid var(--bd);display:grid;grid-template-columns:66px 1fr;min-height:0}
+#cats{display:flex;flex-direction:column;gap:4px;padding:10px 6px;border-right:1px solid var(--bd)}
+#cats button{position:relative;height:58px;border:0;border-radius:10px;background:transparent;color:#cfd3e8;font-size:22px;cursor:var(--cur-p,pointer);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+#cats button small{font-size:10px;letter-spacing:.3px}
+#cats button:hover{background:rgba(255,255,255,.08)}
+#cats button.on{background:var(--ac);color:#2a2000}
+#cats button .tr{position:absolute;right:3px;top:3px;font-size:11px}
+#opcoes{overflow:auto;padding:14px 16px}
+#opcoes h2{margin:4px 0 4px;font-size:15px;display:flex;align-items:center;gap:8px}
+#opcoes h2 .lk{margin-left:auto;font:inherit;font-size:12px;color:#fff;background:rgba(255,255,255,.08);border:1px solid var(--bd);border-radius:6px;padding:3px 8px;cursor:var(--cur-p,pointer)}
+#opcoes h2 .lk.on{background:var(--ac);color:#2a2000;border-color:var(--ac)}
+#opcoes h3{margin:14px 0 6px;font-size:13px;opacity:.9}
+#opcoes p{margin:0 0 10px;opacity:.65;font-size:12px}
+.tiles{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:8px}
+.tile{position:relative;height:74px;border:2px solid transparent;border-radius:10px;background:rgba(255,255,255,.07);overflow:hidden;cursor:var(--cur-p,pointer);padding:0;color:#fff;text-align:left}
+.tile .mini{width:540px;transform:scale(.37);transform-origin:left center;margin-left:6px;margin-top:-10px;pointer-events:none}
+.tile .mini .pill{width:540px}
+.tile .em{position:absolute;inset:0 0 18px;display:flex;align-items:center;justify-content:center;font-size:26px}
+.tile span{position:absolute;left:8px;right:8px;bottom:5px;font-size:11px;font-weight:600;text-shadow:0 1px 3px #000;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile.on{border-color:var(--ac);box-shadow:0 0 0 3px rgba(255,211,77,.25)}
+.tile:hover{background:rgba(255,255,255,.14)}
+.sl{margin:8px 0 12px}.sl label{display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px}.sl input{width:100%;accent-color:var(--ac)}
+.hue input{appearance:none;height:12px;border-radius:6px;background:linear-gradient(90deg,red,#ff0,lime,cyan,blue,#f0f,red)}
+.hue input::-webkit-slider-thumb{appearance:none;width:16px;height:16px;border-radius:50%;background:#fff;border:2px solid #222}
+.sw{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}.sw button{width:28px;height:28px;border-radius:50%;border:2px solid rgba(255,255,255,.4);cursor:var(--cur-p,pointer)}.sw button.on{border-color:var(--ac);box-shadow:0 0 0 2px var(--ac)}
+.vazio{opacity:.7;font-size:12px}
+footer{grid-column:1/-1;display:flex;gap:8px;align-items:center;padding:10px 18px;background:rgba(0,0,0,.4);border-top:1px solid var(--bd)}
+footer button{font:inherit;color:#fff;background:rgba(255,255,255,.08);border:1px solid var(--bd);border-radius:8px;padding:7px 14px;cursor:var(--cur-p,pointer)}
+footer button:hover{background:rgba(255,255,255,.16)}
+footer .pri{background:var(--ac);border-color:var(--ac);color:#2a2000;font-weight:700}
+footer .esp{flex:1}
 #msg{position:fixed;left:50%;bottom:64px;transform:translateX(-50%);background:rgba(20,22,26,.92);color:#fff;padding:7px 14px;border-radius:10px;display:none;z-index:5}
-.lin{display:flex;gap:14px;align-items:center;margin-top:16px}
 </style>
 <script src="shared/sons-ui.js" data-prog="editor" data-auto="1"></script>
 </head>
 <body>
-<section id="esq">
-  <div id="palco"><div id="grande"></div><div class="chao"></div></div>
+<header><h1>Criar visual</h1><input id="nome" value="Meu visual" title="Nome usado ao salvar ou exportar" spellcheck="false"><span class="esp"></span><button id="bFundo" title="Ver a prévia num fundo claro ou escuro">🌙 Fundo escuro</button></header>
+<section id="palco">
+  <div id="luz"></div>
+  <div id="heroi"><img id="masc" src="dudu-asset://personagens/dudu-provisorio.png" alt=""><div id="grande"></div></div>
+  <div id="base"></div>
   <div id="nomeAtual"></div>
-  <div id="esqBot"><button id="vClaro" title="Ver a prévia num fundo claro">☀️ Fundo claro</button><button id="vEscuro" title="Ver a prévia num fundo escuro">🌙 Fundo escuro</button></div>
+  <div id="stats">
+    <div class="st" title="Claro ou escuro, transparência"><b>Brilho</b><i><u id="sBri"></u></i></div>
+    <div class="st" title="Borda e cantos"><b>Contorno</b><i><u id="sCon"></u></i></div>
+    <div class="st" title="Sombra e brilho em volta"><b>Destaque</b><i><u id="sDes"></u></i></div>
+  </div>
+  <div id="hist"></div>
 </section>
-<section id="dir"><h1 id="tit">Minha barra</h1><div id="conteudo"></div></section>
-<footer id="rodape">
+<aside><nav id="cats"></nav><div id="opcoes"></div></aside>
+<footer>
   <button id="bDesfaz" title="Volta a escolha anterior">↶ Desfazer</button>
-  <button id="bBase" title="Tira as trocas (cantos, borda, sombra, fonte) e fica só o estilo base">Voltar ao estilo base</button>
-  <button id="bSurpresa" title="Uma mistura aleatória que combina">🎲 Surpresa</button>
-  <span></span>
-  <button id="bImp" title="Abrir um estilo que um amigo mandou">Importar</button>
+  <button id="bSurpresa" title="Um visual aleatório. O que estiver com 🔒 não muda">🎲 Aleatório</button>
+  <button id="bBase" title="Tira as trocas (cantos, borda, sombra, fonte) e fica só o estilo base">Voltar ao base</button>
+  <span class="esp"></span>
+  <button id="bImp" title="Abrir um visual que um amigo mandou">Importar</button>
   <button id="bExp" title="Salvar este visual num arquivo para mandar a alguém">Exportar</button>
-  <button id="bSalva" class="pri" title="Guardar este visual com um nome, para trocar rápido depois">Salvar como…</button>
+  <button id="bSalva" class="pri" title="Guardar este visual com o nome lá de cima, para trocar rápido depois">Salvar visual</button>
 </footer>
 <div id="msg"></div>
 <script>
 (function(){
   "use strict";
   var E = window.api && window.api.editorBarra, $ = function(id){ return document.getElementById(id); };
-  var A = null, HIST = [], MEUS = [], PARTE = null, FUNDO_ESCURO = false;
+  var A = null, HIST = [], MEUS = [], PARTE = "base", FUNDO_ESCURO = true;
+  var TRAVA = (function(){ try { return JSON.parse(localStorage.getItem("editor.trava") || "{}") || {}; } catch (e) { return {}; } })();
   function toast(m){ var e = $("msg"); e.textContent = m; e.style.display = "block"; clearTimeout(toast.t); toast.t = setTimeout(function(){ e.style.display = "none"; }, 3000); }
   function junta(a, p){ var o = JSON.parse(JSON.stringify(a || {})); o.extra = Object.assign({}, o.extra || {});
     for (var k in p) { if (k === "extra") { for (var x in p.extra) { if (p.extra[x] == null) delete o.extra[x]; else o.extra[x] = p.extra[x]; } } else o[k] = p[k]; }
@@ -87,100 +112,153 @@ body{background:radial-gradient(ellipse at 30% 20%,#8aa36f 0,var(--fundo1) 35%,v
     return d;
   }
   function pinta(el, look){ try { if (window.estiloApply) window.estiloApply(el, look); } catch (e) { /* esperado: estilo desconhecido */ } }
-  var G = barra();
-  $("grande").appendChild(G);
-  function mostra(look){ pinta(G, look); }
+  var G = barra(); $("grande").appendChild(G);
+  $("masc").onerror = function(){ this.onerror = null; this.src = "../../assets/personagens/dudu-provisorio.png"; };
+  function mostra(look){ pinta(G, look); stats(look); }
   function previa(p){ var l = p ? junta(A, p) : A; mostra(l); if (E) E.previa(l).catch(function(){ /* esperado: barra fechando */ }); }
   function escolhe(p){ HIST.push(A); if (HIST.length > 40) HIST.shift(); A = junta(A, p); if (E) E.aplicar(A).then(function(r){ if (r) A = r; desenha(); }).catch(function(){ toast("Não consegui gravar."); }); desenha(); }
-  function cartao(box, rotulo, sub, patch, on, vis){
-    var b = document.createElement("button"); b.type = "button"; b.className = "card" + (on ? " on" : "");
-    var v = document.createElement("div"); v.className = "vis";
-    if (vis === "barra") { var m = barra(); m.className = "mini"; pinta(m, junta(A, patch)); v.appendChild(m); }
-    else if (vis) v.appendChild(vis);
-    var r = document.createElement("div"); r.className = "rot"; r.innerHTML = "<b></b><small></small>"; r.firstChild.textContent = rotulo; r.lastChild.textContent = sub || "";
-    b.appendChild(v); b.appendChild(r);
-    if (patch) { b.onmouseenter = function(){ previa(patch); }; b.onmouseleave = function(){ previa(null); }; b.onfocus = b.onmouseenter; b.onblur = b.onmouseleave; b.onclick = function(){ escolhe(patch); }; }
-    box.appendChild(b); return b;
-  }
-  function emoji(t){ var s = document.createElement("span"); s.className = "emoji"; s.textContent = t; return s; }
-  var EX = function(k){ return (A && A.extra && A.extra[k]) || null; };
   var RAD = [["Do estilo", null], ["Retos", "0px"], ["Leves", "6px"], ["Médios", "12px"], ["Redondos", "22px"], ["Pílula", "999px"]];
   var BORDA = [["Do estilo", null, ""], ["Nenhuma", "0 solid transparent", "sem contorno"], ["Fina", "1px solid rgba(255,255,255,.45)", "um fio claro"], ["Grossa", "3px solid hsl(var(--h) calc(var(--s) * 1%) 55%)", "na cor do tema"], ["Dupla", "4px double hsl(var(--h) calc(var(--s) * 1%) 60%)", "dois fios"], ["Escura", "2px solid rgba(0,0,0,.75)", "contorno de desenho"]];
   var SOMBRA = [["Do estilo", null, ""], ["Nenhuma", "none", "plana"], ["Suave", "0 4px 14px rgba(0,0,0,.25)", "leve, flutuando"], ["Forte", "0 10px 30px rgba(0,0,0,.5)", "bem destacada"], ["Neon", "0 0 12px hsl(var(--h) 100% 60%), 0 0 28px hsl(var(--h) 100% 50%)", "brilho na cor do tema"], ["Carimbo", "5px 5px 0 rgba(0,0,0,.8)", "sombra dura de quadrinho"]];
   var FONTE = [["Do estilo", null], ["Segoe UI", '"Segoe UI", sans-serif'], ["Georgia", "Georgia, serif"], ["Consolas", "Consolas, monospace"], ["Trebuchet", '"Trebuchet MS", sans-serif'], ["Comic Sans", '"Comic Sans MS", cursive'], ["Impact", "Impact, sans-serif"], ["Yu Gothic", '"Yu Gothic UI", "Yu Gothic", sans-serif']];
-  var HUES = [0, 20, 40, 55, 90, 130, 165, 190, 210, 235, 270, 300, 330];
   function hex(h, s, l){ s /= 100; l /= 100; var k = function(n){ return (n + h / 30) % 12; }, a = s * Math.min(l, 1 - l), f = function(n){ return l - a * Math.max(-1, Math.min(k(n) - 3, Math.min(9 - k(n), 1))); };
     return "#" + [f(0), f(8), f(4)].map(function(x){ return Math.round(x * 255).toString(16).padStart(2, "0"); }).join(""); }
+  var EX = function(k, l){ l = l || A; return (l && l.extra && l.extra[k]) || null; };
+  var HUES = [0, 20, 40, 55, 90, 130, 165, 190, 210, 235, 270, 300, 330];
+  var PRONTAS = [["Gelo", "#9fd6ff"], ["Pôr do sol", "#ff8a4d"], ["Floresta", "#5fbf6a"], ["Uva", "#9a6bff"], ["Grafite", "#5b6270"], ["Algodão", "#ff9fd0"], ["Limão", "#c6e84d"], ["Oceano", "#2f7fd6"]];
   function nomeEstilo(k){ var S = window.ESTILOS || {}; return S[k] ? S[k].n : k; }
-  /* as partes (a tela inicial, como "minhas características") */
+  /* barras de "atributos", como num criador de personagem (só para dar uma ideia do visual) */
+  function stats(l){
+    var hsl = l && l.cor ? hslDe(l.cor) : null;
+    var bri = l && l.dark ? 25 : 75; if (hsl) bri = (bri + hsl[2]) / 2; if (l && l.alpha) bri -= l.alpha * 30;
+    var b = EX("borda", l), r = EX("rad", l), con = 40 + (b ? (/0 solid|none/.test(b) ? -30 : /3px|4px/.test(b) ? 40 : 20) : 0) + (r === "0px" ? 15 : r === "999px" ? -10 : 0);
+    var s = EX("sombra", l), des = 40 + (s ? (s === "none" ? -30 : /hsl/.test(s) ? 55 : /30px|5px 5px/.test(s) ? 40 : 15) : 0) + (l && l.limpo === false ? 15 : 0);
+    var cl = function(v){ return Math.max(6, Math.min(100, Math.round(v))) + "%"; };
+    $("sBri").style.width = cl(bri); $("sCon").style.width = cl(con); $("sDes").style.width = cl(des);
+  }
+  function hslDe(h){ var m = /^#?([0-9a-f]{6})$/i.exec(h || ""); if (!m) return null; var n = parseInt(m[1], 16), r = (n >> 16) / 255, g = (n >> 8 & 255) / 255, b = (n & 255) / 255, mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, s = 0, hh = 0;
+    if (mx !== mn) { var d = mx - mn; s = l > .5 ? d / (2 - mx - mn) : d / (mx + mn); hh = mx === r ? (g - b) / d + (g < b ? 6 : 0) : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; hh *= 60; }
+    return [Math.round(hh), Math.round(s * 100), Math.round(l * 100)]; }
+  /* as categorias (como as abas de um criador de personagem). [id, ícone, nome, o que o Aleatório troca] */
   var PARTES = [
-    ["estilo", "Estilo base", function(){ return nomeEstilo(A.estilo); }, "barra"],
-    ["cor", "Cor", function(){ return A.cor ? A.cor.toUpperCase() : "a do estilo"; }, function(){ var d = document.createElement("div"); d.className = "amostraCor"; d.style.background = A.cor || "conic-gradient(red,yellow,lime,cyan,blue,magenta,red)"; return d; }],
-    ["luz", "Claro ou escuro", function(){ return A.dark ? "escuro" : "claro"; }, function(){ return emoji(A.dark ? "🌙" : "☀️"); }],
-    ["transp", "Transparência", function(){ return A.alpha ? Math.round(A.alpha * 100) + "%" : "a do estilo"; }, function(){ return emoji("🫧"); }],
-    ["cantos", "Cantos", function(){ return (RAD.find(function(r){ return r[1] === EX("rad"); }) || RAD[0])[0]; }, "barra"],
-    ["borda", "Borda", function(){ return (BORDA.find(function(r){ return r[1] === EX("borda"); }) || BORDA[0])[0]; }, "barra"],
-    ["sombra", "Sombra", function(){ return (SOMBRA.find(function(r){ return r[1] === EX("sombra"); }) || SOMBRA[0])[0]; }, "barra"],
-    ["fonte", "Fonte", function(){ return (FONTE.find(function(r){ return r[1] === EX("fonte"); }) || FONTE[0])[0]; }, function(){ var s = document.createElement("span"); s.className = "amostraFonte"; s.textContent = "Aa"; if (EX("fonte")) s.style.fontFamily = EX("fonte"); return s; }],
-    ["enfeites", "Enfeites", function(){ return (A.limpo !== false ? "barra limpa" : "com enfeites") + (A.ja ? " · japonês" : ""); }, function(){ return emoji("✨"); }],
-    ["meus", "Meus estilos", function(){ return MEUS.length ? MEUS.length + " salvo(s)" : "nenhum ainda"; }, function(){ return emoji("💾"); }]
+    ["base", "🧬", "Base", "estilo e claro/escuro"],
+    ["cor", "🎨", "Cor", "a cor"],
+    ["forma", "🔷", "Forma", "cantos e borda"],
+    ["material", "💎", "Material", "transparência e sombra"],
+    ["detalhes", "✨", "Detalhes", "fonte e enfeites"],
+    ["meus", "💾", "Meus", ""]
   ];
+  function cats(){
+    var n = $("cats"); n.textContent = "";
+    PARTES.forEach(function(p){
+      var b = document.createElement("button"); b.type = "button"; b.className = PARTE === p[0] ? "on" : ""; b.title = p[2] + (TRAVA[p[0]] ? " (travado no Aleatório)" : "");
+      b.innerHTML = p[1] + "<small></small>" + (TRAVA[p[0]] ? '<span class="tr">🔒</span>' : ""); b.querySelector("small").textContent = p[2];
+      b.onclick = function(){ PARTE = p[0]; previa(null); desenha(); $("opcoes").scrollTop = 0; };
+      n.appendChild(b);
+    });
+  }
+  function tile(box, rotulo, patch, on, vis, titulo){
+    var b = document.createElement("button"); b.type = "button"; b.className = "tile" + (on ? " on" : ""); if (titulo) b.title = titulo;
+    if (vis) { var e = document.createElement("div"); e.className = "em"; if (typeof vis === "string") e.textContent = vis; else e.appendChild(vis); b.appendChild(e); }
+    else { var m = barra(); m.className = "mini"; pinta(m, junta(A, patch || {})); b.appendChild(m); }
+    var s = document.createElement("span"); s.textContent = rotulo; b.appendChild(s);
+    if (patch) { b.onmouseenter = function(){ previa(patch); }; b.onmouseleave = function(){ previa(null); }; b.onfocus = b.onmouseenter; b.onblur = b.onmouseleave; b.onclick = function(){ escolhe(patch); }; }
+    box.appendChild(b); return b;
+  }
+  function grade(box){ var g = document.createElement("div"); g.className = "tiles"; box.appendChild(g); return g; }
+  function sub(box, t, p){ var h = document.createElement("h3"); h.textContent = t; box.appendChild(h); if (p) { var q = document.createElement("p"); q.textContent = p; box.appendChild(q); } }
+  function slider(box, rot, min, max, val, fmt, ao, cls){
+    var d = document.createElement("div"); d.className = "sl" + (cls ? " " + cls : ""); var l = document.createElement("label"), a = document.createElement("span"), v = document.createElement("span"); a.textContent = rot; v.textContent = fmt(val); l.appendChild(a); l.appendChild(v);
+    var i = document.createElement("input"); i.type = "range"; i.min = min; i.max = max; i.value = val;
+    i.oninput = function(){ v.textContent = fmt(+i.value); ao(+i.value, false); }; i.onchange = function(){ ao(+i.value, true); };
+    d.appendChild(l); d.appendChild(i); box.appendChild(d); return i;
+  }
   function desenha(){
     if (!A) return;
-    mostra(A); $("nomeAtual").textContent = nomeEstilo(A.estilo) + (A.cor ? " · " + A.cor.toUpperCase() : "") + (A.dark ? " · escuro" : "");
-    var box = $("conteudo"); box.textContent = "";
-    var t = $("tit"); t.textContent = "";
-    if (!PARTE) {
-      t.textContent = "Minha barra";
-      var g = document.createElement("div"); g.className = "grade"; box.appendChild(g);
-      PARTES.forEach(function(p){
-        var vis = p[3] === "barra" ? "barra" : p[3]();
-        var c = cartao(g, p[1], p[2](), null, false, vis);
-        if (vis === "barra") pinta(c.querySelector(".mini"), A);
-        c.onclick = function(){ PARTE = p[0]; desenha(); $("dir").scrollTop = 0; };
-      });
-      return;
-    }
-    var volta = document.createElement("button"); volta.textContent = "‹ Voltar"; volta.onclick = function(){ PARTE = null; previa(null); desenha(); };
-    t.appendChild(volta); t.appendChild(document.createTextNode(" " + PARTES.find(function(p){ return p[0] === PARTE; })[1]));
-    var gr = document.createElement("div"); gr.className = "grade"; box.appendChild(gr);
-    if (PARTE === "estilo") { var S = window.ESTILOS || {}; Object.keys(S).forEach(function(k){ cartao(gr, S[k].n, S[k].d, { estilo: k }, A.estilo === k, "barra"); }); }
-    else if (PARTE === "cor") {
-      cartao(gr, "A do estilo", "", { cor: null }, !A.cor, "barra");
-      HUES.forEach(function(h){ var c = hex(h, 75, 50); cartao(gr, c.toUpperCase(), "", { cor: c }, A.cor === c, "barra"); });
-      var cl = document.createElement("div"); cl.id = "corLivre"; cl.innerHTML = "Outra cor: "; var ci = document.createElement("input"); ci.type = "color"; ci.value = A.cor || "#4a8bf5"; ci.oninput = function(){ previa({ cor: ci.value }); }; ci.onchange = function(){ escolhe({ cor: ci.value }); }; cl.appendChild(ci); box.appendChild(cl);
-    }
-    else if (PARTE === "luz") { cartao(gr, "Claro", "", { dark: false }, !A.dark, "barra"); cartao(gr, "Escuro", "", { dark: true }, !!A.dark, "barra"); }
-    else if (PARTE === "transp") { [0, 0.2, 0.4, 0.6, 0.8].forEach(function(v){ cartao(gr, v ? Math.round(v * 100) + "%" : "A do estilo", v ? "transparente" : "", { alpha: v }, Math.abs((A.alpha || 0) - v) < 0.01, "barra"); }); }
-    else if (PARTE === "cantos") RAD.forEach(function(r){ cartao(gr, r[0], "", { extra: { rad: r[1] } }, EX("rad") === r[1], "barra"); });
-    else if (PARTE === "borda") BORDA.forEach(function(r){ cartao(gr, r[0], r[2], { extra: { borda: r[1] } }, EX("borda") === r[1], "barra"); });
-    else if (PARTE === "sombra") SOMBRA.forEach(function(r){ cartao(gr, r[0], r[2], { extra: { sombra: r[1] } }, EX("sombra") === r[1], "barra"); });
-    else if (PARTE === "fonte") FONTE.forEach(function(r){ cartao(gr, r[0], "Peça ao Du-Du…", { extra: { fonte: r[1] } }, EX("fonte") === r[1], "barra"); });
-    else if (PARTE === "enfeites") { cartao(gr, "Barra limpa", "sem enfeites empilhados", { limpo: true }, A.limpo !== false, "barra"); cartao(gr, "Com enfeites", "marca-d'água, arcos…", { limpo: false }, A.limpo === false, "barra");
-      cartao(gr, "Texto japonês", "frases decorativas", { ja: true }, !!A.ja, "barra"); cartao(gr, "Sem japonês", "", { ja: false }, !A.ja, "barra"); }
-    else if (PARTE === "meus") {
-      if (!MEUS.length) { var v = document.createElement("p"); v.textContent = "Nenhum ainda. Monte um visual e clique em “Salvar como…” (embaixo)."; box.appendChild(v); }
-      MEUS.forEach(function(m){ var c = cartao(gr, m.nome, "clique para usar · botão direito apaga", null, false, "barra"); pinta(c.querySelector(".mini"), m.look);
-        c.onmouseenter = function(){ mostra(m.look); if (E) E.previa(m.look); }; c.onmouseleave = function(){ previa(null); };
-        c.onclick = function(){ E.usar(m.nome).then(function(r){ if (r && r.ok) { HIST.push(A); A = r.look; desenha(); } toast((r && r.msg) || "Pronto."); }); };
-        c.oncontextmenu = function(e){ e.preventDefault(); if (confirm("Apagar o estilo “" + m.nome + "”?")) E.apagar(m.nome).then(function(L){ MEUS = L || []; desenha(); }); }; });
+    mostra(A); cats(); historico();
+    $("nomeAtual").textContent = nomeEstilo(A.estilo) + (A.cor ? " · " + A.cor.toUpperCase() : "") + (A.dark ? " · escuro" : " · claro");
+    var box = $("opcoes"); box.textContent = "";
+    var P = PARTES.find(function(p){ return p[0] === PARTE; });
+    var h = document.createElement("h2"); h.textContent = P[1] + " " + P[2];
+    if (P[3]) { var lk = document.createElement("button"); lk.type = "button"; lk.className = "lk" + (TRAVA[P[0]] ? " on" : ""); lk.textContent = TRAVA[P[0]] ? "🔒 Travado" : "🔓 Travar no aleatório"; lk.title = "Travado, o Aleatório não mexe em " + P[3];
+      lk.onclick = function(){ TRAVA[P[0]] = !TRAVA[P[0]]; if (!TRAVA[P[0]]) delete TRAVA[P[0]]; try { localStorage.setItem("editor.trava", JSON.stringify(TRAVA)); } catch (e) { /* esperado: sem localStorage */ } desenha(); }; h.appendChild(lk); }
+    box.appendChild(h);
+    var dica = document.createElement("p"); dica.textContent = "Passe o mouse para ver na barra; clique para escolher."; box.appendChild(dica);
+    if (PARTE === "base") {
+      sub(box, "Claro ou escuro");
+      var g0 = grade(box); tile(g0, "☀️ Claro", { dark: false }, !A.dark); tile(g0, "🌙 Escuro", { dark: true }, !!A.dark);
+      sub(box, "Estilo", "O corpo da barra: cada estilo tem o seu jeito.");
+      var g = grade(box), S = window.ESTILOS || {}; Object.keys(S).forEach(function(k){ tile(g, S[k].n, { estilo: k }, A.estilo === k, null, S[k].d); });
+    } else if (PARTE === "cor") {
+      var sw = document.createElement("div"); sw.className = "sw"; box.appendChild(sw);
+      var lim = document.createElement("button"); lim.title = "A cor do estilo"; lim.style.background = "conic-gradient(red,#ff0,lime,cyan,blue,#f0f,red)"; lim.className = !A.cor ? "on" : ""; lim.onclick = function(){ escolhe({ cor: null }); }; sw.appendChild(lim);
+      HUES.forEach(function(hh){ var c = hex(hh, 75, 50), b = document.createElement("button"); b.style.background = c; b.title = c.toUpperCase(); if (A.cor === c) b.className = "on";
+        b.onmouseenter = function(){ previa({ cor: c }); }; b.onmouseleave = function(){ previa(null); }; b.onclick = function(){ escolhe({ cor: c }); }; sw.appendChild(b); });
+      var hs = hslDe(A.cor) || [210, 70, 50], H = { h: hs[0], s: hs[1], l: hs[2] };
+      var aplica = function(fim){ var c = hex(H.h, H.s, H.l); if (fim) escolhe({ cor: c }); else previa({ cor: c }); };
+      slider(box, "Tom", 0, 360, H.h, function(v){ return v + "°"; }, function(v, fim){ H.h = v; aplica(fim); }, "hue");
+      slider(box, "Intensidade", 0, 100, H.s, function(v){ return v + "%"; }, function(v, fim){ H.s = v; aplica(fim); });
+      slider(box, "Claro ↔ escuro", 10, 90, 100 - H.l, function(v){ return v < 40 ? "claro" : v > 60 ? "escuro" : "médio"; }, function(v, fim){ H.l = 100 - v; aplica(fim); });
+      var ci = document.createElement("input"); ci.type = "color"; ci.value = A.cor || "#4a8bf5"; ci.title = "Escolher qualquer cor"; ci.style.cssText = "width:48px;height:30px;border:0;background:none;cursor:var(--cur-p,pointer)";
+      ci.oninput = function(){ previa({ cor: ci.value }); }; ci.onchange = function(){ escolhe({ cor: ci.value }); };
+      var lc = document.createElement("p"); lc.textContent = "Outra cor: "; lc.appendChild(ci); box.appendChild(lc);
+      sub(box, "Combinações prontas", "A mesma barra em cores que combinam.");
+      var g2 = grade(box); PRONTAS.forEach(function(t){ tile(g2, t[0], { cor: t[1] }, A.cor === t[1]); });
+    } else if (PARTE === "forma") {
+      sub(box, "Cantos");
+      var radNum = parseInt(EX("rad"), 10); if (isNaN(radNum)) radNum = -1;
+      slider(box, "Arredondar", -1, 30, radNum, function(v){ return v < 0 ? "do estilo" : v >= 30 ? "pílula" : v + " px"; }, function(v, fim){ var p = { extra: { rad: v < 0 ? null : v >= 30 ? "999px" : v + "px" } }; if (fim) escolhe(p); else previa(p); });
+      var g3 = grade(box); RAD.forEach(function(r){ tile(g3, r[0], { extra: { rad: r[1] } }, EX("rad") === r[1]); });
+      sub(box, "Borda");
+      var g4 = grade(box); BORDA.forEach(function(r){ tile(g4, r[0] + (r[2] ? " · " + r[2] : ""), { extra: { borda: r[1] } }, EX("borda") === r[1]); });
+    } else if (PARTE === "material") {
+      sub(box, "Transparência");
+      slider(box, "Ver através", 0, 80, Math.round((A.alpha || 0) * 100), function(v){ return v ? v + "%" : "a do estilo"; }, function(v, fim){ var p = { alpha: v / 100 }; if (fim) escolhe(p); else previa(p); });
+      sub(box, "Sombra e brilho");
+      var g5 = grade(box); SOMBRA.forEach(function(r){ tile(g5, r[0] + (r[2] ? " · " + r[2] : ""), { extra: { sombra: r[1] } }, EX("sombra") === r[1]); });
+    } else if (PARTE === "detalhes") {
+      sub(box, "Fonte");
+      var g6 = grade(box); FONTE.forEach(function(r){ var b = tile(g6, r[0], { extra: { fonte: r[1] } }, EX("fonte") === r[1]); if (r[1]) b.querySelector("span").style.fontFamily = r[1]; });
+      sub(box, "Enfeites");
+      var g7 = grade(box);
+      tile(g7, "Barra limpa", { limpo: true }, A.limpo !== false, null, "sem enfeites empilhados"); tile(g7, "Com enfeites", { limpo: false }, A.limpo === false, null, "marca-d'água, arcos…");
+      tile(g7, "Texto japonês", { ja: true }, !!A.ja, null, "frases decorativas"); tile(g7, "Sem japonês", { ja: false }, !A.ja);
+    } else if (PARTE === "meus") {
+      if (!MEUS.length) { var v = document.createElement("p"); v.className = "vazio"; v.textContent = "Nenhum ainda. Monte um visual, dê um nome lá em cima e clique em “Salvar visual”."; box.appendChild(v); }
+      var g8 = grade(box);
+      MEUS.forEach(function(m){ var b = tile(g8, m.nome, null, false, null, "Clique para usar · botão direito apaga"); var mi = barra(); mi.className = "mini"; pinta(mi, m.look); b.insertBefore(mi, b.firstChild);
+        b.onmouseenter = function(){ mostra(m.look); if (E) E.previa(m.look); }; b.onmouseleave = function(){ previa(null); };
+        b.onclick = function(){ E.usar(m.nome).then(function(r){ if (r && r.ok) { HIST.push(A); A = r.look; $("nome").value = m.nome; desenha(); } toast((r && r.msg) || "Pronto."); }); };
+        b.oncontextmenu = function(e){ e.preventDefault(); if (confirm("Apagar o visual “" + m.nome + "”?")) E.apagar(m.nome).then(function(L){ MEUS = L || []; desenha(); }); }; });
     }
   }
-  $("vClaro").onclick = function(){ FUNDO_ESCURO = false; $("palco").classList.remove("escuro"); $("vClaro").classList.add("on"); $("vEscuro").classList.remove("on"); };
-  $("vEscuro").onclick = function(){ FUNDO_ESCURO = true; $("palco").classList.add("escuro"); $("vEscuro").classList.add("on"); $("vClaro").classList.remove("on"); };
-  $("vClaro").classList.add("on");
+  /* "Antes:" os últimos visuais (clique volta para ele) */
+  function historico(){
+    var h = $("hist"); h.textContent = ""; var ult = HIST.slice(-5).reverse(); if (!ult.length) return;
+    var s = document.createElement("small"); s.textContent = "Antes:"; h.appendChild(s);
+    ult.forEach(function(l){ var b = document.createElement("button"); b.type = "button"; b.title = nomeEstilo(l.estilo) + (l.cor ? " · " + l.cor : "") + " (clique para voltar)"; var m = barra(); m.className = "mini2"; pinta(m, l); b.appendChild(m);
+      b.onmouseenter = function(){ mostra(l); }; b.onmouseleave = function(){ previa(null); }; b.onclick = function(){ escolhe(l); }; h.appendChild(b); });
+  }
+  $("bFundo").onclick = function(){ FUNDO_ESCURO = !FUNDO_ESCURO; document.body.classList.toggle("claro", !FUNDO_ESCURO); this.textContent = FUNDO_ESCURO ? "🌙 Fundo escuro" : "☀️ Fundo claro"; };
   $("bDesfaz").onclick = function(){ var v = HIST.pop(); if (!v) { toast("Nada para desfazer."); return; } A = v; if (E) E.aplicar(A).then(function(r){ if (r) A = r; desenha(); }); desenha(); };
-  $("bBase").onclick = function(){ escolhe({ extra: { rad: null, borda: null, sombra: null, fonte: null } }); toast("Voltou ao estilo base."); };
+  $("bBase").onclick = function(){ escolhe({ alpha: 0, extra: { rad: null, borda: null, sombra: null, fonte: null } }); toast("Voltou ao estilo base."); };
+  /* Aleatório: o que estiver travado (🔒) não muda */
   $("bSurpresa").onclick = function(){
-    var pick = function(l){ return l[Math.floor(Math.random() * l.length)]; }, ks = Object.keys(window.ESTILOS || {});
-    escolhe({ estilo: pick(ks), cor: Math.random() < .5 ? null : hex(pick(HUES), 75, 50), dark: Math.random() < .5, extra: { rad: pick(RAD)[1], borda: pick(BORDA)[1], sombra: pick(SOMBRA)[1], fonte: Math.random() < .6 ? null : pick(FONTE)[1] } });
+    var pick = function(l){ return l[Math.floor(Math.random() * l.length)]; }, ks = Object.keys(window.ESTILOS || {}), p = { extra: {} };
+    if (!TRAVA.base) { p.estilo = pick(ks); p.dark = Math.random() < .5; }
+    if (!TRAVA.cor) p.cor = Math.random() < .35 ? null : hex(pick(HUES), 60 + Math.round(Math.random() * 30), 45 + Math.round(Math.random() * 15));
+    if (!TRAVA.forma) { p.extra.rad = pick(RAD)[1]; p.extra.borda = pick(BORDA)[1]; }
+    if (!TRAVA.material) { p.alpha = Math.random() < .6 ? 0 : pick([0.2, 0.4]); p.extra.sombra = pick(SOMBRA)[1]; }
+    if (!TRAVA.detalhes) { p.extra.fonte = Math.random() < .6 ? null : pick(FONTE)[1]; p.limpo = Math.random() < .7; }
+    escolhe(p);
   };
-  $("bSalva").onclick = function(){ window.perguntaTexto("Nome deste estilo:", "Meu estilo").then(function(n){ if (n === null) return; E.salvarComo(n, A).then(function(r){ toast((r && r.msg) || "Pronto."); if (r && r.meus) { MEUS = r.meus; desenha(); } }); }); };
-  $("bExp").onclick = function(){ window.perguntaTexto("Nome do estilo no arquivo:", "Meu estilo").then(function(n){ if (n === null) return; E.exportar(n, A).then(function(r){ if (r && r.msg) toast(r.msg); }); }); };
-  $("bImp").onclick = function(){ E.importar().then(function(r){ if (!r || (!r.ok && !r.msg)) return; toast(r.msg || "Pronto."); if (r.meus) { MEUS = r.meus; desenha(); } }); };
-  document.addEventListener("keydown", function(e){ if (e.key === "Escape" && PARTE) { PARTE = null; previa(null); desenha(); } });
+  var nomeSalvar = function(){ return ($("nome").value || "").trim() || "Meu visual"; };
+  $("bSalva").onclick = function(){ if (!E) return; E.salvarComo(nomeSalvar(), A).then(function(r){ toast((r && r.msg) || "Pronto."); if (r && r.meus) { MEUS = r.meus; desenha(); } }); };
+  $("bExp").onclick = function(){ if (!E) return; E.exportar(nomeSalvar(), A).then(function(r){ if (r && r.msg) toast(r.msg); }); };
+  $("bImp").onclick = function(){ if (!E) return; E.importar().then(function(r){ if (!r || (!r.ok && !r.msg)) return; toast(r.msg || "Pronto."); if (r.meus) { MEUS = r.meus; PARTE = "meus"; desenha(); } }); };
+  document.addEventListener("keydown", function(e){ if (e.target && e.target.tagName === "INPUT") return; if (e.key === "Escape") { previa(null); } if (e.key === "z" && e.ctrlKey) $("bDesfaz").click(); });
   window.addEventListener("beforeunload", function(){ previa(null); });
-  if (!E) { A = { estilo: "cmin", cor: null, dark: false, alpha: 0, limpo: true, ja: false, extra: null }; desenha(); toast("Prévia sem o Du-Du (só para ver)."); return; }
+  if (!E) { A = { estilo: "prata", cor: null, dark: false, alpha: 0, limpo: true, ja: false, extra: null }; desenha(); toast("Prévia sem o Du-Du (só para ver)."); return; }
   E.get().then(function(d){ A = d.atual; MEUS = d.meus || []; desenha(); });
 })();
 </script>

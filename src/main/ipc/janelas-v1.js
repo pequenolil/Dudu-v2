@@ -299,38 +299,42 @@ function _registerJanelasV1(windows, { trocaAtalho: _trocaAtalho }) {
   {
     const mural = () => require('../features/mural');
     const { shell, BrowserWindow, app } = require('electron');
-    for (const c of ['mural:ler', 'mural:gravar', 'mural:lista', 'mural:arquivo', 'mural:abrirArquivo', 'mural:link', 'mural:novoFilho', 'mural:abrir', 'mural:exportar', 'mural:metas']) {
+    for (const c of ['mural:ler', 'mural:gravar', 'mural:lista', 'mural:apagar', 'mural:arquivo', 'mural:abrirArquivo', 'mural:link', 'mural:novoFilho', 'mural:abrir', 'mural:exportar', 'mural:metas']) {
       try { ipcMain.removeHandler(c); } catch (_) { /* esperado: ainda não registrado */ }
     }
     ipcMain.handle('mural:ler', (_e, id) => { try { require('../features/ponte').muralAberto(id); } catch (e) { _avisaErro('ipc-compat-janelas:305', e); } return mural().ler(id); });
     ipcMain.handle('mural:gravar', (_e, id, m) => mural().gravar(id, m));
     ipcMain.handle('mural:lista', () => mural().lista());
+    ipcMain.handle('mural:apagar', (_e, id) => mural().apagar(String(id || '')));
     ipcMain.handle('mural:arquivo', (_e, c) => mural().guardaArquivo(String(c || '')));
     try { ipcMain.removeHandler('mural:baixar'); } catch (_) { /* esperado: ainda não registrado */ }
     ipcMain.handle('mural:baixar', (_e, u, ref) => mural().guardaUrl(String(u || ''), ref));
     ipcMain.handle('mural:novoFilho', () => mural().novoIdFilho());
     ipcMain.handle('mural:abrir', (_e, id) => mural().abrir(String(id || 'geral')));
-    ipcMain.handle('mural:metas', () => { try { const m = require('../features/diary').metas(); return Array.isArray(m) ? m.map((x) => String((x && x.titulo) || '')).filter(Boolean).slice(0, 30) : []; } catch (e) { _avisaErro('ipc-compat-janelas:313', e); return []; } });
+    ipcMain.handle('mural:metas', () => { try { const m = require('../features/diary').metas(); return Array.isArray(m) ? m.map((x) => String((x && x.titulo) || '')).filter(Boolean).slice(0, 30) : []; } catch (e) { _avisaErro('ipc-compat-janelas:314', e); return []; } });
     ipcMain.handle('mural:abrirArquivo', async (_e, src) => {
       try {
         const p = require('url').fileURLToPath(String(src || ''));
         if (!p.startsWith(require('path').join(app.getPath('userData'), 'murais'))) return { ok: false };   // só o que o mural guardou
         const r = await shell.openPath(p); return { ok: !r, msg: r || '' };
-      } catch (e) { _avisaErro('ipc-compat-janelas:319', e); return { ok: false }; }
+      } catch (e) { _avisaErro('ipc-compat-janelas:320', e); return { ok: false }; }
     });
     ipcMain.handle('mural:link', (_e, url) => { if (/^https?:\/\//i.test(String(url || ''))) { shell.openExternal(String(url)); return { ok: true }; } return { ok: false }; });
-    ipcMain.handle('mural:exportar', async (e, nome) => {
+    /* o: { fmt: 'png' | 'pdf' } (28/12: PDF; o mural põe a tela no jeito antes — mural/exportar.js) */
+    ipcMain.handle('mural:exportar', async (e, nome, o) => {
       try {
         const w = BrowserWindow.fromWebContents(e.sender);
         const img = await w.webContents.capturePage();
+        const pdf = !!(o && o.fmt === 'pdf');
         const pasta = require('path').join(app.getPath('pictures'), 'Du-Du Murais');
         require('fs').mkdirSync(pasta, { recursive: true });
         const base = String(nome || 'mural').replace(/[^\p{L}\p{N} ._-]/gu, '').trim().slice(0, 60) || 'mural';
-        const arq = require('path').join(pasta, base + ' ' + new Date().toISOString().slice(0, 10) + '.png');
-        require('fs').writeFileSync(arq, img.toPNG());
+        const arq = require('path').join(pasta, base + ' ' + new Date().toISOString().slice(0, 10) + (pdf ? '.pdf' : '.png'));
+        if (pdf) { const t = img.getSize(); require('fs').writeFileSync(arq, require('../features/mural-pdf').jpegParaPdf(img.toJPEG(92), t.width, t.height)); }
+        else require('fs').writeFileSync(arq, img.toPNG());
         shell.showItemInFolder(arq);
         return { ok: true, arq };
-      } catch (err) { _avisaErro('ipc-compat-janelas:333', err); return { ok: false, msg: 'Não consegui salvar a imagem.' }; }
+      } catch (err) { _avisaErro('ipc-compat-janelas:337', err); return { ok: false, msg: 'Não consegui salvar a imagem.' }; }
     });
   }
 
@@ -359,7 +363,7 @@ function _registerJanelasV1(windows, { trocaAtalho: _trocaAtalho }) {
           if (/^file:\/\//.test(s)) return require('url').fileURLToPath(s);
           const m = /^dudu-asset:\/\/gal\/[ot]\/(.+)$/.exec(s);
           if (m) { const g = require('../features/galeria'); const id = decodeURIComponent(m[1]); const it = g.item && g.item(id); return (it && it.path) || g.arquivo(id); }
-        } catch (e) { _avisaErro('ipc-compat-janelas:362', e); }
+        } catch (e) { _avisaErro('ipc-compat-janelas:366', e); }
         return null;
       }).filter(Boolean);
       return pr().mandar(caminhos);
@@ -378,20 +382,21 @@ function _registerJanelasV1(windows, { trocaAtalho: _trocaAtalho }) {
   ipcMain.removeAllListeners('roda:adicionar');
   ipcMain.on('roda:escolher', (_e, id) => windows.rodaEscolhe(String(id || '')));
   /* Obsidian (27/12): vault, mandar, trazer quadro, abrir */
-  for (const c of ['obsidian:estado', 'obsidian:definir', 'obsidian:escolher', 'obsidian:auto', 'obsidian:mandar', 'obsidian:trazer', 'obsidian:abrir', 'obsidian:puxar']) { try { ipcMain.removeHandler(c); } catch (_) { /* esperado: ainda não registrado */ } }
+  for (const c of ['obsidian:estado', 'obsidian:definir', 'obsidian:escolher', 'obsidian:auto', 'obsidian:mandar', 'obsidian:trazer', 'obsidian:abrir', 'obsidian:puxar', 'obsidian:instalarRest']) { try { ipcMain.removeHandler(c); } catch (_) { /* esperado: ainda não registrado */ } }
   const obs = () => require('../features/obsidian');
   ipcMain.handle('obsidian:estado', () => obs().estado());
   ipcMain.handle('obsidian:definir', (_e, p) => obs().definir(String(p || '')));
   ipcMain.handle('obsidian:auto', (_e, v) => obs().setAuto(!!v));
   ipcMain.handle('obsidian:mandar', () => obs().mandar());
-  ipcMain.handle('obsidian:puxar', () => obs().puxar());   // traz o que mudou no Obsidian (tarefas e diário)
-  setTimeout(() => { try { obs().vigiar(); } catch (e) { _avisaErro('ipc-compat-janelas:388', e); } }, 6000);   // "sozinho" ligado: fica de olho no vault
+  ipcMain.handle('obsidian:puxar', () => obs().puxar());
+  ipcMain.handle('obsidian:instalarRest', () => obs().instalarRest());   // baixa o plugin Local REST API para o vault   // traz o que mudou no Obsidian (tarefas e diário)
+  setTimeout(() => { try { obs().vigiar(); } catch (e) { _avisaErro('ipc-compat-janelas:393', e); } }, 6000);   // "sozinho" ligado: fica de olho no vault
   ipcMain.handle('obsidian:escolher', async (e) => { const { dialog, BrowserWindow } = require('electron'); const r = await dialog.showOpenDialog(BrowserWindow.fromWebContents(e.sender), { title: 'Pasta do seu vault do Obsidian', properties: ['openDirectory'], defaultPath: obs().vault() || undefined }); return r.canceled ? null : r.filePaths[0]; });
   ipcMain.handle('obsidian:trazer', async (e) => {
     const { dialog, BrowserWindow } = require('electron'), v = obs().vault();
     const r = await dialog.showOpenDialog(BrowserWindow.fromWebContents(e.sender), { title: 'Quadro do Obsidian (.canvas)', properties: ['openFile'], defaultPath: v || undefined, filters: [{ name: 'Quadro do Obsidian', extensions: ['canvas'] }] });
     if (r.canceled || !r.filePaths[0]) return { ok: false };
-    try { const t = obs().trazer(r.filePaths[0]); if (t.ok) { try { require('../windows').openMural(t.id); } catch (er) { _avisaErro('ipc-compat-janelas:394', er); } } return t; } catch (er) { _avisaErro('ipc-compat-janelas:394', er); return { ok: false, msg: 'Não consegui ler esse quadro.' }; }
+    try { const t = obs().trazer(r.filePaths[0]); if (t.ok) { try { require('../windows').openMural(t.id); } catch (er) { _avisaErro('ipc-compat-janelas:399', er); } } return t; } catch (er) { _avisaErro('ipc-compat-janelas:399', er); return { ok: false, msg: 'Não consegui ler esse quadro.' }; }
   });
   // sons dos programas (27/12): pacote (auto/suave/maquina/mecanico/madeira/bolha/chip/papel/mudo), volume, mudo geral e por programa
   for (const c of ['sons:uiLer', 'sons:uiDefinir']) { try { ipcMain.removeHandler(c); } catch (_) { /* esperado: ainda não registrado */ } }
@@ -407,7 +412,7 @@ function _registerJanelasV1(windows, { trocaAtalho: _trocaAtalho }) {
     if (typeof p.volume === 'number' && isFinite(p.volume)) c.volume = Math.max(0, Math.min(1, p.volume));
     if (typeof p.mudo === 'boolean') c.mudo = p.mudo;
     if (p.programa && typeof p.programa === 'string' && typeof p.ligado === 'boolean') c.programas[p.programa.slice(0, 30)] = p.ligado;
-    try { config.set('sons.ui', c); } catch (e) { _avisaErro('ipc-compat-janelas:410', e); }
+    try { config.set('sons.ui', c); } catch (e) { _avisaErro('ipc-compat-janelas:415', e); }
     return c;
   });
   ipcMain.handle('obsidian:abrir', () => { const v = obs().vault(); if (!v) return { ok: false }; require('electron').shell.openExternal('obsidian://open?path=' + encodeURIComponent(require('path').join(v, 'Du-Du', 'Leia-me.md'))); return { ok: true }; });
@@ -454,7 +459,7 @@ function _registerJanelasV1(windows, { trocaAtalho: _trocaAtalho }) {
   ipcMain.handle('dados:historico', () => require('../dados').historico());
   ipcMain.handle('dados:restaurar', (_e, id, reiniciar) => {
     const r = require('../dados').restaurar(String(id || ''));
-    if (r.ok && reiniciar) setTimeout(() => { try { const { app } = require('electron'); app.relaunch(); app.quit(); } catch (e) { _avisaErro('ipc-compat-janelas:457', e); } }, 600);
+    if (r.ok && reiniciar) setTimeout(() => { try { const { app } = require('electron'); app.relaunch(); app.quit(); } catch (e) { _avisaErro('ipc-compat-janelas:462', e); } }, 600);
     return r;
   });
   ipcMain.handle('roda:todos', () => require('../windows').rodaTodos());
@@ -462,15 +467,15 @@ function _registerJanelasV1(windows, { trocaAtalho: _trocaAtalho }) {
   ipcMain.handle('roda:pcTroca', (_e, i, j) => require('../features/roda').pcTroca(i, j));
   ipcMain.handle('roda:pcAuto', (_e, v) => { if (typeof v === 'boolean') config.set('roda.pcAuto', v); return config.get('roda.pcAuto', true) !== false; });
   ipcMain.handle('roda:dock', (_e, v) => {
-    if (typeof v === 'boolean') { config.set('barra.dock', v); try { require('../windows').dockVer(v); } catch (e) { _avisaErro('ipc-compat-janelas:465', e); } }
+    if (typeof v === 'boolean') { config.set('barra.dock', v); try { require('../windows').dockVer(v); } catch (e) { _avisaErro('ipc-compat-janelas:470', e); } }
     return config.get('barra.dock', false) === true;
   });
   ipcMain.handle('roda:fixo', (_e, v) => {   // roda fixa no meio da tela (direção a partir de onde o mouse estava)
-    if (typeof v === 'boolean') { try { config.set('roda.fixo', v); } catch (e) { _avisaErro('ipc-compat-janelas:469', e); } }
+    if (typeof v === 'boolean') { try { config.set('roda.fixo', v); } catch (e) { _avisaErro('ipc-compat-janelas:474', e); } }
     return config.get('roda.fixo', false) === true;
   });
   ipcMain.handle('roda:engrenagem', (_e, v) => {   // engrenagem solta ao lado da barra (abre as Configurações)
-    if (typeof v === 'boolean') { try { require('../windows').engrenagemVer(v); } catch (e) { _avisaErro('ipc-compat-janelas:473', e); } }
+    if (typeof v === 'boolean') { try { require('../windows').engrenagemVer(v); } catch (e) { _avisaErro('ipc-compat-janelas:478', e); } }
     return config.get('barra.engrenagem', true) !== false;
   });
   ipcMain.handle('roda:pcEscolher', async (e) => {
@@ -488,7 +493,7 @@ function _registerJanelasV1(windows, { trocaAtalho: _trocaAtalho }) {
   ipcMain.handle('tarefas:op', (_e, o) => require('../features/tarefas').op(o));
   /* página do projeto (27/12): diário de bordo e pasta do PC */
   for (const c of ['tarefas:bordo', 'tarefas:pasta', 'tarefas:visao']) { try { ipcMain.removeHandler(c); } catch (_) { /* esperado: ainda não registrado */ } }
-  ipcMain.handle('tarefas:bordo', (_e, nome) => { try { return require('../features/diary').doProjeto(String(nome || '')); } catch (e) { _avisaErro('ipc-compat-janelas:491', e); return { trancado: false, itens: [] }; } });
+  ipcMain.handle('tarefas:bordo', (_e, nome) => { try { return require('../features/diary').doProjeto(String(nome || '')); } catch (e) { _avisaErro('ipc-compat-janelas:496', e); return { trancado: false, itens: [] }; } });
   ipcMain.handle('tarefas:pasta', async (e, id, escolher) => {
     const T = require('../features/tarefas'), l = T.dados().listas.find((x) => x.id === id);
     if (!l) return { ok: false };
@@ -524,10 +529,10 @@ function _registerJanelasV1(windows, { trocaAtalho: _trocaAtalho }) {
   ipcMain.handle('eleven:vozes', () => cloud.elevenVoices());
 
   try { ipcMain.removeHandler('eleven:chave'); } catch (_) {}
-  ipcMain.handle('eleven:chave', (_e, k) => { config.set('tts.eleven.key', k); try { tts.resetAvisos(); } catch (_e) { _avisaErro('ipc-compat-janelas:527', _e); } return true; });
+  ipcMain.handle('eleven:chave', (_e, k) => { config.set('tts.eleven.key', k); try { tts.resetAvisos(); } catch (_e) { _avisaErro('ipc-compat-janelas:532', _e); } return true; });
 
   try { ipcMain.removeHandler('fish:chave'); } catch (_) {}
-  ipcMain.handle('fish:chave', (_e, k) => { config.set('tts.fish.key', k); try { tts.resetAvisos(); } catch (_e) { _avisaErro('ipc-compat-janelas:530', _e); } return true; });   // config.set já tira espaços
+  ipcMain.handle('fish:chave', (_e, k) => { config.set('tts.fish.key', k); try { tts.resetAvisos(); } catch (_e) { _avisaErro('ipc-compat-janelas:535', _e); } return true; });   // config.set já tira espaços
 }
 
 module.exports = { _sorteiaEstilo, _estilosDaBarra, _registerJanelasV1 };

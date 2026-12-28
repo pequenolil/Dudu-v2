@@ -1,0 +1,62 @@
+'use strict';
+/**
+ * Objetos de perspectiva (28/12): câmera normal/olho de peixe/isométrica, ida e volta tela↔chão, pontos de fuga das
+ * caixas, e o desenho sem erro em todos os modos.
+ *   node tests/eizou-persp-objetos.js
+ */
+const path = require('path'), fs = require('fs'), vm = require('vm');
+const B = path.join(__dirname, '..', 'src/renderer/bancada');
+let ok = 0, ruim = 0;
+const checa = (n, c, d) => { if (c) { ok++; console.log('  ok   ' + n); } else { ruim++; console.log('  FALHA ' + n + (d ? ' — ' + d : '')); } };
+const ctx = { console: { warn() {}, log() {} }, setInterval() {}, setTimeout: (f) => f(), localStorage: { getItem: () => null, setItem() {} },
+  document: { readyState: 'loading', getElementById: () => null, addEventListener() {} }, addEventListener() {}, Math };
+ctx.window = ctx;
+const D = { w: 1600, h: 900, quadros: [{ id: 'q0', dur: 1 }] };
+ctx.EizouAPI = { D: () => D, V: () => ({ z: 1 }), Q: () => 0, desenha() {}, msg() {}, noPapel: () => ({ x: 0, y: 0 }) };
+vm.createContext(ctx);
+vm.runInContext(fs.readFileSync(path.join(B, 'extras', 'nucleo.js'), 'utf8'), ctx);
+let mod = null; const reg = ctx.EizouExtras.registra; ctx.EizouExtras.registra = (m) => { if (m.id === 'perspObj') mod = m; reg(m); };
+vm.runInContext(fs.readFileSync(path.join(B, 'extras', 'perspectiva-objetos.js'), 'utf8'), ctx);
+checa('módulo registrado', !!mod && !!mod._t);
+const T = mod._t, api = ctx.EizouExtras.api, o = api.opcoes('perspObj', T.PADRAO);
+
+const perto = (a, b, e) => Math.abs(a - b) < (e || 1e-3);
+['normal', 'olho', 'iso'].forEach((modo) => {
+  o.cam.modo = modo; o.cam.incl = modo === 'normal' ? 15 : 0; o.cam.giro = 7;
+  const K = T.camDe(o, D), P = [1.3, 0, 7.2], s = T.proj(K, P), g = s && T.noPlano(K, s.x, s.y, 0);
+  checa(modo + ': tela → chão volta no mesmo ponto', g && perto(g[0], P[0]) && perto(g[2], P[2]), JSON.stringify(g));
+  const Q = [1.3, 2.5, 7.2], sq = T.proj(K, Q), h = sq && T.naVertical(K, sq.x, sq.y, 1.3, 7.2);
+  checa(modo + ': altura pela reta vertical', h != null && perto(h, 2.5), h);
+});
+
+/* normal, sem inclinação nem giro: horizonte em hor%, retas paralelas ao chão se encontram no horizonte */
+o.cam = { modo: 'normal', hor: 40, foco: 100, incl: 0, giro: 0, alt: 1.6 };
+let K = T.camDe(o, D);
+const vp = T.pontoFuga(K, [Math.cos(0.5), 0, Math.sin(0.5)]);
+checa('ponto de fuga de uma direção do chão fica no horizonte', vp && perto(vp.y, 900 * 0.4), vp && vp.y);
+const a1 = T.proj(K, [0, 0, 5]), a2 = T.proj(K, [Math.cos(0.5) * 1e6, 0, 5 + Math.sin(0.5) * 1e6]);
+checa('reta muito longa chega no ponto de fuga', a2 && Math.hypot(a2.x - vp.x, a2.y - vp.y) < 1, a2 && (a2.x - vp.x));
+checa('olhar reto: verticais sem ponto de fuga (2 pontos)', T.pontoFuga(K, [0, 1, 0]) === null);
+o.cam.incl = 20; K = T.camDe(o, D);
+const v3 = T.pontoFuga(K, [0, 1, 0]);
+checa('inclinado para baixo: o 3º ponto aparece embaixo', v3 && v3.y > 900, v3 && v3.y);
+checa('olho de peixe: o meio da tela não se mexe', (() => { o.cam = { modo: 'olho', hor: 50, foco: 100, incl: 0, giro: 0, alt: 1.6 }; const k = T.camDe(o, D), p = T.proj(k, [0, 1.6, 10]); return p && perto(p.x, 800) && perto(p.y, 450); })());
+checa('ponto atrás da câmera não aparece (normal)', (() => { o.cam.modo = 'normal'; return T.proj(T.camDe(o, D), [0, 0, -3]) === null; })());
+
+/* desenho em todos os modos, com todos os tipos, num canvas de mentira */
+const chamadas = { linhas: 0, arcos: 0 };
+const fake = new Proxy({}, { get: (t, k) => {
+  if (k === 'lineTo') return () => { chamadas.linhas++; };
+  if (k === 'arc') return () => { chamadas.arcos++; };
+  if (k in t) return t[k];
+  return () => {};
+}, set: (t, k, v) => { t[k] = v; return true; } });
+o.lista = ['caixa', 'circulo', 'grade', 'pessoa'].map((t, i) => T.novo(t, -2 + i * 1.5, 7, i));
+let erro = null;
+['normal', 'olho', 'iso'].forEach((modo) => { o.cam.modo = modo; o.cam.incl = 10; try { mod.desenha(fake, api, 1, false); } catch (e) { erro = modo + ': ' + e.message; } });
+checa('desenha caixa, círculo, grade e pessoa nos 3 modos sem erro', !erro && chamadas.linhas > 200 && chamadas.arcos > 3, erro || JSON.stringify(chamadas));
+const bi = fs.readFileSync(path.join(B, 'index.html'), 'utf8'), ri = fs.readFileSync(path.join(B, '..', 'reguas', 'index.html'), 'utf8');
+checa('carrega no Eizou e nas réguas por cima da tela', /extras\/perspectiva-objetos\.js/.test(bi) && /extras\/perspectiva-objetos\.js/.test(ri));
+
+console.log('\n' + ok + ' ok, ' + ruim + ' falha(s)');
+process.exit(ruim ? 1 : 0);

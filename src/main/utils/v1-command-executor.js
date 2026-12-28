@@ -650,6 +650,11 @@ async function reportarBug(text) {
   const patterns = [
     /^(reportar\s+bug|bug|reclamar|reclama[cç][aã]o|feedback|sugest[aã]o)\s+(.+)$/i
   ];
+  /* "mandar log" / "enviar log": relatório de bug só com o log anexado (e onde caiu, se caiu) */
+  if (/^(mandar|enviar|manda|envia)\s+(o\s+)?log(s)?(\s+(pro|para o)\s+lucas)?$/i.test(String(text).trim())) {
+    const r = await feedback.sendFeedback('mandei o log pelo comando "mandar log"', 'bug');
+    return r.ok ? { msg: r.msg, humor: 'feliz' } : { error: r.msg, humor: 'triste' };
+  }
   for (const p of patterns) {
     const m = text.match(p);
     if (m && m[2]) {
@@ -805,15 +810,15 @@ async function execLocal(text, deIA) {
   }
   // gatilhos: "quando eu abrir o clip studio, liga o modo desenho" (vale só digitado/falado na barra, não dentro de outro gatilho ou modo)
   if (deIA === undefined) {
-    let gp = null; try { gp = require('../features/gatilhos').parse(text); } catch (_e) { _avisaErro('executor:808', _e); }
+    let gp = null; try { gp = require('../features/gatilhos').parse(text); } catch (_e) { _avisaErro('executor:813', _e); }
     if (gp) { try { return await require('../features/gatilhos').executar(gp); } catch (e) { return { error: 'Não consegui mexer nos gatilhos: ' + ((e && e.message) || e) }; } }
   }
   // "não fala das metas" / "pode falar das metas" (lembretes das metas do diário)
-  { let mp = null; try { mp = require('../features/lembra-metas').parse(text); } catch (_e) { _avisaErro('executor:812', _e); } if (mp) return require('../features/lembra-metas').executar(mp); }
+  { let mp = null; try { mp = require('../features/lembra-metas').parse(text); } catch (_e) { _avisaErro('executor:817', _e); } if (mp) return require('../features/lembra-metas').executar(mp); }
   // "esquece essa partida" / "esquece as derrotas" / "pode lembrar das derrotas" (lembranças citadas nos jogos)
-  { let lp = null; try { lp = require('../features/lembra-partidas').parse(text); } catch (_e) { _avisaErro('executor:814', _e); } if (lp) return require('../features/lembra-partidas').executar(lp); }
+  { let lp = null; try { lp = require('../features/lembra-partidas').parse(text); } catch (_e) { _avisaErro('executor:819', _e); } if (lp) return require('../features/lembra-partidas').executar(lp); }
   // texto: "texto da tela", "traduzir", "corrigir inglês: …", "modo inglês" (vale também dentro de gatilhos e modos)
-  { let tp = null; try { tp = require('../features/texto').parse(text); } catch (_e) { _avisaErro('executor:816', _e); }
+  { let tp = null; try { tp = require('../features/texto').parse(text); } catch (_e) { _avisaErro('executor:821', _e); }
     if (tp) { try { return await require('../features/texto').executar(tp); } catch (e) { return { error: 'Não consegui: ' + ((e && e.message) || e) }; } } }
   const _daBarra = deIA === undefined;   // digitado/falado na barra (modos passam false; decisões da IA, 'intencao')
   if (_daBarra) {
@@ -925,7 +930,7 @@ async function execLocal(text, deIA) {
     if (mb) {
       const foco = /^runa/.test(mb[2]) ? 'runas' : /^ite/.test(mb[2]) ? 'itens' : 'build';
       const atual = !!mb[1] || !mb[3] || /^(?:meu campeao|meu boneco|minha|meu|ele|ela|dele|dela|esse|este|esse campeao|agora|nessa partida|desta partida|dessa partida)$/.test(mb[3]);
-      let p = null; try { p = await require('../game/lol-module').partidaAgora(); } catch (_e) { _avisaErro('executor:928', _e); }
+      let p = null; try { p = await require('../game/lol-module').partidaAgora(); } catch (_e) { _avisaErro('executor:933', _e); }
       if (atual && !(p && p.campeao)) return { msg: 'De qual campeão? Diga, por exemplo, “build do Jayce” (e “no ARAM” ou “no Mayhem”, se quiser).', humor: 'confuso' };
       const nome = atual ? p.campeao : mb[3], modo = mb[4] || (p && p.modo) || '';   // em partida, vale o modo dela
       const rb = await require('../game/game-knowledge').getBuild(nome, { modo, foco });

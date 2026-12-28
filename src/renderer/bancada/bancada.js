@@ -176,8 +176,14 @@
       if (typeof ImageDecoder === 'undefined') { msg('Este Chromium não abre GIF em quadros.'); return; }
       var vazio = D.quadros.length === 1 && !CEL.size;
       var dec = new ImageDecoder({ data: bytes, type: 'image/gif' }); await dec.tracks.ready;
-      var n = Math.min(dec.tracks.selectedTrack.frameCount, 600), bms = [], durs = [];
-      for (var i = 0; i < n; i++) { var r = await dec.decode({ frameIndex: i }); bms.push(await createImageBitmap(r.image)); durs.push(Math.max(20, (r.image.duration || 100000) / 1000)); r.image.close(); }
+      var n = Math.min(dec.tracks.selectedTrack.frameCount, 3000), bms = [], durs = [];   // até 2 min a 24 fps
+      var passo = await passoQuadros(nome, n); if (!passo) { dec.close(); return; }
+      if (n > 200) msg('Lendo ' + n + ' quadros…');
+      for (var i = 0; i < n; i++) {
+        var r = await dec.decode({ frameIndex: i }), du = Math.max(20, (r.image.duration || 100000) / 1000);
+        if (i % passo === 0) { bms.push(await createImageBitmap(r.image)); durs.push(du); } else durs[durs.length - 1] += du;   // pulado: o tempo dele vai para o anterior
+        r.image.close();
+      }
       dec.close();
       if (!bms.length) { msg('Esse GIF não tem quadros.'); return; }
       quadrosDeBitmaps(nome, bms, durs, true);
@@ -188,32 +194,40 @@
     /* (27/12, pedido do Lucas: "tudo que eu faço com o gif cria um arquivo novo") com um projeto já em uso, os quadros
      * entram NESTE projeto, numa camada "GIF" (refeita se já existir), encaixados no papel; só um projeto em branco é
      * trocado pelo tamanho e ritmo do GIF. */
-    if (!virgem()) { gifNoProjeto(nome, bms, durs, fecha, extra); return; }
-    {
+    /* (28/12, pedido do Lucas: "abrir no projeto que eu tô mesmo") agora SEMPRE entra no projeto aberto, no tamanho
+     * dele, encaixado no papel; um projeto em branco só pega o ritmo (fps) do GIF, para os quadros não esticarem. */
+    if (virgem()) {
       var fBruto = 1000 / Math.min.apply(null, durs), fps = [6, 8, 10, 12, 15, 24, 25, 30].reduce(function (a, f) { return Math.abs(f - fBruto) < Math.abs(a - fBruto) ? f : a; }, 12);   // o fps padrão mais perto (80 ms → 12)
       if (extra && extra.fps) fps = extra.fps;
-      novoProjeto(bms[0].width, bms[0].height, fps);
-      D.nome = String(nome || '').replace(/\.gif$/i, '').slice(0, 60);
-      var cG = { id: nid('c'), nome: 'GIF', vis: true, opac: 0.45 };   // já clarinha, para desenhar por cima
-      D.camadas.unshift(cG); D.camadas[1].nome = 'Desenho'; C = D.camadas[1].id;
-      D.quadros = bms.map(function (b, k) { return { id: nid('q'), dur: Math.max(1, Math.round(durs[k] * fps / 1000)) }; });
-      D.quadros.forEach(function (q, k) { var c = novoCv(); c.getContext('2d').drawImage(bms[k], 0, 0); CEL.set(q.id + '|' + cG.id, c); SUJ.add(q.id + '|' + cG.id); if (fecha) bms[k].close(); });
-      Q = 0; TH.clear(); nomeTopo(); cabe(); tudo();
-      setTimeout(function () { cabe(); desenha(); }, 120);   // o GIF ref abre do lado e estreita a tela: encaixa de novo depois
-      msg((extra && extra.msg) || (D.quadros.length + ' quadros do GIF, a ' + fps + ' fps. Desenhe na camada "Desenho" por cima.'));
+      D.fps = fps; if ($('fps')) $('fps').value = fps;
+      if (D.camadas[0]) D.camadas[0].nome = 'Desenho';
     }
+    gifNoProjeto(nome, bms, durs, fecha, extra);
+  }
+  /* muitos quadros (cena longa, 28/12) pesam: cada quadro vira uma camada do tamanho do papel. Acima de ~1,2 GB,
+   * pergunta antes de abrir: pular quadros (1 a cada N), abrir todos ou deixar só no GIF ref. Devolve N, ou 0. */
+  async function passoQuadros(nome, total) {
+    var mb = Math.round(total * D.w * D.h * 4 / 1048576);
+    if (mb < 1200) return 1;
+    var n = Math.ceil(mb / 1200), um = '1 a cada ' + n + ' (~' + Math.round(mb / n) + ' MB)';
+    var r = await escolha('“' + String(nome || 'GIF').replace(/\.gif$/i, '') + '” tem ' + total + ' quadros: no papel de ' + D.w + '×' + D.h + ' isso dá ~' + mb + ' MB de memória.', [um, 'Todos mesmo assim', 'Só no GIF ref']);
+    if (r === um) return n;
+    if (r === 'Todos mesmo assim') return 1;
+    if (r === 'Só no GIF ref' && window.RefGif) window.RefGif.mostra(true);
+    return 0;
   }
   function gifNoProjeto(nome, bms, durs, fecha, extra) {
     soltaFlut(); guardaEst();
-    var cG = D.camadas.find(function (c) { return c.nome === 'GIF'; });
+    var nomeC = (extra && extra.camada) || 'GIF';   // (28/12) o esqueleto do "Rastrear o corpo" vai numa camada "Corpo" à parte
+    var cG = D.camadas.find(function (c) { return c.nome === nomeC; });
     if (cG) D.quadros.forEach(function (q) { var k = q.id + '|' + cG.id; if (CEL.has(k)) { CEL.delete(k); SUJ.add(k); } });
-    else { cG = { id: nid('c'), nome: 'GIF', vis: true, opac: 0.45 }; D.camadas.unshift(cG); }
+    else { cG = { id: nid('c'), nome: nomeC, vis: true, opac: extra && extra.opac != null ? extra.opac : 0.45 }; D.camadas.unshift(cG); }
     while (D.quadros.length < bms.length) { var k0 = D.quadros.length; D.quadros.push({ id: nid('q'), dur: Math.max(1, Math.round((durs[k0] || 83) * D.fps / 1000)) }); }
     var s = Math.min(D.w / bms[0].width, D.h / bms[0].height), w = bms[0].width * s, h = bms[0].height * s, x = (D.w - w) / 2, y = (D.h - h) / 2;
     bms.forEach(function (b, k) { var q = D.quadros[k], c = novoCv(); c.getContext('2d').drawImage(b, x, y, w, h); CEL.set(q.id + '|' + cG.id, c); SUJ.add(q.id + '|' + cG.id); if (fecha) b.close(); });
     if (C === cG.id) { var cd = D.camadas.find(function (c) { return c.id !== cG.id; }); if (cd) C = cd.id; }
     Q = 0; TH.clear(); nomeTopo(); tudo();
-    msg(bms.length + ' quadros de “' + String(nome || 'GIF').replace(/\.gif$/i, '') + '” na camada GIF deste projeto (Ctrl+Z desfaz).');
+    msg((extra && extra.msg) || (bms.length + ' quadros de “' + String(nome || 'GIF').replace(/\.gif$/i, '') + '” na camada GIF deste projeto (Ctrl+Z desfaz).'));
   }
   window.bancadaQuadrosDe = function (nome, bms, durs, extra) { quadrosDeBitmaps(nome, bms, durs, false, extra); };
   function nomeTopo() { document.title = (D.nome || 'Sem nome') + ' (' + D.w + ' × ' + D.h + ') — Eizou'; abasDesenha(); }
@@ -448,6 +462,7 @@
     }
     if (PN) desenhaPN();
     if (simetria) { tx.save(); tx.lineWidth = 1.5 / V.z; tx.setLineDash([8 / V.z, 6 / V.z]); tx.strokeStyle = 'rgba(60,130,230,.75)'; tx.beginPath(); tx.moveTo(D.w / 2, 0); tx.lineTo(D.w / 2, D.h); tx.stroke(); tx.restore(); }
+    if (window.EizouExtras) window.EizouExtras.desenha(tx, V.z, tocando);   // módulos de extras/ (câmera, guias, perspectiva): só desenham por cima, em coordenadas do papel
     desenhaPincel();
     $('info').textContent = Math.round(V.z * 100) + '%' + (V.rot ? ' · ' + Math.round(V.rot) + '°' : '') + (V.flip ? ' · espelhado' : '');
   }
@@ -1169,7 +1184,48 @@
   $('cDel').onclick = function () { if (D.camadas.length < 2) return msg('Precisa ter pelo menos uma camada.'); var o = camada(C); if (!confirm('Apagar a camada “' + o.nome + '” em todos os quadros?')) return;
     guardaEst(); D.quadros.forEach(function (q) { CEL.delete(q.id + '|' + o.id); }); var i = D.camadas.indexOf(o); D.camadas.splice(i, 1); C = D.camadas[Math.max(0, i - 1)].id; TH.clear(); nomeTopo(); tudo(); };
 
-  function tudo() { camadas(); tira(); desenha(); }
+  function tudo() { camadas(); tira(); desenha(); animUI(); }
+  /* ---------- várias animações num projeto (27/12, como as várias linhas do tempo do Clip Studio) ----------
+   * D.anims = [{ id, nome, quadros }]: as camadas são as mesmas; cada animação tem os seus quadros (e as células
+   * de cada quadro). D.quadros é sempre o da animação aberta (D.animAtual). Projeto com uma só fica sem D.anims. */
+  function animCur() { if (!D.anims) return null; return D.anims.find(function (a) { return a.id === D.animAtual; }) || D.anims[0]; }
+  function animSync() { var a = animCur(); if (a) a.quadros = D.quadros; }
+  function nomeExp() { var a = animCur(); return (D.nome || 'animacao') + (a && D.anims.length > 1 ? ' - ' + a.nome : ''); }
+  function animTroca(id) {
+    var a = D.anims && D.anims.find(function (x) { return x.id === id; }); if (!a || a.id === D.animAtual) return;
+    if (tocando) para(); soltaFlut(); animSync();
+    D.animAtual = a.id; D.quadros = a.quadros; Q = 0; TRECHO = null; U = []; RF = []; TH.clear(); THC = new Map();
+    SUJ.add('_camadas'); nomeTopo(); tudo(); msg('Animação “' + a.nome + '” (' + a.quadros.length + ' desenhos). Desfazer começa de novo a partir daqui.');
+  }
+  function animNova() {
+    window.perguntaTexto('Nome da animação nova:', 'Animação ' + ((D.anims ? D.anims.length : 1) + 1)).then(function (n) {
+      if (n === null) return; n = String(n).trim().slice(0, 60) || 'Animação';
+      if (!D.anims) { D.anims = [{ id: nid('a'), nome: 'Animação 1', quadros: D.quadros }]; D.animAtual = D.anims[0].id; }
+      var a = { id: nid('a'), nome: n, quadros: [{ id: nid('q'), dur: 1 }] }; D.anims.push(a); animTroca(a.id);
+    });
+  }
+  function animRenomeia() { var a = animCur(); if (!a) return; window.perguntaTexto('Nome da animação:', a.nome).then(function (n) { if (n && n.trim()) { a.nome = n.trim().slice(0, 60); SUJ.add('_camadas'); nomeTopo(); animUI(); } }); }
+  function animApaga() {
+    var a = animCur(); if (!a || D.anims.length < 2) return msg('O projeto precisa ter pelo menos uma animação.');
+    if (!confirm('Apagar a animação “' + a.nome + '” (' + a.quadros.length + ' desenhos)? As camadas continuam nas outras.')) return;
+    a.quadros.forEach(function (q) { D.camadas.forEach(function (cm) { CEL.delete(q.id + '|' + cm.id); }); });
+    var i = D.anims.indexOf(a); D.anims.splice(i, 1); var prox = D.anims[Math.max(0, i - 1)];
+    D.animAtual = ''; D.quadros = prox.quadros; animTrocaForcada(prox);
+    if (D.anims.length === 1) { delete D.anims; delete D.animAtual; }
+    SUJ.add('_camadas'); nomeTopo(); tudo();
+  }
+  function animTrocaForcada(a) { D.animAtual = a.id; D.quadros = a.quadros; Q = 0; TRECHO = null; U = []; RF = []; TH.clear(); THC = new Map(); }
+  function animUI() {
+    var s = $('animSel'); if (!s) return;
+    var L = D.anims || [{ id: '', nome: 'Animação' }];
+    s.textContent = '';
+    L.forEach(function (a) { var o = document.createElement('option'); o.value = a.id; o.textContent = a.nome; if (!D.anims || a.id === D.animAtual) o.selected = true; s.appendChild(o); });
+    [['__nova', '＋ Animação nova…'], ['__ren', 'Renomear esta…'], ['__del', 'Apagar esta…']].forEach(function (x) { if (x[0] !== '__nova' && !D.anims) return; var o = document.createElement('option'); o.value = x[0]; o.textContent = x[1]; s.appendChild(o); });
+  }
+  if ($('animSel')) $('animSel').onchange = function () {
+    var v = this.value; animUI();
+    if (v === '__nova') animNova(); else if (v === '__ren') animRenomeia(); else if (v === '__del') animApaga(); else animTroca(v);
+  };
 
   /* ---------- salvar / abrir / exportar ---------- */
   function bytesDe(cv) { return new Promise(function (ok) { cv.toBlob(function (b) { if (!b) return ok(null); b.arrayBuffer().then(function (ab) { ok(new Uint8Array(ab)); }); }, 'image/png'); }); }
@@ -1180,7 +1236,8 @@
     if (!D.nome || comoNovo) {
       if (A.escolherSalvar) { var es = await A.escolherSalvar(D.nome || 'Minha animação'); if (!es) return false; if (!es.ok) { msg(es.msg); return false; } D.nome = es.nome; D.pasta = es.pasta; }
       else { var n = await window.perguntaTexto('Nome do projeto:', D.nome || 'Minha animação'); if (n === null || !n.trim()) return false; D.nome = n.trim(); D.pasta = ''; }
-      D.quadros.forEach(function (q) { D.camadas.forEach(function (cm) { if (CEL.has(q.id + '|' + cm.id)) SUJ.add(q.id + '|' + cm.id); }); }); }
+      animSync(); (D.anims ? D.anims.reduce(function (t, a) { return t.concat(a.quadros); }, []) : D.quadros).forEach(function (q) { D.camadas.forEach(function (cm) { if (CEL.has(q.id + '|' + cm.id)) SUJ.add(q.id + '|' + cm.id); }); }); }
+    animSync();
     var mud = {};
     for (var k of SUJ) { var c = CEL.get(k); mud[k] = c && !vazia(c) ? await bytesDe(c) : null; }
     var capa = novoCv(320, Math.round(320 * D.h / D.w)); compoe(0, capa, true);
@@ -1198,6 +1255,11 @@
     if (emAba) abaNova();
     var p = r.projeto;
     D = { nome: r.nome, pasta: r.pasta || '', w: p.w, h: p.h, fps: p.fps, fundo: p.fundo || '#ffffff', camadas: p.camadas, quadros: p.quadros };
+    if (p.extras && typeof p.extras === 'object') D.extras = p.extras;   // o que os módulos de extras/ guardam no projeto
+    if (Array.isArray(p.anims) && p.anims.length > 1) {   // várias animações: a aberta é a que estava aberta ao salvar
+      D.anims = p.anims.map(function (a) { return { id: a.id, nome: a.nome, quadros: a.id === p.animAtual ? p.quadros : (a.quadros && a.quadros.length ? a.quadros : [{ id: nid('q'), dur: 1 }]) }; });
+      D.animAtual = D.anims.some(function (a) { return a.id === p.animAtual; }) ? p.animAtual : D.anims[0].id; D.quadros = animCur().quadros;
+    }
     if (!D.camadas.length) D.camadas = [{ id: nid('c'), nome: 'Desenho', vis: true, opac: 1 }];
     if (!D.quadros.length) D.quadros = [{ id: nid('q'), dur: 1 }];
     CEL = new Map(); SUJ = new Set(); TH = new Map(); U = []; RF = []; Q = 0; C = D.camadas[D.camadas.length - 1].id;
@@ -1246,7 +1308,7 @@
   async function pedeSalvar() { if (!SUJ.size) return true; var v = confirm('Salvar as mudanças de “' + (D.nome || 'Sem nome') + '” antes?\nOK salva, Cancelar descarta.'); if (!v) return true; return await salvar(); }
   /* Exportar: formato, tamanho, fundo transparente, só o trecho marcado, ida e volta, folha de sprites.
    * As escolhas ficam lembradas (localStorage eizou.exportar). */
-  var EXP_PADRAO = { fmt: 'gif', escala: 1, transp: false, trecho: false, vaivem: false, colunas: 0 };
+  var EXP_PADRAO = { fmt: 'gif', escala: 1, transp: false, trecho: false, vaivem: false, colunas: 0, camera: false };
   var EXP = (function () { try { return Object.assign({}, EXP_PADRAO, JSON.parse(localStorage.getItem('eizou.exportar') || '{}')); } catch (e) { return Object.assign({}, EXP_PADRAO); } })();
   var EXP_FMT = [['gif', 'GIF'], ['mp4', 'Vídeo MP4'], ['webm', 'Vídeo WebM (aceita transparência)'], ['apng', 'PNG animado (APNG)'], ['png', 'Sequência de PNG'], ['sheet', 'Folha de sprites (PNG)']];
   var SEM_TRANSP = { mp4: 1 };
@@ -1269,15 +1331,18 @@
     var cT = chk(EXP.transp); var lT = linha('Fundo transparente', cT);
     var cR = chk(EXP.trecho && TRECHO); cR.disabled = !TRECHO; var lR = linha(TRECHO ? 'Só o trecho marcado (' + (trechoAB()[0] + 1) + '–' + (trechoAB()[1] + 1) + ')' : 'Só o trecho marcado (marque um trecho na linha do tempo)', cR);
     var cV = chk(EXP.vaivem); var lV = linha('Ida e volta (toca de trás pra frente no fim)', cV);
+    /* pela câmera (28/12): só o que a câmera do Layout vê, com os movimentos dela (chaves) */
+    var temCam = !!(window.EizouExtras && window.EizouExtras.cameraEm && window.EizouExtras.cameraEm(Q));
+    var cCam = chk(EXP.camera && temCam); cCam.disabled = !temCam; linha(temCam ? 'Pela câmera (o que ela vê, com os movimentos)' : 'Pela câmera (ligue a câmera no Layout)', cCam);
     var sC = sel([[0, 'Automático'], [1, '1 (uma coluna)'], [4, '4'], [8, '8'], [9999, 'Tudo numa linha']], EXP.colunas); var lC = linha('Colunas da folha', sC);
     var info = document.createElement('p'); info.className = 'cspNota'; j.appendChild(info);
     function atualiza() {
-      var o = le(), n = quadrosParaExportar(o).length, w = Math.round(D.w * o.escala), hh = Math.round(D.h * o.escala);
+      var o = le(), n = quadrosParaExportar(o).length, tm = tamExp(o), w = tm[0], hh = tm[1];
       lT.hidden = !!SEM_TRANSP[o.fmt]; lC.hidden = o.fmt !== 'sheet'; lV.hidden = o.fmt === 'sheet';
       info.textContent = n + ' quadros · ' + w + '×' + hh + ' px · ' + D.fps + ' fps' + (o.fmt === 'sheet' ? '' : ' · ' + (quadrosDur(o) / D.fps).toFixed(2).replace('.', ',') + ' s');
     }
-    function le() { return { fmt: sF.value, escala: +sE.value, transp: cT.checked && !SEM_TRANSP[sF.value], trecho: cR.checked && !!TRECHO, vaivem: cV.checked && sF.value !== 'sheet', colunas: +sC.value }; }
-    [sF, sE, cT, cR, cV, sC].forEach(function (el) { el.onchange = atualiza; });
+    function le() { return { fmt: sF.value, escala: +sE.value, transp: cT.checked && !SEM_TRANSP[sF.value], trecho: cR.checked && !!TRECHO, vaivem: cV.checked && sF.value !== 'sheet', colunas: +sC.value, camera: cCam.checked && temCam }; }
+    [sF, sE, cT, cR, cV, sC, cCam].forEach(function (el) { el.onchange = atualiza; });
     var bot = document.createElement('div'); bot.className = 'cspBot'; var esp = document.createElement('span'); esp.style.flex = '1'; bot.appendChild(esp);
     var bC = document.createElement('button'); bC.textContent = 'Cancelar'; bC.onclick = function () { f.remove(); }; bot.appendChild(bC);
     var bOk = document.createElement('button'); bOk.className = 'cspOk'; bOk.textContent = 'Exportar…'; bOk.onclick = function () { var o = le(); EXP = o; try { localStorage.setItem('eizou.exportar', JSON.stringify(o)); } catch (e) { /* esperado: sem localStorage */ } f.remove(); exportar(o); }; bot.appendChild(bOk);
@@ -1286,13 +1351,31 @@
     f.addEventListener('keydown', function (e) { if (e.key === 'Escape') { e.stopPropagation(); f.remove(); } if (e.key === 'Enter') { e.preventDefault(); bOk.click(); } });
     document.body.appendChild(f); atualiza(); bOk.focus();
   }
+  /* tamanho da saída: o papel, ou (pela câmera) a maior câmera do trecho na proporção da primeira */
+  function camsExp(o) { if (!o.camera || !window.EizouExtras || !window.EizouExtras.cameraEm) return null; var ids = quadrosParaExportar(o), m = {}; ids.forEach(function (i) { if (!m[i]) m[i] = window.EizouExtras.cameraEm(i); }); return m[ids[0]] ? m : null; }
+  function tamExp(o, cams) {
+    cams = cams === undefined ? camsExp(o) : cams;
+    if (!cams) return [Math.max(1, Math.round(D.w * o.escala)), Math.max(1, Math.round(D.h * o.escala))];
+    var ids = quadrosParaExportar(o), r0 = cams[ids[0]], mw = 0; ids.forEach(function (i) { mw = Math.max(mw, cams[i].w); });
+    var w = Math.max(2, Math.round(Math.min(mw, 4096) * o.escala)); w -= w % 2; var h = Math.max(2, Math.round(w * r0.h / r0.w)); h -= h % 2; return [w, h];
+  }
   function quadrosDur(o) { return quadrosParaExportar(o).reduce(function (s, i) { return s + Math.max(1, +D.quadros[i].dur || 1); }, 0); }
   async function exportar(o) {
     if (!A) return; soltaFlut(); $('popExp').classList.remove('on');
     if (typeof o === 'string') o = Object.assign({}, EXP_PADRAO, { fmt: o });
     msg('Preparando…');
-    var ids = quadrosParaExportar(o), w = Math.max(1, Math.round(D.w * o.escala)), h = Math.max(1, Math.round(D.h * o.escala));
-    function cvDe(i) { var c = document.createElement('canvas'); c.width = w; c.height = h; var g = c.getContext('2d'); g.imageSmoothingEnabled = o.escala < 1; return compoe(i, c, !o.transp); }
+    var ids = quadrosParaExportar(o), cams = camsExp(o), tm = tamExp(o, cams), w = tm[0], h = tm[1], cheio = null;
+    function cvDe(i) {
+      var c = document.createElement('canvas'); c.width = w; c.height = h; var g = c.getContext('2d');
+      if (!cams) { g.imageSmoothingEnabled = o.escala < 1; return compoe(i, c, !o.transp); }
+      /* pela câmera: o quadro inteiro no tamanho do papel, depois recortado/girado/aproximado como a câmera vê */
+      if (!cheio) { cheio = document.createElement('canvas'); cheio.width = D.w; cheio.height = D.h; }
+      compoe(i, cheio, !o.transp);
+      var r = cams[i], k = w / r.w;
+      if (!o.transp) { g.fillStyle = D.fundo; g.fillRect(0, 0, w, h); }
+      g.imageSmoothingQuality = 'high'; g.translate(w / 2, h / 2); g.scale(k, k); g.rotate(-(r.rot || 0) * Math.PI / 180); g.translate(-r.cx, -r.cy); g.drawImage(cheio, 0, 0);
+      return c;
+    }
     var qs = [];
     if (o.fmt === 'sheet') {
       var n = ids.length, col = o.colunas > 0 ? Math.min(o.colunas, n) : Math.ceil(Math.sqrt(n)), lin = Math.ceil(n / col);
@@ -1300,12 +1383,12 @@
       if (!o.transp) { gf.fillStyle = D.fundo; gf.fillRect(0, 0, fl.width, fl.height); }
       ids.forEach(function (qi, k) { gf.drawImage(cvDe(qi), (k % col) * w, Math.floor(k / col) * h); });
       qs.push({ png: await bytesDe(fl), dur: 1 });
-      var rs = await A.exportar('sheet', D.nome || 'animacao', qs, D.fps, fl.width, fl.height);
+      var rs = await A.exportar('sheet', nomeExp(), qs, D.fps, fl.width, fl.height);
       if (rs && (rs.ok || rs.msg)) msg(rs.ok ? 'Folha salva: ' + col + ' colunas × ' + lin + ' linhas, quadros de ' + w + '×' + h + ' px.' : rs.msg);
       return;
     }
     for (var k = 0; k < ids.length; k++) qs.push({ png: await bytesDe(cvDe(ids[k])), dur: D.quadros[ids[k]].dur });
-    var r = await A.exportar(o.fmt, D.nome || 'animacao', qs, D.fps, w, h, { transp: !!o.transp });
+    var r = await A.exportar(o.fmt, nomeExp(), qs, D.fps, w, h, { transp: !!o.transp });
     if (r && (r.ok || r.msg)) msg(r.msg || 'Pronto.');
   }
 
@@ -1622,13 +1705,15 @@
     brilhoOp: brilhoOpacidade, corDesenho: paraCorDesenho, resolucao: mudaResolucao,
     papel: function () { abrePapel(); },
     recortaSel: recortaParaSel, pD: function () { giraPapel('d'); }, pE: function () { giraPapel('e'); }, p180: function () { giraPapel('180'); }, pH: function () { giraPapel('h'); }, pV: function () { giraPapel('v'); },
-    limpaHist: function () { U = []; RF = []; msg('Histórico de desfazer limpo.'); }, corTela: pegaCorTela, novo: function () { $('bNovo').click(); }, abrir: listaProjetos, salvar: function () { salvar(); }, salvarComo: function () { salvar(true); },
+    limpaHist: function () { U = []; RF = []; msg('Histórico de desfazer limpo.'); }, tamMenos: function () { mudaTam(-1); }, tamMais: function () { mudaTam(1); }, corTela: pegaCorTela, novo: function () { $('bNovo').click(); }, abrir: listaProjetos, salvar: function () { salvar(); }, salvarComo: function () { salvar(true); },
     'exp-gif': function () { janelaExportar('gif'); }, 'exp-mp4': function () { janelaExportar('mp4'); }, 'exp-png': function () { janelaExportar('png'); }, 'exp-mais': function () { janelaExportar(); }, pasta: function () { if (A) A.pasta(''); },
     desfaz: desfaz, refaz: refaz, copia: copia, cola: cola, apagaSel: apagaSel, qNovo: function () { novoQuadro(false); }, qDup: function () { novoQuadro(true); }, qDel: apagaQuadro,
     qMais: function () { duracao(1); }, qMenos: function () { duracao(-1); }, tocar: tocar, cebola: function () { $('cebola').checked = !$('cebola').checked; desenha(); },
     cNova: function () { $('cNova').click(); }, cDup: function () { $('cDup').click(); }, cDel: function () { $('cDel').click(); }, solta: soltaFlut, semSel: function () { flut ? soltaFlut() : (sel = null, desenha()); },
     cabe: cabe, zoomMais: function () { zoomDegrau(1); }, zoomMenos: function () { zoomDegrau(-1); }, zoom100: zoom100,
     espelha: function () { V.flip = !V.flip; desenha(); }, gira: function () { V.rot = (V.rot + 15) % 360; desenha(); }, giraZero: function () { V.rot = 0; desenha(); },
+    /* "print de vídeo" (28/12): grava um pedaço da tela, vira GIF e volta pelo mesmo caminho do GIF da Galeria (aoRef) */
+    gravarTela: function () { if (!A || !A.gravarTela) { msg('Gravar a tela só funciona no programa.'); return; } msg('Escolha o pedaço da tela…'); A.gravarTela({ segundos: 5 }).then(function (r) { if (r && !r.ok && !r.cancelado) msg(r.msg || 'Não consegui gravar.'); else if (r && r.ok) msg('Gravado: ' + r.nome); }); },
     gifQuadros: function () { if (!A || !A.escolherRef) return; A.escolherRef().then(function (l) { var g = (l || []).find(function (x) { return /\.gif$/i.test(x.nome); }); if (g) gifParaQuadros(g.nome, g.bytes); else if (l && l.length) msg('Escolha um arquivo .gif.'); }); },
     gif: function () { $('bGif').click(); }, nebulosa: function () { $('bNeb').click(); }, ajuda: function () { $('ajudaPop').hidden = false; }, atalhos: janelaAtalhos };
   [].forEach.call(document.querySelectorAll('#menu [data-cmd]'), function (b) { b.onclick = function () { fechaMenus(); var f = CMD[b.dataset.cmd]; if (f) f(); }; });
@@ -1643,5 +1728,7 @@
     if (A.pinceis) A.pinceis().then(function (l) { return window.Pinceis.registra(Array.isArray(l) ? l : []); }).then(function () { if (temPincel(ferr)) listaSubs(); }).catch(function () { /* esperado: sem pincéis importados */ });   // pincéis do Clip Studio já importados
     A.aoRef(function (arqs) { A.lerRef(arqs).then(async function (l) { if (!l || !l.length) return; await window.RefGif.abrir(l); if (l.length === 1 && /\.gif$/i.test(l[0].nome)) abrirGifComo(l[0].nome, l[0].bytes); }); });   // GIF vindo da Galeria: abre no GIF ref e pergunta como estudar
   }
+  /* ponte para os módulos de extras/ (28/12): eles leem o projeto e a vista, mas não mexem no desenho */
+  window.EizouAPI = { D: function () { return D; }, V: function () { return V; }, Q: function () { return Q; }, vaiPara: function (i) { vaiPara(i); }, desenha: desenha, noPapel: noPapel, compoe: function (qi, cv, fundo) { return compoe(qi, cv, fundo); }, msg: msg, tocando: function () { return tocando; } };
   window.__bancada = { celula: function () { return celula(Q, C); }, estado: function () { return { D: D, Q: Q, C: C, cel: CEL.size, suj: SUJ.size }; }, novoProjeto: novoProjeto, novoQuadro: novoQuadro, balde: balde };   // testes
 })();

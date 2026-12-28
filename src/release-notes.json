@@ -494,5 +494,39 @@
       "Eizou: quadros de GIF (keyframes, só desenhos, app Quadros) entram no projeto aberto, numa camada GIF, em vez de criar um projeto novo",
       "Obsidian: subtarefas recuadas também voltam para o Du-Du"
     ]
+  },
+  "2.3.16": {
+    "titulo": "Du-Du 2.3.16",
+    "resumo": "Eizou com câmera por chaves, réguas, perspectiva de verdade (objetos e detectar da imagem), gravar a tela e rastrear o corpo; Mural com desenho, vídeo e o jeito PureRef de mexer; Galeria com vídeos e pastas do Pinterest; a voz do Fish funcionando de novo; ícones novos para as barras.",
+    "novidades": [
+      "Perspectiva de verdade (Eizou › Layout e réguas por cima da tela): Objetos de perspectiva — uma câmera (normal, olho de peixe ou isométrica) com caixas, círculos no chão, grades e uma pessoa de 1,70 m de referência, quantos quiser. Cada caixa tem os próprios pontos de fuga, a Inclinação faz o 3º ponto e a Lente muda a distorção. Arraste o meio para mover (Shift sobe), a bolinha gira, o canto muda o tamanho e o topo a altura; clique duplo no chão põe uma caixa.",
+      "Detectar perspectiva (⚠️ experimental: ainda erra bastante — confira e ajuste à mão): acha o horizonte e os pontos de fuga de uma imagem e monta a câmera com uma caixa alinhada. No Eizou usa a imagem do GIF ref (ou o desenho do quadro); no Clip Studio e nos outros programas, arraste um retângulo em volta do desenho (painel das réguas ou Roda › 🛠️ › 📐). Sem IA e sem baixar nada; funciona melhor com prédios, móveis, ruas e quartos.",
+      "Réguas por cima da tela (Ctrl+Alt+R mostra/esconde; duas vezes rápido ajusta): câmera, guias, perspectiva e réguas (reta, paralelas, elipse com anéis, radial) por cima do Clip Studio ou de qualquer programa de desenho (Krita, Photoshop, SAI, MediBang, Aseprite, Toon Boom, Blender e outros), sem mexer no traço. Some em jogo; predefinições com Ctrl+Alt+1…9. Na elipse, a bolinha do lado muda a largura, a de baixo a altura e o losango gira (Shift: círculo). No modo ajustar, trocar de janela (Alt+Tab, barra de tarefas) já devolve o clique para o programa.",
+      "Eizou › Layout (botão na barra de cima): câmera com proporção, tamanho, áreas seguras e rótulo FLD; guias de composição (terços, centro, diagonais, áurea, grade); perspectiva de 1, 2 ou 3 pontos com grade de chão; e as réguas. Cada um é um módulo que dá para desligar em Layout › Módulos.",
+      "Eizou › Câmera com movimento: chaves de pan, zoom e giro entre os quadros (suave ou reto), proporção livre, teclas no Mover a câmera (setas, + −, [ ], K põe chave) e Exportar › Pela câmera (sai só o que a câmera vê, com os movimentos).",
+      "Gravar a tela → GIF (Eizou › Animação › Gravar a tela, 🎥 na roda ou “gravar tela” na barra): arraste o pedaço, de 3 s até 2 min (ou o tempo que você digitar; Esc para antes), e ele abre no projeto aberto para estudar. Fica em Documentos › Bancada Du-Du › Gravações e aparece também na Galeria.",
+      "Eizou › GIF ref › Rastrear o corpo: desenha o esqueleto (cabeça, ombros, braços, quadril e pernas) em cada quadro do GIF, com “Escolher a pessoa”, “Só esqueleto” e “Esqueleto no papel” (camada Corpo). Na 1ª vez baixa o modelo (~100 MB).",
+      "Eizou › GIF ref › Keyframes: com o botão ligado, a fileira mostra só as chaves e o GIF toca só elas (cada uma fica o tempo até a próxima); ← → pulam de chave em chave.",
+      "Eizou › GIF ref › Internet…: procure GIFs e imagens no Sakugabooru, Safebooru, Openverse e Wikimedia (ou Todos juntos, só conteúdo para todos); o GIF toca na miniatura com o mouse em cima e clicar abre direto no GIF ref.",
+      "Eizou: várias animações num projeto (como as linhas do tempo do Clip Studio) — escolha na caixinha à esquerda da linha do tempo, crie, renomeie ou apague. As camadas são as mesmas e cada animação tem os seus desenhos; exportar usa a animação aberta.",
+      "Eizou › Rastrear ponto: compara pelo contorno (bola pintada e bola só no traço contam igual), clicar no meio vazio de uma forma pega o contorno em volta, não sai mais andando pelo fundo e sempre segue de novo; os quadros com dúvida aparecem como bolinha laranja.",
+      "Eizou: modo compacto (Vista › Modo compacto, já vem ligado: letras e ícones menores, linha do tempo que recolhe com F8) e Pincel menor / maior com [ e ].",
+      "Mural: ✏️ desenho à mão, vídeo e áudio tocando no mural (e link do YouTube), 💬 comentários nos cartões, 🗺️ minimapa, 📄 páginas para textos longos, 🗃️ tabelas com colunas e Exportar › mural inteiro em PNG ou PDF.",
+      "Mural: jeito PureRef de mexer — a rodinha aproxima onde está o mouse, botão do meio/Alt/espaço arrastam a tela, botão direito arrasta a janela, Z + arrastar aproxima (🖱️ embaixo volta ao jeito de antes).",
+      "Mural: “Murais” abre uma tela de quadros como as pastas do Pinterest (capa, nome, quantos cartões, quando mexeu), com procurar, criar, renomear e apagar — e apagar agora apaga de vez.",
+      "Obsidian: o Mural fica ao vivo nos dois sentidos (mexeu no .canvas no Obsidian, o mural muda no Du-Du, e vice-versa), e o botão Instalar Local REST API (Configurações › Obsidian) baixa e liga o plugin no seu vault.",
+      "Galeria: os vídeos das suas pastas entram (miniatura, duração, tocam sem som com o mouse em cima, aba Vídeos, player e “Quadro a quadro”); ＋ Pasta do Pinterest pelo link de uma pasta pública; Internet para guardar imagens com o link de onde vieram; e a aba Ocultas mostra todas.",
+      "Roda: anel de ferramentas 🛠️ por fora da roda, no mesmo material dela — gravar a tela, ajustar e mostrar as réguas, predefinições e 📐 Detectar perspectiva. Soltar a tecla em cima de uma ferramenta escolhe a ferramenta.",
+      "Roda: botão direito numa fatia › Tirar da roda (os programas que entraram sozinhos não voltam mais); quando uma página enche, aparece outra (até 4 páginas de 8 em cada aba).",
+      "Visuais novos da barra: Autômato (inspirado em NieR, claro e escuro) e 10 no grupo “Anos 2000”, no clima dos wallpapers de anime da época do XP (Rosa Pôster, Noite de Estrelas, Riacho, Sigilo Azul, Penas, Nanquim e Rosa, Lua Índigo, Galáxia Pastel, Splash Lilás e Sépia Nevando). A Galeria e os painéis seguem as cores de cada um.",
+      "Ícones: cada barra nova tem os seus ícones de programas e de botões; a tela Ícones (Aparência › 🖼️ Ícones, ou “ícones” na barra) mostra todos, troca qualquer um por uma imagem sua e exporta/importa um pacote .zip para mandar aos amigos.",
+      "Editor da barra virou um criador de personagem: o Du-Du no palco ao lado da barra, categorias em ícones, sliders de tom, intensidade e claro-escuro, cantos e transparência, combinações prontas, 🔒 para travar no Aleatório e “Antes:” com os últimos visuais.",
+      "Voz do Fish Audio funcionando de novo no modelo grátis (o Fish mudou uma regra e tudo caía na voz robô do Windows). Também ficou mais firme em PCs com antivírus, VPN ou proxy, e quando a voz local (XTTS) está ligada é ela que entra se o Fish falhar.",
+      "Configurações › Voz: “Vozes prontas” com a Voz do Du-Du (escolher já salva; campo vazio usa a voz padrão); Exportar / Importar voz leva a voz local (XTTS) para outro PC num .zip, sem chaves; e Criar a voz no Fish cria a mesma voz pela sua chave e já passa a usar.",
+      "Mudo: o Du-Du não fica mais calado de vez — o que ele ia falar aparece num balão de fala, sem voz.",
+      "Busca de arquivos: números e palavras muito comuns (ex.: “2026”, “desenhos 2026”) mostram a pasta primeiro; procurar algo que acha vídeos não trava mais o Du-Du; e a lista de resultados só some no Esc, no atalho ou clicando fora.",
+      "Barra: “status atualização” diz em que etapa está a publicação, e “mandar log” manda o log para o Lucas (você vê tudo antes de enviar).",
+      "Relatório de bug: se o Du-Du fechar sozinho, na próxima vez ele avisa o que estava fazendo e deixa o relatório pronto, com o fim do log (limpo, sem nomes nem chaves); relatórios grandes não somem mais."
+    ]
   }
 }

@@ -20,19 +20,27 @@
     /* qual jogo de ícones cada estilo usa (os outros ficam com os ícones de sempre) */
   var DO_ESTILO = { prata: 'prata', oasis: 'oasis', gameboy: 'pixel', xp: 'pixel' };
   var BOTOES = { micb: 'mic', pinb: 'pin', rstb: 'rst', minb: 'min' };
+  /* 28/12: jogos de botões de outros arquivos (icones-kit-2000.js) e os ícones que a pessoa trocou (tela Ícones) */
+  var EXTRA = {}, TROCA = {};
+  function registraBotoes(nome, fn, estilos) { EXTRA[nome] = fn; (estilos || []).forEach(function (e) { DO_ESTILO[e] = nome; }); }
   function aplicaBarra(estilo) {
     var kit = DO_ESTILO[estilo] || '';
     Object.keys(BOTOES).concat(['mudob']).forEach(function (id) {
       var b = document.getElementById(id); if (!b) return;
       if (b.dataset.orig == null) b.dataset.orig = b.innerHTML;
-      if (b.dataset.kit === kit) return;
-      b.dataset.kit = kit; b.classList.toggle('kit', !!kit);
+      var tr = TROCA['barra.' + id] || '', chave = kit + '|' + tr.length + tr.slice(-24);
+      if (b.dataset.kit === chave) return;
+      b.dataset.kit = chave; b.classList.toggle('kit', !!(kit || tr));
+      if (tr && id !== 'mudob') { b.innerHTML = '<img src="' + tr + '" alt="" style="width:100%;height:100%;object-fit:contain;pointer-events:none">'; return; }
       if (!kit) { b.innerHTML = b.dataset.orig; return; }
       b.innerHTML = id === 'mudob' ? '<span class="som">' + svg(kit, 'mudo') + '</span><span class="mudo">' + svg(kit, 'mudoX') + '</span>' : svg(kit, BOTOES[id]);
     });
   }
-  function svg(kit, g) { return kit === 'prata' ? prata(g) : kit === 'oasis' ? oasis(g) : pixel(g); }
-  window.IconesKit = { svg: svg, aplicaBarra: aplicaBarra, DO_ESTILO: DO_ESTILO };
+  function svg(kit, g) { return EXTRA[kit] ? EXTRA[kit](g) : kit === 'prata' ? prata(g) : kit === 'oasis' ? oasis(g) : pixel(g); }
+  window.IconesKit = { svg: svg, aplicaBarra: aplicaBarra, DO_ESTILO: DO_ESTILO, BAR_G: G, registraBotoes: registraBotoes, TROCA: TROCA };
+  /* ícones trocados pela pessoa: chegam do Du-Du e valem na hora (barra, roda e dock) */
+  function poeTrocas(m) { Object.keys(TROCA).forEach(function (k) { delete TROCA[k]; }); Object.assign(TROCA, m || {}); try { aplicaBarra(document.documentElement.getAttribute('data-sty')); } catch (e) { /* esperado: página sem os botões da barra */ } }
+  try { var I = window.api && window.api.icones; if (I && I.trocas) { I.trocas().then(poeTrocas).catch(function () { /* esperado: Du-Du antigo, sem a tela Ícones */ }); if (I.aoMudar) I.aoMudar(poeTrocas); } } catch (e) { /* esperado: sem a ponte do Du-Du */ }
 })();
 
 /* ---- ícones dos PROGRAMAS por estilo (roda e dock; 27/12, pedido do Lucas): Prata = placas cromadas, Oásis = bolhas,
@@ -46,8 +54,17 @@
     lembrete:'<path d="M6.5 16v-5a5.5 5.5 0 0 1 11 0v5l1.5 2h-14z"/><path d="M10 20.2a2 2 0 0 0 4 0M12 3.5v2"/>',
     spotify:'<path d="M9.5 17.5V6.5l9-2v11"/><circle cx="7.5" cy="17.5" r="2.2"/><circle cx="16.5" cy="15.5" r="2.2"/>',
     bancada:'<rect x="3.5" y="5" width="13" height="14" rx="1.5"/><path d="M3.5 8.5h13M3.5 15.5h13M6 5v3.5M9.5 5v3.5M13 5v3.5M6 15.5V19M9.5 15.5V19M13 15.5V19"/><path d="M14.5 17.5l5-9 1.8 1-5 9-2.3 1z"/>',
-    guardaroupa:'<path d="M8.5 4L4 7l2.2 3.2L8 9.2V20h8V9.2l1.8 1L20 7l-4.5-3c-.8 1.4-2 2.1-3.5 2.1S9.3 5.4 8.5 4z"/>'};
-  var COR={galeria:['#ffb547','#e0711d'],mural:['#b388ff','#6f42c1'],diario:['#ff7a8a','#d63a55'],leitor:['#5ec2ff','#1f7fd1'],lembrete:['#ffd84a','#e0a800'],spotify:['#4fd67a','#1e9e4a'],bancada:['#ff8f5a','#d2552a'],guardaroupa:['#7ad0c8','#2c9b91']};
+    guardaroupa:'<path d="M8.5 4L4 7l2.2 3.2L8 9.2V20h8V9.2l1.8 1L20 7l-4.5-3c-.8 1.4-2 2.1-3.5 2.1S9.3 5.4 8.5 4z"/>',
+    /* 28/12: os outros programas da roda também ganham desenho (antes ficavam no emoji) */
+    aparencia:'<path d="M12 4a8 8 0 1 0 0 16c1.3 0 1.8-1 1.3-2-.6-1.1.2-2.3 1.4-2.3H17a3.5 3.5 0 0 0 3.5-3.5C20.5 7.6 16.7 4 12 4z"/><circle cx="8" cy="11.5" r="1.1"/><circle cx="10.5" cy="7.8" r="1.1"/><circle cx="14.8" cy="8.2" r="1.1"/>',
+    ytmusic:'<circle cx="12" cy="12" r="8"/><path d="M10.2 8.8v6.4l5-3.2z"/>',
+    animatrix:'<rect x="4" y="5" width="16" height="14" rx="1.5"/><path d="M8 5v14M16 5v14M4 9.5h4M4 14.5h4M16 9.5h4M16 14.5h4"/>',
+    reguas:'<path d="M4.5 19.5V4.5l15 15z"/><path d="M8 16h3.5L8 12.5zM4.5 8.5h2M4.5 12h1.5M4.5 15.5h2"/>',
+    tarefas:'<rect x="4.5" y="4.5" width="15" height="15" rx="2"/><path d="M8 12.3l2.6 2.6 5.4-5.8"/>',
+    config:'<circle cx="12" cy="12" r="2.6"/><circle cx="12" cy="12" r="6"/><path d="M12 3.5V6M12 18v2.5M3.5 12H6M18 12h2.5M6 6l1.8 1.8M16.2 16.2L18 18M6 18l1.8-1.8M16.2 7.8L18 6"/>',
+    editor:'<path d="M6.5 4.5v15M12 4.5v15M17.5 4.5v15"/><path d="M4.5 9h4M10 15h4M15.5 7.5h4"/>',
+    modos:'<rect x="4" y="5.5" width="16" height="5.5" rx="2.75"/><circle cx="16.7" cy="8.25" r="1.3"/><rect x="4" y="13" width="16" height="5.5" rx="2.75"/><circle cx="7.3" cy="15.75" r="1.3"/>'};
+  var COR={galeria:['#ffb547','#e0711d'],mural:['#b388ff','#6f42c1'],diario:['#ff7a8a','#d63a55'],leitor:['#5ec2ff','#1f7fd1'],lembrete:['#ffd84a','#e0a800'],spotify:['#4fd67a','#1e9e4a'],bancada:['#ff8f5a','#d2552a'],guardaroupa:['#7ad0c8','#2c9b91'],aparencia:['#ff9ad5','#c2479a'],ytmusic:['#ff6b6b','#c92a2a'],animatrix:['#9aa5b8','#4a5568'],reguas:['#6ad1a6','#2a8a62'],tarefas:['#7fd36b','#3e9a2c'],config:['#a8b4c4','#5b6778'],editor:['#ffb86b','#d57a1f'],modos:['#8fb3ff','#3c62c9']};
   var n=0, w='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">';
   function glifo(g,cor,larg,esc){return '<g transform="translate(24 24) scale('+esc+') translate(-12 -12)" fill="none" stroke="'+cor+'" stroke-width="'+larg+'" stroke-linecap="round" stroke-linejoin="round">'+G[g]+'</g>';}
   var K={
@@ -72,5 +89,7 @@
     if (kit === 'pixel') { CACHE[k] = 'fazendo'; ProgKit.pixel(id, '#1f3d0c', '#9bbc0f').then(function (s) { CACHE[k] = 'data:image/svg+xml,' + encodeURIComponent(s); if (pronto) pronto(); }); return ''; }
     return (CACHE[k] = 'data:image/svg+xml,' + encodeURIComponent(ProgKit.svg(kit, id)));
   }
-  if (window.IconesKit) { window.IconesKit.programa = programa; window.IconesKit.PROG_ESTILO = DE_ESTILO; }
+  /* outros arquivos registram jogos novos (28/12: icones-kit-2000.js, os das barras Autômato e Anos 2000) */
+  function registraKit(nome, fn, estilos) { K[nome] = fn; (estilos || []).forEach(function (e) { DE_ESTILO[e] = nome; }); Object.keys(CACHE).forEach(function (k) { if (k.indexOf(nome + ':') === 0) delete CACHE[k]; }); }
+  if (window.IconesKit) { window.IconesKit.programa = programa; window.IconesKit.PROG_ESTILO = DE_ESTILO; window.IconesKit.PROG_G = G; window.IconesKit.registraKit = registraKit; }
 })();

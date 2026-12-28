@@ -71,6 +71,7 @@ function aplica() {
 async function busca(m) {
   const q = m.q || {}, lim = Math.max(1, Math.min(100, m.lim || 30));
   let l = N.buscar(ix, q, extra, lim);
+  const cheio = l.cheio || null;
   /* achou pouco: tenta com erro de digitação / sem acento */
   if (l.length < 3 && (q.palavras || []).length) {
     const ja = new Set(l.map((r) => r.caminho));
@@ -117,7 +118,7 @@ async function busca(m) {
     const ja = new Set(top.map((r) => r.caminho.toLowerCase()));
     for (const r of conteudo) if (!ja.has(r.caminho.toLowerCase()) && top.length < lim) top.push(r);
   }
-  manda({ tipo: 'resultado', id: m.id, itens: top, espiados: lidos, estado: { fase: est.fase, arquivos: est.arquivos, pastas: est.pastas } });
+  manda({ tipo: 'resultado', id: m.id, itens: top, espiados: lidos, cheio, estado: { fase: est.fase, arquivos: est.arquivos, pastas: est.pastas } });
 }
 
 /* candidatos para espiar: arquivos de texto/office/pdf (do tipo pedido, se houver), das pastas de sempre primeiro, os mais novos */

@@ -895,6 +895,7 @@ function openFuncoes() {
 let _roda = null;
 const RODA_LADO = 560;   // 27/12: 420 → 560 para caber o anel de fora (subdivisões)   // a roda (anel de 372 px) com folga para a fatia escolhida crescer
 const RODA_PROG = () => Object.assign({}, DOCK_PROG, {
+  reguas: () => { try { const R = require('./features/reguas'); R.editar(!R.estado().editando); } catch (e) { require('./utils/aviso-erro').avisa('windows:roda-reguas', e); } },   // réguas por cima da tela: abre o ajuste (28/12)
   tarefas: () => openTarefas(), aparencia: () => openAparencia(), config: () => openConfig(), modos: () => openModos(), editor: () => openEditorBarra(), bancada: () => openBancada(), guardaroupa: () => openGuardaRoupa(),
   mural: () => { try { require('./features/mural').abrir(); } catch (e) { require('./utils/aviso-erro').avisa('windows:roda-mural', e); openTarefas(); } }
 });
@@ -913,6 +914,9 @@ function _rodaSubDudu() {
   const s = {};
   try { s.mural = require('./features/mural').lista().slice(0, 8).map((m) => ({ id: 'sub:neb:' + m.id, nome: m.nome, ico: '✨' })); } catch (e) { require('./utils/aviso-erro').avisa('windows:roda-subneb', e); }
   s.spotify = SP_RODA.map((c) => ({ id: 'sub:sp:' + c[0], nome: c[1], ico: c[2] }));   // comandos diretos do Spotify no anel de fora (27/12)
+  /* réguas: no anel de fora, ajustar, mostrar/esconder e as predefinições (28/12) */
+  s.gravar = [{ id: 'sub:gt:5', nome: 'Gravar a tela → Eizou (até 2 min)', ico: '🎥' }];
+  try { const R = require('./features/reguas'); s.reguas = [{ id: 'sub:rg:ajustar', nome: 'Ajustar as réguas', ico: '✏️' }, { id: 'sub:rg:mostrar', nome: 'Mostrar / esconder', ico: '👁️' }, { id: 'sub:rg:detectar', nome: 'Detectar perspectiva da tela', ico: '📐' }].concat(R.predefs().slice(0, 6).map((p, i) => ({ id: 'sub:rg:p' + i, nome: p.nome, ico: '📐' }))); } catch (e) { require('./utils/aviso-erro').avisa('windows:roda-subreguas', e); }
   return s;
 }
 const RODA_PADRAO = ['galeria', 'mural', 'diario', 'leitor', 'lembrete', 'spotify', 'bancada', 'guardaroupa'];   // 1ª aba (8); a 2ª são os programas do PC. Tarefas e Configurações saíram em 27/12 (a engrenagem virou botão ao lado da barra)
@@ -923,10 +927,11 @@ function rodaItens() {
   /* uma vez (27/12): tira Tarefas e Configurações de uma roda já salva, e completa as vagas com o padrão novo */
   else if (!config.get('roda.semConfig', false)) {
     l = l.filter((k) => k !== 'config' && k !== 'tarefas');
-    for (const k of RODA_PADRAO) if (l.length < 8 && !l.includes(k)) l.push(k);
-    try { config.set('roda.itens', l); config.set('roda.semConfig', true); } catch (e) { _avisaErro('windows:927', e); }
+    for (const k of RODA_PADRAO) if (l.length < 8 && !l.includes(k)) l.push(k);   // completar o padrão: só até a 1ª página
+    try { config.set('roda.itens', l); config.set('roda.semConfig', true); } catch (e) { _avisaErro('windows:931', e); }
   }
-  return [...new Set(l.map(String))].filter((k) => conhecidos[k]).slice(0, 8);
+  /* as Réguas ficam na rodela de ferramentas da roda (renderer/roda/ferramentas.js); dá para pôr também na roda pelo "+" */
+  return [...new Set(l.map(String))].filter((k) => conhecidos[k]).slice(0, 32);   // até 4 páginas de 8
 }
 function _criaRoda() {
   const win = new BrowserWindow({
@@ -1016,6 +1021,23 @@ function rodaSubMenu(nome, tipo) {
     catch (e) { _rodaMenuAberto = false; require('./utils/aviso-erro').avisa('windows:roda-sub-menu', e); ok(null); }
   });
 }
+/* "print de vídeo" (28/12): grava um pedaço da tela e abre o GIF no Eizou (que pergunta como estudar) */
+function gravarTelaParaEizou(segundos) {
+  return require('./features/gravar-tela').gravar({ segundos: segundos || 5, abrir: (arq) => openBancada([arq]) })
+    .then((r) => { if (r && !r.ok && !r.cancelado && r.msg) { try { require('./features/companion').say(r.msg); } catch (e) { /* esperado: mascote desligado */ } } return r; });
+}
+/* a tela Ícones (features/icones.js) trocou um ícone de programa: roda e coluna de programas releem */
+function rodaIconesMudou() { const m = _rodaIcones(); for (const w of [_roda, _dock]) { try { if (w && !w.isDestroyed()) w.webContents.send('roda:icones', m); } catch (e) { _avisaErro('windows:1030', e); } } }
+/* ---- tela Ícones (28/12): todos os ícones do estilo, trocar por um seu, pacote .zip ---- */
+let _icones = null;
+function openIcones() {
+  if (_icones && !_icones.isDestroyed()) { _icones.show(); _icones.focus(); return; }
+  _icones = new BrowserWindow({ width: 760, height: 640, minWidth: 520, minHeight: 420, autoHideMenuBar: true, title: 'Ícones', icon: paths.iconPath(), backgroundColor: AUX_BG,
+    webPreferences: { preload: PRELOAD, contextIsolation: true, nodeIntegration: false, sandbox: false } });
+  _icones.setMenu(null); _auxTema(_icones);
+  _icones.loadFile(_rendererFile('icones.html'));
+  _icones.on('closed', () => { _icones = null; });
+}
 function rodaIconeMenu(id, nome, win) {
   const { Menu, dialog, app } = require('electron'), fs = require('fs'), path = require('path');
   if (!id || id === 'pc:+') return;
@@ -1037,7 +1059,16 @@ function rodaIconeMenu(id, nome, win) {
         mapa[id] = dest; config.set('roda.icones', mapa); avisa();
       } catch (e) { require('./utils/aviso-erro').avisa('windows:roda-icone-trocar', e); }
     } },
-    { label: 'Voltar ao ícone padrão', enabled: !!mapa[id], click: () => { delete mapa[id]; config.set('roda.icones', mapa); avisa(); } }
+    { label: 'Voltar ao ícone padrão', enabled: !!mapa[id], click: () => { delete mapa[id]; config.set('roda.icones', mapa); avisa(); } },
+    { type: 'separator' },
+    /* tirar da roda (Lucas, 28/12): programa do PC sai da lista; programa do Du-Du sai da roda (dá para pôr de volta pelo "+") */
+    { label: 'Tirar' + (nome ? ' ' + nome : '') + ' da roda', click: () => {
+      const reabre = () => { try { if (_roda && !_roda.isDestroyed()) _roda.hide(); } catch (_) { /* esperado: janela fechando */ } setTimeout(openRoda, 60); };
+      if (/^pc:\d+$/.test(id)) { require('./features/roda').pcTirar(+id.slice(3)); reabre(); return; }
+      const ativos = rodaItens(); if (!ativos.includes(id)) return;
+      if (ativos.length <= 1) { dialog.showMessageBox({ type: 'info', message: 'A roda precisa de pelo menos um programa do Du-Du.' }); return; }
+      rodaSalvar(ativos.filter((k) => k !== id)); reabre();
+    } }
   ];
   try { _rodaMenuAberto = true; Menu.buildFromTemplate(modelo).popup({ window: dono, callback: () => { setTimeout(() => { _rodaMenuAberto = false; }, 150); } }); } catch (e) { _rodaMenuAberto = false; require('./utils/aviso-erro').avisa('windows:roda-icone-menu', e); }
 }
@@ -1048,7 +1079,7 @@ function rodaTodos() {
 }
 function rodaSalvar(ids) {
   const conhecidos = RODA_PROG();
-  const L = [...new Set((Array.isArray(ids) ? ids : []).map(String))].filter((k) => conhecidos[k]).slice(0, 8);
+  const L = [...new Set((Array.isArray(ids) ? ids : []).map(String))].filter((k) => conhecidos[k]).slice(0, 32);
   config.set('roda.itens', L.length ? L : null);
   return rodaTodos();
 }
@@ -1086,6 +1117,8 @@ function rodaEscolhe(id) {
   if (/^pc:\d+$/.test(String(id))) { require('./features/roda').pcAbrir(String(id).slice(3)); return; }
   const ms = /^sub:pc:(\d+):(\d+)$/.exec(String(id)); if (ms) { require('./features/roda').subAbrir(ms[1], ms[2]); return; }   // subdivisão (site/pasta)
   const mn = /^sub:neb:([a-z0-9_-]+)$/i.exec(String(id)); if (mn) { openMural(mn[1]); return; }
+  if (id === 'sub:gt:5') { gravarTelaParaEizou(5); return; }
+  const mrg = /^sub:rg:(ajustar|mostrar|detectar|p(\d))$/.exec(String(id)); if (mrg) { try { const R = require('./features/reguas'); if (mrg[1] === 'ajustar') R.editar(true); else if (mrg[1] === 'detectar') R.detectar(); else if (mrg[1] === 'mostrar') R.mostrar(); else { R.usarPredef(+mrg[2]); R.mostrar(true); } } catch (e) { require('./utils/aviso-erro').avisa('windows:roda-rg', e); } return; }
   const msp = /^sub:sp:(toggle|next|prev|like|volMais|volMenos|qual)$/.exec(String(id)); if (msp) { _spRoda(msp[1]); return; }   // comando do Spotify   // subdivisão do Mural
   const f = RODA_PROG()[String(id || '')];
   if (f) f();
@@ -1173,7 +1206,7 @@ function closeSpotify() {
 function reopenSpotify() {
   const w = _spotifyWin;
   if (!w || w.isDestroyed()) return;
-  try { const b = w.getBounds(); state.set('spotPos', { x: b.x, y: b.y }); } catch (e) { _avisaErro('windows:1176', e); }
+  try { const b = w.getBounds(); state.set('spotPos', { x: b.x, y: b.y }); } catch (e) { _avisaErro('windows:1209', e); }
   _spotifyWin = null;
   w.destroy();
   setTimeout(openSpotify, 80);
@@ -1202,9 +1235,9 @@ function openSpotify() {
   if (bloom) { try { _spotifyWin.setBackgroundMaterial('acrylic'); } catch (_) { /* esperado: janela fechando ou recurso que o Windows não tem */ } }
   _spotifyWin.setMenu(null);
   _spotifyWin.setAlwaysOnTop(true, state.get('spotPin', false) ? 'screen-saver' : 'floating');
-  _spotifyWin.on('moved', () => { try { const b = _spotifyWin.getBounds(); state.set('spotPos', { x: b.x, y: b.y }); } catch (e) { _avisaErro('windows:1205', e); } });
+  _spotifyWin.on('moved', () => { try { const b = _spotifyWin.getBounds(); state.set('spotPos', { x: b.x, y: b.y }); } catch (e) { _avisaErro('windows:1238', e); } });
   _spotifyWin.on('closed', () => { _spotifyWin = null; });
-  try { require('./game/game-overlay').registerFlutuante(_spotifyWin); } catch (e) { _avisaErro('windows:1207', e); }   // em jogo: não rouba foco nem clique
+  try { require('./game/game-overlay').registerFlutuante(_spotifyWin); } catch (e) { _avisaErro('windows:1240', e); }   // em jogo: não rouba foco nem clique
   _spotifyWin.once('ready-to-show', () => { if (_spotifyWin && !_spotifyWin.isDestroyed()) _mostra(_spotifyWin); });
   _temaGadget(_spotifyWin);
   _spotifyWin.loadFile(_rendererFile('spotify.html'))
@@ -1239,7 +1272,7 @@ function openReiniciar(titulo, acao, modo, sub) {
       if (w.isDestroyed()) return;
       const { buildLook } = require('./utils/bar-look');
       w.webContents.send('rs:theme', buildLook(String(state.get('barEstilo') || config.get('appearance.style', 'cmin'))));
-    } catch (e) { _avisaErro('windows:1242', e); }
+    } catch (e) { _avisaErro('windows:1275', e); }
   });
   _reiniciar.loadFile(_rendererFile('reiniciar.html'), { query });   // antes: src/main/renderer/... (não existe): a confirmação de reinício nunca abria
 }
@@ -1307,7 +1340,7 @@ function ytmCompacto(on) {
 
 /* Busca/playlist pedida pela barra ou voz: abre no navegador (onde está a conta) e mostra o mini player. */
 function ytmIr(url) {
-  try { if (/^https:\/\/music\.youtube\.com\//.test(String(url))) require('electron').shell.openExternal(url).catch(() => {}); } catch (e) { _avisaErro('windows:1310', e); }
+  try { if (/^https:\/\/music\.youtube\.com\//.test(String(url))) require('electron').shell.openExternal(url).catch(() => {}); } catch (e) { _avisaErro('windows:1343', e); }
   openYtmMini();
   return true;
 }
@@ -1330,9 +1363,9 @@ function openYtmMini() {
   _naBandeja(_ytmMini, 'ytmusic', 'Gadget do YouTube Music');
   _ytmMini.setMenu(null);
   _ytmMini.setAlwaysOnTop(true, 'floating');
-  _ytmMini.on('moved', () => { try { const b = _ytmMini.getBounds(); state.set('ytmMiniPos', { x: b.x, y: b.y }); } catch (e) { _avisaErro('windows:1333', e); } });
+  _ytmMini.on('moved', () => { try { const b = _ytmMini.getBounds(); state.set('ytmMiniPos', { x: b.x, y: b.y }); } catch (e) { _avisaErro('windows:1366', e); } });
   _ytmMini.on('closed', () => { _ytmMini = null; });
-  try { require('./game/game-overlay').registerFlutuante(_ytmMini); } catch (e) { _avisaErro('windows:1335', e); }   // em jogo: não rouba foco nem clique
+  try { require('./game/game-overlay').registerFlutuante(_ytmMini); } catch (e) { _avisaErro('windows:1368', e); }   // em jogo: não rouba foco nem clique
   _ytmMini.once('ready-to-show', () => { if (_ytmMini && !_ytmMini.isDestroyed()) _mostra(_ytmMini); });
   _temaGadget(_ytmMini);
   _ytmMini.loadFile(_rendererFile('ytm-mini.html'))
@@ -1410,7 +1443,7 @@ function raiseOverlay(win) {
     if (!win || win.isDestroyed()) return;
     win.setAlwaysOnTop(true, 'screen-saver');
     win.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
-  } catch (e) { _avisaErro('windows:1413', e); }
+  } catch (e) { _avisaErro('windows:1446', e); }
 }
 
 /* Chamado antes de mostrar a barra (ex.: "tema aleatório a cada vez que a barra abre", ipc/janelas-v1.js). */
@@ -1442,13 +1475,13 @@ function showCommand(opts) {
         c.setPosition(x, y);
         junto = true;
       }
-    } catch (e) { _avisaErro('windows:1445', e); }
+    } catch (e) { _avisaErro('windows:1478', e); }
   }
   if (!junto) try {   // abre no monitor onde está o cursor, no mesmo ponto do main.js antigo
     const wa = screen.getDisplayNearestPoint(screen.getCursorScreenPoint()).workArea;
     const w = c.getSize()[0];
     c.setPosition(Math.round(wa.x + (wa.width - w) / 2), Math.round(wa.y + wa.height * 0.22));
-  } catch (e) { _avisaErro('windows:1451', e); }
+  } catch (e) { _avisaErro('windows:1484', e); }
   c.moveTop();
   c.setAlwaysOnTop(true, 'screen-saver', 1);   // reafirma depois de mostrar/focar
   c.moveTop();
@@ -1544,17 +1577,17 @@ function toggleCommand() {
     const emJogo = require('./game/game-overlay').isGameMode();
     const comp = require('./features/companion');
     if (!emJogo && comp.ativo() && _companion && !_companion.isDestroyed() && _command && !_command.isDestroyed()) {
-      try { comp.garantirVisivel(); } catch (e) { _avisaErro('windows:1547', e); }
+      try { comp.garantirVisivel(); } catch (e) { _avisaErro('windows:1580', e); }
       if (_command.isVisible() && _command.isFocused()) { _command.hide(); return; }   // atalho de novo: fecha
       showCommand();   // no lugar de sempre (pedido do Lucas); showCommand({ junto: true }) abre colada no mascote
       return;
     }
     if (require('./features/companion').ativo() && _companion && !_companion.isDestroyed()) {   // inclui o companheiro automático do jogo
-      try { require('./features/companion').garantirVisivel(); } catch (e) { _avisaErro('windows:1553', e); }   // o chat abre no boneco: se ele sumiu da tela, volta antes
+      try { require('./features/companion').garantirVisivel(); } catch (e) { _avisaErro('windows:1586', e); }   // o chat abre no boneco: se ele sumiu da tela, volta antes
       raiseOverlay(_companion);
       if (require('./features/companion').openChat() !== false) return;   // não deu para abrir o chat (ex.: em jogo com o companheiro desligado): abre a barra
     }
-  } catch (e) { _avisaErro('windows:1557', e); }
+  } catch (e) { _avisaErro('windows:1590', e); }
   const c = _command;
   if (!c || c.isDestroyed()) return;
   // ✓ SEMPRE chama showCommand(): nunca deixa a barra "presa" fechada
@@ -1585,11 +1618,11 @@ function setCmdTyping(v)  { _cmdTyping = !!v; }
 
 /* Registra quem quer ser avisado de mudanças (ex.: reconstruir o menu do Tray). */
 function onChange(fn) { _onChange = typeof fn === 'function' ? fn : null; }
-function emitChange() { try { if (_onChange) _onChange(); } catch (e) { _avisaErro('windows:1588', e); } }
+function emitChange() { try { if (_onChange) _onChange(); } catch (e) { _avisaErro('windows:1621', e); } }
 
 
 function broadcast(channel, payload) {
-  if (channel === 'cmd:theme') { try { pushTemaMenus(); } catch (e) { _avisaErro('windows:1592', e); } }   // o estilo da barra mudou: as janelas de menu acompanham
+  if (channel === 'cmd:theme') { try { pushTemaMenus(); } catch (e) { _avisaErro('windows:1625', e); } }   // o estilo da barra mudou: as janelas de menu acompanham
   const allWins = [_command, _dock, _eng, _companion, _settings, _onboarding, _aparencia, _shortcut, _comandos, _config, _diario, _folga, _mixer, _modos, _tarefas, _programas, _spotifyWin, _notes, _leitor, _reiniciar, _fab, _player, _tokens, _tutorial, _ytm, _ytmMini, _ligaDesliga, _funcoes, _galeria, _texto, _correcoes, _gatilhos, ..._timers.values()];
   for (const win of allWins) {
     try { if (win && !win.isDestroyed()) win.webContents.send(channel, payload); } catch (_) { /* esperado: janela fechando ou recurso que o Windows não tem */ }
@@ -1654,7 +1687,7 @@ function destroyAll() {
   _timers.clear();
 }
 
-module.exports = {
+module.exports = { gravarTelaParaEizou, rodaIconesMudou, openIcones,
   garanteNotas,
   createAll, getCommand, getCompanion, getSettings, getOnboarding, openSettings, openOnboarding, showApp, broadcast, destroyAll,
   temaMenus: _temaMenus, openLeitorFlutuante, openQuadros, getQuadros, getMural: () => _mural, soltouNaNebulosa, openEditorBarra, getEditorBarra, openBancada, getBancada, openGuardaRoupa,

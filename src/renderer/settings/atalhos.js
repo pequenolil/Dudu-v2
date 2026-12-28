@@ -83,7 +83,7 @@
   var mostra = function (e, extra) {
     if (!e) return; $('obsVault').value = e.vault || $('obsVault').value; $('obsAuto').checked = !!e.auto;
     $('obsMsg').textContent = (extra || e.msg || '') + (e.ultima ? ' · Última vez: ' + new Date(e.ultima).toLocaleString('pt-BR') : '');
-    ['obsMandar', 'obsPuxar', 'obsTrazer', 'obsAbrir'].forEach(function (b) { if ($(b)) $(b).disabled = !e.ok; });
+    ['obsMandar', 'obsPuxar', 'obsTrazer', 'obsAbrir', 'obsRest'].forEach(function (b) { if ($(b)) $(b).disabled = !e.ok; });
   };
   O.estado().then(function (e) { mostra(e); }).catch(function () { /* esperado: versão sem Obsidian */ });
   $('obsEscolher').onclick = function () { O.escolher().then(function (p) { if (p) { $('obsVault').value = p; O.definir(p).then(function (e) { mostra(e, e.msg); }); } }); };
@@ -92,6 +92,7 @@
   $('obsMandar').onclick = function () { $('obsMsg').textContent = 'Mandando…'; O.mandar().then(function (r) { O.estado().then(function (e) { mostra(e, r && r.msg); }); }); };
   $('obsTrazer').onclick = function () { O.trazer().then(function (r) { if (r && r.msg) $('obsMsg').textContent = r.msg; }); };
   $('obsAbrir').onclick = function () { O.abrir(); };
+  if ($('obsRest') && O.instalarRest) $('obsRest').onclick = function () { var b = $('obsRest'); b.disabled = true; $('obsMsg').textContent = 'Baixando o Local REST API do GitHub…'; O.instalarRest().then(function (r) { b.disabled = false; $('obsMsg').textContent = (r && r.msg) || 'Pronto.'; }); };
   if ($('obsPuxar') && O.puxar) $('obsPuxar').onclick = function () { $('obsMsg').textContent = 'Trazendo…'; O.puxar().then(function (r) { $('obsMsg').textContent = (r && r.msg) || 'Pronto.'; }); };
 })();
 

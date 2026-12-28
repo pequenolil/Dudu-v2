@@ -78,7 +78,21 @@ checa('mescla: muda só a caixinha, guarda o texto da pessoa e põe a tarefa nov
   checa('não traz de novo o que já trouxe', r.ok && r2.feitos.tarefas === 0 && r2.feitos.diario === 0);
 }
 checa('botão e comando para trazer do Obsidian, e de olho no vault com "sozinho"', /id="obsPuxar"/.test(src('src/renderer/settings/index.html')) && /'obsidian:puxar'/.test(src('src/main/ipc/janelas-v1.js')) && /puxar\|importa/.test(src('src/main/ipc/barra.js')) && /function vigiar/.test(src('src/main/features/obsidian.js')));
+{ const m = { id: 'm1', nome: 'Teste', cartoes: [{ id: 'n1', tipo: 'nota', texto: 'velho', x: 0, y: 0, w: 200, h: 100, estrela: 3 }, { id: 'i1', tipo: 'imagem', src: 'dudu-asset://gal/abc', x: 10, y: 10, w: 100, h: 100 }, { id: 'n2', tipo: 'nota', texto: 'some', x: 5, y: 5, w: 100, h: 50 }], linhas: [] };
+  const cv = { nodes: [{ id: 'n1', type: 'text', text: 'novo texto', x: 50, y: 60, width: 220, height: 120 }, { id: 'i1', type: 'file', file: 'Du-Du/Mural/anexos/x.png', x: 300, y: 10, width: 100, height: 100 }, { id: 'n3', type: 'text', text: 'feita no Obsidian', x: 0, y: 300, width: 200, height: 80 }], edges: [{ id: 'e1', fromNode: 'n1', toNode: 'n3', label: 'depois' }] };
+  const r = obs.mesclaCanvas(m, cv, TMP), pi = Object.fromEntries(r.cartoes.map((c) => [c.id, c]));
+  checa('canvas mexido no Obsidian volta pro mesmo mural: texto e lugar novos, imagem da Galeria e estrela ficam, cartão novo entra, apagado sai',
+    pi.n1.texto === 'novo texto' && pi.n1.x === 50 && pi.n1.estrela === 3 && pi.i1.src === 'dudu-asset://gal/abc' && pi.i1.x === 300 && pi.n3 && !pi.n2 && r.linhas.length === 1 && r.linhas[0].rotulo === 'depois'); }
+(async () => {
+  obs._teste.baixa(async (u) => /manifest/.test(u) ? Buffer.from(JSON.stringify({ id: 'obsidian-local-rest-api', version: '3.2.0' })) : Buffer.from('// js'));
+  fs.mkdirSync(path.join(TMP, '.obsidian'), { recursive: true });
+  const r = await obs.instalarRest(), L = JSON.parse(fs.readFileSync(path.join(TMP, '.obsidian', 'community-plugins.json'), 'utf8'));
+  checa('Instalar Local REST API: baixa para .obsidian/plugins e liga na lista de plugins', r.ok && fs.existsSync(path.join(TMP, '.obsidian', 'plugins', 'obsidian-local-rest-api', 'main.js')) && L.includes('obsidian-local-rest-api'));
+  fim();
+})();
+function fim() {
 Module._load = _load;
 try { fs.rmSync(TMP, { recursive: true, force: true }); } catch (_) { /* esperado: o Windows às vezes segura a pasta */ }
 console.log('\n' + ok + ' ok, ' + falhas + ' falha(s)');
 process.exit(falhas ? 1 : 0);
+}

@@ -75,6 +75,9 @@ function abrir(nome, pasta) {
   return { ok: true, nome: n, projeto: p, celulas, pasta: dir };
 }
 
+/* o que os módulos de extras/ guardam (câmera, guias, perspectiva…): só JSON simples e pequeno */
+const _extras = (x) => { try { if (!x || typeof x !== 'object' || Array.isArray(x)) return {}; const s = JSON.stringify(x); return s.length < 50000 ? { extras: JSON.parse(s) } : {}; } catch (e) { return {}; /* esperado: algo que não vira JSON */ } };
+const _limpaQuadros = (L) => (L || []).filter((q) => q && okId(q.id)).slice(0, 20000).map((q) => ({ id: q.id, dur: Math.max(1, Math.min(240, Math.round(+q.dur || 1))) }));
 /** Salva: o json e só as células que mudaram (bytes PNG; null = apagar). */
 function salvar(nome, projeto, mudadas, capa, pasta) {
   const n = limpaNome(nome);
@@ -85,7 +88,9 @@ function salvar(nome, projeto, mudadas, capa, pasta) {
     fs.mkdirSync(cel, { recursive: true });
     const mapa = {};
     const vivas = new Set();
-    for (const q of projeto.quadros) for (const c of projeto.camadas) { if (!okId(q.id) || !okId(c.id)) continue; vivas.add(q.id + '|' + c.id); }
+    const anims = Array.isArray(projeto.anims) && projeto.anims.length > 1 ? projeto.anims.filter((a) => a && okId(a.id) && Array.isArray(a.quadros)).slice(0, 200) : null;
+    const todosQ = anims ? anims.reduce((t, a) => t.concat(a.id === projeto.animAtual ? projeto.quadros : a.quadros), []) : projeto.quadros;
+    for (const q of todosQ) for (const c of projeto.camadas) { if (!q || !okId(q.id) || !okId(c.id)) continue; vivas.add(q.id + '|' + c.id); }
     for (const [k, bytes] of Object.entries(mudadas || {})) {
       if (!vivas.has(k)) continue;
       const arq = path.join(cel, k.replace('|', '_') + '.png');
@@ -95,12 +100,13 @@ function salvar(nome, projeto, mudadas, capa, pasta) {
     for (const k of vivas) { const rel = 'celulas/' + k.replace('|', '_') + '.png'; if (fs.existsSync(path.join(dir, rel))) mapa[k] = rel; }
     const p = { formato: 'bancada-dudu', v: 1, w: +projeto.w || 1280, h: +projeto.h || 720, fps: +projeto.fps || 12, fundo: projeto.fundo || '#ffffff',
       camadas: projeto.camadas.filter((c) => okId(c.id)).map((c) => ({ id: c.id, nome: String(c.nome || '').slice(0, 60), vis: c.vis !== false, opac: Math.max(0, Math.min(1, +c.opac || 1)), ...(c.tinta === 'azul' || c.tinta === 'vermelho' ? { tinta: c.tinta } : {}), ...(c.segura ? { segura: true } : {}), ...(Array.isArray(c.paradas) && c.paradas.length ? { paradas: c.paradas.filter(okId).slice(0, 5000) } : {}) })),
-      quadros: projeto.quadros.filter((q) => okId(q.id)).map((q) => ({ id: q.id, dur: Math.max(1, Math.min(240, Math.round(+q.dur || 1))) })), celulas: mapa, salvo: Date.now() };
+      quadros: _limpaQuadros(projeto.quadros), celulas: mapa, salvo: Date.now(), ...(_extras(projeto.extras)),
+      ...(anims ? { anims: anims.map((a) => ({ id: a.id, nome: String(a.nome || 'Animação').slice(0, 60), quadros: a.id === projeto.animAtual ? [] : _limpaQuadros(a.quadros) })), animAtual: okId(projeto.animAtual) ? projeto.animAtual : anims[0].id } : {}) };
     _escreveAtomico(path.join(dir, 'projeto.json'), JSON.stringify(p));
-    if (capa) { try { fs.writeFileSync(path.join(dir, 'capa.png'), Buffer.from(capa)); } catch (e) { _avisaErro('bancada:100', e); } }
-    try { fazerCopia(n, false, dir); } catch (e) { _avisaErro('bancada:101', e); }   // cópia de segurança (no máximo uma a cada 5 min)
+    if (capa) { try { fs.writeFileSync(path.join(dir, 'capa.png'), Buffer.from(capa)); } catch (e) { _avisaErro('bancada:106', e); } }
+    try { fazerCopia(n, false, dir); } catch (e) { _avisaErro('bancada:107', e); }   // cópia de segurança (no máximo uma a cada 5 min)
     return { ok: true, nome: n, pasta: dir };
-  } catch (e) { _avisaErro('bancada:103', e); return { ok: false, msg: 'Não consegui salvar: ' + String(e.message || e).slice(0, 120) }; }
+  } catch (e) { _avisaErro('bancada:109', e); return { ok: false, msg: 'Não consegui salvar: ' + String(e.message || e).slice(0, 120) }; }
 }
 
 /* ---- cópias de segurança (27/12, como no programa do amigo do Lucas): ao salvar, guarda uma cópia do projeto
@@ -126,15 +132,15 @@ function fazerCopia(nome, forca, pasta) {
   const id = _carimbo(), dest = path.join(_copiasDir(n), id);
   if (fs.existsSync(dest)) return null;   // já tem uma deste mesmo segundo
   fs.cpSync(dir, dest, { recursive: true, filter: (s) => !/\.(tmp|bak)$/.test(s) });
-  for (const velha of copias(n).slice(COPIAS_MAX)) { try { fs.rmSync(path.join(_copiasDir(n), velha.id), { recursive: true, force: true }); } catch (e) { _avisaErro('bancada:129', e); } }
+  for (const velha of copias(n).slice(COPIAS_MAX)) { try { fs.rmSync(path.join(_copiasDir(n), velha.id), { recursive: true, force: true }); } catch (e) { _avisaErro('bancada:135', e); } }
   return id;
 }
 function restaurarCopia(nome, id, pasta) {
   const n = limpaNome(nome); if (!n || !RE_COPIA.test(String(id || ''))) return { ok: false, msg: 'Cópia inválida.' };
   const src = path.join(_copiasDir(n), id), dir = _dir(n, pasta);
   if (!fs.existsSync(path.join(src, 'projeto.json'))) return { ok: false, msg: 'Não achei essa cópia.' };
-  try { fazerCopia(n, true, dir); } catch (e) { _avisaErro('bancada:136', e); }   // o de agora também vira cópia (dá para voltar)
-  try { fs.rmSync(path.join(dir, 'celulas'), { recursive: true, force: true }); } catch (e) { _avisaErro('bancada:137', e); }
+  try { fazerCopia(n, true, dir); } catch (e) { _avisaErro('bancada:142', e); }   // o de agora também vira cópia (dá para voltar)
+  try { fs.rmSync(path.join(dir, 'celulas'), { recursive: true, force: true }); } catch (e) { _avisaErro('bancada:143', e); }
   fs.cpSync(src, dir, { recursive: true });
   return abrir(n, dir);
 }
@@ -143,6 +149,7 @@ function restaurarCopia(nome, id, pasta) {
 function ffmpeg() {
   const cands = [];
   try { const c = require('../../config-store').get('bancada.ffmpeg', ''); if (c) cands.push(c); } catch (e) { /* esperado: sem config (testes) */ }
+  if (process.resourcesPath) cands.push(path.join(process.resourcesPath, 'ffmpeg', 'ffmpeg.exe'));   // o que vai junto no Eizou sozinho (electron-builder-bancada.yml)
   cands.push('C:\\Animatrix\\ferramentas\\ffmpeg\\bin\\ffmpeg.exe', 'C:\\Animatrix\\ferramentas\\ffmpeg\\ffmpeg.exe', 'C:\\Animatrix\\ferramentas\\ffmpeg.exe');
   try { const q = require('../quadros-video'); if (q.ffmpegExe) cands.push(q.ffmpegExe()); } catch (e) { /* esperado: Bancada sozinha */ }
   for (const c of cands) { try { if (c && fs.existsSync(c)) return c; } catch (e) { /* esperado: caminho estranho */ } }
@@ -181,7 +188,7 @@ function exportar(formato, quadros, fps, saida, w, h, opc) {
       p.stderr.on('data', (d) => { err = (err + d).slice(-2000); });
       p.on('error', (e) => { fs.rmSync(tmp, { recursive: true, force: true }); ok({ ok: false, msg: 'Não achei o ffmpeg (' + e.message + '). Em Configurações dá para apontar onde ele está (bancada.ffmpeg).' }); });
       p.on('close', (c) => { fs.rmSync(tmp, { recursive: true, force: true }); ok(c === 0 ? { ok: true, saida, msg: 'Exportado: ' + path.basename(saida) } : { ok: false, msg: 'O ffmpeg não conseguiu exportar. ' + err.split('\n').filter(Boolean).slice(-1)[0] }); });
-    } catch (e) { try { fs.rmSync(tmp, { recursive: true, force: true }); } catch (e2) { /* esperado: a pasta temporária já sumiu */ } _avisaErro('bancada:184', e); ok({ ok: false, msg: 'Não consegui exportar: ' + e.message }); }
+    } catch (e) { try { fs.rmSync(tmp, { recursive: true, force: true }); } catch (e2) { /* esperado: a pasta temporária já sumiu */ } _avisaErro('bancada:191', e); ok({ ok: false, msg: 'Não consegui exportar: ' + e.message }); }
   });
 }
 
@@ -230,21 +237,46 @@ function register(opc = {}) {
     if (r.ok) { _diario('exportou a animação “' + (limpaNome(nome) || 'sem nome') + '” (' + formato.toUpperCase() + ')'); try { shell.showItemInFolder(saida); } catch (er) { /* esperado: arquivo já foi movido */ } }
     return r;
   });
+  /* GIF ref › Internet: procurar GIFs e imagens (busca-web) e guardar em Documentos\\…\\GIFs da internet */
+  const web = () => require('../busca-web');
+  const pastaWeb = () => path.join(path.dirname(raiz()), 'GIFs da internet');
+  h('bancada:webFontes', () => web().FONTES);
+  h('bancada:webBuscar', async (_e, fonte, texto, pagina) => { const r = await web().buscar(String(fonte || ''), String(texto || '').slice(0, 120), +pagina || 1); if (r.ok) await web().comMinis(r.itens); return r; });
+  h('bancada:webAbrir', async (_e, item) => {
+    if (!item || typeof item !== 'object' || !/^https:\/\//.test(String(item.url || ''))) return { ok: false, msg: 'Endereço inválido.' };
+    const b = await web().baixar({ id: String(item.id || ''), titulo: String(item.titulo || ''), url: String(item.url), fonte: String(item.fonte || '') }, pastaWeb());
+    if (!b.ok) return b;
+    const r = lerRef(b.arquivo); return Object.assign(r, { arquivo: b.arquivo });
+  });
+  /* prévia ao passar o mouse: baixa o vídeo/GIF para uma pasta temporária (até 40 MB) e devolve o file:// */
+  h('bancada:webPrevia', async (_e, item) => {
+    if (!item || !/^https:\/\//.test(String(item.url || ''))) return { ok: false };
+    const dir = path.join(os.tmpdir(), 'eizou-previa');
+    const b = await web().baixar({ id: String(item.id || ''), titulo: 'previa', url: String(item.url), fonte: String(item.fonte || '') }, dir, { maxMB: 40 });
+    if (!b.ok) return b;
+    try { const L = fs.readdirSync(dir).map((f) => ({ f, t: fs.statSync(path.join(dir, f)).mtimeMs })).sort((a, z) => z.t - a.t); for (const x of L.slice(60)) fs.unlinkSync(path.join(dir, x.f)); } catch (e) { /* esperado: limpeza da pasta temporária */ }
+    return { ok: true, url: require('url').pathToFileURL(b.arquivo).href, tipo: item.tipo };
+  });
+  h('bancada:webPasta', () => { fs.mkdirSync(pastaWeb(), { recursive: true }); return shell.openPath(pastaWeb()); });
   /* vídeo → GIF: escolher o episódio, recortar um trecho, achar as cenas com mais movimento */
   const vid = () => require('./video');
   let _cenasProc = null;
   h('bancada:videoEscolher', async (e) => { const r = await dialog.showOpenDialog(janela(e), { title: 'Escolher vídeo (episódio, clipe…)', defaultPath: config_get('bancada.ultimoVideo') || undefined, properties: ['openFile'], filters: [{ name: 'Vídeo', extensions: ['mp4', 'mkv', 'webm', 'avi', 'mov', 'm4v', 'wmv', 'flv', 'ts'] }] });
     if (r.canceled || !r.filePaths[0]) return null; const f = r.filePaths[0]; config_set('bancada.ultimoVideo', path.dirname(f));
     return { caminho: f, nome: path.basename(f), url: require('url').pathToFileURL(f).href, dur: await vid().duracao(ffmpeg(), f) }; });
-  h('bancada:leitorFlutuante', () => { if (!_dudu) return { ok: false }; try { require('../../windows').openLeitorFlutuante(); return { ok: true }; } catch (e) { _avisaErro('bancada:239', e); return { ok: false }; } });
-  h('bancada:abrirQuadros', () => { if (!_dudu) return { ok: false }; try { require('../../windows').openQuadros(); return { ok: true }; } catch (e) { _avisaErro('bancada:240', e); return { ok: false }; } });
+  h('bancada:leitorFlutuante', () => { if (!_dudu) return { ok: false }; try { require('../../windows').openLeitorFlutuante(); return { ok: true }; } catch (e) { _avisaErro('bancada:267', e); return { ok: false }; } });
+  h('bancada:abrirQuadros', () => { if (!_dudu) return { ok: false }; try { require('../../windows').openQuadros(); return { ok: true }; } catch (e) { _avisaErro('bancada:268', e); return { ok: false }; } });
+  /* gravar um pedaço da tela → GIF → volta para esta janela como GIF ref (features/gravar-tela) */
+  /* Rastrear o corpo (28/12, bancada/pose.js): um quadro PNG → 17 pontos; o download do modelo avisa a janela */
+  h('bancada:pose', (e, bytes, caixa) => require('./pose').quadro(Buffer.from(bytes || []), caixa, (pct) => { try { if (!e.sender.isDestroyed()) e.sender.send('bancada:poseBaixando', pct); } catch (err) { /* esperado: janela fechando */ } }));
+  h('bancada:gravarTela', (e, o) => require('../gravar-tela').gravar({ segundos: o && o.segundos, fps: o && o.fps, esconder: janela(e), abrir: (arq) => { const w = janela(e); if (w && !w.isDestroyed()) w.webContents.send('bancada:ref', [arq]); } }));
   h('bancada:recortar', (_e, arq, ini, fim, fps, larg) => vid().recortar(ffmpeg(), String(arq || ''), ini, fim, fps, larg));
   h('bancada:cenas', async (e, arq) => {
     if (_cenasProc) return { ok: false, msg: 'Já estou procurando cenas em outro vídeo.' };
     const wc = e.sender, andar = (p) => { try { if (!wc.isDestroyed()) wc.send('bancada:cenasAndar', p); } catch (er) { /* esperado: janela fechou */ } };
     try { return await vid().cenas(ffmpeg(), String(arq || ''), andar, (p) => { _cenasProc = p; }); } finally { _cenasProc = null; }
   });
-  h('bancada:cenasParar', () => { try { if (_cenasProc) _cenasProc.kill(); } catch (e) { _avisaErro('bancada:247', e); } return true; });
+  h('bancada:cenasParar', () => { try { if (_cenasProc) _cenasProc.kill(); } catch (e) { _avisaErro('bancada:279', e); } return true; });
   h('bancada:escolherRef', async (e) => { const r = await dialog.showOpenDialog(janela(e), { title: 'Referência (GIF, vídeo ou imagens)', properties: ['openFile', 'multiSelections'], filters: [{ name: 'GIF, vídeo e imagens', extensions: ['gif', 'mp4', 'webm', 'mov', 'mkv', 'png', 'jpg', 'jpeg', 'webp'] }] }); if (r.canceled) return []; return r.filePaths.slice(0, 200).map(lerRef).filter((x) => x.ok); });
   h('bancada:lerRef', (_e, arqs) => (Array.isArray(arqs) ? arqs : [arqs]).slice(0, 200).map((f) => lerRef(String(f))).filter((x) => x.ok));
   /* pincéis do Clip Studio (.sut): procurar sozinho, escolher arquivo, importar, listar e apagar */
@@ -261,11 +293,11 @@ function register(opc = {}) {
   });
 }
 function config_get(k) { try { return require('../../config-store').get(k, ''); } catch (e) { return ''; /* esperado: sem config (testes) */ } }
-function config_set(k, v) { try { require('../../config-store').set(k, v); } catch (e) { _avisaErro('bancada:264', e); } }
+function config_set(k, v) { try { require('../../config-store').set(k, v); } catch (e) { _avisaErro('bancada:296', e); } }
 function _ultimaPasta() {
   try { const p = require('../../config-store').get('bancada.ultimaPasta', ''); return p && fs.existsSync(p) ? p : ''; } catch (e) { return ''; /* esperado: sem config (testes) */ }
 }
-function _guardaPasta(p) { try { require('../../config-store').set('bancada.ultimaPasta', p); } catch (e) { _avisaErro('bancada:268', e); } }
+function _guardaPasta(p) { try { require('../../config-store').set('bancada.ultimaPasta', p); } catch (e) { _avisaErro('bancada:300', e); } }
 function _diario(t) { if (!_dudu) return; try { require('../diary').autoLog('animacao', t); } catch (e) { /* esperado: diário desligado */ } }
 /** Do Du-Du para a Bancada aberta: estas imagens vão para o GIF ref. */
 function mandarRef(arqs) { const w = _getWin(); if (!w || w.isDestroyed()) return false; w.webContents.send('bancada:ref', (Array.isArray(arqs) ? arqs : [arqs]).map(String)); return true; }

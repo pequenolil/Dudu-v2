@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:">
+<title>Réguas do Du-Du</title>
+<link rel="stylesheet" href="../bancada/bancada.css">
+<style>
+/* janela transparente por cima da tela: só o desenho das guias; no modo ajustar aparece o painel e um véu bem leve */
+html,body{margin:0;height:100%;overflow:hidden;background:transparent!important}
+#area{position:fixed;inset:0;background:transparent}
+#tela{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+body.edita #area{background:rgba(20,20,30,.06)}
+#extPainel{font-size:12px}
+#msg{position:fixed;left:50%;bottom:40px;transform:translateX(-50%);background:rgba(20,20,26,.85);color:#fff;padding:6px 12px;border-radius:6px;font:12px "Segoe UI",sans-serif;display:none;z-index:20}
+#aviso{position:fixed;left:50%;top:10px;transform:translateX(-50%);background:rgba(20,20,26,.82);color:#fff;padding:5px 12px;border-radius:999px;font:12px "Segoe UI",sans-serif;display:none;z-index:20}
+body.edita #aviso{display:block}
+.predefs button{display:block;width:100%;text-align:left;margin:1px 0}
+</style>
+</head>
+<body>
+<section id="area"><canvas id="tela"></canvas></section>
+<div id="aviso">Ajustando as réguas · Esc ou o atalho de novo volta a deixar o clique passar</div>
+<div id="msg"></div>
+<script src="../bancada/extras/nucleo.js"></script>
+<script src="app.js"></script>
+<script src="../bancada/extras/camera.js"></script>
+<script src="../bancada/extras/composicao.js"></script>
+<script src="../bancada/extras/perspectiva.js"></script>
+<script src="../bancada/extras/perspectiva-objetos.js"></script>
+<script src="../bancada/extras/perspectiva-detectar.js"></script>
+<script src="../bancada/extras/reguas.js"></script>
+<script src="fim.js"></script>
+</body>
+</html>

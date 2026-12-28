@@ -247,6 +247,7 @@ async function restaurar(janela) {
   setTimeout(() => {
     const { app } = require('electron');
     try { app.releaseSingleInstanceLock(); } catch (_) {}
+    try { require('../utils/rastro').fechouBem(); } catch (_) { /* esperado: rastro desligado */ }
     app.relaunch(); app.exit(0);
   }, 300);
   return { ok: true };

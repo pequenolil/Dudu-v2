@@ -1,0 +1,32 @@
+/* Modo compacto do Eizou (28/12, pedido do Lucas: "por que o Clip Studio é tão mais espaçoso?").
+ * Tudo aqui vale só com html.compacto (ligado em Vista › Modo compacto). Para tirar de vez: apagar as linhas do
+ * compacto.css e do compacto.js no index.html. */
+html.compacto,html.compacto body{font-size:11px}
+html.compacto button{padding:2px 6px}
+html.compacto #menu{height:21px}
+html.compacto .mi>span{padding:2px 8px}
+html.compacto .mi .sub button{padding:3px 9px}
+html.compacto #barra{padding:1px 4px;gap:1px}
+html.compacto button.ic{width:24px;height:24px;padding:3px}
+html.compacto button.ic>svg{width:16px;height:16px}
+html.compacto #ferr{width:34px;padding:3px 2px}
+html.compacto #ferr button{width:29px;height:27px;padding:4px}
+html.compacto #ferr button>svg{width:18px;height:18px}
+html.compacto .ptit{font-size:10px;padding:1px 6px}
+html.compacto .pcorpo{padding:4px 6px}
+html.compacto .pcorpo label{margin:2px 0;gap:4px}
+html.compacto #roda{width:150px!important;height:150px!important;display:block;margin:0 auto}
+html.compacto #paleta{margin-top:4px}
+html.compacto select,html.compacto input[type=number]{padding:0 2px}
+/* só uma aba aberta: a faixa de abas some (o nome continua na barra de título) */
+html.compacto body.umaAba #abas{height:0;min-height:0;padding:0;border:0;overflow:hidden}   /* não display:none: a grade do body conta as linhas */
+/* linha do tempo: controles mais baixos, faixas só com a altura que precisam, e recolhe (F8 ou clique no título) */
+html.compacto .tiraCtl{padding:2px 6px;gap:3px}
+html.compacto #grade{height:auto;max-height:170px;min-height:46px}
+html.compacto #tira>.ptit{cursor:var(--cur-p,pointer)}
+html.compacto #tira>.ptit::after{content:"  ▾  (F8 ou clique duplo recolhe)";color:var(--mu)}
+html.compacto body.tiraFechada #tira>.ptit::after{content:"  ▸  (F8 ou clique duplo abre)"}
+html.compacto body.tiraFechada #tira>:not(.ptit){display:none!important}
+/* painel Layout um pouco menor */
+html.compacto #extPainel{font-size:11px;width:220px!important}
+html.compacto #lado{width:220px}

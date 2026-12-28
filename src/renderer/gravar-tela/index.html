@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'">
+<title>Gravar um pedaço da tela</title>
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:transparent;cursor:var(--cur-c,crosshair);user-select:none;font:13px "Segoe UI",sans-serif}
+#veu{position:fixed;inset:0;background:rgba(10,10,16,.35)}
+#sel{position:fixed;border:2px solid #e62828;box-shadow:0 0 0 9999px rgba(10,10,16,.35);display:none}
+#sel span{position:absolute;left:0;top:-22px;background:#e62828;color:#fff;padding:1px 6px;border-radius:3px;font-size:12px;white-space:nowrap}
+body.tem #veu{display:none}
+#barra{white-space:nowrap;position:fixed;left:50%;top:18px;transform:translateX(-50%);background:rgba(20,20,26,.92);color:#fff;border-radius:10px;padding:8px 12px;display:flex;gap:8px;align-items:center;box-shadow:0 4px 18px rgba(0,0,0,.4);cursor:var(--cur-n,default);z-index:5}
+#barra button{white-space:nowrap;border:1px solid rgba(255,255,255,.25);background:transparent;color:#fff;border-radius:6px;padding:3px 9px;cursor:var(--cur-p,pointer);font:inherit}
+#barra button.on{background:#e62828;border-color:#e62828}
+#barra input{width:52px;background:rgba(255,255,255,.08);color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:6px;padding:2px 5px;font:inherit}
+#barra input.on{border-color:#e62828;background:rgba(230,40,40,.25)}
+#barra .sep{width:1px;height:18px;background:rgba(255,255,255,.25)}
+</style>
+</head>
+<body>
+<div id="veu"></div>
+<div id="sel"><span></span></div>
+<div id="barra">
+  <b>Arraste o pedaço da tela para gravar</b><span class="sep"></span>
+  <button data-s="3">3 s</button><button data-s="5">5 s</button><button data-s="10">10 s</button><button data-s="30">30 s</button><button data-s="60">1 min</button><button data-s="120">2 min</button>
+  <label title="Tempo do seu jeito, em segundos (até 120). Dá para parar antes com Esc.">⏱ <input id="custom" type="number" min="1" max="120" step="1" placeholder="seg"></label><span class="sep"></span>
+  <button data-f="12">12 fps</button><button data-f="24">24 fps</button><span class="sep"></span>
+  <button id="tudo" title="A tela inteira">Tela toda</button><button id="sai" title="Esc">Cancelar</button>
+</div>
+<script src="app.js"></script>
+</body>
+</html>

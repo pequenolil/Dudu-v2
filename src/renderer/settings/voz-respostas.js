@@ -61,6 +61,7 @@
   document.getElementById("locref").onchange=function(){vozSet({localRef:this.value})};
   document.getElementById("locreft").onchange=function(){vozSet({localRefTexto:this.value})};
   document.getElementById("fishid").onchange=function(){vozSet({fishId:this.value})};
+  var fp=document.getElementById("fishpronta");if(fp)fp.onchange=function(){if(!this.value)return;var f=document.getElementById("fishid");f.value=this.value;this.value="";vozSet({fishId:f.value})};   /* vozes prontas (28/12) */
   document.getElementById("fishkeysave").onclick=function(){
     var inp=document.getElementById("fishkey"),info=document.getElementById("fishinfo");
     window.api.fishChave(inp.value).then(function(r){

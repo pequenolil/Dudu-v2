@@ -216,9 +216,13 @@
     autoHideT = setTimeout(function() {
       autoHideT = null;
       if (isPinned || ttsBusy || busy || (q && q.value)) return;
+      /* com resultados na lista (arquivos achados etc.) ou o mouse em cima, não some: dava 5,5 s depois da fala e a
+       * lista sumia antes de dar para olhar (Otaene, 27/12). Some no Esc, no atalho ou clicando fora. */
+      if (_mouseNaBarra || (typeof items !== 'undefined' && items && items.length && sg && sg.children.length)) return;
       if (wrap && !wrap.classList.contains('hidden')) wrap.classList.add('hidden');
     }, AUTOHIDE_MS);
   }
+  var _mouseNaBarra = false;
   // Avisa o main que o Du-Du está falando: enquanto true, a barra não some no blur
   var _talkEnviado = false;
   function talk(on) {
@@ -1183,7 +1187,7 @@
     var ma = pedidoArquivo(qq);
     var pa = ma && window.api.arquivosBuscar ? new Promise(function(ok) { setTimeout(function() { if (n !== seq) { ok(null); return; } window.api.arquivosBuscar(ma[1], { digitando: true }).then(ok, function() { ok(null); }); }, 160); }) : Promise.resolve(null);
     /* sem "acha": qualquer texto curto também procura arquivos (como o menu Iniciar); eles vêm DEPOIS dos comandos */
-    var livre = !ma && window.api.arquivosBuscar && qq.length >= 3 && qq.length <= 40 && qq.split(/\s+/).length <= 4 && !/^[\/#@!]|\?$|^\d+$/.test(qq);
+    var livre = !ma && window.api.arquivosBuscar && qq.length >= 3 && qq.length <= 40 && qq.split(/\s+/).length <= 4 && !/^[\/#@!]|\?$|^\d{1,3}$/.test(qq);   // número curto é conta/tempo; "2026" (ano, nome de pasta) procura
     if (livre) pa = new Promise(function(ok) { setTimeout(function() { if (n !== seq) { ok(null); return; } window.api.arquivosBuscar(qq, { livre: true }).then(ok, function() { ok(null); }); }, 220); });
     /* a lista de arquivos de antes fica apagadinha enquanto a nova chega (em vez de parecer resposta errada) */
     if (sg && (ma || livre) && items.some(function(x) { return x.caminho; })) sg.classList.add('esperando');
@@ -1984,6 +1988,7 @@
 
   // Interação do usuário cancela o auto-ocultar (digitar no #q ou clicar na barra)
   if (q) q.addEventListener('input', function() { cancelarAutoOcultar(); askSug(); });
+  if (wrap) { wrap.addEventListener('mouseenter', function() { _mouseNaBarra = true; }); wrap.addEventListener('mouseleave', function() { _mouseNaBarra = false; }); }
   try { window.api.cmdHist().then(function(h) { hist = h || []; }); } catch (e) {}
   if (wrap) wrap.addEventListener('mousedown', cancelarAutoOcultar);
 

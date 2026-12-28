@@ -45,7 +45,7 @@ const D = require(path.join(RAIZ, 'src/main/features/diagnostico-relatorio.js'))
   checa('placa de vídeo: fabricante e aceleração', /NVIDIA \(em uso\), Intel · aceleração: enabled/.test(l[2][1]), l[2][1]);
   checa('sem chave e sem o nome do usuário do Windows', !/gsk_|Otaene/.test(tudo), tudo);
   const fw = fs.readFileSync(path.join(RAIZ, 'src/main/features/feedback-webhook.js'), 'utf8');
-  checa('o bug leva o diagnóstico, que aparece na confirmação e no Discord', /require\('\.\/diagnostico-relatorio'\)\.coletar\(\)/.test(fw) && /\]\.concat\(diag\)\);/.test(fw) && /\.concat\(diag\.map\(/.test(fw));
+  checa('o bug leva o diagnóstico, que aparece na confirmação e no Discord', /require\('\.\/diagnostico-relatorio'\)\.coletar\(\)/.test(fw) && /\]\.concat\(diag\)/.test(fw) && /\.concat\(diag\.map\(/.test(fw));
   Module._load = original;
   try { fs.rmSync(TMP, { recursive: true, force: true }); } catch (_) { /* esperado: o Windows às vezes segura a pasta temporária */ }
   console.log('\n' + ok + ' ok, ' + falhas + ' falha(s)');

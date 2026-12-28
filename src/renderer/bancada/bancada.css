@@ -102,6 +102,14 @@ body.soTela #ferr,body.soTela aside,body.soTela #tira,body.soTela #barra{display
 .cspItem{display:flex;align-items:center;gap:8px;padding:4px 8px;font-size:13px;border-bottom:1px solid #eee;cursor:var(--cur-p,pointer)}
 .cspItem small{margin-left:auto;color:var(--mu);font-size:11px}
 .cspBot{display:flex;gap:6px;margin-top:10px}
+.tiraCtl #animSel{max-width:140px}
+.webJan{width:min(860px,94vw);max-height:86vh}.webBar{display:flex;gap:6px;margin:4px 0 6px}.webBar input{flex:1;min-width:120px}
+.webGrade{flex:1;overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:6px;min-height:200px;align-content:start;background:#f2f2f2;border:1px solid var(--bd);padding:6px}
+.webIt{position:relative;height:110px;padding:0;border:1px solid var(--bd);background:#fff;overflow:hidden;display:flex;align-items:center;justify-content:center;font-size:11px}
+.webIt img{width:100%;height:100%;object-fit:cover;display:block}.webIt i{position:absolute;left:4px;top:4px;font-style:normal;font-size:10px;font-weight:700;background:rgba(0,0,0,.7);color:#fff;padding:1px 5px;border-radius:3px}
+.webIt.baixando{opacity:.5}.webIt .webEst{position:absolute;right:4px;bottom:4px;z-index:2;font-style:normal;font-size:11px;font-weight:600;background:rgba(0,0,0,.75);color:#fff;padding:2px 6px;border-radius:3px}.webIt .webEst.erro{background:#c0392b}
+.webIt .webPv{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#000}
+.webIt.carregando::after{content:"";position:absolute;left:0;bottom:0;height:3px;width:40%;background:var(--ac);animation:webCarr 1s linear infinite}@keyframes webCarr{from{left:-40%}to{left:100%}}.webIt.feito{outline:3px solid var(--ac);outline-offset:-3px}
 .expJan{width:min(440px,92vw)}
 .expLin{display:flex;align-items:center;gap:10px;margin:4px 0;font-size:13px}.expLin>span{flex:1}.expLin select{min-width:150px}.expLin[hidden]{display:none}
 .cspOk{background:var(--ac)!important;color:#fff!important;border-color:var(--ac)!important}
@@ -275,6 +283,7 @@ body:not(.dudu) .soDudu{display:none!important}
 #rKey.on{background:var(--sel);border-color:var(--hovb)}
 .rq.rep{opacity:.32}
 .rq.key{outline:2px solid #f0a500;outline-offset:-2px}
+.rq.kOculta{display:none}   /* Keyframes ligado: a fileira mostra só as chaves (28/12) */
 .rq.key::after{content:"K";position:absolute;top:2px;left:3px;font:700 10px/14px system-ui;color:#fff;background:#f0a500;border-radius:3px;padding:0 3px}
 .rq{position:relative}
 

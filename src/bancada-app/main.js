@@ -15,9 +15,11 @@ const path = require('path');
 const fs = require('fs');
 const { app, BrowserWindow, session } = require('electron');
 
-const NOME = 'Bancada Du-Du';
+const NOME = 'Eizou';   // 28/12: o nome novo (a pasta das preferências e dos projetos continua a de antes)
 app.setName(NOME);
-const DADOS = process.env.PORTABLE_EXECUTABLE_DIR ? path.join(process.env.PORTABLE_EXECUTABLE_DIR, NOME + ' - dados') : path.join(app.getPath('appData'), 'dudu-bancada');
+/* portátil: as preferências ficam numa pasta ao lado do .exe (a antiga "Bancada Du-Du - dados", se já existir) */
+const _port = process.env.PORTABLE_EXECUTABLE_DIR;
+const DADOS = _port ? (fs.existsSync(path.join(_port, 'Bancada Du-Du - dados')) ? path.join(_port, 'Bancada Du-Du - dados') : path.join(_port, 'Eizou - dados')) : path.join(app.getPath('appData'), 'dudu-bancada');
 try { fs.mkdirSync(DADOS, { recursive: true }); } catch (e) { /* esperado: já existe */ }
 app.setPath('userData', DADOS);
 process.env.DUDU_DADOS = DADOS;

@@ -185,6 +185,23 @@
   $('fish-abrir-chave').addEventListener('click', function () { api.invoke('link:abrir', 'fish-chave').catch(function () {}); });
   $('fish-abrir-vozes').addEventListener('click', function () { api.invoke('link:abrir', 'fish-vozes').catch(function () {}); });
 
+  /* voz local (28/12): exportar / importar as amostras do XTTS e criar a mesma voz no Fish */
+  function vozLocal(canal, btn, depois) {
+    if (!btn) return;
+    btn.addEventListener('click', function () {
+      btn.disabled = true; if (canal === 'voz:fishCriar') status('Mandando as amostras para o Fish… (pode levar um minuto)', 'ok');
+      api.invoke(canal).then(function (r) { r = unwrap(r); btn.disabled = false; if (r && r.cancelado) return; status((r && r.ok ? '✓ ' : '✗ ') + ((r && r.msg) || 'Não deu certo.'), r && r.ok ? 'ok' : 'err'); if (r && r.ok && depois) depois(r); })
+        .catch(function (e) { btn.disabled = false; status('Erro: ' + e.message, 'err'); });
+    });
+  }
+  vozLocal('voz:exportar', $('voz-exportar'));
+  vozLocal('voz:importar', $('voz-importar'));
+  vozLocal('voz:fishCriar', $('voz-fish-criar'), function (r) { if (r.id) $('fish-voice-id').value = r.id; });
+  if ($('voz-local-info') && api && api.invoke) api.invoke('voz:localInfo').then(function (r) { r = unwrap(r); if (r && r.ok) $('voz-local-info').textContent = (r.xtts ? r.n + ' amostra(s) em ' + r.pasta : 'XTTS não instalado neste PC (' + r.pasta + ')') + '. O pacote não leva chaves.'; }).catch(function () { /* esperado: Du-Du sem o módulo da voz local (antes do F6) */ });
+  /* vozes prontas (28/12): escolher uma preenche o ID e já salva */
+  if ($('fish-voice-pronta')) $('fish-voice-pronta').addEventListener('change', function () {
+    if (!this.value) return; $('fish-voice-id').value = this.value; this.value = ''; $('fish-voice-save').click();
+  });
   /* ---- salvar Fish Audio Voice ID ---- */
   $('fish-voice-save').addEventListener('click', function () {
     var vid = $('fish-voice-id').value.replace(/[\s​-‍﻿]+/g, '');

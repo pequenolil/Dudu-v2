@@ -39,25 +39,32 @@ function parar() { pararUso(); if (_registrado) { try { _gs().unregister(_regist
 
 /* ---- 2ª aba da roda: programas do PC escolhidos pela pessoa (config roda.pc = [{ nome, caminho }], até 8) ---- */
 const _icones = new Map();   // caminho -> data URL do ícone do Windows
+/* até 4 páginas de 8 na aba PC: encheu uma, a roda mostra a próxima página vazia para pôr mais (Lucas, 28/12) */
+const MAX_PC = 32;
 function pcLer() {
   const v = _config().get('roda.pc', []);
-  return (Array.isArray(v) ? v : []).filter((x) => x && typeof x.caminho === 'string' && x.caminho).slice(0, 8)
+  return (Array.isArray(v) ? v : []).filter((x) => x && typeof x.caminho === 'string' && x.caminho).slice(0, MAX_PC)
     .map((x) => ({ nome: String(x.nome || require('path').win32.basename(x.caminho).replace(/\.(exe|lnk|bat|cmd)$/i, '')).slice(0, 40), caminho: String(x.caminho) }));
 }
 function pcSalvar(lista) {
   const path = require('path');
-  const L = (Array.isArray(lista) ? lista : []).filter((x) => x && typeof x.caminho === 'string' && (path.isAbsolute(x.caminho) || path.win32.isAbsolute(x.caminho))).slice(0, 8)
+  const L = (Array.isArray(lista) ? lista : []).filter((x) => x && typeof x.caminho === 'string' && (path.isAbsolute(x.caminho) || path.win32.isAbsolute(x.caminho))).slice(0, MAX_PC)
     .map((x) => ({ nome: String(x.nome || path.win32.basename(x.caminho).replace(/\.(exe|lnk|bat|cmd)$/i, '')).trim().slice(0, 40), caminho: x.caminho }));
   _config().set('roda.pc', L);
+  /* pôr de volta à mão tira da lista dos escondidos */
+  const esc = _escondidos(), tinha = esc.size; L.forEach((x) => esc.delete(String(x.caminho).toLowerCase()));
+  if (esc.size !== tinha) _config().set('roda.pcEscondidos', [...esc]);
   return pcLer();
 }
+/* programas tirados da roda que vinham da lista automática ("mais usados"): não voltam sozinhos (28/12, Lucas: "não consigo tirar os apps da segunda página") */
+function _escondidos() { const v = _config().get('roda.pcEscondidos', []); return new Set((Array.isArray(v) ? v : []).map((s) => String(s).toLowerCase())); }
 /* ---- programas mais usados (pedido do Lucas, 27/12): a cada minuto anota o programa em primeiro plano (só o nome e o
  * caminho do .exe, nada da janela). A 2ª aba mostra os escolhidos e completa até 8 com os mais usados (config roda.pcAuto). ---- */
 const IGNORA = /^(?:explorer|electron|du-?du.*|dudu.*|shellexperiencehost|startmenuexperiencehost|searchhost|searchapp|lockapp|applicationframehost|textinputhost|dwm|taskmgr|systemsettings|rundll32|powershell|cmd|conhost|windowsterminal|openwith|pickerhost)$/i;
 let _uso = null, _usoT = null, _usoSujo = 0;
 let _frente = () => require('../capture/window-detect').getForegroundWindow({ timeoutMs: 8000 });   // testes trocam
 function _usoLer() { if (!_uso) { const v = _config().get('roda.uso', {}); _uso = v && typeof v === 'object' && !Array.isArray(v) ? v : {}; } return _uso; }
-function _usoGrava() { if (!_usoSujo) return; _usoSujo = 0; try { _config().set('roda.uso', _usoLer()); } catch (e) { _avisaErro('roda:60', e); } }
+function _usoGrava() { if (!_usoSujo) return; _usoSujo = 0; try { _config().set('roda.uso', _usoLer()); } catch (e) { _avisaErro('roda:67', e); } }
 async function contaUso() {
   let f = null;
   try { f = await _frente(); } catch (e) { return false; /* esperado: janela fechando, PowerShell ocupado */ }
@@ -79,7 +86,7 @@ function maisUsados(n = 8) {
     .map((x) => ({ nome: _bonito(x.n || require('path').win32.basename(x.c, '.exe')), caminho: x.c, auto: true }));
 }
 const _bonito = (n) => String(n || '').replace(/[_-]+/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase()).slice(0, 40);
-function iniciarUso() { if (_usoT) return; _usoT = setInterval(() => { contaUso().catch((e) => _avisaErro('roda:82', e)); }, 60000); if (_usoT.unref) _usoT.unref(); }
+function iniciarUso() { if (_usoT) return; _usoT = setInterval(() => { contaUso().catch((e) => _avisaErro('roda:89', e)); }, 60000); if (_usoT.unref) _usoT.unref(); }
 function pararUso() { if (_usoT) { clearInterval(_usoT); _usoT = null; } _usoGrava(); }
 /** O que a 2ª aba mostra: os escolhidos + os mais usados (sem repetir), até 8. */
 /* arrastar uma fatia para outra (segurar e arrastar, 27/12): troca os dois programas de lugar na aba PC.
@@ -93,8 +100,8 @@ function pcTroca(i, j) {
 function pcLista() {
   const L = pcLer();
   if (_config().get('roda.pcAuto', true) === false || L.length >= 8) return L;
-  const tem = new Set(L.map((x) => x.caminho.toLowerCase()));
-  return L.concat(maisUsados(16).filter((x) => !tem.has(x.caminho.toLowerCase())).slice(0, 8 - L.length));
+  const tem = new Set(L.map((x) => x.caminho.toLowerCase())), esc = _escondidos();
+  return L.concat(maisUsados(24).filter((x) => !tem.has(x.caminho.toLowerCase()) && !esc.has(x.caminho.toLowerCase())).slice(0, 8 - L.length));
 }
 /* ---- subdivisões (27/12, pedido do Lucas: "o app do navegador tem uma subdivisão que abre sites"): parar num
  * programa abre um anel menor por fora com as "filhas" dele. Navegador → sites; Explorador → pastas. A pessoa põe e tira
@@ -119,9 +126,9 @@ function subAbrir(i, j) {
   const x = pcLista()[+i], s = x && subsDe(x)[+j]; if (!s) return false;
   const { shell } = require('electron');
   if (/^https?:\/\//i.test(s.alvo)) {
-    if (NAVEGADOR.test(_chaveSub(x))) { try { require('child_process').spawn(x.caminho, [s.alvo], { detached: true, stdio: 'ignore' }).unref(); return true; } catch (e) { _avisaErro('roda:122', e); } }
-    shell.openExternal(s.alvo).catch((e) => _avisaErro('roda:123', e));
-  } else shell.openPath(s.alvo).then((er) => { if (er) console.warn('[roda] sub: ' + er); }, (e) => _avisaErro('roda:124', e));
+    if (NAVEGADOR.test(_chaveSub(x))) { try { require('child_process').spawn(x.caminho, [s.alvo], { detached: true, stdio: 'ignore' }).unref(); return true; } catch (e) { _avisaErro('roda:129', e); } }
+    shell.openExternal(s.alvo).catch((e) => _avisaErro('roda:130', e));
+  } else shell.openPath(s.alvo).then((er) => { if (er) console.warn('[roda] sub: ' + er); }, (e) => _avisaErro('roda:131', e));
   return true;
 }
 function subAdicionar(i, s) {
@@ -146,8 +153,8 @@ function favicon(url) {
   const h = _site(url); if (!h) return '';
   const v = _favs.get(h); if (v !== undefined) return v === 'pedindo' ? '' : v;
   const fs = require('fs'), path = require('path');
-  let arq; try { arq = path.join(require('electron').app.getPath('userData'), 'favicons', h.replace(/[^a-z0-9.-]/g, '_') + '.png'); } catch (e) { _avisaErro('roda:149', e); return ''; }
-  try { if (fs.existsSync(arq)) { const d = 'data:image/png;base64,' + fs.readFileSync(arq).toString('base64'); _favs.set(h, d); return d; } } catch (e) { _avisaErro('roda:150', e); }
+  let arq; try { arq = path.join(require('electron').app.getPath('userData'), 'favicons', h.replace(/[^a-z0-9.-]/g, '_') + '.png'); } catch (e) { _avisaErro('roda:156', e); return ''; }
+  try { if (fs.existsSync(arq)) { const d = 'data:image/png;base64,' + fs.readFileSync(arq).toString('base64'); _favs.set(h, d); return d; } } catch (e) { _avisaErro('roda:157', e); }
   _favs.set(h, 'pedindo');
   Promise.resolve().then(() => require('electron').net.fetch('https://www.google.com/s2/favicons?sz=64&domain=' + encodeURIComponent(h)))
     .then((r) => (r && r.ok ? r.arrayBuffer() : null))
@@ -156,7 +163,7 @@ function favicon(url) {
       fs.mkdirSync(path.dirname(arq), { recursive: true }); fs.writeFileSync(arq, Buffer.from(b));
       _favs.set(h, 'data:image/png;base64,' + Buffer.from(b).toString('base64'));
     })
-    .catch((e) => { _favs.delete(h); _avisaErro('roda:159', e); });   // sem internet: tenta de novo na próxima abertura
+    .catch((e) => { _favs.delete(h); _avisaErro('roda:166', e); });   // sem internet: tenta de novo na próxima abertura
   return '';
 }
 /** A lista com os ícones dos programas (o Windows dá o ícone de cada .exe/.lnk). */
@@ -164,7 +171,7 @@ async function pcComIcones() {
   const L = pcLista(), { app } = require('electron');
   return Promise.all(L.map(async (x, i) => {
     let ico = _icones.get(x.caminho) || '';
-    if (!ico) { try { ico = (await app.getFileIcon(x.caminho, { size: 'large' })).toDataURL(); _icones.set(x.caminho, ico); } catch (e) { _avisaErro('roda:167', e); } }
+    if (!ico) { try { require('../utils/rastro').marca('ícone da roda: ' + x.caminho); ico = (await app.getFileIcon(x.caminho, { size: 'large' })).toDataURL(); _icones.set(x.caminho, ico); require('../utils/rastro').pronto(); } catch (e) { _avisaErro('roda:174', e); } }
     const sub = podeSub(x) ? subsDe(x).map((s) => (/^https?:/i.test(s.alvo) ? { nome: s.nome, ico: '🌐', img: favicon(s.alvo) || undefined } : { nome: s.nome, ico: '📁' })) : null;
     return { id: 'pc:' + i, nome: x.nome, ico, sub, subTipo: NAVEGADOR.test(_chaveSub(x)) ? 'site' : 'pasta' };
   }));
@@ -173,8 +180,20 @@ async function pcComIcones() {
 function pcAbrir(i) {
   const x = pcLista()[+i];
   if (!x) return false;
-  require('electron').shell.openPath(x.caminho).then((erro) => { if (erro) console.warn('[roda] não abriu ' + x.caminho + ': ' + erro); }, (e) => _avisaErro('roda:176', e));
+  require('electron').shell.openPath(x.caminho).then((erro) => { if (erro) console.warn('[roda] não abriu ' + x.caminho + ': ' + erro); }, (e) => _avisaErro('roda:183', e));
   return true;
 }
 
-module.exports = { pcTroca, favicon, subsDe, subAbrir, subAdicionar, subTirar, iniciar, parar, aoApertar, atalho, PADRAO, pcLer, pcSalvar, pcComIcones, pcAbrir, pcLista, maisUsados, contaUso, _teste: { gs: (f) => { _gs = f; }, emJogo: (f) => { _emJogo = f; }, frente: (f) => { _frente = f; }, zeraUso: () => { _uso = null; } } };
+/** botão direito › Tirar da roda: tira o programa i da aba PC */
+/* i = posição na roda (pcLista: os escolhidos e depois os automáticos). O tirado também entra nos escondidos, para a
+ * lista automática não trazer ele de volta. */
+function pcTirar(i) {
+  const tudo = pcLista(), x = tudo[i]; if (!x) return pcLer();
+  const k = String(x.caminho).toLowerCase(), esc = _escondidos(); esc.add(k);
+  _config().set('roda.pcEscondidos', [...esc].slice(-200));
+  const L = pcLer().filter((y) => String(y.caminho).toLowerCase() !== k);
+  _config().set('roda.pc', L);
+  return pcLer();
+}
+
+module.exports = { MAX_PC, pcTirar, pcTroca, favicon, subsDe, subAbrir, subAdicionar, subTirar, iniciar, parar, aoApertar, atalho, PADRAO, pcLer, pcSalvar, pcComIcones, pcAbrir, pcLista, maisUsados, contaUso, _teste: { gs: (f) => { _gs = f; }, emJogo: (f) => { _emJogo = f; }, frente: (f) => { _frente = f; }, zeraUso: () => { _uso = null; } } };

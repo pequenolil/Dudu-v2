@@ -32,7 +32,7 @@ checa('com jogo aberto não abre (a não ser que a pessoa ligue)', abriu === 1);
 cfg['roda.emJogo'] = true; R.aoApertar();
 checa('com "roda.emJogo" ligado abre no jogo também', abriu === 2);
 let lp = R.pcSalvar([{ caminho: 'C:\\Program Files\\Krita\\krita.exe' }, { nome: 'Clip', caminho: 'C:\\CSP\\CLIPStudioPaint.exe' }, { caminho: 'relativo.exe' }].concat(Array(10).fill({ caminho: 'C:\\x.exe' })));
-checa('2ª aba: guarda até 8 programas do PC, com nome', lp.length === 8 && lp[0].nome === 'krita' && lp[1].nome === 'Clip' && !lp.some((x) => x.caminho === 'relativo.exe'), JSON.stringify(lp.slice(0, 2)));
+checa('aba PC: guarda até 32 programas (4 páginas de 8), com nome', lp.length === 12 && lp[0].nome === 'krita' && lp[1].nome === 'Clip' && !lp.some((x) => x.caminho === 'relativo.exe'), JSON.stringify(lp.slice(0, 2)));
 cfg['roda.atalho'] = 'Ctrl+Ocupado'; r = R.iniciar();
 checa('atalho já usado por outro programa: avisa em vez de quebrar', !r.ok && /em uso/.test(r.msg));
 cfg['roda.atalho'] = ''; r = R.iniciar();
@@ -69,6 +69,14 @@ checa('páginas com mais de 8 itens e Esc fecha', /POR_PAG = 8/.test(h) && /e\.k
   fr = { exePath: 'C:\\K\\krita.exe', processName: 'krita' }; for (let i = 0; i < 6; i++) await R.contaUso();
   const pl = R.pcLista();
   checa('2ª aba: escolhidos primeiro, depois os mais usados (sem repetir, sem o Explorer)', pl.length === 2 && pl[0].nome === 'Krita' && pl[1].auto && /CLIPStudioPaint/.test(pl[1].caminho), JSON.stringify(pl));
+  /* tirar um dos "mais usados" (28/12): some e não volta sozinho; pôr de volta à mão traz */
+  R.pcTirar(1);
+  checa('tirar um automático: some da roda e não volta sozinho', R.pcLista().length === 1 && R.pcLista()[0].nome === 'Krita', JSON.stringify(R.pcLista()));
+  R.pcTirar(0);
+  checa('tirar um escolhido: sai da lista', R.pcLer().length === 0);
+  R.pcSalvar([{ nome: 'Clip', caminho: 'C:\\CSP\\CLIPStudioPaint.exe' }]);
+  checa('pôr de volta à mão: volta', R.pcLista().some((x) => /CLIPStudio/i.test(x.caminho)));
+  cfg['roda.pc'] = [{ nome: 'Krita', caminho: 'C:\\K\\krita.exe' }]; cfg['roda.pcEscondidos'] = [];
   cfg['roda.pcAuto'] = false;
   checa('dá para desligar o "mais usados"', R.pcLista().length === 1);
   checa('Configurações: ordem da 1ª aba e opção dos mais usados', /function rodaSalvar\(ids\)/.test(win) && /id="rodaOrdem"/.test(fs.readFileSync(path.join(RAIZ, 'src/renderer/settings/index.html'), 'utf8')) && /id="rodaPcAuto"/.test(fs.readFileSync(path.join(RAIZ, 'src/renderer/settings/index.html'), 'utf8')));

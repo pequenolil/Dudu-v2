@@ -106,6 +106,28 @@ svg#fios text{font-size:12px;fill:var(--mu);paint-order:stroke;stroke:var(--bg);
 #msg{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--pn);border:1px solid var(--ac);border-radius:10px;padding:8px 14px;font-size:12.5px;box-shadow:0 6px 20px rgba(0,0,0,.3);display:none;z-index:50}
 #vazio{position:fixed;left:calc(50% + 34px);top:52%;transform:translate(-50%,-50%);text-align:center;color:var(--mu);pointer-events:none;z-index:1}
 #vazio b{display:block;color:var(--tx);font-size:17px;margin-bottom:6px}
+#quadros{position:fixed;inset:0;z-index:60;background:var(--bg);overflow:auto;padding:0 clamp(18px,3vw,48px) 48px}
+#quadros .qtopo{position:sticky;top:0;display:flex;align-items:center;gap:14px;padding:20px 0 18px;background:var(--bg);z-index:3}
+#quadros h2{margin:0;font-size:24px}
+#quadros .qtopo input{flex:1;max-width:360px;border:1px solid var(--bd);background:var(--pn);border-radius:999px;padding:8px 16px;outline:none}
+#quadros .qx{margin-left:auto;border:0;background:var(--pn);border-radius:50%;width:36px;height:36px;font-size:15px}
+#quadros .qgrade{display:grid;grid-template-columns:repeat(auto-fill,minmax(clamp(220px,17vw,320px),1fr));gap:28px 22px;padding-top:6px;max-width:1900px}
+#quadros .quadro{cursor:var(--cur-p,pointer);outline:none;min-width:0;position:relative}
+#quadros .quadro b{display:block;margin:10px 2px 2px;font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#quadros .quadro small{display:block;margin:0 2px;color:var(--mu);font-size:12.5px}
+#quadros .qcapa{position:relative;aspect-ratio:4/3;border-radius:18px;overflow:hidden;display:grid;gap:2px;background:color-mix(in srgb,var(--tx) 7%,var(--bg));transition:filter .15s}
+#quadros .quadro:hover .qcapa,#quadros .quadro:focus .qcapa{filter:brightness(.9)}
+#quadros .quadro.atual .qcapa{outline:3px solid var(--ac);outline-offset:-3px}
+#quadros .qcapa img{width:100%;height:100%;object-fit:cover;display:block;min-height:0}
+#quadros .q2{grid-template-columns:2fr 1fr}
+#quadros .q3{grid-template-columns:2fr 1fr;grid-template-rows:1fr 1fr}
+#quadros .q3 img:first-child{grid-row:1/3}
+#quadros .qvazia{place-items:center;padding:16px;text-align:center;color:var(--mu);font-size:13px}
+#quadros .qvazia span{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+#quadros .qmais{font-size:52px;font-weight:300}
+#quadros .qlixo{position:absolute;top:10px;right:10px;border:0;border-radius:999px;background:rgba(0,0,0,.55);color:#fff;font-size:14px;padding:5px 9px;opacity:0;transition:opacity .12s;z-index:2}
+#quadros .quadro:hover .qlixo,#quadros .qlixo:focus,#quadros .qlixo.arm{opacity:1}
+#quadros .qlixo.arm{background:#c0392b;font-size:12.5px;font-weight:600}
 </style>
 <script src="shared/sons-ui.js" data-prog="mural" data-auto="1"></script>
 </head>
@@ -113,7 +135,7 @@ svg#fios text{font-size:12px;fill:var(--mu);paint-order:stroke;stroke:var(--bg);
 <header>
   <div id="trilha"></div>
   <input id="titulo" maxlength="120" spellcheck="false" title="Nome do mural">
-  <div class="acoes"><button id="bGuia" title="Como usar o Mural (mini guia)">?</button><button id="bMod" title="Começar com um modelo pronto">Modelos</button><button id="bMurais" title="Suos murais">Murais</button><button id="bPrSend" title="Abre um PureRef com as imagens escolhidas do mural (ou todas, se nada estiver escolhido)">→ PureRef</button><button id="bExp" title="Salvar o que está na tela como imagem (Imagens › Du-Du Murais)">Exportar</button></div>
+  <div class="acoes"><button id="bGuia" title="Como usar o Mural (mini guia)">?</button><button id="bMod" title="Começar com um modelo pronto">Modelos</button><button id="bMurais" title="Seus murais (pastas dos projetos)">Murais</button><button id="bPrSend" title="Abre um PureRef com as imagens escolhidas do mural (ou todas, se nada estiver escolhido)">→ PureRef</button><button id="bExp" title="Salvar o que está na tela como imagem (Imagens › Du-Du Murais)">Exportar</button></div>
 </header>
 <nav id="ferr">
   <button data-novo="nota" title="Nota (ou clique duas vezes num lugar vazio)"><span>📝</span>Nota</button>
@@ -132,7 +154,7 @@ svg#fios text{font-size:12px;fill:var(--mu);paint-order:stroke;stroke:var(--bg);
 </nav>
 <div id="palco"><div id="mundo"><svg id="fios"><defs></defs></svg></div><div id="laco"></div></div>
 <div id="vazio"><b>Mural vazio</b>Clique duas vezes para escrever uma nota, arraste imagens do PC ou da Galeria,<br>ou comece com um modelo (botão Modelos).</div>
-<div id="zoom"><button id="zMenos" title="Afastar">−</button><span id="zTxt">100%</span><button id="zMais" title="Aproximar">+</button><button id="zCabe" title="Caber tudo na tela">⤢</button></div>
+<div id="zoom"><button id="zMenos" title="Afastar">−</button><span id="zTxt">100%</span><button id="zMais" title="Aproximar">+</button><button id="zCabe" title="Caber tudo na tela">⤢</button><button id="zNav" title="Jeito de mexer na tela (PureRef ou o de antes)">🖱️</button></div>
 <div id="msg"></div>
 <div id="guia" hidden><div class="gcx" role="dialog" aria-label="Como usar o Mural">
   <h3>Como usar o Mural</h3>
@@ -147,9 +169,10 @@ svg#fios text{font-size:12px;fill:var(--mu);paint-order:stroke;stroke:var(--bg);
       <li><b>Ctrl+V</b> cola uma imagem copiada.</li>
       <li><b>Galeria</b> (na esquerda) escolhe imagens que já estão no Du-Du.</li>
       <li><b>PureRef</b>: põe uma cena .pur, e <b>→ PureRef</b> manda as imagens para lá.</li></ul></section>
-    <section><h4>🧭 Andar pela tela</h4><ul>
-      <li><b>Rodinha</b> do mouse anda; <b>Ctrl + rodinha</b> aproxima e afasta.</li>
-      <li>Segure o <b>botão do meio</b>, o <b>direito</b> ou a <b>barra de espaço</b> e arraste para mover a tela.</li>
+    <section><h4>🧭 Andar pela tela (jeito PureRef)</h4><ul>
+      <li><b>Rodinha</b> aproxima e afasta (onde está o mouse); <b>Z + arrastar</b> também.</li>
+      <li><b>Botão do meio</b>, <b>Alt + arrastar</b> ou <b>espaço + arrastar</b> movem a tela.</li>
+      <li><b>Botão direito + arrastar</b> move a janela; clique direito sem arrastar abre o menu. 🖱️ (embaixo) volta ao jeito de antes.</li>
       <li><b>Ctrl+0</b> ou ⤢ (embaixo) mostra tudo.</li></ul></section>
     <section><h4>🗂️ Organizar</h4><ul>
       <li><b>Arraste</b> os cartões. Arraste num lugar vazio para escolher vários (laço).</li>
@@ -190,15 +213,15 @@ svg#fios text{font-size:12px;fill:var(--mu);paint-order:stroke;stroke:var(--bg);
   /* ---------- guardar, desfazer ---------- */
   function foto(){ return JSON.stringify({ nome: M.nome, cartoes: M.cartoes, linhas: M.linhas }); }
   function marcaDesfazer(){ DESF.push(foto()); if (DESF.length > 80) DESF.shift(); REF = []; }
-  function salva(){ clearTimeout(timer); timer = setTimeout(function(){ if (A) A.gravar(ID, { nome: M.nome, dono: M.dono, cartoes: M.cartoes, linhas: M.linhas }).catch(function(){ toast("Não consegui salvar o mural."); }); }, 500); }
+  function salva(){ clearTimeout(timer); timer = setTimeout(function(){ timer = null; if (A) A.gravar(ID, { nome: M.nome, dono: M.dono, cartoes: M.cartoes, linhas: M.linhas }).catch(function(){ toast("Não consegui salvar o mural."); }); }, 500); }
   function mudou(){ salva(); desenha(); }
   function volta(de, para){ if (!de.length) return; para.push(foto()); var o = JSON.parse(de.pop()); M.nome = o.nome; M.cartoes = o.cartoes; M.linhas = o.linhas; SEL.clear(); LSEL = null; mudou(); }
 
   /* ---------- vista (arrastar e zoom) ---------- */
-  function aplicaVista(){ mundo.style.transform = "translate(" + V.x + "px," + V.y + "px) scale(" + V.z + ")"; palco.style.backgroundSize = (22 * V.z) + "px " + (22 * V.z) + "px"; palco.style.backgroundPosition = V.x + "px " + V.y + "px"; $("zTxt").textContent = Math.round(V.z * 100) + "%"; }
+  function aplicaVista(){ mundo.style.transform = "translate(" + V.x + "px," + V.y + "px) scale(" + V.z + ")"; palco.style.backgroundSize = (22 * V.z) + "px " + (22 * V.z) + "px"; palco.style.backgroundPosition = V.x + "px " + V.y + "px"; $("zTxt").textContent = Math.round(V.z * 100) + "%"; if (window.MuralExtras) MuralExtras.vista(); }
   function noMundo(cx, cy){ var r = palco.getBoundingClientRect(); return { x: (cx - r.left - V.x) / V.z, y: (cy - r.top - V.y) / V.z }; }
   function zoomEm(f, cx, cy){ var r = palco.getBoundingClientRect(); cx = cx == null ? r.left + r.width / 2 : cx; cy = cy == null ? r.top + r.height / 2 : cy;
-    var p = noMundo(cx, cy), z = Math.max(.15, Math.min(3, V.z * f)); V.z = z; V.x = cx - r.left - p.x * z; V.y = cy - r.top - p.y * z; aplicaVista(); desenhaFios(); }
+    var p = noMundo(cx, cy), z = Math.max(.1, Math.min(8, V.z * f)); V.z = z; V.x = cx - r.left - p.x * z; V.y = cy - r.top - p.y * z; aplicaVista(); desenhaFios(); }
   function cabe(){ var L = M.cartoes.filter(function(c){ return !paiDe(c.id); }); if (!L.length) { V = { x: 80, y: 60, z: 1 }; aplicaVista(); return; }
     var x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
     L.forEach(function(c){ var e = mundo.querySelector('[data-id="' + c.id + '"]'), h = e ? e.offsetHeight : 100; x0 = Math.min(x0, c.x); y0 = Math.min(y0, c.y); x1 = Math.max(x1, c.x + c.w); y1 = Math.max(y1, c.y + h); });
@@ -270,8 +293,10 @@ svg#fios text{font-size:12px;fill:var(--mu);paint-order:stroke;stroke:var(--bg);
       [["Abrir", function(){ pureAbrir(c); }, "Abre esta cena no PureRef"], ["Prévia", function(){ purePrevia(c, true); }, "Gera a prévia de novo (depois de mexer no PureRef)"], ["Trazer imagens", function(){ pureTrazer(c); }, "Põe as imagens desta cena soltas no mural"]].forEach(function(b){ var x = el("button", null, b[0]); x.title = b[2]; x.onclick = function(ev){ ev.stopPropagation(); b[1](); }; x.onmousedown = function(ev){ ev.stopPropagation(); }; pb.appendChild(x); });
       d.appendChild(pb);
     }
+    else if (window.MuralTipos && MuralTipos[c.tipo]) { try { MuralTipos[c.tipo].desenha(c, d, window.MuralAPI); } catch (e) { console.warn("[mural] cartão " + c.tipo + ":", e && e.message); d.appendChild(el("div", "tx", "(cartão “" + c.tipo + "” com erro)")); } }   // cartões dos módulos de mural/ (28/12)
     if (c.tipo !== "titulo") d.appendChild(el("div", "pega"));
     d.appendChild(el("div", "tam"));
+    if (window.MuralExtras) MuralExtras.decora(c, d);
     return d;
   }
   function desenha(){
@@ -282,6 +307,7 @@ svg#fios text{font-size:12px;fill:var(--mu);paint-order:stroke;stroke:var(--bg);
     $("titulo").value = M.nome || "";
     $("vazio").style.display = M.cartoes.length ? "none" : "";
     desenhaTrilha(); desenhaFios();
+    if (window.MuralExtras) MuralExtras.depois();
   }
   function caixa(id){ var e = mundo.querySelector('[data-id="' + id + '"]'); if (!e) return null; var r = e.getBoundingClientRect(), p = noMundo(r.left, r.top); return { x: p.x, y: p.y, w: r.width / V.z, h: r.height / V.z }; }
   function borda(b, alvo){ var cx = b.x + b.w / 2, cy = b.y + b.h / 2, dx = alvo.x - cx, dy = alvo.y - cy;
@@ -317,7 +343,8 @@ svg#fios text{font-size:12px;fill:var(--mu);paint-order:stroke;stroke:var(--bg);
 
   /* ---------- criar cartões ---------- */
   function novo(tipo, x, y, extra){
-    var c = Object.assign({ id: nid(), tipo: tipo, x: Math.round(x), y: Math.round(y), w: { titulo: 360, coluna: 300, cor: 150, imagem: 280, mural: 280, link: 300, arquivo: 280 }[tipo] || 260, h: 0 }, extra || {});
+    var c = Object.assign({ id: nid(), tipo: tipo, x: Math.round(x), y: Math.round(y), w: { titulo: 360, coluna: 300, cor: 150, imagem: 280, mural: 280, link: 300, arquivo: 280 }[tipo] || (window.MuralTipos && MuralTipos[tipo] && MuralTipos[tipo].w) || 260, h: 0 }, extra || {});
+    if (window.MuralTipos && MuralTipos[tipo] && MuralTipos[tipo].novo) MuralTipos[tipo].novo(c);
     if (tipo === "tarefas" && !c.itens) c.itens = [];
     if (tipo === "cor" && !c.cor) c.cor = "#d97757";
     if (tipo === "coluna" && !c.filhos) c.filhos = [];
@@ -345,7 +372,7 @@ svg#fios text{font-size:12px;fill:var(--mu);paint-order:stroke;stroke:var(--bg);
       if (/\.pur$/i.test(cam)) { await purePor(cam, { x: p.x + n * 24, y: p.y + n * 24 }); n++; continue; }
       var r = await A.arquivo(cam); if (!r || !r.ok) { toast((r && r.msg) || "Não consegui pôr esse arquivo."); continue; }
       if (!n) marcaDesfazer();
-      M.cartoes.push(novo(r.imagem ? "imagem" : "arquivo", p.x + n * 24, p.y + n * 24, { src: r.src, orig: r.orig, nome: r.nome, tam: r.tam })); n++;
+      M.cartoes.push(novo(r.imagem ? "imagem" : (window.MuralExtras && MuralExtras.tipoDoArquivo(r)) || "arquivo", p.x + n * 24, p.y + n * 24, { src: r.src, orig: r.orig, nome: r.nome, tam: r.tam })); n++;
     }
     if (n) mudou();
   }
@@ -384,7 +411,8 @@ svg#fios text{font-size:12px;fill:var(--mu);paint-order:stroke;stroke:var(--bg);
   palco.addEventListener("mousedown", function(ev){
     if (ev.target.closest(".pop")) return;
     var cEl = ev.target.closest(".c"), id = cEl && cEl.dataset.id;
-    if (ev.button === 1 || ev.button === 2 || (ev.button === 0 && espaco)) { arr = { tipo: "tela", x0: ev.clientX, y0: ev.clientY, vx: V.x, vy: V.y }; palco.classList.add("mao", "arr"); ev.preventDefault(); return; }
+    if (ev.button === 0 && NAV_PR && teclaZ) { var pz = noMundo(ev.clientX, ev.clientY); arr = { tipo: "zoomz", x0: ev.clientX, y0: ev.clientY, z0: V.z, cx: ev.clientX, cy: ev.clientY, p: pz }; ev.preventDefault(); return; }
+    if (ev.button === 1 || (ev.button === 2 && (!NAV_PR || maximizada())) || (ev.button === 0 && (espaco || (NAV_PR && ev.altKey)))) { arr = { tipo: "tela", x0: ev.clientX, y0: ev.clientY, vx: V.x, vy: V.y }; palco.classList.add("mao", "arr"); ev.preventDefault(); return; }
     if (ev.button !== 0) return;
     if (MODO === "seta") {
       if (!id) { saiSeta(); return; }   // clicou fora: sai do modo seta
@@ -409,6 +437,7 @@ svg#fios text{font-size:12px;fill:var(--mu);paint-order:stroke;stroke:var(--bg);
   var _ev = null, _quadro = 0;
   window.addEventListener("mousemove", function(ev){ if (!arr) return; _ev = ev; if (!_quadro) _quadro = requestAnimationFrame(function(){ _quadro = 0; if (_ev && arr) moveAgora(_ev); }); });
   function moveAgora(ev){
+    if (arr.tipo === "zoomz") { var r0 = palco.getBoundingClientRect(), z = Math.max(.1, Math.min(8, arr.z0 * Math.exp(((ev.clientX - arr.x0) - (ev.clientY - arr.y0)) / 220))); V.z = z; V.x = arr.cx - r0.left - arr.p.x * z; V.y = arr.cy - r0.top - arr.p.y * z; aplicaVista(); desenhaFios(); return; }
     if (arr.tipo === "tela") { V.x = arr.vx + ev.clientX - arr.x0; V.y = arr.vy + ev.clientY - arr.y0; aplicaVista(); return; }
     var dx = (ev.clientX - arr.x0) / V.z, dy = (ev.clientY - arr.y0) / V.z;
     if (arr.tipo === "tam") { var c = porId(arr.id); c.w = Math.max(80, Math.round(arr.w0 + dx)); var e = mundo.querySelector('[data-id="' + arr.id + '"]'); if (e) e.style.width = c.w + "px"; desenhaFios(); return; }
@@ -452,7 +481,13 @@ svg#fios text{font-size:12px;fill:var(--mu);paint-order:stroke;stroke:var(--bg);
     else if (c.tipo === "link" && !ev.target.isContentEditable && A) A.link(c.url);
   });
   /* roda: rola a tela; Ctrl + roda (ou pinça no touchpad): zoom; Shift + roda: para os lados */
+  /* jeito de mexer (28/12, o Lucas: "não consigo mexer como no PureRef"): PureRef = rodinha aproxima, meio/Alt/espaço
+   * arrastam a tela, direito arrasta a janela, Z + arrastar aproxima. "normal" = o de antes. Guardado em mural.nav. */
+  var NAV_PR = true; try { NAV_PR = localStorage.getItem("mural.nav") !== "normal"; } catch (e) { /* esperado: sem armazenamento */ }
+  var teclaZ = false;
+  function maximizada(){ return window.outerWidth >= screen.availWidth - 4 && window.outerHeight >= screen.availHeight - 4; }
   palco.addEventListener("wheel", function(ev){ ev.preventDefault();
+    if (NAV_PR && !ev.shiftKey) { var dy = ev.deltaMode === 1 ? ev.deltaY * 33 : ev.deltaY; zoomEm(Math.pow(1.0018, -Math.max(-400, Math.min(400, dy))), ev.clientX, ev.clientY); return; }
     if (ev.ctrlKey) zoomEm(ev.deltaY < 0 ? 1.1 : 1 / 1.1, ev.clientX, ev.clientY);
     else if (ev.shiftKey) { V.x -= ev.deltaY || ev.deltaX; aplicaVista(); }
     else { V.x -= ev.deltaX; V.y -= ev.deltaY; aplicaVista(); } }, { passive: false });
@@ -471,12 +506,18 @@ svg#fios text{font-size:12px;fill:var(--mu);paint-order:stroke;stroke:var(--bg);
   $("guia").addEventListener("mousedown", function(ev){ if (ev.target.id === "guia") guia(false); });
   document.addEventListener("keydown", function(ev){ if (!$("guia").hidden && ev.key === "Escape") { ev.stopPropagation(); guia(false); } }, true);
   try { if (!localStorage.getItem("neb.guia")) setTimeout(function(){ guia(true); }, 400); } catch (e) { /* esperado: sem armazenamento, não abre sozinho */ }
-  var dirDown = null;   // botão direito também arrasta a tela: só abre o menu se não mexeu
-  palco.addEventListener("mousedown", function(ev){ if (ev.button === 2) dirDown = { x: ev.clientX, y: ev.clientY }; }, true);
+  var dirDown = null;   // botão direito também arrasta (a tela, ou a janela no jeito PureRef): só abre o menu se não mexeu
+  palco.addEventListener("mousedown", function(ev){ if (ev.button === 2) dirDown = { x: ev.clientX, y: ev.clientY, sx: ev.screenX, sy: ev.screenY, janela: NAV_PR && !maximizada() && !!(window.api && window.api.janela), pegou: false }; }, true);
+  window.addEventListener("mousemove", function(ev){
+    if (!dirDown || !dirDown.janela || dirDown.pegou || !(ev.buttons & 2)) return;
+    if (Math.abs(ev.screenX - dirDown.sx) + Math.abs(ev.screenY - dirDown.sy) < 5) return;
+    dirDown.pegou = true; movendoJanela = true; document.body.style.cursor = "var(--cur-mao,move)"; window.api.janela.pega();
+  });
+  window.addEventListener("mouseup", function(ev){ if (ev.button === 2 && dirDown && dirDown.pegou) soltaJanela(); });
   /* Alt + arrastar: move a janela do Mural inteira, como no PureRef (27/12). Pega antes de tudo (fase de captura). */
   var movendoJanela = false;
   document.addEventListener("mousedown", function(ev){
-    if (!ev.altKey || ev.button !== 0 || !window.api || !window.api.janela) return;
+    if (NAV_PR || !ev.altKey || ev.button !== 0 || !window.api || !window.api.janela) return;   // no jeito PureRef, Alt + arrastar move a tela (a janela vai pelo botão direito)
     ev.preventDefault(); ev.stopPropagation(); movendoJanela = true; document.body.style.cursor = "var(--cur-mao,move)"; window.api.janela.pega();
   }, true);
   var soltaJanela = function(){ if (!movendoJanela) return; movendoJanela = false; document.body.style.cursor = ""; window.api.janela.solta(); };
@@ -484,11 +525,18 @@ svg#fios text{font-size:12px;fill:var(--mu);paint-order:stroke;stroke:var(--bg);
   window.addEventListener("blur", soltaJanela);
   document.addEventListener("keydown", function(ev){ if (ev.key === "Alt") ev.preventDefault(); });   // Alt sozinho não abre menu
   palco.addEventListener("contextmenu", function(ev){ ev.preventDefault();
-    if (dirDown && Math.abs(ev.clientX - dirDown.x) + Math.abs(ev.clientY - dirDown.y) > 6) { dirDown = null; return; } dirDown = null;
+    if (dirDown && (dirDown.pegou || Math.abs(ev.clientX - dirDown.x) + Math.abs(ev.clientY - dirDown.y) > 6)) { dirDown = null; return; } dirDown = null;
     var cEl = ev.target.closest(".c"), c = cEl && porId(cEl.dataset.id);
-    if (!c || !window.api || !window.api.ponte || ["cor", "coluna", "mural", "pureref"].indexOf(c.tipo) >= 0) return;
-    window.api.ponte.destinos("nebulosa").then(function(L){
+    if (!c) return;
+    /* módulos (28/12): comentar etc. vêm primeiro, valem para todo cartão */
+    var ext = window.MuralExtras ? MuralExtras.menu(c) : [];
+    var semPonte = !window.api || !window.api.ponte || ["cor", "coluna", "mural", "pureref"].indexOf(c.tipo) >= 0;
+    if (semPonte && !ext.length) return;
+    (semPonte ? Promise.resolve(null) : window.api.ponte.destinos("nebulosa")).then(function(L){
       fechaPops(); var p = el("div", "pop"); p.style.left = Math.min(ev.clientX, innerWidth - 260) + "px"; p.style.top = Math.min(ev.clientY, innerHeight - 300) + "px"; document.body.appendChild(p);
+      ext.forEach(function(x){ var b = el("button", "mod"); b.appendChild(el("b", null, x.nome)); if (x.desc) b.appendChild(el("small", null, x.desc)); b.onclick = function(){ fechaPops(); x.fn(); }; p.appendChild(b); });
+      setTimeout(function(){ document.addEventListener("mousedown", function fora(e2){ if (!p.contains(e2.target)) { p.remove(); document.removeEventListener("mousedown", fora); } }); }, 0);
+      if (!L) return;
       p.appendChild(el("h4", null, "Mandar para…"));
       (L || []).forEach(function(d){ var b = el("button", "mod"); b.appendChild(el("b", null, d.ico + " " + d.grupo)); b.appendChild(el("small", null, d.nome));
         b.onclick = function(){ fechaPops(); window.api.ponte.mandar(d.id, itemDoCartao(c)).then(function(r){ toast((r && r.msg) || "Pronto."); }).catch(function(){ toast("Não deu para mandar agora."); }); };
@@ -509,8 +557,10 @@ svg#fios text{font-size:12px;fill:var(--mu);paint-order:stroke;stroke:var(--bg);
 
   /* ---------- teclado ---------- */
   document.addEventListener("keydown", function(ev){
+    if (document.getElementById("quadros")) return;   // tela "Seus murais" aberta: teclas não mexem no mural de trás
     if (ev.target.isContentEditable || /INPUT|TEXTAREA|SELECT/.test(ev.target.tagName)) return;
     var k = ev.key.toLowerCase();
+    if (k === "z" && !ev.ctrlKey && NAV_PR) teclaZ = true;
     if (k === " " && !espaco) { espaco = true; palco.classList.add("mao"); ev.preventDefault(); }
     else if (k === "escape") { saiSeta(); SEL.clear(); LSEL = null; desenha(); fechaPops(); }
     else if ((k === "delete" || k === "backspace") && (SEL.size || LSEL)) { marcaDesfazer();
@@ -530,7 +580,7 @@ svg#fios text{font-size:12px;fill:var(--mu);paint-order:stroke;stroke:var(--bg);
       if (c1.tipo === "coluna") c1.cor = CORES_COL[(CORES_COL.indexOf(c1.cor || "") + 1) % CORES_COL.length] || undefined;
       else { var F = ["", "#fde68a", "#bbf7d0", "#bfdbfe", "#fbcfe8", "#86efac"]; c1.fundo = F[(F.indexOf(c1.fundo || "") + 1) % F.length] || undefined; } mudou(); } }
   });
-  document.addEventListener("keyup", function(ev){ if (ev.key === " ") { espaco = false; if (!arr) palco.classList.remove("mao"); } });
+  document.addEventListener("keyup", function(ev){ if (ev.key === "z" || ev.key === "Z") teclaZ = false; if (ev.key === " ") { espaco = false; if (!arr) palco.classList.remove("mao"); } });
   document.addEventListener("paste", async function(ev){
     if (ev.target.isContentEditable || /INPUT|TEXTAREA/.test(ev.target.tagName)) return;
     var fs = ev.clipboardData && ev.clipboardData.files; var p = centroVisivel();
@@ -568,6 +618,9 @@ svg#fios text{font-size:12px;fill:var(--mu);paint-order:stroke;stroke:var(--bg);
   $("arqIn").onchange = function(){ var f = $("arqIn").files; if (f && f.length) poeArquivos(f, centroVisivel()); $("arqIn").value = ""; };
   $("titulo").onchange = function(){ marcaDesfazer(); M.nome = $("titulo").value.trim().slice(0, 120) || M.nome; mudou(); };
   $("titulo").onkeydown = function(ev){ ev.stopPropagation(); if (ev.key === "Enter") $("titulo").blur(); };
+  function marcaNav(){ var b = $("zNav"); if (b) { b.classList.toggle("on", NAV_PR); b.title = NAV_PR ? "Jeito PureRef: rodinha aproxima, meio/Alt arrastam a tela, direito arrasta a janela (clique para o jeito de antes)" : "Jeito de antes: rodinha anda, Ctrl+rodinha aproxima (clique para o jeito PureRef)"; } }
+  $("zNav").onclick = function(){ NAV_PR = !NAV_PR; try { localStorage.setItem("mural.nav", NAV_PR ? "pureref" : "normal"); } catch (e) { /* esperado: sem armazenamento */ } marcaNav(); toast(NAV_PR ? "Jeito PureRef: rodinha aproxima · meio, Alt ou espaço arrastam a tela · direito arrasta a janela · Z + arrastar aproxima." : "Jeito de antes: rodinha anda · Ctrl + rodinha aproxima · direito ou meio arrastam a tela · Alt + arrastar move a janela."); };
+  marcaNav();
   $("zMais").onclick = function(){ zoomEm(1.2); }; $("zMenos").onclick = function(){ zoomEm(1 / 1.2); }; $("zCabe").onclick = cabe;
   $("bExp").onclick = function(){ if (!A) return; SEL.clear(); LSEL = null; desenha(); setTimeout(function(){ A.exportar(M.nome).then(function(r){ toast(r && r.ok ? "Imagem salva em Imagens › Du-Du Murais." : (r && r.msg) || "Não consegui salvar."); }); }, 120); };
 
@@ -599,15 +652,57 @@ svg#fios text{font-size:12px;fill:var(--mu);paint-order:stroke;stroke:var(--bg);
       b.onclick = async function(){ fechaPops(); var x0 = 0, y0 = 0; if (M.cartoes.length) { M.cartoes.forEach(function(c){ y0 = Math.max(y0, c.y + 500); }); } var r = await m[2]({ x: x0, y: y0 });
         marcaDesfazer(); M.cartoes = M.cartoes.concat(r.cartoes || []); M.linhas = M.linhas.concat(r.linhas || []); if (!M.cartoes.length - (r.cartoes || []).length && M.nome && /nov[oa]|Meu mural|Meu varal|Meu mural/.test(M.nome)) M.nome = m[0]; mudou(); setTimeout(cabe, 60); };
       p.appendChild(b); }); };
-  function abreLista(perto){ if (!A) return; A.lista().then(function(L){ var p = pop(perto || $("bMurais")); p.style.left = perto ? (perto.getBoundingClientRect().left) + "px" : ""; p.style.right = perto ? "auto" : p.style.right;
-    p.appendChild(el("h4", null, "Suos murais"));
-    var nv = el("button", "mod"); nv.appendChild(el("b", null, "+ Novo mural")); nv.appendChild(el("small", null, "começa vazia, com o nome que você der"));
-    nv.onclick = function(){ fechaPops(); window.perguntaTexto("Nome da novo mural:", "Mural novo").then(function(nome){ if (nome === null) return; nome = nome.trim().slice(0, 120) || "Mural novo";
-      var id = "v-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); A.gravar(id, { nome: nome, cartoes: [], linhas: [] }).then(function(){ PILHA = []; ir(id); }); }); };
-    p.appendChild(nv);
-    var g = el("button", "mod"); g.appendChild(el("b", null, "Meu mural")); g.appendChild(el("small", null, "o mural de sempre")); g.onclick = function(){ fechaPops(); PILHA = []; ir("geral"); }; p.appendChild(g);
-    var ano = new Date().getFullYear(), vv = el("button", "mod"); vv.appendChild(el("b", null, "Quadro de visão de " + (new Date().getMonth() === 11 ? ano + 1 : ano))); vv.appendChild(el("small", null, "metas do diário com imagens")); vv.onclick = function(){ fechaPops(); PILHA = []; ir("visao-" + (new Date().getMonth() === 11 ? ano + 1 : ano)); }; p.appendChild(vv);
-    (L || []).filter(function(m){ return m.id !== "geral" && !/^visao-/.test(m.id); }).forEach(function(m){ var b = el("button", "mod"); b.appendChild(el("b", null, m.nome)); b.appendChild(el("small", null, m.n + " cartões")); b.onclick = function(){ fechaPops(); PILHA = []; ir(m.id); }; p.appendChild(b); });
+  /* "Seus murais" como as pastas do Pinterest (Lucas, 28/12): uma tela com a grade de quadros, capa com as primeiras
+   * imagens de cada mural, nome, quantos cartões e quando mexeu. Clique abre; botão direito renomeia/apaga. */
+  function quando(t){ if (!t) return "vazio"; var d = (Date.now() - t) / 864e5; return d < 1 ? "hoje" : d < 2 ? "ontem" : d < 7 ? Math.floor(d) + " dias" : d < 60 ? Math.floor(d / 7) + " sem." : Math.floor(d / 30) + " meses"; }
+  function novoMural(){ fechaQuadros(); window.perguntaTexto("Nome do novo mural:", "Mural novo").then(function(nome){ if (nome === null) return; nome = nome.trim().slice(0, 120) || "Mural novo";
+    var id = "v-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); A.gravar(id, { nome: nome, cartoes: [], linhas: [] }).then(function(){ PILHA = []; ir(id); }); }); }
+  function apaga(m){ if (!A.apagar) { toast("Reinicie o Du-Du (F6) para poder apagar murais."); return; }
+    var eraAberto = m.id === ID;
+    if (eraAberto) { clearTimeout(timer); timer = null; }   // nada pendente pode regravar o mural apagado
+    A.apagar(m.id).then(function(r){ if (!r || !r.ok) { toast((r && r.msg) || "Não consegui apagar."); return; } toast("Mural “" + m.nome + "” apagado.");
+      if (eraAberto) { clearTimeout(timer); timer = null; M = null; PILHA = []; A.lista().then(function(L){ var o = (L || []).filter(function(x){ return x.id !== m.id; })[0]; ir(o ? o.id : "geral"); }); }
+      abreLista(); }); }
+  function fechaQuadros(){ var q = $("quadros"); if (q) q.remove(); fechaPops(); }
+  function abreLista(){ if (!A) return; A.lista().then(function(L){
+    L = (L || []).slice(); fechaQuadros();
+    var ano = new Date().getMonth() === 11 ? new Date().getFullYear() + 1 : new Date().getFullYear();
+    var o = el("div"); o.id = "quadros";
+    var top = el("div", "qtopo"); top.appendChild(el("h2", null, "Seus murais"));
+    var busca = el("input"); busca.placeholder = "Procurar mural…"; busca.spellcheck = false; top.appendChild(busca);
+    var x = el("button", "qx", "✕"); x.title = "Voltar ao mural (Esc)"; x.onclick = fechaQuadros; top.appendChild(x);
+    o.appendChild(top);
+    var g = el("div", "qgrade"); o.appendChild(g);
+    function card(m){
+      var c = el("div", "quadro" + (m.id === ID ? " atual" : "")); c.tabIndex = 0; c.dataset.nome = String(m.nome || "").toLowerCase();
+      var capa = el("div", "qcapa q" + Math.min(3, (m.capas || []).length));
+      if (m.capas && m.capas.length) m.capas.slice(0, 3).forEach(function(src){ var im = el("img"); im.loading = "lazy"; im.decoding = "async"; im.draggable = false; im.src = src; im.onerror = function(){ im.style.visibility = "hidden"; }; capa.appendChild(im); });
+      else { capa.classList.add("qvazia"); if (m.cor) capa.style.background = m.cor; capa.appendChild(el("span", null, m.nota || (m.n ? m.n + " cartões" : "vazio"))); }
+      c.appendChild(capa);
+      c.appendChild(el("b", null, m.nome || "Mural"));
+      c.appendChild(el("small", null, (m.imagens ? m.imagens + (m.imagens === 1 ? " imagem" : " imagens") + " · " : "") + m.n + " cartões · " + quando(m.atualizado)));
+      c.onclick = function(){ fechaQuadros(); PILHA = []; ir(m.id); };
+      c.onkeydown = function(e){ if (e.key === "Enter") c.onclick(); };
+      c.oncontextmenu = function(e){ e.preventDefault(); var p = pop(c); p.style.zIndex = 70; p.style.top = e.clientY + "px"; p.style.left = e.clientX + "px"; p.style.right = "auto";
+        var rn = el("button", "mod"); rn.appendChild(el("b", null, "Renomear")); rn.onclick = function(){ fechaPops(); window.perguntaTexto("Novo nome:", m.nome).then(function(nome){ if (nome === null || !nome.trim()) return;
+          A.ler(m.id).then(function(mm){ mm.nome = nome.trim().slice(0, 120); return A.gravar(m.id, mm); }).then(function(){ if (m.id === ID) { M.nome = nome.trim().slice(0, 120); $("titulo").value = M.nome; } abreLista(); }); }); };
+        p.appendChild(rn);
+        var ap = el("button", "mod"); ap.appendChild(el("b", null, "Apagar")); ap.appendChild(el("small", null, m.id === "geral" ? "volta vazio, como “Meu mural”" : "vai para a lixeira dos murais"));
+        ap.onclick = function(){ if (!ap.dataset.certo) { ap.dataset.certo = "1"; ap.firstChild.textContent = "Clique de novo para apagar “" + m.nome + "”"; return; } fechaPops(); apaga(m); };
+        p.appendChild(ap);
+      };
+      /* lixeira no canto da capa (aparece ao passar o mouse): 1º clique arma, 2º apaga */
+      var lx = el("button", "qlixo", "🗑"); lx.title = "Apagar este mural";
+      lx.onclick = function(e){ e.stopPropagation(); if (!lx.classList.contains("arm")) { lx.classList.add("arm"); lx.textContent = "Apagar?"; setTimeout(function(){ lx.classList.remove("arm"); lx.textContent = "🗑"; }, 3000); return; } apaga(m); };
+      capa.appendChild(lx);
+      return c;
+    }
+    var nv = el("div", "quadro qnovo"); nv.tabIndex = 0; var nc = el("div", "qcapa qvazia"); nc.appendChild(el("span", "qmais", "+")); nv.appendChild(nc); nv.appendChild(el("b", null, "Novo mural")); nv.appendChild(el("small", null, "para um projeto novo"));
+    nv.onclick = novoMural; nv.onkeydown = function(e){ if (e.key === "Enter") novoMural(); }; g.appendChild(nv);
+    L.sort(function(a, b){ return (b.atualizado || 0) - (a.atualizado || 0); }).forEach(function(m){ g.appendChild(card(m)); });
+    busca.oninput = function(){ var t = busca.value.trim().toLowerCase(); [].forEach.call(g.querySelectorAll(".quadro:not(.qnovo)"), function(c){ c.style.display = !t || c.dataset.nome.indexOf(t) !== -1 ? "" : "none"; }); };
+    o.onkeydown = function(e){ if (e.key === "Escape") { e.stopPropagation(); fechaQuadros(); } };
+    document.body.appendChild(o); busca.focus();
   }); }
   $("bMurais").onclick = function(){ abreLista(null); };
   $("bGal").onclick = function(){
@@ -629,9 +724,15 @@ svg#fios text{font-size:12px;fill:var(--mu);paint-order:stroke;stroke:var(--bg);
     clearTimeout(timer);
     if (M && timer) A.gravar(ID, { nome: M.nome, dono: M.dono, cartoes: M.cartoes, linhas: M.linhas });
     A.ler(id).then(function(m){ ID = m.id; M = m; DESF = []; REF = []; SEL.clear(); LSEL = null; V = { x: 80, y: 60, z: 1 }; aplicaVista(); desenha(); document.title = "Mural · " + M.nome; if (M.cartoes.length) setTimeout(cabe, 60);
-      if (m.novo) A.gravar(ID, { nome: M.nome, cartoes: [], linhas: [] }); });
+      /* mural que não existe (ou foi apagado) só passa a existir quando alguém mexe nele: abrir não recria (Lucas, 28/12) */ });
   }
   if (A) A.aoIr(function(id){ if (id !== ID) { PILHA = []; ir(id); } });
+  /* mudou no Obsidian (canvas): recarrega este mural sem mexer na vista; se você está editando agora, espera terminar */
+  if (A && A.aoDeFora) A.aoDeFora(function deFora(id){
+    if (id !== ID) return;
+    if (timer || arr) { setTimeout(function(){ deFora(id); }, 1500); return; }
+    A.ler(id).then(function(m){ if (m.id !== ID) return; M = m; SEL.clear(); LSEL = null; desenha(); toast("Atualizado pelo Obsidian"); });
+  });
   window.addEventListener("beforeunload", function(){ if (timer && A) { clearTimeout(timer); A.gravar(ID, { nome: M.nome, dono: M.dono, cartoes: M.cartoes, linhas: M.linhas }); } });
   M = { nome: "", cartoes: [], linhas: [] }; aplicaVista(); ir(ID);
   /* roda de programas aberta em cima do Mural: ações daqui (windows.js RODA_ACOES) */
@@ -640,7 +741,21 @@ svg#fios text{font-size:12px;fill:var(--mu);paint-order:stroke;stroke:var(--bg);
     if (a === "cabe") cabe(); else if (b && document.querySelector(b)) document.querySelector(b).click();
   });
   window.__mural = { estado: function(){ return M; }, novo: novo, adiciona: adiciona, cabe: cabe, MODELOS: MODELOS };   // testes
+  /* ponte para os módulos de mural/ (28/12: desenho à mão, vídeo e áudio, comentários, minimapa, páginas, tabelas,
+   * exportar PNG/PDF). Cada módulo é um arquivo à parte; apagar a linha <script> dele tira só ele. */
+  window.MuralAPI = { M: function(){ return M; }, V: function(){ return V; }, poeVista: function(v){ V.x = v.x; V.y = v.y; if (v.z) V.z = v.z; aplicaVista(); desenhaFios(); }, ID: function(){ return ID; }, A: A,
+    palco: palco, mundo: mundo, el: el, toast: toast, nid: nid, porId: porId, paiDe: paiDe, novo: novo, adiciona: adiciona, mudou: mudou, salva: salva, desenha: desenha, desenhaFios: desenhaFios,
+    marcaDesfazer: marcaDesfazer, noMundo: noMundo, caixa: caixa, cabe: cabe, zoomEm: zoomEm, centroVisivel: centroVisivel, editavel: editavel, fechaPops: fechaPops,
+    SEL: function(){ return SEL; }, escolhe: function(ids){ SEL = new Set(ids || []); LSEL = null; desenha(); } };
 })();
 </script>
+<script src="mural/extras.js"></script>
+<script src="mural/desenho.js"></script>
+<script src="mural/midia.js"></script>
+<script src="mural/comentarios.js"></script>
+<script src="mural/minimapa.js"></script>
+<script src="mural/pagina.js"></script>
+<script src="mural/tabela.js"></script>
+<script src="mural/exportar.js"></script>
 </body>
 </html>

@@ -41,7 +41,7 @@ input[type=checkbox]{accent-color:var(--ac)}input[type=range]{accent-color:var(-
 </head>
 <body>
 <h1>Aparência da barra</h1>
-<p style="margin:4px 0 10px"><button type="button" id="abreEditor" title="Montar a barra por partes: cantos, borda, sombra, fonte, cor… com prévia na hora">🎛️ Abrir o Editor da barra</button></p>
+<p style="margin:4px 0 10px"><button type="button" id="abreEditor" title="Montar a barra por partes: cantos, borda, sombra, fonte, cor… com prévia na hora">🎛️ Abrir o Editor da barra</button> <button type="button" id="abreIcones" title="Ver e trocar os ícones dos programas e dos botões da barra; mandar/receber um pacote de ícones">🖼️ Ícones…</button></p>
 <p class="s">Escolha o estilo e a cor. A cor automática segue o seu papel de parede.</p>
 <h2>Estilo</h2><div id="grid"></div>
 <h2>Cor principal</h2>
@@ -83,7 +83,7 @@ if(window.api&&window.api.onNoteTheme)window.api.onNoteTheme(function(){
   function opts(id){return{estilo:id,cor:S.cor,cor2:S.cor2,wh:S.wh,ws:S.ws,dark:S.dark,alpha:S.opac||null}}
   function render(){
     grid.textContent="";
-    var GR=[["Windows",["xp","prata","w7","w7t","w11"]],["Vidro e Frutiger",["aero","oasis","aqua","eco","dorfic","aurora","dark","garden","metal","vidro"]],["Minimalistas",["eagle","technozen","metro","cmin","cmin2","cmin3","bocchi","bocchil"]],["Anime e arte",["cyber","papel","tatami","mosaico","quadra","chaveiro","dudu","jojo","jojo4","pop","mononoke","miami","capri","castelo"]],["Jogos",["asfalto","lamina","p5","kh","dmc","gameboy"]],["Retrô",["vhs","retrowave"]]];
+    var GR=[["Windows",["xp","prata","w7","w7t","w11"]],["Vidro e Frutiger",["aero","oasis","aqua","eco","dorfic","aurora","dark","garden","metal","vidro"]],["Minimalistas",["eagle","technozen","metro","cmin","cmin2","cmin3","bocchi","bocchil"]],["Anime e arte",["cyber","papel","tatami","mosaico","quadra","chaveiro","dudu","jojo","jojo4","pop","mononoke","miami","capri","castelo"]],["Jogos",["asfalto","lamina","p5","kh","dmc","gameboy","autom"]],["Retrô",["vhs","retrowave"]],["Anos 2000",["xprosa","estrela","riacho","sigilo","penas","nanquim","indigo","galax","lilas","sepia"]]];
     var listed={};GR.forEach(function(g){g[1].forEach(function(i){listed[i]=1})});
     var extra=Object.keys(window.ESTILOS).filter(function(i){return!listed[i]});if(extra.length)GR.push(["Outros",extra]);
     GR.forEach(function(g){
@@ -115,6 +115,7 @@ if(window.api&&window.api.onNoteTheme)window.api.onNoteTheme(function(){
     if(S.wp)document.documentElement.style.setProperty("--wp","url("+S.wp+")");
   }
   function dot(c,k){k=k||"cor";var b=document.createElement("button");b.className="dot"+(S[k]&&S[k].toLowerCase()===c.toLowerCase()?" on":"");b.style.background=c;b.title=c;b.onclick=function(){var p={};p[k]=c;set(p)};return b}
+  (function(){var b=document.getElementById("abreIcones");if(b)b.onclick=function(){try{window.api.icones.abrir()}catch(e){/* esperado: Du-Du sem a tela Ícones (F6) */}}})();
   (function(){var b=document.getElementById("abreEditor");if(b)b.onclick=function(){try{window.api.editorBarra.abrir()}catch(e){/* esperado: versão sem o editor */}}})();
   document.getElementById("abreVoz").onclick=function(){try{window.api.cfgOpen("voz")}catch(e){/* esperado: janela antiga sem cfgOpen */}};
   async function set(p){S=await window.api.aparenciaSet(p);render()}

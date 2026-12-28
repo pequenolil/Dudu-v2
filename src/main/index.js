@@ -96,6 +96,13 @@ if (!gotLock) {
   process.exit(0);
 }
 
+/* onde o Du-Du estava quando caiu (utils/rastro) + o gravador de travamentos do Electron (fica só no PC, em
+ * <userData>\Crashpad; nada é enviado sozinho) — 28/12 */
+const rastro = require('./utils/rastro');
+try { rastro.iniciar(); } catch (e) { console.warn('[rastro]', e && e.message); }
+try { require('electron').crashReporter.start({ uploadToServer: false, compress: true }); } catch (e) { console.warn('[crash]', e && e.message); }
+app.on('will-quit', () => { try { rastro.fechouBem(); } catch (_) { /* esperado: saindo */ } });
+
 app.on('second-instance', () => {
   // Focus command window if user tries to open a second instance
   windows.showCommand();
@@ -399,7 +406,16 @@ app.whenReady().then(async () => {
   _passo('companion.init', () => companion.init(windows.getCompanion()));
   _passo('calendario', () => require('./features/calendario').iniciar());
   _passo('vigia', () => require('./features/vigia-problemas').iniciar());
-  _passo('roda', () => require('./features/roda').iniciar());   // atalho da roda de programas (Alt+Q)   // algo deu errado: sugere o relatório   // datas especiais (Feliz Natal na véspera…)
+  /* caiu da última vez? (rastro sem "fechou bem") → registra no log e sugere o relatório com o que estava fazendo */
+  _passo('queda', () => {
+    const q = rastro.quedaAnterior(); if (!q) return;
+    console.warn('[rastro] da última vez o Du-Du fechou sozinho fazendo: ' + q.acao + ' (' + new Date(q.quando).toISOString() + ')\n  últimas: ' + q.ultimas.join(' | '));
+    setTimeout(() => require('./features/vigia-problemas').problema('caiu', 'da última vez eu fechei sozinho' + (q.acao && q.acao !== 'parado' && q.acao !== 'abriu' ? ' fazendo: ' + q.acao.slice(0, 90) : '')), 20000);
+  });
+  _passo('roda', () => require('./features/roda').iniciar());
+  _passo('voz-local', () => require('./features/voz-local').iniciar());   // exportar/importar a voz local e criar no Fish; módulo à parte
+  _passo('icones', () => require('./features/icones').iniciar());   // tela Ícones (trocar ícones, pacote .zip); módulo à parte
+  _passo('reguas', () => require('./features/reguas').iniciar());   // réguas por cima da tela (Ctrl+Alt+R / Ctrl+Alt+E); módulo à parte: apagar esta linha desliga   // atalho da roda de programas (Alt+Q)   // algo deu errado: sugere o relatório   // datas especiais (Feliz Natal na véspera…)
   try { await spotify.init(); } catch (e) { console.error('[index] spotify.init:', e && e.message); }
   try { require('./features/capa-cor').iniciar(); } catch (e) { console.error('[index] capa-cor:', e && e.message); }   // "Cor da música"
   _passo('tarefas.iniciar', () => require('./features/tarefas').iniciar());

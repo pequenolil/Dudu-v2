@@ -96,8 +96,20 @@
     nav.replaceChildren(
       b('Todos', S.vista === 'tudo' && semFiltro && !S.texto, () => { S.texto = ''; const q = $('#q'); if (q) q.value = ''; vista('tudo'); }),
       b('Pastas', S.vista === 'quadros', () => vista('quadros'), 'Suas pastas e coleções, com capa'),
-      b('GIFs', S.vista === 'tudo' && mesmoFiltro(S.filtro, { animado: true }), async () => { if (G.gifs) { toast('Conferindo os GIFs…'); try { await G.gifs(); } catch (e) { console.warn('[galeria] gifs:', e && e.message); } } S.vista = 'tudo'; S.filtro = { animado: true }; marcaNav(); carregar(); }, 'Só os GIFs que mexem (animam ao passar o mouse)'));   // (27/12) sem uma aba por pasta: o Lucas quer tudo junto; as pastas ficam em "Pastas"
+      b('GIFs', S.vista === 'tudo' && mesmoFiltro(S.filtro, { animado: true }), async () => { if (G.gifs) { toast('Conferindo os GIFs…'); try { await G.gifs(); } catch (e) { console.warn('[galeria] gifs:', e && e.message); } } S.vista = 'tudo'; S.filtro = { animado: true }; marcaNav(); carregar(); }, 'Só os GIFs que mexem (animam ao passar o mouse)'),
+      b('Vídeos', S.vista === 'tudo' && mesmoFiltro(S.filtro, { video: true }), () => { S.vista = 'tudo'; S.filtro = { video: true }; marcaNav(); carregar(); }, 'Só os vídeos (tocam sem som ao parar o mouse em cima)'));   // (27/12) sem uma aba por pasta: o Lucas quer tudo junto; as pastas ficam em "Pastas"
     const on = nav.querySelector('.on'); if (on && on.scrollIntoView) on.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }
+  /* pasta do Pinterest (28/12): pede o link (ou recebe de um arraste) e baixa pelo Du-Du */
+  const ehPastaPin = (u) => /^https?:\/\/([a-z]+\.)?pinterest\.[a-z.]{2,8}\/[^/?#]+\/[^/?#]+\/?/i.test(String(u || '')) && !/\/pin\//i.test(String(u || ''));
+  async function pedePinterest(url) {
+    if (typeof url !== 'string') { url = window.perguntaTexto ? await window.perguntaTexto('Link da pasta do Pinterest (pinterest.com/usuário/pasta/):', '') : prompt('Link da pasta do Pinterest:'); }
+    if (!url) return;
+    if (!ehPastaPin(url) && !/pinterest\.[a-z.]+\/[^/?#]+\/?$/i.test(url)) { toast('Esse link não parece uma pasta do Pinterest.', true); return; }
+    if (G.onPinProgresso) G.onPinProgresso((t) => toast('Pinterest: ' + t));
+    toast('Pinterest: começando…');
+    const r = await G.pinterestPasta(url.trim());
+    if (resp(r)) { await atualizaEstado(); S.quadros = null; if (S.vista === 'quadros') mostraQuadros(); }
   }
   async function mostraQuadros() {
     const box = $('#quadros'), tr = $('#trilho');
@@ -105,12 +117,15 @@
     const L = await pegaQuadros(true);
     abas();
     if (S.vista !== 'quadros') return;
-    if (!L.length) { box.replaceChildren(el('div', { class: 'vazio' }, el('b', { text: 'Nenhuma pasta ainda' }), el('div', { text: 'As subpastas das pastas da Galeria e as coleções que você criar aparecem aqui como cartões.' }))); return; }
+    /* pasta do Pinterest pelo link (28/12): botão no começo da vista Pastas */
+    const bPin = G.pinterestPasta ? el('button', { class: 'qd qdPin', title: 'Cole o link de uma pasta do Pinterest (pública): as imagens vêm para cá com título e descrição', onclick: pedePinterest },
+      el('div', { class: 'col' }, el('i'), el('i'), el('i')), el('b', { text: '＋ Pasta do Pinterest' }), el('small', { text: 'pelo link da pasta' })) : null;
+    if (!L.length) { box.replaceChildren(...[bPin].filter(Boolean), el('div', { class: 'vazio' }, el('b', { text: 'Nenhuma pasta ainda' }), el('div', { text: 'As subpastas das pastas da Galeria e as coleções que você criar aparecem aqui como cartões.' }))); return; }
     const cartao = (nome, tp, n, capas, sub, fn) => el('button', { class: 'qd', title: nome, onclick: fn },
       el('div', { class: 'col' }, ...[0, 1, 2].map((k) => { const i = el('i'); if (capas[k]) i.style.backgroundImage = 'url("' + MINI(capas[k]) + '")'; return i; })),
       el('b', {}, nome, tp ? el('span', { class: 'tp', text: tp }) : null),
       el('small', { text: n.toLocaleString('pt-BR') + (n === 1 ? ' imagem' : ' imagens') + (sub ? ' · ' + sub : '') }));
-    box.replaceChildren(...L.map((x) => cartao(x.nome, x.tipo === 'colecao' ? 'coleção' : '', x.n, x.capas, x.recente ? quando(x.recente) : '', () => { S.vista = 'tudo'; S.filtro = Object.assign({}, x.filtro); marcaNav(); carregar(); })));
+    box.replaceChildren(...[bPin].filter(Boolean), ...L.map((x) => cartao(x.nome, x.tipo === 'colecao' ? 'coleção' : '', x.n, x.capas, x.recente ? quando(x.recente) : '', () => { S.vista = 'tudo'; S.filtro = Object.assign({}, x.filtro); marcaNav(); carregar(); })));
     $('#info') && ($('#info').textContent = L.length + (L.length === 1 ? ' pasta' : ' pastas'));
     /* as seções das pastas grandes entram aqui mesmo, cada pasta com o seu grupo (pedido do Lucas: "as separações
        direto aqui"); guardadas por 2 min para a vista abrir na hora da 2ª vez */
@@ -383,6 +398,13 @@
       c.addEventListener('mouseenter', () => { im.src = ORIG(i.id); });
       c.addEventListener('mouseleave', () => { im.src = MINI(i.id); });
     }
+    if (i.video && S.lay !== 'lista') {   // vídeo (28/12): selo com a duração; parar o mouse em cima toca sem som
+      const dd = Math.round(i.dur || 0);
+      th.append(el('span', { class: 'vidS', text: '▶ ' + (dd ? Math.floor(dd / 60) + ':' + String(dd % 60).padStart(2, '0') : 'vídeo') }));
+      let tv = 0, vv = null;
+      c.addEventListener('mouseenter', () => { tv = setTimeout(async () => { const s = G.videoSrc ? await G.videoSrc(i.id) : ''; if (!s || !c.matches(':hover')) return; vv = document.createElement('video'); vv.className = 'vidP'; vv.muted = true; vv.loop = true; vv.autoplay = true; vv.playsInline = true; vv.src = s; th.append(vv); }, 450); });
+      c.addEventListener('mouseleave', () => { clearTimeout(tv); if (vv) { vv.pause(); vv.removeAttribute('src'); vv.remove(); vv = null; } });
+    }
     c.dataset.id = i.id;
     c.dataset.sig = assinatura(i);
     c.style.left = '0'; c.style.top = '0';
@@ -578,6 +600,7 @@
       el('button', { class: 'sm', text: 'Copiar', onclick: () => G.copiar(it.id).then(resp) }),
       el('button', { class: 'sm', text: 'Explorar', title: 'Navegar pelas parecidas, uma levando à outra (como no Pinterest)', onclick: () => explorar(it.id) }),
       el('button', { class: 'sm', text: 'Parecidas', onclick: () => { S.base = it.id; vista('parecidas'); } }),
+      it.video && G.abrirEm ? el('button', { class: 'sm', text: 'Quadro a quadro', title: 'Abre o vídeo no Quadros: separa em imagens, escolhe um trecho e manda para o Eizou', onclick: () => G.abrirEm(it.id, 'quadros').then(resp) }) : null,
       it.anim && G.abrirEm ? el('button', { class: 'sm', text: 'No Eizou', title: 'Abre o GIF no Eizou (o programa de animação), em quadros e no GIF ref', onclick: () => G.abrirEm(it.id, 'bancada').then(resp) }) : null,
       it.anim && G.abrirEm ? el('button', { class: 'sm', text: 'Quadro a quadro', title: 'Separa o GIF em quadros no Quadros de vídeo', onclick: () => G.abrirEm(it.id, 'quadros').then(resp) }) : null,
       el('button', { class: 'sm', text: noBoard(it.id) ? 'Tirar do board' : 'Pôr no board', title: 'Tecla B', onclick: () => alternaBoard([it.id]) }),
@@ -600,6 +623,51 @@
     return [prev, campoCores, nomeEl, campoNota, campoLink, secTags, secIa, secCol, secEst, secProps, secAc].filter(Boolean);
   }
 
+  /* ---- Internet (27/12): procurar imagens em sites abertos e guardar na Galeria (pasta "Da internet") ----
+   * Todos = os 4 sites juntos. Safebooru e Sakugabooru procuram por tags em inglês. Só conteúdo para todos. */
+  const WEB = { fonte: (() => { try { return localStorage.getItem('galeria.webFonte') || 'todos'; } catch (_) { return 'todos'; } })(), texto: '', pag: 1 };
+  function modalWeb() {
+    if (!G || !G.webBuscar) return toast('Isso só funciona no programa.', true);
+    const f = el('div', { class: 'webFundo' }), j = el('div', { class: 'webJan' }); f.appendChild(j);
+    j.innerHTML = '<h3>Procurar imagens na internet</h3><div class="webBar"><select id="wwFonte"><option value="todos">Todos (os 4 sites)</option><option value="openverse">Openverse (imagens livres)</option><option value="wikimedia">Wikimedia Commons (fotos, museus)</option><option value="safebooru">Safebooru (anime)</option><option value="sakuga">Sakugabooru (GIFs de animação)</option></select>' +
+      '<input id="wwTexto" placeholder="ex.: hands, armor, forest, cat" spellcheck="false"><button id="wwIr" class="pri">Procurar</button></div>' +
+      '<p class="webNota" id="wwNota">Clique numa imagem para guardar na Galeria (pasta “Da internet”). Safebooru e Sakugabooru procuram por tags em inglês.</p>' +
+      '<div class="webGrade" id="wwGrade"></div><div class="webBot"><span style="flex:1"></span><button id="wwMais" hidden>Mais resultados</button><button id="wwFecha">Fechar</button></div>';
+    document.body.appendChild(f);
+    const q = (id) => j.querySelector('#' + id), grade = q('wwGrade'), nota = q('wwNota');
+    let guardou = 0, ocupado = false;
+    const fecha = () => { f.remove(); if (guardou) carregar(true); };
+    q('wwFonte').value = WEB.fonte; q('wwTexto').value = WEB.texto;
+    q('wwFecha').onclick = fecha; f.addEventListener('mousedown', (e) => { if (e.target === f) fecha(); });
+    f.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Escape') fecha(); if (e.key === 'Enter' && e.target.id === 'wwTexto') vai(1); });
+    q('wwFonte').onchange = () => { WEB.fonte = q('wwFonte').value; try { localStorage.setItem('galeria.webFonte', WEB.fonte); } catch (_) { /* esperado: sem localStorage */ } if (q('wwTexto').value.trim()) vai(1); };
+    q('wwIr').onclick = () => vai(1); q('wwMais').onclick = () => vai(WEB.pag + 1);
+    async function vai(pag) {
+      if (ocupado) return; WEB.texto = q('wwTexto').value.trim(); WEB.pag = pag;
+      if (pag === 1) grade.textContent = '';
+      ocupado = true; nota.textContent = 'Procurando…'; q('wwMais').hidden = true;
+      let r; try { r = await G.webBuscar(WEB.fonte, WEB.texto, pag); } catch (_) { r = { ok: false, msg: 'Não consegui procurar agora.' }; }
+      ocupado = false; r = r || {};
+      nota.textContent = r.msg || ((r.itens || []).length + ' resultados. Clique para guardar na Galeria.');
+      for (const it of r.itens || []) {
+        const b = el('button', { class: 'webIt', title: [it.titulo, it.autor, it.licenca, it.w ? it.w + '×' + it.h : ''].filter(Boolean).join(' · ') });
+        if (it.miniData) b.appendChild(el('img', { src: it.miniData, alt: '' })); else b.appendChild(el('span', { text: it.titulo || '(sem miniatura)' }));
+        if (it.tipo === 'gif') b.appendChild(el('i', { text: 'GIF' }));
+        b.appendChild(el('b', { text: '✓' })); b.appendChild(el('small', { text: (it.titulo || '') + (it.licenca ? ' · ' + it.licenca : '') }));
+        b.onclick = async () => {
+          if (b.classList.contains('baixando') || b.classList.contains('feito')) return;
+          b.classList.add('baixando');
+          const x = await G.webGuardar(it).catch(() => null);
+          b.classList.remove('baixando');
+          if (!x || !x.ok) { toast((x && x.msg) || 'Não consegui guardar.', true); return; }
+          b.classList.add('feito'); guardou++; toast(x.msg || 'Guardada.');
+        };
+        grade.appendChild(b);
+      }
+      q('wwMais').hidden = !r.mais;
+    }
+    q('wwTexto').focus();
+  }
   /* ocultar (pedido do Otaene, 23/12): a imagem sai da Galeria e o arquivo fica onde está. Na vista "Ocultas", mostra de novo */
   async function ocultarIds(ids) {
     ids = [...new Set(ids)].filter(Boolean);
@@ -701,8 +769,13 @@
     V.z = 1; V.tx = 0; V.ty = 0;
     im.onload = () => aplicaV();
     im.classList.remove('entra'); void im.offsetWidth; im.classList.add('entra');   // a imagem sobe ao abrir e ao trocar
-    im.src = ORIG(i.id);
-    $('#lbT').textContent = i.nome + (i.w ? ' · ' + i.w + ' × ' + i.h : '') + '   (' + (k + 1) + ' de ' + S.itens.length + ')';
+    /* vídeo (28/12): toca no lugar da imagem, com os controles; a imagem fica escondida */
+    const vd = $('#lbVid');
+    if (vd) { vd.pause(); vd.removeAttribute('src'); vd.hidden = true; }
+    im.hidden = !!i.video;
+    if (i.video && vd && G.videoSrc) { im.removeAttribute('src'); G.videoSrc(i.id).then((s) => { if (S.lbIdx !== k || !s) return; vd.src = s; vd.hidden = false; vd.play().catch(() => { /* esperado: o navegador não deixou tocar sozinho */ }); }); }
+    else im.src = ORIG(i.id);
+    $('#lbT').textContent = i.nome + (i.w ? ' · ' + i.w + ' × ' + i.h : '') + (i.video && i.dur ? ' · ' + Math.round(i.dur) + ' s' : '') + '   (' + (k + 1) + ' de ' + S.itens.length + ')';
     if (!$('#lb').classList.contains('on') && G.barraJanela) G.barraJanela('#0b0b0d', '#e9e9ec').catch(() => {});   // os botões do Windows no escuro da imagem aberta
     $('#lb').classList.add('on');
     aplicaV();
@@ -876,6 +949,7 @@
   const fechaLb = () => {
     const it = S.itens[S.lbIdx];   // ao fechar, a escolhida passa a ser a última vista (as setas continuam dali)
     alternaShow(false); $('#lb').classList.remove('on'); $('#lbI').removeAttribute('src');
+    { const vd = $('#lbVid'); if (vd) { vd.pause(); vd.removeAttribute('src'); vd.hidden = true; } $('#lbI').hidden = false; }
     if (it && S.sel.size <= 1 && !S.sel.has(it.id)) { S.sel.clear(); S.sel.add(it.id); S.ancora = S.lbIdx; S.ancoraTecla = it.id; marcaSel(); mostraNaTela(S.lbIdx); }
     S.lbIdx = -1; corJanela();
   };
@@ -1003,7 +1077,8 @@
   function vista(v) {
     S.vista = v;
     if (v !== 'parecidas') S.base = null;
-    if (v === 'tudo' || v === 'board') S.filtro = {};
+    if (v === 'tudo' || v === 'board' || v === 'ocultas') S.filtro = {};   // Ocultas mostra todas as ocultas (um filtro de pasta/tag/busca escondia parte delas — Otaene, 27/12)
+    if (v === 'ocultas') { S.texto = ''; const bx = $('#q'); if (bx) bx.value = ''; }
     marcaNav(); carregar();
   }
   function filtraTag(t) { delete S.filtro.tag; S.filtro.tags = [t]; delete S.filtro.semTags; S.vista = S.vista === 'duplicadas' || S.vista === 'parecidas' || S.vista === 'porimagem' ? 'tudo' : S.vista; tagsSb(); carregar(); }
@@ -2196,6 +2271,7 @@
       ctx = el('div', { class: 'ctxMenu', role: 'menu' },
         op('Copiar imagem', () => G.copiar(id).then((r) => resp(r, 'Imagem copiada.')).catch(() => toast('Não consegui copiar essa imagem.', true))),
         op('Explorar a partir desta', () => explorar(id)),
+        ...(it && it.video && G.abrirEm ? [op('Ver quadro a quadro (Quadros)', () => G.abrirEm(id, 'quadros').then(resp))] : []),
         ...(it && it.anim && G.abrirEm ? [op('Abrir no Eizou (animação)', () => G.abrirEm(id, 'bancada').then(resp)), op('Ver quadro a quadro (Quadros)', () => G.abrirEm(id, 'quadros').then(resp))] : []),
         ...(window.mandarPara ? [op('Mandar para…', () => window.mandarPara({ tipo: 'imagem', gal: id, nome: it && it.nome ? it.nome + (it.ext ? '.' + it.ext : '') : '', origem: 'galeria' }, e.clientX, e.clientY, 'galeria', (m) => toast(m)))] : []),
         op('Mostrar na pasta', () => G.mostrar(id).then(resp).catch(() => {})),
@@ -2318,6 +2394,7 @@
       }
       const url = urlDoArraste(e.dataTransfer);
       if (!url) { toast('Solte arquivos de imagem (png, jpg, gif, webp…).', true); return; }
+      if (G.pinterestPasta && ehPastaPin(url)) { pedePinterest(url); return; }   // soltou o link de uma pasta do Pinterest
       toast('Baixando a imagem…');
       const r = await G.importarUrl({ url, raiz: raizAberta() });
       if (resp(r)) { await atualizaEstado(); carregar(true); }
@@ -2401,6 +2478,7 @@
     $('#gerTags').addEventListener('click', gerTags);
     $('#sugTag').addEventListener('click', () => modalSugTag(''));
     $('#navDesenhar').addEventListener('click', () => modalDesenhar(''));
+    if ($('#navWeb')) $('#navWeb').addEventListener('click', () => modalWeb());
     document.querySelectorAll('.nav[data-vista]').forEach((n) => n.addEventListener('click', () => vista(n.dataset.vista)));
     $('#addPasta').addEventListener('click', addPasta);
     $('#eagleSync').addEventListener('click', async () => { toast('Atualizando do Eagle…'); const r = await G.eagle(); if (resp(r, r && r.ok ? (r.n + ' imagens no Eagle' + (r.novos ? ', ' + r.novos + ' novas' : '') + '.') : '')) { await atualizaEstado(); carregar(true); } });

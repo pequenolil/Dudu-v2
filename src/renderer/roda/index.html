@@ -9,6 +9,7 @@
 <link rel="stylesheet" href="../shared/estilos.css">
 <script src="../shared/estilos.js"></script>
 <script src="../shared/icones-kit.js"></script>
+<script src="../shared/icones-kit-2000.js"></script>
 <script src="../shared/pergunta.js"></script>
 <script src="../shared/sons-ui.js" data-prog="roda"></script>
 <style>
@@ -155,7 +156,7 @@ body.arrumando{cursor:var(--cur-mover,grabbing)}
     } catch (e) { /* esperado: sem tema ainda, fica branco com contorno preto */ }
   }
   // família de ícones de cada estilo da barra (o que não está aqui fica com os ícones coloridos de sempre)
-  var FAM = { w7:"vidro", w7t:"vidro", aero:"vidro", oasis:"vidro", prata:"vidro", aqua:"vidro", eco:"vidro", aurora:"vidro", vidro:"vidro", w11:"vidro", technozen:"vidro", eagle:"vidro", kh:"vidro", castelo:"vidro",
+  var FAM = { autom:"chapado", xprosa:"vidro", estrela:"vidro", riacho:"vidro", sigilo:"vidro", penas:"vidro", nanquim:"vidro", indigo:"vidro", galax:"vidro", lilas:"vidro", sepia:"vidro", w7:"vidro", w7t:"vidro", aero:"vidro", oasis:"vidro", prata:"vidro", aqua:"vidro", eco:"vidro", aurora:"vidro", vidro:"vidro", w11:"vidro", technozen:"vidro", eagle:"vidro", kh:"vidro", castelo:"vidro",
     dark:"neon", cyber:"neon", cmin:"neon", cmin2:"neon", cmin3:"neon", capri:"neon", miami:"neon", retrowave:"neon", vhs:"neon", metal:"neon", mononoke:"neon",
     metro:"chapado", lamina:"chapado", asfalto:"chapado", dorfic:"chapado", bocchi:"chapado", bocchil:"chapado", tatami:"chapado", mosaico:"chapado", quadra:"chapado", pop:"chapado",
     papel:"tinta", dudu:"tinta", jojo:"tinta", jojo4:"tinta", p5:"tinta", dmc:"tinta", chaveiro:"tinta", garden:"tinta",
@@ -177,7 +178,7 @@ body.arrumando{cursor:var(--cur-mover,grabbing)}
   var temaB = tema; tema = function(t){ temaB(t); bordaDaBarra(); try { if (sv.childNodes.length) desenha(); } catch (e) { /* esperado: roda ainda não montada */ } };
   corLetra();
   if (window.api && window.api.onNoteTheme) { try { window.api.onNoteTheme(tema); } catch (e) { /* esperado: janela sem tema */ } }
-  var NOMES = { guardaroupa:["Guarda-roupa do Du-Du","👕"], bancada:["Eizou","../dock/bancada.svg"], editor:["Editor da barra","🎛️"], galeria:["Galeria","../dock/galeria.svg"], tarefas:["Tarefas e projetos","✅"], mural:["Mural","../dock/mural.svg"], diario:["Diário","../dock/diario.svg"],
+  var NOMES = { reguas:["Réguas por cima da tela","📐"], guardaroupa:["Guarda-roupa do Du-Du","👕"], bancada:["Eizou","../dock/bancada.svg"], editor:["Editor da barra","🎛️"], galeria:["Galeria","../dock/galeria.svg"], tarefas:["Tarefas e projetos","✅"], mural:["Mural","../dock/mural.svg"], diario:["Diário","../dock/diario.svg"],
     leitor:["Leitor","../dock/leitor.svg"], lembrete:["Lembretes","../dock/lembrete.svg"], spotify:["Spotify","../dock/spotify.svg"], ytmusic:["YT Music","../dock/ytmusic.svg"],
     animatrix:["Animatrix","../dock/animatrix.svg"], aparencia:["Aparência","🎨"], config:["Configurações","⚙️"], modos:["Modos","🎛️"] };
   var POR_PAG = 8, C = 210, R1 = 82, R2 = 186, GAP = .02, ITENS = [], PAGS = [[]], pag = 0, sel = -1;
@@ -189,11 +190,24 @@ body.arrumando{cursor:var(--cur-mover,grabbing)}
     var kt = typeof k === "string" && window.IconesKit && window.IconesKit.programa ? window.IconesKit.programa(document.documentElement.getAttribute("data-sty"), k, function(){ try { desenha(); } catch (e) { /* esperado: roda fechando */ } }) : ""; return kt ? [r[0], kt] : r; }   // ícone do programa no estilo da barra (27/12)
   function idDe(k){ return k && typeof k === "object" ? k.id : k; }
   var ROT = ["Du-Du", "PC"];
-  function montaPags(dudu, pc, ctx){ ITENS = dudu || []; PAGS = [ITENS.slice(0, POR_PAG), (pc && pc.length) ? pc.slice(0, POR_PAG) : [{ id: "pc:+", nome: "Escolher programas do PC", ico: "➕" }]]; ROT = ["Du-Du", "PC"];
-    if (ctx && ctx.acoes && ctx.acoes.length) { PAGS.unshift(ctx.acoes.slice(0, POR_PAG)); ROT.unshift(ctx.nome || "Ações"); } }   // em cima de um programa do Du-Du: a 1ª aba são as ações dele
+  /* páginas de 8: "Du-Du", "Du-Du 2"…, "PC", "PC 2"… Quando a última página de uma aba enche, aparece uma página
+   * vazia depois dela para pôr mais (até 4 de cada; Lucas, 28/12). OFF = onde cada página começa na lista da aba. */
+  var OFF = [0, 0], MAX_PAGS = 4;
+  function pedacos(L, nome, vazio, folga){
+    var P = [], R = [], O = [];
+    for (var i = 0; i < L.length; i += POR_PAG) { P.push(L.slice(i, i + POR_PAG)); R.push(i ? nome + " " + (i / POR_PAG + 1) : nome); O.push(i); }
+    if (!L.length) { P.push(vazio ? [vazio] : []); R.push(nome); O.push(0); }
+    else if (folga && L.length % POR_PAG === 0 && P.length < MAX_PAGS) {   // página vazia nova só no fim (a do PC), não no meio (Lucas, 28/12)
+      P.push([]); R.push(nome + " " + (P.length)); O.push(L.length); }
+    return { P: P, R: R, O: O };
+  }
+  function montaPags(dudu, pc, ctx){ ITENS = dudu || [];
+    var a = pedacos(ITENS, "Du-Du"), b = pedacos(pc || [], "PC", { id: "pc:+", nome: "Escolher programas do PC", ico: "➕" }, true);
+    PAGS = a.P.concat(b.P); ROT = a.R.concat(b.R); OFF = a.O.concat(b.O);
+    if (ctx && ctx.acoes && ctx.acoes.length) { PAGS.unshift(ctx.acoes.slice(0, POR_PAG)); ROT.unshift(ctx.nome || "Ações"); OFF.unshift(0); } }   // em cima de um programa do Du-Du: a 1ª aba são as ações dele
   function pagina(){ return PAGS[pag] || []; }
   /* dá para pôr programa nas vagas vazias da aba Du-Du e da aba PC (não nas ações de um programa) */
-  function abaAtual(){ return ROT[pag] === "Du-Du" ? "dudu" : ROT[pag] === "PC" ? "pc" : ""; }
+  function abaAtual(){ var r = ROT[pag] || ""; return /^Du-Du( \d+)?$/.test(r) ? "dudu" : /^PC( \d+)?$/.test(r) ? "pc" : ""; }
   function podeAdd(){ return !!abaAtual() && !!(window.api && window.api.roda && window.api.roda.adicionar) && !pagina().some(function(k){ return idDe(k) === "pc:+"; }); }
   function vagas(){ return Math.max(pagina().length, POR_PAG); }
   function pt(a, r){ return [C + r * Math.cos(a), C + r * Math.sin(a)]; }
@@ -239,9 +253,10 @@ body.arrumando{cursor:var(--cur-mover,grabbing)}
     var po = document.createElementNS(ns, "path"); po.setAttribute("id", "ponta"); po.setAttribute("class", "ponta");
     po.setAttribute("d", "M" + (C + R1 - 1) + "," + C + " l-15,-11 q5,11 0,22 z"); sv.appendChild(po);
     var tot = PAGS.length;
-    document.getElementById("pg").hidden = tot < 2; document.getElementById("pgt").textContent = (ROT[pag] || "") + "  " + (pag + 1) + " / " + tot;
+    document.getElementById("pg").hidden = tot < 2; document.getElementById("pgt").textContent = String(ROT[pag] || "").replace(/ \d+$/, "") + " · " + (pag + 1) + " / " + tot;   // "Du-Du · 2 / 4" (não "Du-Du 2 2 / 4")
     marca(-1);
   }
+  window.__rodaMarca = function(i){ marca(i); var po = document.getElementById("ponta"); if (po && i < 0) po.classList.remove("on"); };   // o anel de ferramentas apaga a fatia apontada
   function marca(i){
     if (i >= 0 && i !== sel && document.body.classList.contains("on")) som("passa", i);
     if (i !== sel) mostraSub(i);
@@ -402,7 +417,7 @@ body.arrumando{cursor:var(--cur-mover,grabbing)}
     po.classList.toggle("on", longe && sel >= 0);
     if (longe) po.setAttribute("transform", "rotate(" + (Math.atan2(dy, dx) * 180 / Math.PI).toFixed(1) + " " + C + " " + C + ")");
   }
-  document.addEventListener("pointermove", function(e){ if (gesto && Math.abs(e.clientX - gesto.x) + Math.abs(e.clientY - gesto.y) > 10) gesto.longe = true; if (ARR) { moveArrumar(e); return; } var js = qualSub(px(e), py(e)); if (js >= 0) { marcaSub(js); return; } if (SUBSEL >= 0) marcaSub(-1); var i = qualDir(px(e), py(e)); if (i !== sel) marca(i); aponta(px(e), py(e)); if (gesto && !gesto.mexeu && Math.abs(e.clientX - gesto.x) + Math.abs(e.clientY - gesto.y) > 6) gesto.mexeu = true; });
+  document.addEventListener("pointermove", function(e){ if (gesto && Math.abs(e.clientX - gesto.x) + Math.abs(e.clientY - gesto.y) > 10) gesto.longe = true; if (ARR) { moveArrumar(e); return; } if (!gesto && window.RodaFerr && window.RodaFerr.zona && window.RodaFerr.zona(px(e), py(e))) { if (sel >= 0) marca(-1); if (SUBSEL >= 0) marcaSub(-1); aponta(C, C); return; }   /* na área do anel de ferramentas a direção não vale (28/12) */ var js = qualSub(px(e), py(e)); if (js >= 0) { marcaSub(js); return; } if (SUBSEL >= 0) marcaSub(-1); var i = qualDir(px(e), py(e)); if (i !== sel) marca(i); aponta(px(e), py(e)); if (gesto && !gesto.mexeu && Math.abs(e.clientX - gesto.x) + Math.abs(e.clientY - gesto.y) > 6) gesto.mexeu = true; });
   document.addEventListener("pointerdown", function(e){
     if (e.target.closest && e.target.closest("#pg")) return;
     if (e.button === 2) {   // botão direito: numa fatia, trocar o ícone; numa filha do anel, o contextmenu tira; no resto, fecha
@@ -448,8 +463,9 @@ body.arrumando{cursor:var(--cur-mover,grabbing)}
     if (j >= L.length) L.push(L.splice(a.i, 1)[0]); else { var t = L[a.i]; L[a.i] = L[j]; L[j] = t; }
     desenha(); som("abre", j);
     var r = api(); if (!r) return;
-    if (aba === "dudu" && r.ordem) { ITENS = L.concat(ITENS.slice(L.length)); r.ordem(ITENS.map(idDe)); }
-    else if (aba === "pc" && r.pcTroca) r.pcTroca(a.i, j);
+    var o = OFF[pag] || 0;
+    if (aba === "dudu" && r.ordem) { ITENS = ITENS.slice(0, o).concat(L, ITENS.slice(o + POR_PAG)); r.ordem(ITENS.map(idDe)); }
+    else if (aba === "pc" && r.pcTroca) r.pcTroca(o + a.i, o + Math.min(j, L.length - 1));
   }
   document.addEventListener("wheel", function(e){ var tot = PAGS.length; if (tot < 2) return; pag = (pag + (e.deltaY > 0 ? 1 : tot - 1)) % tot; desenha(); }, { passive: true });
   document.getElementById("ant").onclick = function(){ var tot = PAGS.length; pag = (pag + tot - 1) % tot; desenha(); };
@@ -472,6 +488,7 @@ body.arrumando{cursor:var(--cur-mover,grabbing)}
     var minha = !apertadas[e.key]; delete apertadas[e.key];
     if (!minha || !abriuEm) return;
     var dt = Date.now() - abriuEm; abriuEm = 0;
+    if (window.RodaFerr && window.RodaFerr.solta()) return;   // em cima do anel de ferramentas: vale a ferramenta
     if (dt > 300 && dt < 8000 && sel >= 0) escolhe(sel);
   }, true);
   function abre(d){
@@ -487,5 +504,6 @@ body.arrumando{cursor:var(--cur-mover,grabbing)}
   window.__roda = { tema: function(t){ tema(t); }, abre: abre, qual: qual, pagina: pagina, marca: marca };   // testes
 })();
 </script>
+<script src="ferramentas.js"></script><!-- rodela de ferramentas (28/12): apagar esta linha tira -->
 </body>
 </html>

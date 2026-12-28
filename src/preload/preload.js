@@ -156,7 +156,7 @@ contextBridge.exposeInMainWorld('api', {
   compAndar: (dir, px) => ipcRenderer.send('comp:andar', +dir || 1, +px || 0),
   compPega:  () => ipcRenderer.send('comp:pega'),
   sonsUI: { ler: () => ipcRenderer.invoke('sons:uiLer'), definir: (p) => ipcRenderer.invoke('sons:uiDefinir', p) },
-  obsidian: { estado: () => ipcRenderer.invoke('obsidian:estado'), definir: (p) => ipcRenderer.invoke('obsidian:definir', p), escolher: () => ipcRenderer.invoke('obsidian:escolher'), auto: (v) => ipcRenderer.invoke('obsidian:auto', v), mandar: () => ipcRenderer.invoke('obsidian:mandar'), puxar: () => ipcRenderer.invoke('obsidian:puxar'), trazer: () => ipcRenderer.invoke('obsidian:trazer'), abrir: () => ipcRenderer.invoke('obsidian:abrir') },
+  obsidian: { estado: () => ipcRenderer.invoke('obsidian:estado'), definir: (p) => ipcRenderer.invoke('obsidian:definir', p), escolher: () => ipcRenderer.invoke('obsidian:escolher'), auto: (v) => ipcRenderer.invoke('obsidian:auto', v), mandar: () => ipcRenderer.invoke('obsidian:mandar'), puxar: () => ipcRenderer.invoke('obsidian:puxar'), instalarRest: () => ipcRenderer.invoke('obsidian:instalarRest'), trazer: () => ipcRenderer.invoke('obsidian:trazer'), abrir: () => ipcRenderer.invoke('obsidian:abrir') },
   janela: { pega: () => ipcRenderer.send('janela:pega'), solta: () => ipcRenderer.send('janela:solta') },   // Alt + arrastar move a janela (Mural, como no PureRef)   // começou a arrastar: quem segue o mouse é o main (sem atraso de ida e volta)
   compMenu:  ()       => ipcRenderer.send('comp:menu'),
   compSolta: ()       => ipcRenderer.send('comp:solta'),
@@ -274,18 +274,20 @@ contextBridge.exposeInMainWorld('api', {
     ler: (id) => ipcRenderer.invoke('mural:ler', id),
     gravar: (id, m) => ipcRenderer.invoke('mural:gravar', id, m),
     lista: () => ipcRenderer.invoke('mural:lista'),
+    apagar: (id) => ipcRenderer.invoke('mural:apagar', id),
     arquivo: (caminho) => ipcRenderer.invoke('mural:arquivo', caminho),
     baixar: (url, referer) => ipcRenderer.invoke('mural:baixar', url, referer),
     abrirArquivo: (src) => ipcRenderer.invoke('mural:abrirArquivo', src),
     link: (url) => ipcRenderer.invoke('mural:link', url),
     novoFilho: () => ipcRenderer.invoke('mural:novoFilho'),
     abrir: (id) => ipcRenderer.invoke('mural:abrir', id),
-    exportar: (nome) => ipcRenderer.invoke('mural:exportar', nome),
+    exportar: (nome, o) => ipcRenderer.invoke('mural:exportar', nome, o),
     metas: () => ipcRenderer.invoke('mural:metas'),
     caminhoDe: (f) => { try { return webUtils.getPathForFile(f) || ''; } catch (_) { return ''; } },
     aoIr: (fn) => { const f = (_e, id) => fn(id); ipcRenderer.on('mural:ir', f); return () => ipcRenderer.removeListener('mural:ir', f); },
     aoReceber: (fn) => { const f = (_e, d) => fn(d); ipcRenderer.on('mural:recebe', f); return () => ipcRenderer.removeListener('mural:recebe', f); },
-    aoSoltar: (fn) => { const f = (_e, d) => fn(d); ipcRenderer.on('mural:soltou', f); return () => ipcRenderer.removeListener('mural:soltou', f); }
+    aoSoltar: (fn) => { const f = (_e, d) => fn(d); ipcRenderer.on('mural:soltou', f); return () => ipcRenderer.removeListener('mural:soltou', f); },
+    aoDeFora: (fn) => { const f = (_e, id) => fn(id); ipcRenderer.on('mural:deFora', f); return () => ipcRenderer.removeListener('mural:deFora', f); }   // mudou no Obsidian
   },
   /* Guarda-roupa do Du-Du 3D */
   guardaRoupa: {
@@ -306,6 +308,9 @@ contextBridge.exposeInMainWorld('api', {
     aoQuadros: (fn) => { const f = (_e, d) => fn(d); ipcRenderer.on('bancada:quadros', f); return () => ipcRenderer.removeListener('bancada:quadros', f); },
     videoEscolher: () => ipcRenderer.invoke('bancada:videoEscolher'),
     recortar: (arq, ini, fim, fps, larg) => ipcRenderer.invoke('bancada:recortar', arq, ini, fim, fps, larg),
+    gravarTela: (o) => ipcRenderer.invoke('bancada:gravarTela', o),
+    pose: (bytes, caixa) => ipcRenderer.invoke('bancada:pose', bytes, caixa),
+    aoPoseBaixando: (cb) => { ipcRenderer.removeAllListeners('bancada:poseBaixando'); ipcRenderer.on('bancada:poseBaixando', (_e, p) => cb(p)); },
     cenas: (arq) => ipcRenderer.invoke('bancada:cenas', arq),
     cenasParar: () => ipcRenderer.invoke('bancada:cenasParar'),
     aoCenasAndar: (fn) => { const f = (_e, p) => fn(p); ipcRenderer.on('bancada:cenasAndar', f); return () => ipcRenderer.removeListener('bancada:cenasAndar', f); },
@@ -313,6 +318,11 @@ contextBridge.exposeInMainWorld('api', {
     restaurarCopia: (nome, id, pasta) => ipcRenderer.invoke('bancada:restaurarCopia', nome, id, pasta),
     pasta: (nome) => ipcRenderer.invoke('bancada:pasta', nome),
     exportar: (formato, nome, quadros, fps, w, h, opc) => ipcRenderer.invoke('bancada:exportar', formato, nome, quadros, fps, w, h, opc),
+    webFontes: () => ipcRenderer.invoke('bancada:webFontes'),                              // GIF ref › Internet
+    webBuscar: (fonte, texto, pagina) => ipcRenderer.invoke('bancada:webBuscar', fonte, texto, pagina),
+    webAbrir: (item) => ipcRenderer.invoke('bancada:webAbrir', item),
+    webPrevia: (item) => ipcRenderer.invoke('bancada:webPrevia', item),
+    webPasta: () => ipcRenderer.invoke('bancada:webPasta'),
     escolherRef: () => ipcRenderer.invoke('bancada:escolherRef'),
     lerRef: (arqs) => ipcRenderer.invoke('bancada:lerRef', arqs),
     mandarNebulosa: (nome, bytes) => ipcRenderer.invoke('bancada:mandarNebulosa', nome, bytes),
@@ -463,6 +473,17 @@ contextBridge.exposeInMainWorld('api', {
     onMostra: (cb) => { ipcRenderer.removeAllListeners('arrastar:mostra'); ipcRenderer.on('arrastar:mostra', (_e, d) => cb(d)); },
     onModo: (cb) => { ipcRenderer.removeAllListeners('arrastar:modo'); ipcRenderer.on('arrastar:modo', (_e, d) => cb(d)); }
   },
+  /* tela Ícones (28/12, features/icones.js) */
+  icones: {
+    estado: () => ipcRenderer.invoke('icones:estado'),
+    trocas: () => ipcRenderer.invoke('icones:trocas'),
+    trocar: (lugar, id) => ipcRenderer.invoke('icones:trocar', lugar, id),
+    voltar: (lugar, id) => ipcRenderer.invoke('icones:voltar', lugar, id),
+    exportar: () => ipcRenderer.invoke('icones:exportar'),
+    importar: () => ipcRenderer.invoke('icones:importar'),
+    abrir: () => ipcRenderer.invoke('icones:abrir'),
+    aoMudar: (cb) => { ipcRenderer.removeAllListeners('icones:mudou'); ipcRenderer.on('icones:mudou', (_e, m) => cb(m)); }
+  },
   galeria: {
     estado: () => ipcRenderer.invoke('galeria:estado'),
     buscar: (q) => ipcRenderer.invoke('galeria:buscar', q),
@@ -499,6 +520,9 @@ contextBridge.exposeInMainWorld('api', {
     extensoes: (o) => ipcRenderer.invoke('galeria:extensoes', o),
     importar: (o) => ipcRenderer.invoke('galeria:importar', o),
     quadros: () => ipcRenderer.invoke('galeria:quadros'),
+    videoSrc: (id) => ipcRenderer.invoke('galeria:videoSrc', id),
+    pinterestPasta: (url) => ipcRenderer.invoke('galeria:pinterestPasta', url),
+    onPinProgresso: (cb) => { ipcRenderer.removeAllListeners('galeria:pinProgresso'); ipcRenderer.on('galeria:pinProgresso', (_e, t) => cb(t)); },
     secoes: (q) => ipcRenderer.invoke('galeria:secoes', q),
     gifs: () => ipcRenderer.invoke('galeria:gifs'),
     abrirEm: (id, onde) => ipcRenderer.invoke('galeria:abrirEm', id, onde),   // 'bancada' | 'quadros'   // vista Pastas
@@ -517,6 +541,8 @@ contextBridge.exposeInMainWorld('api', {
     porImagemArquivo: (a) => ipcRenderer.invoke('galeria:porImagemArquivo', a),
     esconderAdulto: (on) => ipcRenderer.invoke('galeria:esconderAdulto', on),
     ocultar: (ids, on) => ipcRenderer.invoke('galeria:ocultar', ids, on),
+    webBuscar: (fonte, texto, pagina) => ipcRenderer.invoke('galeria:webBuscar', fonte, texto, pagina),   // Internet: procurar imagens
+    webGuardar: (item) => ipcRenderer.invoke('galeria:webGuardar', item),
     estilos: () => ipcRenderer.invoke('galeria:estilos'),
     estilosCalcular: () => ipcRenderer.invoke('galeria:estilosCalcular'),
     organizaSugerir: (o) => ipcRenderer.invoke('galeria:organizaSugerir', o),

@@ -86,7 +86,7 @@ class Linha {
  * e a linha fecha. Preparando a Galeria em segundo plano ela não para, porque cada imagem é um pedido.
  * O modelo de sentido ('ml', ~150–250 MB com a biblioteca) fecha depois de 15 min sem uso e carrega de novo sozinho
  * no próximo pedido (~1–2 s; quem chamou nem percebe). */
-const OCIOSO = { img: 3 * 60 * 1000, ml: 15 * 60 * 1000 };
+const OCIOSO = { img: 3 * 60 * 1000, ml: 15 * 60 * 1000, pose: 2 * 60 * 1000 };   // pose: o corpo (Eizou), só enquanto rastreia
 const _linhas = new Map();
 function linha(nome) { if (!_linhas.has(nome)) _linhas.set(nome, new Linha(nome, OCIOSO[nome])); return _linhas.get(nome); }
 
@@ -147,6 +147,13 @@ const img = {
   soltar: () => (linha('img').vivo() ? linha('img').pedir({ tipo: 'imgSoltar' }).catch(() => {}) : Promise.resolve())
 };
 
+/* VitPose (28/12, Eizou › Rastrear o corpo): linha própria, fecha 2 min depois do último quadro */
+const pose = {
+  carregar: (opc, prog) => linha('pose').pedir({ tipo: 'poseCarregar', modelo: opc.modelo, cacheDir: opc.cacheDir, threads: opc.threads }, [], prog),
+  rodar: (arq, caixa) => linha('pose').pedir({ tipo: 'poseRodar', arq, caixa }),
+  soltar: () => (linha('pose').vivo() ? linha('pose').pedir({ tipo: 'poseSoltar' }).catch(() => { /* esperado: linha fechando */ }) : Promise.resolve())
+};
+
 function encerrarTodas() { for (const l of _linhas.values()) l.encerrar(); }
 
-module.exports = { ort, ml, img, linha, encerrarTodas, _teste: { setWorkerData: (d) => { _workerData = d || {}; encerrarTodas(); }, setOcioso: (nome, ms) => { OCIOSO[nome] = ms; const l = _linhas.get(nome); if (l) l.ociosoMs = ms; } } };
+module.exports = { ort, ml, img, pose, linha, encerrarTodas, _teste: { setWorkerData: (d) => { _workerData = d || {}; encerrarTodas(); }, setOcioso: (nome, ms) => { OCIOSO[nome] = ms; const l = _linhas.get(nome); if (l) l.ociosoMs = ms; } } };

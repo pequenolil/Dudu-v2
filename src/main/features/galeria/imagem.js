@@ -70,6 +70,12 @@ function dimensoes(caminho) {
 
 async function miniatura(caminho, lado = 320) {
   const { nativeImage } = require('electron');
+  /* vídeo (28/12): um quadro pelo ffmpeg fora do Du-Du; a miniatura do Windows leria o vídeo aqui dentro */
+  if (require('./videos').EXT_VID.test(String(caminho || ''))) {
+    const q = await require('./videos').quadro(caminho, lado);
+    if (!q.jpg) return null;
+    const ni = nativeImage.createFromBuffer(q.jpg); return ni && !ni.isEmpty() ? ni : null;
+  }
   try {
     const img = await nativeImage.createThumbnailFromPath(caminho, { width: lado, height: lado });
     if (img && !img.isEmpty()) return img;

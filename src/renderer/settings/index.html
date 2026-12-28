@@ -107,10 +107,20 @@
         <label for="fish-voice-id">Voz (Voice ID do Fish)</label>
         <div class="row-input">
           <input type="text" id="fish-voice-id" placeholder="ex: f8f4f6ebba814970998f60c7f78503f2" autocomplete="off">
+          <select id="fish-voice-pronta" title="Vozes prontas: escolher uma preenche o ID" style="max-width:150px"><option value="">Vozes prontas…</option><option value="f8f4f6ebba814970998f60c7f78503f2">Voz do Du-Du (padrão)</option></select>
           <button type="button" class="btn-secondary" id="fish-voice-save">Salvar</button>
         </div>
         <span class="field-hint">Opcional: vazio = voz padrão. Abra uma voz na biblioteca e cole o endereço da página (eu pego o ID).</span>
         <button type="button" class="btn-link" id="fish-abrir-vozes">Abrir a biblioteca de vozes ↗</button>
+      </div>
+      <div class="field" id="voz-local-field">
+        <label>Voz local (XTTS): levar para outro PC</label>
+        <div class="row-input">
+          <button type="button" class="btn-secondary" id="voz-exportar" title="Salva as amostras da voz local e os ajustes num .zip (sem chaves)">Exportar voz</button>
+          <button type="button" class="btn-secondary" id="voz-importar" title="Abre um .zip de voz e põe as amostras na pasta do XTTS">Importar voz</button>
+          <button type="button" class="btn-secondary" id="voz-fish-criar" title="Cria no Fish uma voz (não listada) com as amostras da voz local e já usa ela">Criar a voz no Fish</button>
+        </div>
+        <span class="field-hint" id="voz-local-info">A voz local são só as amostras .wav da pasta speakers do XTTS; o pacote não leva chaves.</span>
       </div>
       <div class="field hidden" id="eleven-key-field">
         <label for="eleven-key">Chave ElevenLabs</label>
@@ -167,7 +177,7 @@
 <p class="s" id="locinfo"></p>
 </div>
 <div id="fishbox" style="display:none">
-<label class="r">ID da voz do Fish Audio <input id="fishid" size="34" maxlength="40" placeholder="ex.: f8f4f6ebba814970998f60c7f78503f2"></label>
+<label class="r">ID da voz do Fish Audio <input id="fishid" size="34" maxlength="40" placeholder="ex.: f8f4f6ebba814970998f60c7f78503f2"> <select id="fishpronta" title="Vozes prontas: escolher uma preenche o ID" style="max-width:150px"><option value="">Vozes prontas…</option><option value="f8f4f6ebba814970998f60c7f78503f2">Voz do Du-Du (padrão)</option></select></label>
 <label class="r">Chave do Fish Audio <input id="fishkey" type="password" size="22" maxlength="200" placeholder="cole a chave aqui" autocomplete="off" spellcheck="false"> <button class="auto" id="fishkeysave">Salvar chave</button> <button class="auto" data-link="fish-chave" title="Abre a página de chaves do Fish Audio no navegador">Pegar chave ↗</button></label>
 <p class="s" id="fishinfo"></p>
 </div>
@@ -207,6 +217,7 @@
       <div class="row" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">
         <button id="obsMandar" type="button" class="btn-secondary">Mandar tudo agora</button>
         <button id="obsPuxar" type="button" class="btn-secondary" title="Caixinhas marcadas, tarefas novas, prazos e o que você escreveu no diário">Trazer mudanças do Obsidian</button>
+        <button id="obsRest" type="button" class="btn-secondary" title="Baixa o plugin Local REST API (do autor, no GitHub) para o seu vault e liga ele. Depois é só reabrir o Obsidian">Instalar Local REST API</button>
         <button id="obsTrazer" type="button" class="btn-secondary">Trazer um quadro do Obsidian…</button>
         <button id="obsAbrir" type="button" class="btn-secondary">Abrir no Obsidian</button>
       </div>

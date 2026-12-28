@@ -50,7 +50,10 @@ function _inicia() {
       const antes = _est.fase;
       _est = m;
       if (m.fase === 'pronto' && antes !== 'pronto') console.log('[arquivos] índice pronto: ' + m.arquivos + ' arquivos em ' + m.pastas + ' pastas');
-    } else if (m.tipo === 'resultado' && _pend.has(m.id)) { const f = _pend.get(m.id); _pend.delete(m.id); f(m); }
+    } else if (m.tipo === 'resultado' && _pend.has(m.id)) {
+      if (m.cheio) _logCheio(m.cheio);
+      const f = _pend.get(m.id); _pend.delete(m.id); f(m);
+    }
   });
   _filho.on('exit', (code) => {
     _filho = null;
@@ -112,6 +115,7 @@ async function buscar(texto, lim, o) {
   lim = Math.max(1, Math.min(60, lim || 20));
   const q = o.q || N.interpreta(texto);
   if (!q.palavras.length && !q.tipo) return { ok: false, itens: [], q, msg: 'Diga o nome (ou parte) do arquivo.' };
+  _rastro('busca de arquivos: "' + String(texto).slice(0, 60) + '"');
   const ev = await _viaEverything(q, lim);
   let itens = ev, via = 'everything';
   if (!ev) {
@@ -156,6 +160,7 @@ async function buscar(texto, lim, o) {
   itens = _ordenaPorUso(itens);   // o que você abre mais sobe
   for (const it of itens) _mostrados.add(String(it.caminho).toLowerCase());
   if (_mostrados.size > 3000) { const l = [..._mostrados].slice(-1500); _mostrados.clear(); l.forEach((x) => _mostrados.add(x)); }
+  _rastro();
   return { ok: true, itens, q, via, estado: { fase: _est.fase, arquivos: _est.arquivos, pastas: _est.pastas } };
 }
 
@@ -393,9 +398,21 @@ const _mini = new Map();
 /* ícone do Windows de um programa. Atalho (.lnk): o ícone dele às vezes vem como a folha branca genérica com a
  * setinha (Nuvio e outros apps instalados por usuário), então lê o atalho e usa o ícone que ele aponta ou o .exe alvo */
 const _icones = new Map();
+/* rastro: o que estava fazendo se o Du-Du cair (sem argumento = terminou) */
+const _rastro = (a) => { try { const R = require('../../utils/rastro'); if (a) R.marca(a); else R.pronto(); } catch (e) { /* esperado: fora do app */ } };
+/* a busca bateu no limite de candidatos: registra de onde veio a maioria (uma vez por pasta a cada 10 min) */
+const _cheios = new Map();
+function _logCheio(c) {
+  const k = c.pasta || '?', t = Date.now();
+  if (_cheios.has(k) && t - _cheios.get(k) < 600000) return;
+  _cheios.set(k, t);
+  const pasta = String(k).replace(/^([a-z]:\\users\\)[^\\]+/i, '$1…');
+  console.warn('[arquivos] busca encheu o limite (' + c.total + ' candidatos); ' + c.n + ' vieram de ' + pasta + ' — se algo sumiu, é por isso');
+}
 async function _iconeWin(f) {
   const k = String(f).toLowerCase();
   if (_icones.has(k)) return _icones.get(k);
+  _rastro('ícone do Windows: ' + f);
   const { nativeImage } = require('electron');
   const tenta = [];
   if (/\.lnk$/i.test(f) && shell.readShortcutLink) {
@@ -413,11 +430,26 @@ async function _iconeWin(f) {
       if (ic && !ic.isEmpty()) { url = ic.toDataURL(); break; }
     } catch (_) {}
   }
-  _icones.set(k, url);
+  _icones.set(k, url); _rastro();
   if (_icones.size > 300) _icones.delete(_icones.keys().next().value);
   return url;
 }
 
+/* um quadro do vídeo (a 1 s, ou o primeiro) pelo ffmpeg em outro processo → data: JPEG. Até 4 s; falhou = '' */
+function _miniVideo(c, lado) {
+  let ff = 'ffmpeg'; try { ff = require('../bancada').ffmpeg(); } catch (e) { /* esperado: sem a Bancada */ }
+  return new Promise((ok) => {
+    let p; const partes = [];
+    const fim = (u) => { clearTimeout(t); try { if (p) p.kill(); } catch (e) { /* esperado: já fechou */ } ok(u || ''); };
+    const t = setTimeout(() => fim(''), 4000);
+    try {
+      p = require('child_process').spawn(ff, ['-v', 'error', '-ss', '1', '-i', c, '-frames:v', '1', '-vf', 'scale=' + lado + ':' + lado + ':force_original_aspect_ratio=decrease', '-f', 'image2pipe', '-vcodec', 'mjpeg', '-q:v', '5', 'pipe:1'], { windowsHide: true, stdio: ['ignore', 'pipe', 'ignore'] });
+    } catch (e) { fim(''); return; /* esperado: sem ffmpeg */ }
+    p.stdout.on('data', (b) => { partes.push(b); });
+    p.on('error', () => fim(''));
+    p.on('close', () => { const b = Buffer.concat(partes); fim(b.length > 200 ? 'data:image/jpeg;base64,' + b.toString('base64') : ''); });
+  });
+}
 async function miniatura(caminho, tam) {
   const c = String(caminho || '');
   if (!_mostrados.has(c.toLowerCase())) return '';
@@ -430,9 +462,20 @@ async function miniatura(caminho, tam) {
   const chave = lado + '|' + c;
   if (_mini.has(chave)) return _mini.get(chave);
   let url = '';
+  /* VÍDEO nunca pede miniatura ao Windows: o leitor de miniatura de vídeo roda DENTRO do Du-Du e, com as gravações da
+   * NVIDIA ("rocket league 2026.12.23….mp4"), travava ou derrubava o Du-Du inteiro — por isso só "2026" quebrava
+   * (as gravações deste ano sobem para o topo por serem recentes; com 2025 só vinham JPG). Lucas, 27–28/12.
+   * O quadro do vídeo sai pelo ffmpeg, num processo à parte (se ele travar ou falhar, só fica sem miniatura). */
+  let st = null;
+  try { st = await fs.promises.stat(c); } catch (e) { _mini.set(chave, ''); return ''; /* esperado: arquivo sumiu ou disco desligado */ }
+  if (st.isFile() && /\.(mp4|mkv|mov|avi|webm|m4v|wmv|flv|ts|m2ts|mpg|mpeg|3gp)$/i.test(c)) {
+    const u = Date.now() - st.mtimeMs < 120000 ? '' : await _miniVideo(c, lado);   // sendo gravado: nem tenta
+    _mini.set(chave, u); return u;
+  }
+  if (st.isFile() && st.size > 800 * 1024 * 1024) { _mini.set(chave, ''); return ''; }
   try {
     const { nativeImage } = require('electron');
-    if (nativeImage.createThumbnailFromPath) { const im = await nativeImage.createThumbnailFromPath(c, { width: lado, height: lado }); if (im && !im.isEmpty() && !_semDesenho(im)) url = im.toDataURL(); }
+    if (nativeImage.createThumbnailFromPath) { _rastro('miniatura do Windows: ' + c); const im = await nativeImage.createThumbnailFromPath(c, { width: lado, height: lado }); _rastro(); if (im && !im.isEmpty() && !_semDesenho(im)) url = im.toDataURL(); }
   } catch (_) { /* sem miniatura no Windows (tipo desconhecido, pasta…) */ }
   /* sem miniatura: só programa/atalho usa o ícone do Windows (é o ícone do app); o resto a barra desenha no estilo do visual */
   if (!url && /\.(exe|lnk|url|ico|appref-ms)$/i.test(c)) url = await _iconeWin(c);
@@ -688,7 +731,7 @@ function marcacaoInfo() {
   const ult = +_state().get('arquivos.marcar.autoUlt', 0) || 0;
   const res = _state().get('arquivos.marcar.autoRes', null);
   let st = {}, texto = '';
-  try { const M = require('./marcador'); st = M.estado(); texto = M.textoEstado(); } catch (e) { _avisaErro('busca-arquivos:691', e); }
+  try { const M = require('./marcador'); st = M.estado(); texto = M.textoEstado(); } catch (e) { _avisaErro('busca-arquivos:734', e); }
   return {
     ligado: autoMarcaLigado(), ult, proxima: ult ? ult + AUTO_INTERVALO : 0,
     limite: Math.max(0.05, Math.min(1, +config.get('arquivos.marcar.autoLimite', 0.05) || 0.05)),
