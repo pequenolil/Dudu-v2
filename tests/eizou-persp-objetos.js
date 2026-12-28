@@ -58,5 +58,23 @@ checa('desenha caixa, círculo, grade e pessoa nos 3 modos sem erro', !erro && c
 const bi = fs.readFileSync(path.join(B, 'index.html'), 'utf8'), ri = fs.readFileSync(path.join(B, '..', 'reguas', 'index.html'), 'utf8');
 checa('carrega no Eizou e nas réguas por cima da tela', /extras\/perspectiva-objetos\.js/.test(bi) && /extras\/perspectiva-objetos\.js/.test(ri));
 
+/* 28/12: inclinar/tombar e subir cada objeto */
+{
+  const ob = { X: 1, Z: 5, y: 2, yaw: 0, ip: 90, ir: 0 };
+  const p = T.local(ob, 0, 1, 0);
+  checa('inclinar 90°: o topo vai para a frente, e a altura do chão soma', Math.abs(p[0] - 1) < 1e-9 && Math.abs(p[1] - 2) < 1e-9 && Math.abs(p[2] - 6) < 1e-9);
+  const q = T.local({ X: 0, Z: 0, y: 0, yaw: 0, ir: 90 }, 0, 1, 0);
+  checa('tombar 90°: o topo deita para o lado', Math.abs(q[0] + 1) < 1e-9 && Math.abs(q[1]) < 1e-9);
+}
+/* 28/12: câmera dos Objetos 3D a partir dos pontos de fuga da Perspectiva */
+{
+  const Dp = { w: 1000, h: 500 };
+  const c2 = T.cameraDosPontos([{ x: -0.2, y: 0.4 }, { x: 1.2, y: 0.4 }], Dp, 500);
+  checa('2 pontos simétricos: lente no meio e f = metade da distância', Math.abs(c2.cx - 500) < 1e-6 && Math.abs(c2.f - 700) < 1e-6 && Math.abs(c2.py - 200) < 1e-6 && Math.abs(c2.giro) < 1e-9);
+  const c1 = T.cameraDosPontos([{ x: 0.3, y: 0.5 }], Dp, 400);
+  checa('1 ponto: a lente vai para o ponto', c1.cx === 300 && c1.py === 250 && c1.f === 400);
+  const c3 = T.cameraDosPontos([{ x: -0.2, y: 0.3 }, { x: 1.2, y: 0.3 }, { x: 0.5, y: 3 }], Dp, 400);
+  checa('3 pontos: lente no ortocentro, olhando para baixo', c3 && c3.tres && Math.abs(c3.cx - 500) < 1e-6 && c3.incl > 0);
+}
 console.log('\n' + ok + ' ok, ' + ruim + ' falha(s)');
 process.exit(ruim ? 1 : 0);

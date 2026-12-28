@@ -250,11 +250,11 @@
   /* ---------- 4. aplicar nos Objetos de perspectiva ---------- */
   /* regiao: onde a imagem fica no papel/tela {x, y, w, h}; sem ela, encaixada no papel (contain) */
   function aplica(api, r, w, h, regiao, caixaExistente) {
-    var P = window.PerspObjetos; if (!P) { api.msg('Ligue o módulo Objetos de perspectiva (Layout › Módulos).'); return false; }
+    var P = window.PerspObjetos; if (!P) { api.msg('Ligue o módulo Objetos de perspectiva (painel Layout › Mais ações e módulos).'); return false; }
     var D = api.D(), o = api.opcoes('perspObj', P.PADRAO);
     if (!regiao) { var e0 = Math.min(D.w / w, D.h / h); regiao = { x: (D.w - w * e0) / 2, y: (D.h - h * e0) / 2, w: w * e0, h: h * e0 }; }
     var esc = regiao.w / w;
-    o.on = true;
+    o.on = true; o.segue = false;   // a câmera veio da imagem: não seguir os pontos da Perspectiva
     o.cam.modo = 'normal';
     o.cam.foco = Math.round(Math.max(25, Math.min(400, r.f * esc / D.h * 100)));
     o.cam.hor = Math.round(Math.max(-20, Math.min(120, (regiao.y + (r.hor / 100) * h * esc) / D.h * 100)) * 10) / 10;
@@ -388,7 +388,7 @@
   function assOpc(api) { return api.opcoes('perspAssist', ASS0); }
   /* as linhas começam em cima das arestas da caixa atual (ou de uma nova), para você só arrastar até o desenho */
   function assInicia(api) {
-    var P = window.PerspObjetos; if (!P) { api.msg('Ligue o módulo Objetos de perspectiva (Layout › Módulos).'); return false; }
+    var P = window.PerspObjetos; if (!P) { api.msg('Ligue o módulo Objetos de perspectiva (painel Layout › Mais ações e módulos).'); return false; }
     var D = api.D(), o = api.opcoes('perspObj', P.PADRAO), a = assOpc(api);
     var cx = o.lista[o.sel] && o.lista[o.sel].tipo === 'caixa' ? o.lista[o.sel] : o.lista.filter(function (b) { return b.tipo === 'caixa'; })[0];
     if (!cx) {

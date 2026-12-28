@@ -49,6 +49,12 @@ aside{grid-column:1;grid-row:1/3;background:var(--sb);border-right:1px solid var
 .grupo{margin-top:12px}
 .grupo h3{display:flex;align-items:center;justify-content:space-between;margin:0 6px 4px;font-size:11px;font-weight:650;color:var(--mu);text-transform:uppercase;letter-spacing:.05em}
 .grupo h3 button{border:0;background:none;padding:2px 4px;color:var(--mu)}
+/* 28/12 (remake, calma): ações dos títulos com ícones de linha do mesmo tamanho (antes: emoji, + e ↻ de tamanhos diferentes) */
+.grupo h3 .ihd{width:14px;height:14px;display:block;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.grupo h3 button:has(.ihd){width:22px;height:22px;padding:0;display:inline-grid;place-items:center;border-radius:6px}
+.grupo h3 button:has(.ihd):hover{background:color-mix(in srgb,currentColor 12%,transparent)}
+:focus-visible{outline:2px solid var(--ac);outline-offset:1px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
 .grupo h3 button:hover{color:var(--tx)}
 #tagsSb[hidden],#artistasSb[hidden]{display:none!important}
 .grupo h3 button.dobra{font:inherit;color:inherit;text-transform:inherit;letter-spacing:inherit;padding:2px 4px 2px 0;cursor:var(--cur-p,pointer);display:inline-flex;align-items:center;gap:4px}
@@ -581,23 +587,23 @@ html.gsty #lbBar button.on,html.gsty #lbRel{background:hsl(var(--hs) 54%)}
       <button class="nav" id="navDesenhar" title="Diga o que você quer desenhar: o Du-Du junta refs de cada parte (pose, roupa, ambiente…) direto no Board"><svg viewBox="0 0 24 24"><path d="M4 20l4-1 10-10-3-3L5 16z"/><path d="M13 7l3 3"/><path d="M15 4l1-1 4 4-1 1"/></svg><span>Quero desenhar…</span></button>
     </div>
     <div class="grupo">
-      <h3>Minhas pastas <button id="addPasta" title="Adicionar pasta">＋</button></h3>
+      <h3>Minhas pastas <button id="addPasta" title="Adicionar pasta"><svg class="ihd" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></h3>
       <div id="pastas"></div>
     </div>
     <div class="grupo">
-      <h3>Eagle <button id="eagleSync" title="Atualizar do Eagle">↻</button></h3>
+      <h3>Eagle <button id="eagleSync" title="Atualizar do Eagle"><svg class="ihd" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg></button></h3>
       <div id="eagleBox"></div>
     </div>
     <div class="grupo">
-      <h3>Pastas inteligentes <button id="addInt" title="Salvar os filtros de agora como pasta inteligente">+</button></h3>
+      <h3>Pastas inteligentes <button id="addInt" title="Salvar os filtros de agora como pasta inteligente"><svg class="ihd" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></h3>
       <div id="inteligentes"></div>
     </div>
     <div class="grupo">
-      <h3>Coleções <button id="orgSozinha" title="Organizar sozinha: junta as imagens parecidas em coleções, com nome pelas tags (no PC, sem IA de conversa)">🪄</button></h3>
+      <h3>Coleções <button id="orgSozinha" title="Organizar sozinha: junta as imagens parecidas em coleções, com nome pelas tags (no PC, sem IA de conversa)"><svg class="ihd" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20 15 9"/><path d="m14 4 1.2 2.8L18 8l-2.8 1.2L14 12l-1.2-2.8L10 8l2.8-1.2z"/></svg></button></h3>
       <div id="colecoes"></div>
     </div>
     <div class="grupo">
-      <h3>Estilo <button id="estCalc" title="Descobrir o estilo das imagens de novo (usa a busca por imagem, aqui no PC)">↻</button><button id="estNovo" title="Criar um estilo seu (nome + descrição em inglês)">＋</button></h3>
+      <h3>Estilo <span style="flex:1"></span><button id="estCalc" title="Descobrir o estilo das imagens de novo (usa a busca por imagem, aqui no PC)"><svg class="ihd" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg></button><button id="estNovo" title="Criar um estilo seu (nome + descrição em inglês)"><svg class="ihd" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></h3>
       <div id="estilosSb"></div>
     </div>
     <div class="grupo">
@@ -605,7 +611,7 @@ html.gsty #lbBar button.on,html.gsty #lbRel{background:hsl(var(--hs) 54%)}
       <div id="artistasSb"></div>
     </div>
     <div class="grupo">
-      <h3><button type="button" class="dobra" data-sec="tags" aria-expanded="false" title="Mostrar ou esconder as tags">Tags</button><span style="flex:1"></span><button id="sugTag" title="Sugerir tag: escreva uma tag e a IA acha onde ela encaixa">✨</button><button id="agrTags" title="Agrupar as tags sozinho: personagem, roupa, cabelo, cenário e cor (dá para mudar depois em ⋯)">🗂</button><button id="gerTags" title="Todas as tags: juntar, renomear, apagar, grupos">⋯</button></h3>
+      <h3><button type="button" class="dobra" data-sec="tags" aria-expanded="false" title="Mostrar ou esconder as tags">Tags</button><span style="flex:1"></span><button id="sugTag" title="Sugerir tag: escreva uma tag e a IA acha onde ela encaixa"><svg class="ihd" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg></button><button id="agrTags" title="Agrupar as tags sozinho: personagem, roupa, cabelo, cenário e cor (dá para mudar depois em ⋯)"><svg class="ihd" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="7" height="7" rx="1.5"/><rect x="14" y="4" width="7" height="7" rx="1.5"/><rect x="3" y="15" width="7" height="5" rx="1.5"/><rect x="14" y="15" width="7" height="5" rx="1.5"/></svg></button><button id="gerTags" title="Todas as tags: juntar, renomear, apagar, grupos"><svg class="ihd" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/></svg></button></h3>
       <div id="tagsSb" class="tagsSb"></div>
     </div>
   </div>

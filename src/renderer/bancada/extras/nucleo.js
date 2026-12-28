@@ -5,7 +5,7 @@
  * D.extras no projeto. Os módulos NUNCA mexem nos desenhos: só desenham por cima (guias) e guardam as próprias
  * opções em D.extras[id].
  *
- * Para desligar um módulo: menu Layout › Módulos (fica guardado). Para tirar de vez: apagar a linha <script> dele
+ * Para desligar um módulo: painel Layout › Mais ações e módulos (fica guardado). Para tirar de vez: apagar a linha <script> dele
  * no index.html. Um módulo que der erro 3 vezes se desliga sozinho e avisa — o resto continua funcionando.
  *
  *   EizouExtras.registra({ id, nome, desc, painel(el, api), menu(add), desenha(tx, api, z, tocando), toque? })
@@ -46,6 +46,9 @@
       return { x: 0, y: 0, w: D.w, h: D.h };
     },
     tampa: function (fn, cursor) {
+      /* 28/12: um modo de ajuste por vez — abrir outro fecha os que estavam abertos (antes ficavam dois "Pronto (Esc)") */
+      if (fn && tampaAtiva && !_trocando) { _trocando = true; MODS.forEach(function (m) { if (m.id !== ultimoDono && m.editar) protegido(m, function () { m.editar(false); }); }); _trocando = false; }
+      tampaAtiva = !!fn;
       var t = $('extTampa');
       if (!t) { t = document.createElement('div'); t.id = 'extTampa'; t.style.cssText = 'position:absolute;inset:0;z-index:5;display:none;touch-action:none'; ($('area') || document.body).appendChild(t); }
       t.onpointerdown = t.onpointermove = t.onpointerup = t.ondblclick = t.oncontextmenu = null;
@@ -66,14 +69,19 @@
     catch (e) {
       ERROS[m.id] = (ERROS[m.id] || 0) + 1;
       console.warn('[eizou extras] ' + m.id + ':', e && e.message);
-      if (ERROS[m.id] >= 3) { liga(m.id, false); montaUi(); api.msg('O módulo “' + m.nome + '” deu erro e foi desligado (menu Layout › Módulos liga de novo).'); }
+      if (ERROS[m.id] >= 3) { liga(m.id, false); montaUi(); api.msg('O módulo “' + m.nome + '” deu erro e foi desligado (painel Layout › Mais ações e módulos liga de novo).'); }
     }
   }
 
   /* ---------- interface: menu "Layout" e um painel "Layout" na direita ---------- */
   var menu = null, painel = null;
+  /* 28/12 (pedido do Lucas: "era uma janela à parte, não um menu ali em cima"): o Layout fica só no painel flutuante.
+   * As ações que estavam no menu e o ligar/desligar dos módulos vão para o fim do painel ("Mais ações e módulos").
+   * Para voltar o menu de cima, troque MENU_EM_CIMA para true. */
+  var MENU_EM_CIMA = false;
   function montaMenu() {
     var nav = $('menu'); if (!nav) return;
+    if (!MENU_EM_CIMA) return montaAcoes();
     if (!menu) {
       menu = document.createElement('div'); menu.className = 'mi'; menu.id = 'extMenu';
       menu.innerHTML = '<span>Layout</span><div class="sub"></div>';
@@ -104,14 +112,16 @@
   /* chave geral: esconde todas as guias da tela sem mexer nas opções de cada uma */
   var KV = function () { return window.EizouExtrasSemLembrar ? 'visivelTela' : 'visivel'; };   // a janela de réguas tem a chave dela
   var tudoVisivel = function () { return lembra(KV()) !== false; };
-  function trocaVisivel() { lembra(KV(), !tudoVisivel()); var o = $('extOlho'); if (o) { o.textContent = tudoVisivel() ? '👁' : '🚫'; o.title = tudoVisivel() ? 'Esconder todas as guias da tela' : 'Mostrar as guias de novo'; } api.tampa(null); montaMenu(); api.desenha(); api.msg(tudoVisivel() ? 'Guias do Layout visíveis.' : 'Guias do Layout escondidas.'); }
+  /* 28/12 (remake): olho de linha no lugar de 👁/🚫 */
+  var OLHO = '<svg viewBox="0 0 24 24" style="width:14px;height:14px;display:block;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>', OLHO_F = '<svg viewBox="0 0 24 24" style="width:14px;height:14px;display:block;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round"><path d="M3 3l18 18M10.6 5.1A10.8 10.8 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.2 4.1M6.6 6.6C3.8 8.4 2 12 2 12s3.6 7 10 7c1.8 0 3.4-.5 4.7-1.3M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>';
+  function trocaVisivel() { lembra(KV(), !tudoVisivel()); var o = $('extOlho'); if (o) { o.innerHTML = tudoVisivel() ? OLHO : OLHO_F; o.title = tudoVisivel() ? 'Esconder todas as guias da tela' : 'Mostrar as guias de novo'; } fechaAjustes(); montaMenu(); api.desenha(); api.msg(tudoVisivel() ? 'Guias do Layout visíveis.' : 'Guias do Layout escondidas.'); }
   var botao = null;
   function montaPainel() {
     var area = $('area'); if (!area) return;
     if (!painel) {
       painel = document.createElement('section'); painel.className = 'painel'; painel.id = 'extPainel';
       painel.style.cssText = 'position:absolute;z-index:6;width:236px;right:10px;top:10px;box-shadow:0 4px 16px rgba(0,0,0,.28);max-height:calc(100% - 20px)';
-      painel.innerHTML = '<div class="ptit" style="cursor:move">Layout<span style="position:absolute;right:4px;top:0;display:flex;gap:2px"><button id="extOlho" style="border:0;background:none;cursor:pointer;font-size:12px"></button><button id="extMin" title="Recolher" style="border:0;background:none;cursor:pointer;font-size:13px;line-height:1">–</button><button id="extFecha" title="Fechar o painel (as guias continuam; o 👁 esconde elas)" style="border:0;background:none;cursor:pointer;font-size:12px">✕</button></span></div><div class="pcorpo" id="extCorpo" style="overflow:auto;max-height:calc(100vh - 220px)"></div>';
+      painel.innerHTML = '<div class="ptit" style="cursor:move">Layout<span style="position:absolute;right:4px;top:0;display:flex;gap:2px"><button id="extOlho" style="border:0;background:none;cursor:pointer;font-size:12px"></button><button id="extMin" title="Recolher" style="border:0;background:none;cursor:pointer;padding:0"><svg viewBox="0 0 24 24"><path d="M6 12h12"/></svg></button><button id="extFecha" title="Fechar o painel (as guias continuam; o olho esconde elas)" style="border:0;background:none;cursor:pointer;padding:0"><svg viewBox="0 0 24 24"><path d="M7 7l10 10M17 7 7 17"/></svg></button></span></div><div class="pcorpo" id="extCorpo" style="overflow:auto;max-height:calc(100vh - 220px)"></div>';
       area.appendChild(painel);
       var pos = lembra('painelPos'); if (pos) { painel.style.left = pos[0] + 'px'; painel.style.top = pos[1] + 'px'; painel.style.right = 'auto'; }
       var t = painel.querySelector('.ptit');
@@ -123,8 +133,8 @@
         t.onpointerup = function () { t.onpointermove = t.onpointerup = null; lembra('painelPos', [parseInt(painel.style.left, 10) || 0, parseInt(painel.style.top, 10) || 0]); };
       });
       $('extFecha').onclick = function () { mostraPainel(false); };
-      $('extOlho').onclick = trocaVisivel; $('extOlho').textContent = tudoVisivel() ? '👁' : '🚫'; $('extOlho').title = tudoVisivel() ? 'Esconder todas as guias da tela' : 'Mostrar as guias de novo';
-      $('extMin').onclick = function () { var c = $('extCorpo'), min = c.style.display !== 'none'; c.style.display = min ? 'none' : ''; $('extMin').textContent = min ? '+' : '–'; $('extMin').title = min ? 'Abrir' : 'Recolher'; lembra('painelMin', min); };
+      $('extOlho').onclick = trocaVisivel; $('extOlho').innerHTML = tudoVisivel() ? OLHO : OLHO_F; $('extOlho').title = tudoVisivel() ? 'Esconder todas as guias da tela' : 'Mostrar as guias de novo';
+      $('extMin').onclick = function () { var c = $('extCorpo'), min = c.style.display !== 'none'; c.style.display = min ? 'none' : ''; $('extMin').innerHTML = min ? '<svg viewBox="0 0 24 24"><path d="M6 12h12M12 6v12"/></svg>' : '<svg viewBox="0 0 24 24"><path d="M6 12h12"/></svg>'; $('extMin').title = min ? 'Abrir' : 'Recolher'; lembra('painelMin', min); };
       if (lembra('painelMin') === true) { setTimeout(function () { $('extMin').click(); }, 0); }
       /* botão na barra de cima (régua com câmera) */
       var barra = $('barra');
@@ -134,23 +144,118 @@
         botao.onclick = function () { mostraPainel(!painelAberto()); };
         var ajuda = $('bAjuda'); barra.insertBefore(botao, ajuda || null);
       }
-      mostraPainel(window.EizouExtrasSemLembrar ? false : lembra('painelAberto') === true, !!window.EizouExtrasSemLembrar);
+      mostraPainel(window.EizouExtrasSemLembrar ? false : lembra('painelAberto') !== false, !!window.EizouExtrasSemLembrar);
     }
-    var corpo = $('extCorpo'); corpo.innerHTML = '';
+    var corpo = $('extCorpo'); corpo.innerHTML = ''; OLHOS = [];
     MODS.forEach(function (m) {
       if (!ligado(m.id) || !m.painel) return;
+      /* 28/12 (organização do Layout): cada módulo é uma seção que abre/fecha (lembra), com o "Mostrar" virando um olho no título */
       var box = document.createElement('div'); box.className = 'extBox'; box.dataset.mod = m.id;
-      box.style.cssText = 'border-top:1px solid var(--bd2);padding:4px 0 2px';
-      var h = document.createElement('div'); h.textContent = m.nome; h.style.cssText = 'font-weight:600;font-size:11.5px;margin:2px 0'; box.appendChild(h);
-      corpo.appendChild(box);
-      protegido(m, function () { m.painel(box, api); });
+      var h = document.createElement('div'); h.className = 'extSec';
+      h.innerHTML = '<span class="extSeta"></span><span class="extNome"></span><button type="button" class="extOlhoSec" hidden></button>';
+      h.querySelector('.extNome').textContent = NOME_SEC[m.id] || m.nome;
+      var corpoMod = document.createElement('div'); corpoMod.className = 'extMod';
+      box.appendChild(h); box.appendChild(corpoMod); corpo.appendChild(box);
+      var ab = lembra('sec.' + m.id); if (ab == null) ab = m.id === 'camera' || m.id === 'predef';
+      box.classList.toggle('fechada', !ab);
+      h.onclick = function (e) { if (e.target.closest('.extOlhoSec')) return; var f = !box.classList.contains('fechada'); box.classList.toggle('fechada', f); lembra('sec.' + m.id, !f); };
+      protegido(m, function () { m.painel(corpoMod, api); });
+      arruma(m.id, corpoMod, h);
     });
-    if (corpo.firstChild) corpo.firstChild.style.borderTop = '0';
   }
-  function montaUi() { montaMenu(); montaPainel(); }
+  /* nomes curtos das seções (o nome do módulo continua o mesmo em Módulos) */
+  var NOME_SEC = { guias: 'Composição', persp: 'Perspectiva (pontos de fuga)', perspObj: 'Objetos 3D', perspDetecta: 'Detectar perspectiva', reguas: 'Réguas' };
+  /* limpa o que se repete dentro do painel, sem mexer no código de cada módulo */
+  function arruma(id, el, h) {
+    /* "Mostrar" / "Mostrar a câmera" → olho no título da seção */
+    var mostra = [].filter.call(el.querySelectorAll('label.chk'), function (l) { return /^\s*Mostrar( a câmera)?\s*$/.test(l.textContent); })[0];
+    var cb = mostra && mostra.querySelector('input[type=checkbox]');
+    if (cb) {
+      mostra.style.display = 'none';
+      var olho = h.querySelector('.extOlhoSec'); olho.hidden = false;
+      var pinta = function () { olho.innerHTML = cb.checked ? OLHO : OLHO_F; olho.classList.toggle('off', !cb.checked); olho.title = cb.checked ? 'Esconder da tela' : 'Mostrar na tela'; };
+      olho.onclick = function () { cb.click(); pinta(); };
+      cb.addEventListener('change', pinta); pinta();
+      OLHOS.push(pinta);
+    }
+    /* nomes que se confundiam com outra seção */
+    [].forEach.call(el.querySelectorAll('label.chk'), function (l) {
+      var t = l.lastChild; if (!t || t.nodeType !== 3) return;
+      if (id === 'camera' && /^\s*Centro\s*$/.test(t.textContent)) t.textContent = ' Mira do centro';
+      if (id === 'guias' && /^\s*Centro\s*$/.test(t.textContent)) t.textContent = ' Cruz do meio';
+    });
+    /* réguas: caixa/cilindro já estão em Objetos 3D */
+    if (id === 'reguas' && ligado('perspObj')) [].forEach.call(el.querySelectorAll('[data-s3]'), function (b) { var p = b.parentNode; b.remove(); if (p && !p.children.length) p.remove(); });
+  }
+  var OLHOS = [];
+  setInterval(function () { OLHOS.forEach(function (f) { try { f(); } catch (e) { /* esperado: seção refeita */ } }); }, 600);
+  /* 28/12: as ações do antigo menu de cima já são botões nas seções; aqui fica só ligar/desligar módulos (seção fechada no fim) */
+  function montaAcoes() {
+    var corpo = $('extCorpo'); if (!corpo) return;
+    var velho = $('extAcoes'); if (velho) velho.remove();
+    var box = document.createElement('div'); box.className = 'extBox extModulos'; box.id = 'extAcoes';
+    box.innerHTML = '<div class="extSec"><span class="extSeta"></span><span class="extNome">Módulos</span></div><div class="extMod"><div class="extDica">Desligar tira a seção e as guias dela.</div></div>';
+    var ab = lembra('sec.modulos') === true; box.classList.toggle('fechada', !ab);
+    box.firstChild.onclick = function () { var f = !box.classList.contains('fechada'); box.classList.toggle('fechada', f); lembra('sec.modulos', !f); };
+    var lista = box.lastChild;
+    MODS.forEach(function (m) {
+      var l = document.createElement('label'); l.className = 'chk'; l.title = m.desc || '';
+      l.innerHTML = '<input type="checkbox"' + (ligado(m.id) ? ' checked' : '') + '> <span></span>'; l.lastChild.textContent = m.nome;
+      l.firstChild.onchange = function () { liga(m.id, this.checked); ERROS[m.id] = 0; montaUi(); api.tampa(null); api.desenha(); api.msg(m.nome + (ligado(m.id) ? ' ligado.' : ' desligado.')); };
+      lista.appendChild(l);
+    });
+    corpo.appendChild(box);
+  }
+  /* visual do painel (28/12): seções que abrem/fecham, linhas alinhadas, nada passando da borda */
+  (function () {
+    if (typeof document.createElement !== 'function' || !document.head) return;   // testes sem página
+    var st = document.createElement('style'); st.id = 'extEstilo';
+    st.textContent = '#extPainel,html.compacto #extPainel{width:300px!important;overflow:hidden}' +
+      '#extCorpo{scrollbar-width:thin}#extCorpo::-webkit-scrollbar{width:6px}#extCorpo::-webkit-scrollbar-track{background:transparent}#extCorpo::-webkit-scrollbar-thumb{background:var(--bd);border-radius:3px}#extCorpo::-webkit-scrollbar-thumb:hover{background:var(--mu)}#extCorpo::-webkit-scrollbar-button{display:none;height:0}' +
+      '#extPainel .ptit{justify-content:flex-start;padding:3px 8px;font-weight:600;color:var(--tx)}' +
+      '#extPainel .ptit button{color:var(--mu);width:20px;height:18px;display:grid;place-items:center;border-radius:3px}#extPainel .ptit button:hover{background:var(--hov);color:var(--tx)}' +
+      '#extPainel .ptit svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}' +
+      '#extCorpo{padding:0!important;overflow-x:hidden!important}' +
+      '#extPainel .extBox{border-top:1px solid var(--bd2)}#extPainel .extBox:first-child{border-top:0}' +
+      '#extPainel .extSec{display:flex;align-items:center;gap:6px;padding:5px 8px;cursor:var(--cur-p,pointer);user-select:none;font-weight:600;font-size:11.5px}' +
+      '#extPainel .extSec:hover{background:var(--hov)}' +
+      '#extPainel .extSeta{width:5px;height:5px;border-right:1.5px solid var(--mu);border-bottom:1.5px solid var(--mu);transform:rotate(45deg);margin:0 2px 2px}' +
+      '#extPainel .fechada .extSeta{transform:rotate(-45deg);margin-bottom:0}' +
+      '#extPainel .extNome{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}' +
+      '#extPainel .extOlhoSec{border:0;background:none;color:var(--tx2);width:22px;height:18px;display:grid;place-items:center;border-radius:3px;padding:0;cursor:var(--cur-p,pointer)}#extPainel .extOlhoSec.off{color:var(--mu2)}#extPainel .extOlhoSec:hover{background:var(--sel)}' +
+      '#extPainel .fechada>.extMod{display:none}' +
+      '#extPainel .extMod{padding:0 8px 8px 20px;min-width:0}' +
+      '#extPainel .extMod label:not(.chk){display:grid;grid-template-columns:92px minmax(0,1fr) auto;align-items:center;gap:6px;margin:3px 0}' +
+      '#extPainel .extMod label:not(.chk) input[type=range],#extPainel .extMod label:not(.chk) select,#extPainel .extMod label:not(.chk) input[type=number]{width:100%;min-width:0;box-sizing:border-box}' +
+      '#extPainel .extMod label:not(.chk) input[type=color]{width:34px;height:18px;padding:0;justify-self:start}' +
+      '#extPainel .extMod label:not(.chk):has(input[type=color]){grid-template-columns:92px 34px minmax(0,1fr)}' +
+      '#extPainel .extMod label:not(.chk)>span{min-width:30px;text-align:right;color:var(--mu);font-variant-numeric:tabular-nums}' +
+      '#extPainel .extMod label.chk{display:flex;margin:3px 0}' +
+      '#extPainel .extMod>div[style*="flex"]{gap:3px!important;margin:4px 0}' +
+      '#extPainel .extMod button{flex:1 1 auto}#extPainel .extMod .poLista button{flex:none}' +
+      '#extPainel .extMod button.on{background:var(--sel);border-color:var(--hovb)}' +
+      '#extPainel .extMod>div[style*="font-weight:600"]{margin-top:8px!important;color:var(--tx2)}' +
+      '#extPainel .extMod [data-lista]{color:var(--mu)}' +
+      '#extPainel [data-mod=guias]:not(.fechada) .extMod{display:grid;grid-template-columns:1fr 1fr;column-gap:6px}#extPainel [data-mod=guias] .extMod>:not(label.chk){grid-column:1/-1}' +
+      '#extPainel .extDica{font-size:10.5px;color:var(--mu);margin:2px 0 4px}' +
+      '#extPainel .extModulos label.chk span{white-space:nowrap}';
+    document.head.appendChild(st);
+  })();
+  function montaUi() { montaPainel(); montaMenu(); }
+  /* Janela › Layout abre/fecha o painel */
+  document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('#menu [data-cmd=layoutPainel]'); if (b) mostraPainel(!painelAberto()); });
   var _pronto = false;
   function quandoPronto() { if (_pronto) return; _pronto = true; montaUi(); }
 
+  /* modos de ajuste (28/12, Lucas: "é estranho voltar a desenhar, preciso clicar no olhinho duas vezes"):
+   * Esc fecha todos de uma vez, escolher uma ferramenta na barra da esquerda também, e só um fica aberto por vez. */
+  var tampaAtiva = false, _trocando = false, ultimoDono = null;
+  function fechaAjustes() { api.tampa(null); MODS.forEach(function (m) { if (m.editar) protegido(m, function () { m.editar(false); }); }); api.desenha(); }
+  if (typeof document.addEventListener === 'function') {
+    document.addEventListener('pointerdown', function (e) { var b = e.target.closest && e.target.closest('#extPainel .extBox'); if (b) ultimoDono = b.dataset.mod; }, true);
+    window.addEventListener('keydown', function (e) { if (e.key === 'Escape' && tampaAtiva) { e.stopPropagation(); e.preventDefault(); fechaAjustes(); api.msg('Pronto: de volta ao desenho.'); } }, true);
+    document.addEventListener('click', function (e) { if (tampaAtiva && e.target.closest && e.target.closest('#ferr button, #ferr .ic, #ferr [data-f]')) fechaAjustes(); }, true);
+  }
   window.EizouExtras = {
     api: api,
     registra: function (m) {
@@ -169,10 +274,10 @@
       });
     },
     /* projeto trocou (aba, abrir, novo): os painéis releem as opções */
-    projetoMudou: function () { if (_pronto) montaPainel(); },
+    projetoMudou: function () { if (_pronto) { montaPainel(); montaMenu(); } },
     modulos: function () { return MODS.map(function (m) { return { id: m.id, nome: m.nome, ligado: ligado(m.id) }; }); },
     mostraPainel: function (on, semLembrar) { if (!painel) montaUi(); mostraPainel(on, semLembrar); },
-    paraEdicao: function () { api.tampa(null); MODS.forEach(function (m) { if (m.editar) protegido(m, function () { m.editar(false); }); }); },
+    paraEdicao: function () { fechaAjustes(); },
     remonta: function () { montaUi(); },
     /* exportar pela câmera (28/12): o retângulo da câmera em cada quadro, com os movimentos; null sem câmera ligada */
     cameraEm: function (qi) { var cam = MODS.find(function (m) { return m.id === 'camera'; }); if (!cam || !ligado('camera') || !cam.retanguloEm) return null; var r = null; protegido(cam, function () { r = cam.retanguloEm(api, qi); }); return r; }

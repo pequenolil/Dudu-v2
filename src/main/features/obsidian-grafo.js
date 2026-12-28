@@ -114,7 +114,7 @@ function escreve(v, op) {
       const filhos = c.tipo === 'coluna' ? (c.filhos || []).filter((f) => nomeTop[f]).map((f) => '- ' + link(relTop(f), nomeTop[f])) : [];
       /* 28/12: "image" é a propriedade que o plugin Extended Graph lê para pôr a imagem na bolinha */
       const im = /^(imagem|pureref)$/.test(c.tipo) && op.anexoRel ? op.anexoRel(c) : '';
-      poe(relTop(c.id) + '.md', FM(['fonte: Du-Du (reescrita a cada envio; edite o quadro)', 'tipo: ' + c.tipo, 'mural: ' + aspas(dentro), lig.length ? 'ligado: [' + lig.join(', ') + ']' : null, im ? 'image: ' + aspas(link(im)) : null]) +
+      poe(relTop(c.id) + '.md', FM(['fonte: Du-Du (pode editar: nota, título, lista e link voltam para o cartão)', 'tipo: ' + c.tipo, 'id: ' + aspas(c.id), 'mural_id: ' + aspas(id), 'mural: ' + aspas(dentro), lig.length ? 'ligado: [' + lig.join(', ') + ']' : null, im ? 'image: ' + aspas(link(im)) : null]) +
         '\n' + corpoDe(c, op.anexoRel) + '\n' + (filhos.length ? '\n' + filhos.join('\n') + '\n' : ''));
     }
   }
@@ -157,4 +157,27 @@ async function resume(pendentes, cache, ia) {
   return n;
 }
 
-module.exports = { escreve, resume, txtDe, corpoDe, curtoLocal, nomeCurto };
+/* volta (28/12): nota de tópico editada no Obsidian → o cartão. Lê o id do cartão e do mural nas propriedades e o
+ * texto do corpo; devolve as mudanças para o tipo do cartão (nota, título, lista, link) ou null. */
+function lerTopico(texto) {
+  const m = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?/.exec(String(texto || '')); if (!m) return null;
+  const fm = {}; m[1].split(/\r?\n/).forEach((l) => { const k = /^([a-z_]+):\s*(.*)$/.exec(l); if (k) { let v = k[2].trim(); if (/^".*"$/.test(v)) { try { v = JSON.parse(v); } catch (e) { /* esperado: valor com aspas soltas */ } } fm[k[1]] = v; } });
+  if (!fm.id || !fm.mural_id) return null;
+  const corpo = texto.slice(m[0].length).replace(/\r/g, '').trim();
+  return { id: String(fm.id), muralId: String(fm.mural_id), tipo: fm.tipo || '', corpo };
+}
+function mudancasDoTopico(c, t, lerTarefa) {
+  if (!c || !t) return null;
+  if (c.tipo === 'nota') { const tx = t.corpo; return tx !== String(c.texto || '').trim() ? { texto: tx } : null; }
+  if (c.tipo === 'titulo') { const tx = t.corpo.replace(/^#+\s*/, '').split('\n')[0].trim(); return tx && tx !== String(c.texto || c.titulo || '').trim() ? { texto: tx } : null; }
+  if (c.tipo === 'link') { const u = (t.corpo.match(/https?:\/\/\S+/) || [])[0]; const tit = (/^\*\*(.+)\*\*/m.exec(t.corpo) || [])[1]; const o = {}; if (u && u !== c.url) o.url = u; if (tit && tit !== c.titulo) o.titulo = tit; return Object.keys(o).length ? o : null; }
+  if (c.tipo === 'tarefas') {
+    const L = t.corpo.split('\n'), tit = ((L.find((l) => /^#{1,6}\s/.test(l)) || '').replace(/^#+\s*/, '')).trim();
+    const itens = L.map((l) => lerTarefa(l)).filter(Boolean).map((x, i) => Object.assign({}, (c.itens || [])[i] || {}, { t: x.t, f: !!x.feito }, x.prazo ? { prazo: x.prazo } : {}));
+    const igual = JSON.stringify(itens.map((i) => [i.t, i.f])) === JSON.stringify((c.itens || []).map((i) => [i.t, !!i.f])) && (tit || '') === String(c.titulo || '');
+    return igual ? null : { titulo: tit || c.titulo || '', itens };
+  }
+  return null;
+}
+
+module.exports = { lerTopico, mudancasDoTopico, escreve, resume, txtDe, corpoDe, curtoLocal, nomeCurto };

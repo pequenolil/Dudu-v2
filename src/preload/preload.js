@@ -306,6 +306,7 @@ contextBridge.exposeInMainWorld('api', {
     escolherAbrir: () => ipcRenderer.invoke('bancada:escolherAbrir'),
     abrirQuadros: () => ipcRenderer.invoke('bancada:abrirQuadros'),
     leitorFlutuante: () => ipcRenderer.invoke('bancada:leitorFlutuante'),
+    abrirLivro: (serie, pagina) => ipcRenderer.invoke('bancada:abrirLivro', serie, pagina),
     aoQuadros: (fn) => { const f = (_e, d) => fn(d); ipcRenderer.on('bancada:quadros', f); return () => ipcRenderer.removeListener('bancada:quadros', f); },
     videoEscolher: () => ipcRenderer.invoke('bancada:videoEscolher'),
     recortar: (arq, ini, fim, fps, larg) => ipcRenderer.invoke('bancada:recortar', arq, ini, fim, fps, larg),

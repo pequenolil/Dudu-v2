@@ -77,7 +77,12 @@ function abrir(nome, pasta) {
 
 /* o que os módulos de extras/ guardam (câmera, guias, perspectiva…): só JSON simples e pequeno */
 const _extras = (x) => { try { if (!x || typeof x !== 'object' || Array.isArray(x)) return {}; const s = JSON.stringify(x); return s.length < 50000 ? { extras: JSON.parse(s) } : {}; } catch (e) { return {}; /* esperado: algo que não vira JSON */ } };
-const _limpaQuadros = (L) => (L || []).filter((q) => q && okId(q.id)).slice(0, 20000).map((q) => ({ id: q.id, dur: Math.max(1, Math.min(240, Math.round(+q.dur || 1))) }));
+const _limpaQuadros = (L) => (L || []).filter((q) => q && okId(q.id)).slice(0, 20000).map((q) => {
+  const o = { id: q.id, dur: Math.max(1, Math.min(240, Math.round(+q.dur || 1))) };
+  if (['chave', 'quebra', 'entre'].includes(q.tipo)) o.tipo = q.tipo;   // 28/12: tipo do quadro (animacao.js)
+  if (q.tipo === 'entre' && isFinite(+q.esp)) o.esp = Math.max(0, Math.min(1, +q.esp));   // posição do intermediário
+  return o;
+});
 /** Salva: o json e só as células que mudaram (bytes PNG; null = apagar). */
 function salvar(nome, projeto, mudadas, capa, pasta) {
   const n = limpaNome(nome);
@@ -103,10 +108,10 @@ function salvar(nome, projeto, mudadas, capa, pasta) {
       quadros: _limpaQuadros(projeto.quadros), celulas: mapa, salvo: Date.now(), ...(_extras(projeto.extras)),
       ...(anims ? { anims: anims.map((a) => ({ id: a.id, nome: String(a.nome || 'Animação').slice(0, 60), quadros: a.id === projeto.animAtual ? [] : _limpaQuadros(a.quadros) })), animAtual: okId(projeto.animAtual) ? projeto.animAtual : anims[0].id } : {}) };
     _escreveAtomico(path.join(dir, 'projeto.json'), JSON.stringify(p));
-    if (capa) { try { fs.writeFileSync(path.join(dir, 'capa.png'), Buffer.from(capa)); } catch (e) { _avisaErro('bancada:106', e); } }
-    try { fazerCopia(n, false, dir); } catch (e) { _avisaErro('bancada:107', e); }   // cópia de segurança (no máximo uma a cada 5 min)
+    if (capa) { try { fs.writeFileSync(path.join(dir, 'capa.png'), Buffer.from(capa)); } catch (e) { _avisaErro('bancada:111', e); } }
+    try { fazerCopia(n, false, dir); } catch (e) { _avisaErro('bancada:112', e); }   // cópia de segurança (no máximo uma a cada 5 min)
     return { ok: true, nome: n, pasta: dir };
-  } catch (e) { _avisaErro('bancada:109', e); return { ok: false, msg: 'Não consegui salvar: ' + String(e.message || e).slice(0, 120) }; }
+  } catch (e) { _avisaErro('bancada:114', e); return { ok: false, msg: 'Não consegui salvar: ' + String(e.message || e).slice(0, 120) }; }
 }
 
 /* ---- cópias de segurança (27/12, como no programa do amigo do Lucas): ao salvar, guarda uma cópia do projeto
@@ -132,15 +137,15 @@ function fazerCopia(nome, forca, pasta) {
   const id = _carimbo(), dest = path.join(_copiasDir(n), id);
   if (fs.existsSync(dest)) return null;   // já tem uma deste mesmo segundo
   fs.cpSync(dir, dest, { recursive: true, filter: (s) => !/\.(tmp|bak)$/.test(s) });
-  for (const velha of copias(n).slice(COPIAS_MAX)) { try { fs.rmSync(path.join(_copiasDir(n), velha.id), { recursive: true, force: true }); } catch (e) { _avisaErro('bancada:135', e); } }
+  for (const velha of copias(n).slice(COPIAS_MAX)) { try { fs.rmSync(path.join(_copiasDir(n), velha.id), { recursive: true, force: true }); } catch (e) { _avisaErro('bancada:140', e); } }
   return id;
 }
 function restaurarCopia(nome, id, pasta) {
   const n = limpaNome(nome); if (!n || !RE_COPIA.test(String(id || ''))) return { ok: false, msg: 'Cópia inválida.' };
   const src = path.join(_copiasDir(n), id), dir = _dir(n, pasta);
   if (!fs.existsSync(path.join(src, 'projeto.json'))) return { ok: false, msg: 'Não achei essa cópia.' };
-  try { fazerCopia(n, true, dir); } catch (e) { _avisaErro('bancada:142', e); }   // o de agora também vira cópia (dá para voltar)
-  try { fs.rmSync(path.join(dir, 'celulas'), { recursive: true, force: true }); } catch (e) { _avisaErro('bancada:143', e); }
+  try { fazerCopia(n, true, dir); } catch (e) { _avisaErro('bancada:147', e); }   // o de agora também vira cópia (dá para voltar)
+  try { fs.rmSync(path.join(dir, 'celulas'), { recursive: true, force: true }); } catch (e) { _avisaErro('bancada:148', e); }
   fs.cpSync(src, dir, { recursive: true });
   return abrir(n, dir);
 }
@@ -188,7 +193,7 @@ function exportar(formato, quadros, fps, saida, w, h, opc) {
       p.stderr.on('data', (d) => { err = (err + d).slice(-2000); });
       p.on('error', (e) => { fs.rmSync(tmp, { recursive: true, force: true }); ok({ ok: false, msg: 'Não achei o ffmpeg (' + e.message + '). Em Configurações dá para apontar onde ele está (bancada.ffmpeg).' }); });
       p.on('close', (c) => { fs.rmSync(tmp, { recursive: true, force: true }); ok(c === 0 ? { ok: true, saida, msg: 'Exportado: ' + path.basename(saida) } : { ok: false, msg: 'O ffmpeg não conseguiu exportar. ' + err.split('\n').filter(Boolean).slice(-1)[0] }); });
-    } catch (e) { try { fs.rmSync(tmp, { recursive: true, force: true }); } catch (e2) { /* esperado: a pasta temporária já sumiu */ } _avisaErro('bancada:191', e); ok({ ok: false, msg: 'Não consegui exportar: ' + e.message }); }
+    } catch (e) { try { fs.rmSync(tmp, { recursive: true, force: true }); } catch (e2) { /* esperado: a pasta temporária já sumiu */ } _avisaErro('bancada:196', e); ok({ ok: false, msg: 'Não consegui exportar: ' + e.message }); }
   });
 }
 
@@ -264,8 +269,9 @@ function register(opc = {}) {
   h('bancada:videoEscolher', async (e) => { const r = await dialog.showOpenDialog(janela(e), { title: 'Escolher vídeo (episódio, clipe…)', defaultPath: config_get('bancada.ultimoVideo') || undefined, properties: ['openFile'], filters: [{ name: 'Vídeo', extensions: ['mp4', 'mkv', 'webm', 'avi', 'mov', 'm4v', 'wmv', 'flv', 'ts'] }] });
     if (r.canceled || !r.filePaths[0]) return null; const f = r.filePaths[0]; config_set('bancada.ultimoVideo', path.dirname(f));
     return { caminho: f, nome: path.basename(f), url: require('url').pathToFileURL(f).href, dur: await vid().duracao(ffmpeg(), f) }; });
-  h('bancada:leitorFlutuante', () => { if (!_dudu) return { ok: false }; try { require('../../windows').openLeitorFlutuante(); return { ok: true }; } catch (e) { _avisaErro('bancada:267', e); return { ok: false }; } });
-  h('bancada:abrirQuadros', () => { if (!_dudu) return { ok: false }; try { require('../../windows').openQuadros(); return { ok: true }; } catch (e) { _avisaErro('bancada:268', e); return { ok: false }; } });
+  h('bancada:abrirLivro', (_e, serie, pagina) => { if (!_dudu) return { ok: false }; try { require('../../windows').openLeitor(String(serie || ''), null, +pagina || 0); return { ok: true }; } catch (e) { _avisaErro('bancada:272', e); return { ok: false }; } });   // 28/12: dicas do Eizou
+  h('bancada:leitorFlutuante', () => { if (!_dudu) return { ok: false }; try { require('../../windows').openLeitorFlutuante(); return { ok: true }; } catch (e) { _avisaErro('bancada:273', e); return { ok: false }; } });
+  h('bancada:abrirQuadros', () => { if (!_dudu) return { ok: false }; try { require('../../windows').openQuadros(); return { ok: true }; } catch (e) { _avisaErro('bancada:274', e); return { ok: false }; } });
   /* gravar um pedaço da tela → GIF → volta para esta janela como GIF ref (features/gravar-tela) */
   /* Rastrear o corpo (28/12, bancada/pose.js): um quadro PNG → 17 pontos; o download do modelo avisa a janela */
   h('bancada:pose', (e, bytes, caixa) => require('./pose').quadro(Buffer.from(bytes || []), caixa, (pct) => { try { if (!e.sender.isDestroyed()) e.sender.send('bancada:poseBaixando', pct); } catch (err) { /* esperado: janela fechando */ } }));
@@ -276,7 +282,7 @@ function register(opc = {}) {
     const wc = e.sender, andar = (p) => { try { if (!wc.isDestroyed()) wc.send('bancada:cenasAndar', p); } catch (er) { /* esperado: janela fechou */ } };
     try { return await vid().cenas(ffmpeg(), String(arq || ''), andar, (p) => { _cenasProc = p; }); } finally { _cenasProc = null; }
   });
-  h('bancada:cenasParar', () => { try { if (_cenasProc) _cenasProc.kill(); } catch (e) { _avisaErro('bancada:279', e); } return true; });
+  h('bancada:cenasParar', () => { try { if (_cenasProc) _cenasProc.kill(); } catch (e) { _avisaErro('bancada:285', e); } return true; });
   h('bancada:escolherRef', async (e) => { const r = await dialog.showOpenDialog(janela(e), { title: 'Referência (GIF, vídeo ou imagens)', properties: ['openFile', 'multiSelections'], filters: [{ name: 'GIF, vídeo e imagens', extensions: ['gif', 'mp4', 'webm', 'mov', 'mkv', 'png', 'jpg', 'jpeg', 'webp'] }] }); if (r.canceled) return []; return r.filePaths.slice(0, 200).map(lerRef).filter((x) => x.ok); });
   h('bancada:lerRef', (_e, arqs) => (Array.isArray(arqs) ? arqs : [arqs]).slice(0, 200).map((f) => lerRef(String(f))).filter((x) => x.ok));
   /* pincéis do Clip Studio (.sut): procurar sozinho, escolher arquivo, importar, listar e apagar */
@@ -293,11 +299,11 @@ function register(opc = {}) {
   });
 }
 function config_get(k) { try { return require('../../config-store').get(k, ''); } catch (e) { return ''; /* esperado: sem config (testes) */ } }
-function config_set(k, v) { try { require('../../config-store').set(k, v); } catch (e) { _avisaErro('bancada:296', e); } }
+function config_set(k, v) { try { require('../../config-store').set(k, v); } catch (e) { _avisaErro('bancada:302', e); } }
 function _ultimaPasta() {
   try { const p = require('../../config-store').get('bancada.ultimaPasta', ''); return p && fs.existsSync(p) ? p : ''; } catch (e) { return ''; /* esperado: sem config (testes) */ }
 }
-function _guardaPasta(p) { try { require('../../config-store').set('bancada.ultimaPasta', p); } catch (e) { _avisaErro('bancada:300', e); } }
+function _guardaPasta(p) { try { require('../../config-store').set('bancada.ultimaPasta', p); } catch (e) { _avisaErro('bancada:306', e); } }
 function _diario(t) { if (!_dudu) return; try { require('../diary').autoLog('animacao', t); } catch (e) { /* esperado: diário desligado */ } }
 /** Do Du-Du para a Bancada aberta: estas imagens vão para o GIF ref. */
 function mandarRef(arqs) { const w = _getWin(); if (!w || w.isDestroyed()) return false; w.webContents.send('bancada:ref', (Array.isArray(arqs) ? arqs : [arqs]).map(String)); return true; }

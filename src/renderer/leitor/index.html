@@ -259,6 +259,7 @@ async function load(file, key){
     st.key = key || (file.name+':'+file.size); if(!key) lob.idx = -1;
     st.n = st.doc.numPages; st.cache.clear();
     const pr = prog(st.key); st.page = pr && pr.p>=1 && pr.p<=st.n ? pr.p : 1;
+    if(abrirNaPagina){ st.page = Math.max(1, Math.min(st.n, abrirNaPagina)); abrirNaPagina = 0; }   // 28/12: dica do Eizou abre o livro na página
     applyCat();
     $('title').textContent = file.name.replace(/\.pdf$/i,'');
     inLobby = false; document.body.classList.remove('lobby'); $('pgs').classList.remove('hidden'); $('empty').classList.add('hidden'); $('spread').classList.remove('hidden');
@@ -939,6 +940,7 @@ function pickVolume(serie, vol){
   return {series: items.length, hit};
 }
 var pendingCmd = null;
+var abrirNaPagina = 0;
 function runCmd(){
   const r = pendingCmd; if(!r) return;
   if(!lob.items.length){
@@ -950,7 +952,7 @@ function runCmd(){
   }
   pendingCmd = null;
   const {series, hit} = pickVolume(r.serie, r.vol);
-  if(hit){ toast('Abrindo: '+hit.it.name.replace(/\.pdf$/i,''), 2500); openItem(hit.i); return; }
+  if(hit){ abrirNaPagina = +r.page || 0; toast('Abrindo: '+hit.it.name.replace(/\.pdf$/i,'')+(abrirNaPagina ? ' (página '+abrirNaPagina+')' : ''), 2500); openItem(hit.i); return; }
   lob.q = r.serie; $('q').value = r.serie; lob.filter = 'all'; lob.cat = ''; buildChips();
   if(inLobby) renderLobby(); else showLobby();
   toast(series ? 'Achei “'+r.serie+'”, mas não o volume '+r.vol+'.' : 'Não achei “'+r.serie+'” na biblioteca.', 4000);

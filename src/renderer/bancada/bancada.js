@@ -429,7 +429,7 @@
       for (var k = n; k >= 1; k--) {
         var a = forca * (1 - (k - 1) / (n + 1));
         [[-k, cores[0]], [k, cores[1]]].forEach(function (par) {
-          var qi = Q + par[0]; if (qi < 0 || qi >= D.quadros.length || qi === mi) return;
+          var qi = window.EizouAnim ? window.EizouAnim.vizinho(Q, par[0]) : Q + par[0]; if (qi < 0 || qi >= D.quadros.length || qi === mi || qi === Q) return;   // só chaves: animacao.js
           var img = par[1] ? tingido(qi, par[1]) : compoe(qi, tempCv(3), false), off = $('decalca').checked && Math.abs(par[0]) === 1 ? DEC[par[0]] : null;
           tx.globalAlpha = a;
           if (off) { tx.save(); tx.translate(D.w / 2 + off.x, D.h / 2 + off.y); tx.rotate(off.r); tx.drawImage(img, -D.w / 2, -D.h / 2); tx.restore(); }
@@ -483,6 +483,8 @@
   /* Traço com o motor de pincéis (pinceis.js): carimbos numa curva suave, num canvas à parte (buf) que entra na célula
    * ao soltar — com a opacidade do pincel, o grão de papel e, na borracha, apagando. */
   function comecaTraco(ev) {
+    /* auto-quadro (animacao.js): num quadro segurado, o traço vai para um desenho novo neste quadro */
+    if (window.EizouAnim && window.EizouAnim.autoQuadro() && qiDe(Q, C) !== Q && CEL.has(chaveDe(Q, C))) { guardaEst(); CEL.set(chave(Q, C), novoCv()); TH.delete(D.quadros[Q].id); }
     var cel = celula(Q, C, true), pin = pincelAtual();
     guardaPix(Q, C);
     traco = { cel: cel, opac: +$('opac').value / 100, buf: novoCv(), pin: pin, borracha: ferr === 'borracha',
@@ -877,7 +879,7 @@
     var box = $('quadros'), sc = box.scrollLeft; box.textContent = '';
     D.quadros.forEach(function (q, i) {
       if (!TH.get(q.id)) miniatura(i);
-      var d = document.createElement('div'); d.className = 'qd' + (i === Q ? ' on' : ''); d.draggable = true; d.title = 'Quadro ' + (i + 1) + ' · dura ' + q.dur + ' (arraste para mudar a ordem)';
+      var d = document.createElement('div'); d.className = 'qd' + (i === Q ? ' on' : ''); d.dataset.i = i; d.draggable = true; d.title = 'Quadro ' + (i + 1) + ' · dura ' + q.dur + ' (arraste para mudar a ordem)';
       var th = TH.get(q.id); th.style.width = Math.round(th.width * (q.dur > 1 ? 1 + Math.min(q.dur - 1, 4) * 0.35 : 1)) + 'px'; th.style.height = th.height + 'px';
       d.appendChild(th);
       var s = document.createElement('small'); s.textContent = (i + 1) + (q.dur > 1 ? ' ×' + q.dur : ''); d.appendChild(s);
@@ -893,6 +895,7 @@
     $('tInfo').textContent = 'Quadro ' + (Q + 1) + ' de ' + D.quadros.length + ' · ' + (tot / D.fps).toFixed(2) + ' s · ' + D.w + '×' + D.h;
     var on = box.children[Q]; if (on && on.scrollIntoView) on.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     grade();
+    if (window.EizouAnim) window.EizouAnim.decora();   // marcas de chave/quebra/intermediário (animacao.js)
   }
   /* linha do tempo por camada: miniaturas por célula (camada × quadro), refeitas quando a célula muda */
   var THC = new Map();
@@ -983,7 +986,7 @@
       D.quadros.forEach(function (q, i) {
         var mini = miniCel(q, cm, w0, h - 6), d = document.createElement('div'), segue = !mini && cm.segura && qiDe(i, cm.id) !== i, parou = !mini && cm.segura && (cm.paradas || []).indexOf(q.id) >= 0;
         d.className = 'fb' + (mini ? '' : ' vazio') + (segue ? ' segue' : '') + (parou ? ' parada' : '') + (i === Q ? ' q' : '') + (i === Q && cm.id === C ? ' on' : '');
-        d.style.left = (ini[i] * CW + 1) + 'px'; d.style.width = (q.dur * CW - 2) + 'px';
+        d.dataset.i = i; d.style.left = (ini[i] * CW + 1) + 'px'; d.style.width = (q.dur * CW - 2) + 'px';
         d.title = cm.nome + ' · desenho ' + (i + 1) + ' · dura ' + q.dur + (q.dur > 1 ? ' quadros' : ' quadro') + ' (puxe a borda direita para mudar)';
         if (mini && q.dur * CW - 2 > w0 + 14) { var cv = document.createElement('canvas'); cv.width = w0; cv.height = h - 6; cv.getContext('2d').drawImage(mini, 0, 0); d.appendChild(cv); }
         var nn = document.createElement('small'); nn.textContent = i + 1; d.appendChild(nn);
@@ -1027,6 +1030,7 @@
     box.appendChild(fw);
     box.scrollLeft = sc; box.scrollTop = st;
     var x = (ini[Q] || 0) * CW; if (x < box.scrollLeft || x > box.scrollLeft + box.clientWidth - 160) box.scrollLeft = Math.max(0, x - 120);
+    if (window.EizouAnim) window.EizouAnim.decora();
   }
   function marcaEst() { D.quadros.forEach(function (q) { D.camadas.forEach(function (cm) { if (CEL.has(q.id + '|' + cm.id)) SUJ.add(q.id + '|' + cm.id); }); }); nomeTopo(); tudo(); }
   function vaiPara(i) { soltaFlut(); Q = Math.max(0, Math.min(D.quadros.length - 1, i)); tira(); camadas(); desenha(); }
@@ -1729,6 +1733,7 @@
     A.aoRef(function (arqs) { A.lerRef(arqs).then(async function (l) { if (!l || !l.length) return; await window.RefGif.abrir(l); if (l.length === 1 && /\.gif$/i.test(l[0].nome)) abrirGifComo(l[0].nome, l[0].bytes); }); });   // GIF vindo da Galeria: abre no GIF ref e pergunta como estudar
   }
   /* ponte para os módulos de extras/ (28/12): eles leem o projeto e a vista, mas não mexem no desenho */
-  window.EizouAPI = { D: function () { return D; }, V: function () { return V; }, Q: function () { return Q; }, vaiPara: function (i) { vaiPara(i); }, desenha: desenha, noPapel: noPapel, compoe: function (qi, cv, fundo) { return compoe(qi, cv, fundo); }, msg: msg, tocando: function () { return tocando; } };
+  window.EizouAPI = { D: function () { return D; }, V: function () { return V; }, Q: function () { return Q; }, vaiPara: function (i) { vaiPara(i); }, desenha: desenha, noPapel: noPapel, compoe: function (qi, cv, fundo) { return compoe(qi, cv, fundo); }, msg: msg, tocando: function () { return tocando; },
+    guardaEst: guardaEst, marcaEst: marcaEst, nid: nid, trecho: function () { return TRECHO ? trechoAB() : null; } };
   window.__bancada = { celula: function () { return celula(Q, C); }, estado: function () { return { D: D, Q: Q, C: C, cel: CEL.size, suj: SUJ.size }; }, novoProjeto: novoProjeto, novoQuadro: novoQuadro, balde: balde };   // testes
 })();

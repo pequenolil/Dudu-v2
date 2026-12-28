@@ -9,7 +9,8 @@
      ícones, ferramentas à esquerda, painéis com título à direita, linha do tempo embaixo. Ícones e cores próprios.
      Não segue o estilo da barra do Du-Du (programa de trabalho, visual neutro). Lógica em bancada.js e ref.js. -->
 <link rel="stylesheet" href="bancada.css">
-<link rel="stylesheet" href="compacto.css"><!-- modo compacto (28/12): apagar esta linha e a do compacto.js tira -->
+<link rel="stylesheet" href="compacto.css">
+<script src="tema.js"></script><!-- tema claro/escuro (28/12): apagar esta linha volta para o claro de sempre --><!-- modo compacto (28/12): apagar esta linha e a do compacto.js tira -->
 <script src="../shared/pergunta.js"></script>
 <script src="../shared/sons-ui.js" data-prog="bancada" data-auto="1"></script>
 </head>
@@ -41,7 +42,7 @@
     <button data-cmd="cabe">Caber na tela<kbd>Ctrl+0</kbd></button><button data-cmd="zoom100">Tamanho real (100%)<kbd>Ctrl+1</kbd></button><button data-cmd="zoomMais">Aproximar<kbd>Ctrl++</kbd></button><button data-cmd="zoomMenos">Afastar<kbd>Ctrl+−</kbd></button><hr>
     <button data-cmd="curPonto">Cursor do pincel: contorno + pontinho</button><button data-cmd="curNada">Cursor do pincel: só o contorno</button><button data-cmd="curCruz">Cursor do pincel: cruz</button><hr><button data-cmd="espelha">Espelhar<kbd>F</kbd></button><button data-cmd="simetria">Simetria (desenha dos dois lados)</button><button data-cmd="gira">Girar 15°<kbd>R</kbd></button><button data-cmd="giraZero">Voltar o giro<kbd>Shift+R</kbd></button></div></div>
   <div class="mi"><span>Janela</span><div class="sub">
-    <button data-cmd="gif">GIF ref<kbd>Ctrl+Shift+G</kbd></button><button data-cmd="leitorFlut" class="soDudu">Leitor flutuante (livro de animação)</button><button data-cmd="nebulosa" class="soDudu">Mandar o quadro para o Mural</button></div></div>
+    <button data-cmd="tema">Tema escuro<kbd></kbd></button><button data-cmd="dicas">Dicas de animação<kbd></kbd></button><button data-cmd="layoutPainel">Layout (câmera, guias, perspectiva)<kbd></kbd></button><hr><button data-cmd="gif">GIF ref<kbd>Ctrl+Shift+G</kbd></button><button data-cmd="leitorFlut" class="soDudu">Leitor flutuante (livro de animação)</button><button data-cmd="nebulosa" class="soDudu">Mandar o quadro para o Mural</button></div></div>
   <div class="mi"><span>Ajuda</span><div class="sub"><button data-cmd="atalhos">Trocar os atalhos…</button><button data-cmd="ajuda">Lista de atalhos</button></div></div>
 </nav>
 <header id="barra">
@@ -146,7 +147,9 @@
 <script src="pinceis.js"></script>
 <script src="bancada.js"></script>
 <script src="compacto.js"></script>
-<!-- Extras do Eizou (28/12): cada ferramenta nova é um módulo à parte. Para tirar uma, apague a linha dela (ou desligue em Layout › Módulos). -->
+<script src="animacao.js"></script><!-- ferramentas de animação (28/12): chave/quebra/intermediário, cebola só chaves, régua de espaçamento, timing, auto-quadro. Apagar esta linha tira -->
+<script src="dicas.js"></script><!-- dicas de animação dos livros (28/12). Apagar esta linha tira -->
+<!-- Extras do Eizou (28/12): cada ferramenta nova é um módulo à parte. Para tirar uma, apague a linha dela (ou desligue no painel Layout › Mais ações e módulos). -->
 <script src="extras/nucleo.js"></script>
 <script src="extras/camera.js"></script>
 <script src="extras/composicao.js"></script>

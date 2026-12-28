@@ -52,5 +52,16 @@ checa('rodar de novo sem mudança não reescreve nada', G.escreve(V, op()).notas
   G.escreve(V, o2);
   const ni = ler('Du-Du/Mural/Planejamento 20262027/gingka.png.md');
   checa('imagem: propriedade image (Extended Graph) e a imagem dentro da nota', /image: "\[\[Du-Du\/Mural\/anexos\/ab12-gingka\.png\]\]"/.test(ni) && /!\[\[Du-Du\/Mural\/anexos\/ab12-gingka\.png\]\]/.test(ni));
+  /* volta (28/12): nota de tópico editada → mudanças no cartão */
+  const kai2 = ler('Du-Du/Mural/Planejamento 20262027/gingka.png.md');
+  checa('nota de tópico traz o id do cartão e do mural', /id: "im"/.test(kai2) && /mural_id: "geral"/.test(kai2));
+  const lt = (l) => { const m = /^\s*- \[( |x)\] (.*)$/.exec(l); return m ? { feito: m[1] === 'x', t: m[2].trim() } : null; };
+  const tn = G.lerTopico('---\ntipo: nota\nid: "a"\nmural_id: "geral"\n---\n\nTexto novo\ncom duas linhas\n');
+  checa('lê o id, o mural e o corpo', tn && tn.id === 'a' && tn.muralId === 'geral' && tn.corpo === 'Texto novo\ncom duas linhas');
+  checa('nota: o texto novo vai para o cartão; igual não muda nada', G.mudancasDoTopico({ tipo: 'nota', texto: 'velho' }, tn, lt).texto === 'Texto novo\ncom duas linhas' && G.mudancasDoTopico({ tipo: 'nota', texto: 'Texto novo\ncom duas linhas' }, tn, lt) === null);
+  const tl = G.lerTopico('---\nid: "b"\nmural_id: "geral"\n---\n### Tasks\n- [x] Comissões\n- [ ] Nova tarefa\n');
+  const ml = G.mudancasDoTopico({ tipo: 'tarefas', titulo: 'Tasks', itens: [{ t: 'Comissões', f: false, prazo: '2027-01-02' }] }, tl, lt);
+  checa('lista: caixinha marcada e tarefa nova voltam, o prazo antigo fica', ml && ml.itens.length === 2 && ml.itens[0].f === true && ml.itens[0].prazo === '2027-01-02' && ml.itens[1].t === 'Nova tarefa');
+  checa('nota sem id (antiga) não vira mudança', G.lerTopico('---\ntipo: nota\n---\noi') === null);
   console.log('\n' + ok + ' ok, ' + ruim + ' falha(s)'); process.exit(ruim ? 1 : 0);
 })();

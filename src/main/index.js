@@ -268,7 +268,8 @@ function _buildTrayMenu() {
       { label: 'Personagem', submenu: charItems },
       { type: 'separator' },
       { label: 'Configurações…', click: () => windows.openConfig() },
-      { label: 'Reiniciar o Du-Du…', click: () => windows.openReiniciar('RESTART???') },   // F6: pede confirmação, igual ao comando de texto
+      { label: 'Reiniciar o Du-Du…', click: () => windows.openReiniciar('RESTART???') },
+      { label: 'Versão publicada / nova…', click: () => { try { require('./features/versao-estavel').escolher().catch((e) => console.error('[index] versao-estavel:', e && e.message)); } catch (e) { console.error('[index] versao-estavel:', e && e.message); } } },   // 28/12: voltar para a última publicada   // F6: pede confirmação, igual ao comando de texto
       { label: 'Sair', click: () => { app.isQuitting = true; app.quit(); } }
     ]));
   } catch (e) {
@@ -418,6 +419,7 @@ app.whenReady().then(async () => {
   _passo('reguas', () => require('./features/reguas').iniciar());   // réguas por cima da tela (Ctrl+Alt+R / Ctrl+Alt+E); módulo à parte: apagar esta linha desliga   // atalho da roda de programas (Alt+Q)   // algo deu errado: sugere o relatório   // datas especiais (Feliz Natal na véspera…)
   try { await spotify.init(); } catch (e) { console.error('[index] spotify.init:', e && e.message); }
   try { require('./features/capa-cor').iniciar(); } catch (e) { console.error('[index] capa-cor:', e && e.message); }   // "Cor da música"
+  try { require('./features/versao-estavel').iniciar(); } catch (e) { console.error('[index] versao-estavel:', e && e.message); }   // cópia da última versão publicada (.estavel)
   _passo('tarefas.iniciar', () => require('./features/tarefas').iniciar());
   _passo('gatilhos.iniciar', () => require('./features/gatilhos').iniciar());
   _passo('metas.iniciar', () => require('./features/lembra-metas').iniciar());   // de vez em quando cita uma meta do diário

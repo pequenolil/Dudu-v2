@@ -549,5 +549,29 @@
       "Obsidian: as notas do diário agora têm nome de gente, como '28 dez · Grafo do mural', numa pasta por ano. O nome vem do título da primeira entrada do dia, e as notas antigas com nome de data são renomeadas sozinhas.",
       "A 'Cor da música' (a barra mudar de cor com a capa do Spotify) vem desligada. Quem quiser, liga em Configurações › Aparência."
     ]
+  },
+  "2.3.18": {
+    "titulo": "Du-Du 2.3.18",
+    "resumo": "Ferramentas e dicas de animação no Eizou, funções do Notion no Mural, telas mais calmas e um botão para voltar à versão publicada.",
+    "novidades": [
+      "Voltar para a versão publicada: Configurações › Sistema (ou o menu da bandeja). Se algo novo quebrar, o Du-Du reinicia pela última versão publicada, e o Du-Du.bat continua abrindo essa versão até você voltar. Seus dados são os mesmos nas duas. Também dá para trocar pelos arquivos 'Du-Du - usar a versao publicada.bat' e 'Du-Du - voltar para a versao nova.bat'.",
+      "Eizou, animação: marque quadros como Chave, Quebra ou Intermediário (Animação › Marcar, ou Shift+K, Shift+J, Shift+I). Eles ganham uma faixinha de cor na linha do tempo, Shift+← / Shift+→ pulam de chave em chave, e a cebola ganhou 'só chaves'.",
+      "Eizou: Animação › Régua de espaçamento cria os intermediários depois de uma chave, com a posição de cada um (iguais, sai devagar, chega devagar, devagar nos dois). Também tem Timing de 1 em 1, 2 em 2 ou 3 em 3, e Auto-quadro (desenhar num quadro segurado cria um desenho novo).",
+      "Eizou: Janela › Dicas de animação traz 33 dicas tiradas do Animator's Survival Kit e do Illusion of Life, escritas pelo Du-Du, com desenhos opcionais e um botão que abre o livro na página certa no leitor.",
+      "Eizou: dicas na hora certa (dá para desligar). Ao marcar chave ou quebra, usar a régua ou ligar a cebola só nas chaves, aparece a dica daquele assunto, no máximo uma a cada 2 minutos.",
+      "Eizou com tema escuro: Janela › Tema escuro. Fica lembrado, e o papel continua branco.",
+      "Mural com funções do Notion: botão direito num cartão › Propriedades (status, data, prioridade, tags), que aparecem como etiquetas no cartão. ⋯ Mais › Visões mostra os cartões como Quadro (arrastar muda o status), Tabela ou Calendário (arrastar põe a data).",
+      "Mural: escreva [[Nome]] num cartão para criar um atalho até o cartão ou mural com esse nome (se não existir, o atalho cria). Botão direito › Onde isso aparece lista os cartões que citam aquele. Aperte / num lugar vazio do mural para escolher o que criar ali.",
+      "Obsidian → Mural: editar uma nota de tópico no Obsidian agora muda o cartão no Mural (texto de uma nota, título, caixinhas e tarefas de uma lista, endereço de um link). Antes só o quadro .canvas voltava.",
+      "Telas mais calmas: o Mural (barra da esquerda, ⋯ Mais, botão direito e menu /), a Galeria (botões da barra lateral) e o painel Layout do Eizou trocaram os emoji por ícones de linha do mesmo tamanho.",
+      "Gravar um pedaço da tela: a barrinha de cima ficou mais calma. Tempo e fps viraram grupos, o escolhido fica claro e o vermelho ficou só para a área que vai ser gravada.",
+      "Leitor: agora pode abrir um PDF direto numa página.",
+      "Eizou: o Layout voltou a ser só a janela à parte (botão na barra de cima ou Janela › Layout) e saiu do menu de cima. As ações que estavam no menu e o ligar/desligar dos módulos ficam no fim da janela, em 'Mais ações e módulos'.",
+      "Eizou e réguas por cima da tela: a janela Layout foi reorganizada. Cada parte (Câmera, Composição, Perspectiva, Objetos 3D, Detectar, Réguas) abre e fecha pelo título e lembra como ficou, o 'Mostrar' virou um olho no título, nada passa mais da borda e saíram as repetições (lista de ações duplicadas, Caixa/Cilindro repetidos nas Réguas). Ligar/desligar partes fica em Módulos, no fim.",
+      "Objetos 3D agora usam os pontos de fuga da Perspectiva: a caixa, o cilindro e a grade caem exatamente nos mesmos pontos (1, 2 ou 3) e acompanham quando você move os pontos. Dá para desligar em 'Usar os pontos de fuga da Perspectiva'.",
+      "Layout: só um modo de ajuste fica aberto por vez, e Esc ou escolher uma ferramenta na barra da esquerda fecha todos e volta ao desenho (antes precisava clicar no olho duas vezes). A janela ficou mais larga e a barra de rolagem mais fina.",
+      "Eizou: as Dicas de animação ganharam desenhos para quase todas (31 de 33) e um botão '▶ Ver em movimento' em 24 delas: uma animação curtinha mostrando a dica (bolinha quicando, sai e chega devagar, 1 em 1 × 2 em 2, antecipação, arcos, sobreposição, andar, tremida…), muitas comparando o jeito certo com o outro.",
+      "Objetos 3D: cada objeto agora pode subir e descer (Altura do chão), Inclinar e Tombar, nos controles do objeto escolhido. 'No chão, reto' volta ao normal."
+    ]
   }
 }

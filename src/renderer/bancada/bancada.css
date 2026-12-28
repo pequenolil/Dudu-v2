@@ -1,6 +1,8 @@
 /* Bancada — visual neutro de programa de desenho (claro, cinza, compacto), no espírito do que o Lucas usa no dia a dia.
  * Cores e ícones próprios. */
-:root{--bg:#d9d9d9;--pn:#e8e8e8;--pn2:#f4f4f4;--tit:#d0d0d0;--tx:#222;--mu:#6a6a6a;--bd:#b9b9b9;--bd2:#c9c9c9;--hov:#d6e6f8;--hovb:#8db6e3;--sel:#bcd4ef;--ac:#3f7fd1;--papel:#9a9a9a}
+:root{--bg:#d9d9d9;--pn:#e8e8e8;--pn2:#f4f4f4;--tit:#d0d0d0;--tx:#222;--mu:#6a6a6a;--bd:#b9b9b9;--bd2:#c9c9c9;--hov:#d6e6f8;--hovb:#8db6e3;--sel:#bcd4ef;--ac:#3f7fd1;--papel:#9a9a9a;
+  /* 28/12 (remake): tokens para o tema escuro (tema.js). Claro = os valores de antes. */
+  --pn3:#fff;--menu:#fbfbfb;--ico:#2b2b2b;--tx2:#444;--mu2:#aaa;--linha:#e6e6e6;--linha2:#ececec;--grade:#fafafa;--cab:#f1f1f1;--fn:#f4f4f4;--tiraA:#efefef;--tiraB:#e4e4e4;--perigo:#b3261e;--sombraM:2px 4px 12px rgba(0,0,0,.25);color-scheme:light}
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--tx);font:12px "Segoe UI",system-ui,sans-serif;overflow:hidden;cursor:var(--cur-n,default);user-select:none}
 button,select,input{font:inherit;color:inherit}
@@ -11,8 +13,8 @@ button.ic{width:28px;height:28px;padding:3px;background:transparent;border-color
 button.ic:hover{background:var(--hov);border-color:var(--hovb)}
 button.ic.on{background:var(--sel);border-color:var(--hovb)}
 button.ic.mini{width:24px;height:24px;padding:3px}
-.ic svg{width:18px;height:18px;fill:none;stroke:#333;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
-select,input[type=number]{background:#fff;border:1px solid var(--bd);border-radius:2px;padding:1px 3px}
+.ic svg{width:18px;height:18px;fill:none;stroke:var(--ico);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+select,input[type=number]{background:var(--pn3);border:1px solid var(--bd);border-radius:2px;padding:1px 3px}
 input[type=range]{accent-color:var(--ac)}
 input[type=checkbox]{accent-color:var(--ac)}
 body{display:grid;grid-template-rows:auto auto auto 1fr auto;grid-template-columns:minmax(0,1fr)}   /* a coluna não cresce com a linha do tempo: com muitos quadros (um GIF) a janela toda ficava mais larga e a tela/os painéis sumiam (27/12) */
@@ -21,12 +23,12 @@ body{display:grid;grid-template-rows:auto auto auto 1fr auto;grid-template-colum
 .mi{position:relative;display:flex}
 .mi>span{padding:3px 10px;cursor:var(--cur-p,pointer);border-radius:2px;display:flex;align-items:center}
 .mi:hover>span,.mi.abre>span{background:var(--hov)}
-.mi .sub{position:absolute;top:100%;left:0;z-index:40;display:none;flex-direction:column;min-width:230px;padding:3px;background:#fbfbfb;border:1px solid var(--bd);box-shadow:2px 4px 12px rgba(0,0,0,.25)}
+.mi .sub{position:absolute;top:100%;left:0;z-index:40;display:none;flex-direction:column;min-width:230px;padding:3px;background:var(--menu);border:1px solid var(--bd);box-shadow:2px 4px 12px rgba(0,0,0,.25)}
 .mi.abre .sub{display:flex}
 /* submenu (Transformar ›, Girar o papel ›) */
 .msub{position:relative;display:block;padding:4px 22px 4px 10px;font-size:13px;cursor:var(--cur-p,default)}
-.msub:hover{background:#cfe0f5}
-.msub .sub2{position:absolute;left:100%;top:-3px;display:none;flex-direction:column;min-width:220px;padding:3px;background:#fbfbfb;border:1px solid var(--bd);box-shadow:2px 4px 12px rgba(0,0,0,.25)}
+.msub:hover{background:var(--hov)}
+.msub .sub2{position:absolute;left:100%;top:-3px;display:none;flex-direction:column;min-width:220px;padding:3px;background:var(--menu);border:1px solid var(--bd);box-shadow:2px 4px 12px rgba(0,0,0,.25)}
 .msub:hover .sub2{display:flex}
 .mi .sub button{display:flex;justify-content:space-between;gap:20px;text-align:left;border:1px solid transparent;background:none;border-radius:2px;padding:4px 10px}
 .mi .sub button:hover{background:var(--hov);border-color:var(--hovb)}
@@ -36,7 +38,7 @@ body{display:grid;grid-template-rows:auto auto auto 1fr auto;grid-template-colum
 #barra{display:flex;align-items:center;gap:2px;padding:2px 6px;background:var(--pn);border-bottom:1px solid var(--bd)}
 .div{width:1px;height:20px;background:var(--bd);margin:0 5px}
 .menu{position:relative}
-.pop{position:absolute;top:105%;left:0;z-index:30;display:none;flex-direction:column;gap:2px;padding:3px;background:#fbfbfb;border:1px solid var(--bd);box-shadow:2px 4px 12px rgba(0,0,0,.25);min-width:170px}
+.pop{position:absolute;top:105%;left:0;z-index:30;display:none;flex-direction:column;gap:2px;padding:3px;background:var(--menu);border:1px solid var(--bd);box-shadow:2px 4px 12px rgba(0,0,0,.25);min-width:170px}
 .pop.on{display:flex}
 .pop button{text-align:left;background:none;border-color:transparent}
 /* abas */
@@ -50,7 +52,7 @@ body{display:grid;grid-template-rows:auto auto auto 1fr auto;grid-template-colum
 #ferr button{width:33px;height:31px;padding:4px;background:transparent;border:1px solid transparent;display:grid;place-items:center}
 #ferr button:hover{background:var(--hov);border-color:var(--hovb)}
 #ferr button.on{background:var(--sel);border-color:var(--hovb)}
-#ferr svg{width:20px;height:20px;fill:none;stroke:#2b2b2b;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+#ferr svg{width:20px;height:20px;fill:none;stroke:var(--ico);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
 #ferr .sepF{height:1px;background:var(--bd2);margin:3px 2px}
 #ferr .corF{position:relative;height:44px;margin-top:4px}
 #ferr .corF i{position:absolute;width:22px;height:22px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px #777}
@@ -70,7 +72,7 @@ body.soTela #ferr,body.soTela aside,body.soTela #tira,body.soTela #barra{display
 .painel.cresce{flex:1;min-height:210px}
 /* recolher um painel clicando no título (27/12) */
 #lado>.painel>.ptit{cursor:var(--cur-p,pointer);user-select:none}
-#lado>.painel>.ptit::before{content:"";position:absolute;left:7px;top:50%;width:5px;height:5px;border-right:1.5px solid #777;border-bottom:1.5px solid #777;transform:translateY(-70%) rotate(45deg)}
+#lado>.painel>.ptit::before{content:"";position:absolute;left:7px;top:50%;width:5px;height:5px;border-right:1.5px solid var(--mu);border-bottom:1.5px solid var(--mu);transform:translateY(-70%) rotate(45deg)}
 #lado>.painel.fechado>.ptit::before{transform:translateY(-50%) rotate(-45deg)}
 #lado>.painel.fechado>:not(.ptit){display:none}
 #lado>.painel.cresce.fechado{flex:none;min-height:0}
@@ -80,32 +82,32 @@ body.soTela #ferr,body.soTela aside,body.soTela #tira,body.soTela #barra{display
 #decZera>svg{margin-right:0}
 .refCtl .ic svg,#tPlay svg{fill:currentColor;stroke:currentColor}
 #rTiraBt svg{fill:none}
-.cam .olho svg{width:15px;height:15px;fill:none;stroke:#444;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
-.cam .olho.apagado svg{stroke:#aaa}
-.cam .mv svg{width:11px;height:11px;fill:none;stroke:#555;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;display:block}
+.cam .olho svg{width:15px;height:15px;fill:none;stroke:var(--ico);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.cam .olho.apagado svg{stroke:var(--mu2)}
+.cam .mv svg{width:11px;height:11px;fill:none;stroke:var(--ico);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;display:block}
 .copiaItem img{width:64px;height:36px;object-fit:contain;background:#fff;border:1px solid #ddd}
 #lado>.painel:not(.cresce){flex:none}
 /* sub-ferramentas: lista de pincéis prontos com prévia do traço (como a paleta de sub-ferramentas do Clip Studio) */
 .subsBox{display:flex;flex-direction:column;gap:2px;max-height:92px;overflow:auto;padding:4px!important}
 .subf{display:flex;align-items:center;justify-content:space-between;gap:6px;width:100%;padding:3px 6px;border:1px solid transparent;border-radius:3px;background:transparent;font:inherit;font-size:12px;color:inherit;cursor:var(--cur-p,pointer);text-align:left}
 .subf:hover{background:rgba(0,0,0,.05)}
-.subf.on{background:#cfe0f5;border-color:#8fb3e0}
+.subf.on{background:var(--sel);border-color:var(--hovb)}
 .subf canvas{flex:none;width:92px;height:26px;background:#fff;border:1px solid rgba(0,0,0,.1)}
 .subVazio{margin:4px 2px;font-size:12px;opacity:.6}
 .subImp{margin-top:3px;padding:4px 6px;border:1px dashed var(--bd);border-radius:3px;background:transparent;font:inherit;font-size:12px;color:var(--mu);cursor:var(--cur-p,pointer)}
 .subImp:hover{background:rgba(0,0,0,.05);color:inherit}
 .cspFundo{position:fixed;inset:0;z-index:90;background:rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center}
-.cspJan{width:min(560px,92vw);max-height:80vh;display:flex;flex-direction:column;background:#fbfbfb;border:1px solid var(--bd);box-shadow:0 10px 30px rgba(0,0,0,.35);padding:14px 16px}
+.cspJan{width:min(560px,92vw);max-height:80vh;display:flex;flex-direction:column;background:var(--menu);border:1px solid var(--bd);box-shadow:0 10px 30px rgba(0,0,0,.35);padding:14px 16px}
 .cspJan h3{margin:0 0 6px;font-size:15px;font-weight:600}
 .cspNota{margin:0 0 8px;font-size:12px;color:var(--mu)}
-.cspLista{flex:1;overflow:auto;border:1px solid var(--bd);background:#fff;min-height:120px}
-.cspItem{display:flex;align-items:center;gap:8px;padding:4px 8px;font-size:13px;border-bottom:1px solid #eee;cursor:var(--cur-p,pointer)}
+.cspLista{flex:1;overflow:auto;border:1px solid var(--bd);background:var(--pn3);min-height:120px}
+.cspItem{display:flex;align-items:center;gap:8px;padding:4px 8px;font-size:13px;border-bottom:1px solid var(--linha);cursor:var(--cur-p,pointer)}
 .cspItem small{margin-left:auto;color:var(--mu);font-size:11px}
 .cspBot{display:flex;gap:6px;margin-top:10px}
 .tiraCtl #animSel{max-width:140px}
 .webJan{width:min(860px,94vw);max-height:86vh}.webBar{display:flex;gap:6px;margin:4px 0 6px}.webBar input{flex:1;min-width:120px}
-.webGrade{flex:1;overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:6px;min-height:200px;align-content:start;background:#f2f2f2;border:1px solid var(--bd);padding:6px}
-.webIt{position:relative;height:110px;padding:0;border:1px solid var(--bd);background:#fff;overflow:hidden;display:flex;align-items:center;justify-content:center;font-size:11px}
+.webGrade{flex:1;overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:6px;min-height:200px;align-content:start;background:var(--pn);border:1px solid var(--bd);padding:6px}
+.webIt{position:relative;height:110px;padding:0;border:1px solid var(--bd);background:var(--pn3);overflow:hidden;display:flex;align-items:center;justify-content:center;font-size:11px}
 .webIt img{width:100%;height:100%;object-fit:cover;display:block}.webIt i{position:absolute;left:4px;top:4px;font-style:normal;font-size:10px;font-weight:700;background:rgba(0,0,0,.7);color:#fff;padding:1px 5px;border-radius:3px}
 .webIt.baixando{opacity:.5}.webIt .webEst{position:absolute;right:4px;bottom:4px;z-index:2;font-style:normal;font-size:11px;font-weight:600;background:rgba(0,0,0,.75);color:#fff;padding:2px 6px;border-radius:3px}.webIt .webEst.erro{background:#c0392b}
 .webIt .webPv{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#000}
@@ -113,7 +115,7 @@ body.soTela #ferr,body.soTela aside,body.soTela #tira,body.soTela #barra{display
 .expJan{width:min(440px,92vw)}
 .expLin{display:flex;align-items:center;gap:10px;margin:4px 0;font-size:13px}.expLin>span{flex:1}.expLin select{min-width:150px}.expLin[hidden]{display:none}
 .cspOk{background:var(--ac)!important;color:#fff!important;border-color:var(--ac)!important}
-.ptit{background:var(--tit);color:#444;font-size:11px;text-align:center;padding:2px 6px;border-bottom:1px solid var(--bd);display:flex;align-items:center;justify-content:center;gap:6px;position:relative}
+.ptit{background:var(--tit);color:var(--tx2);font-size:11px;text-align:center;padding:2px 6px;border-bottom:1px solid var(--bd);display:flex;align-items:center;justify-content:center;gap:6px;position:relative}
 .ptit .acoes{position:absolute;right:4px;display:flex;gap:2px}
 .ptit .acoes button{padding:0 6px;font-size:11px}
 .pcorpo{padding:6px 8px}
@@ -124,7 +126,7 @@ body.soTela #ferr,body.soTela aside,body.soTela #tira,body.soTela #barra{display
 .chk{display:inline-flex;align-items:center;gap:4px}
 #roda{display:block;margin:0 auto 4px;width:132px;height:132px;cursor:var(--cur-p,crosshair)}
 .cores{display:flex;align-items:center;gap:6px;justify-content:center}
-.cores input[type=color]{width:34px;height:26px;border:1px solid var(--bd);background:#fff;padding:1px}
+.cores input[type=color]{width:34px;height:26px;border:1px solid var(--bd);background:var(--pn3);padding:1px}
 .cores button{padding:1px 6px}
 #corHex{font:11px Consolas,monospace;color:var(--mu)}
 #paleta{display:grid;grid-template-columns:repeat(8,1fr);gap:2px;margin-top:6px}
@@ -179,14 +181,14 @@ body.soTela #ferr,body.soTela aside,body.soTela #tira,body.soTela #barra{display
 #tInfo{margin-left:auto;color:var(--mu)}
 /* linha do tempo por camada (27/12, como no programa do amigo do Lucas e no Clip Studio): uma linha por camada, um
    quadradinho por quadro com a miniatura daquela camada */
-#grade{display:none;overflow:auto;height:134px;background:#fafafa}
+#grade{display:none;overflow:auto;height:134px;background:var(--grade)}
 body.porCamada #grade{display:block}
 body.porCamada #quadros{display:none}
 /* faixas (uma por camada) */
 .fw{position:relative;min-height:100%}
-.fl{display:flex;height:36px;border-bottom:1px solid #e6e6e6}
-.fl.cab{height:20px;position:sticky;top:0;z-index:4;background:#f1f1f1;border-bottom:1px solid var(--bd)}
-.fn{position:sticky;left:0;z-index:3;flex:none;width:180px;display:flex;align-items:center;gap:4px;padding:0 6px;font-size:12px;background:#f4f4f4;border-right:1px solid var(--bd);white-space:nowrap;overflow:hidden;cursor:var(--cur-p,pointer)}
+.fl{display:flex;height:36px;border-bottom:1px solid var(--linha)}
+.fl.cab{height:20px;position:sticky;top:0;z-index:4;background:var(--cab);border-bottom:1px solid var(--bd)}
+.fn{position:sticky;left:0;z-index:3;flex:none;width:180px;display:flex;align-items:center;gap:4px;padding:0 6px;font-size:12px;background:var(--fn);border-right:1px solid var(--bd);white-space:nowrap;overflow:hidden;cursor:var(--cur-p,pointer)}
 .fn span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
 .fn .fop{flex:none;width:50px;margin:0;height:14px}
 .fn .ftin{flex:none;width:14px;height:14px;padding:0;border-radius:50%;border:1px solid #999;background:conic-gradient(#2f6bff 0 50%,#ff3b30 50% 100%);opacity:.35}
@@ -196,28 +198,28 @@ body.porCamada #quadros{display:none}
 .fl.on .fn{background:var(--sel);box-shadow:inset 3px 0 0 var(--ac)}
 .fn.oculta span{opacity:.45}
 .fn .olho{flex:none;width:20px;height:20px;padding:0;background:none;border:0;display:grid;place-items:center}
-.fn .olho svg{width:15px;height:15px;fill:none;stroke:#555;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.fn .olho svg{width:15px;height:15px;fill:none;stroke:var(--ico);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 .fr{flex:none;display:flex;cursor:var(--cur-p,pointer)}
-.fr span{flex:none;width:22px;text-align:center;font-size:10px;line-height:20px;color:#666;border-left:1px solid #e2e2e2}
-.fr span:nth-child(6n+1){color:#222;font-weight:600}
-.fr span.fora{color:#bbb}
-.ft{position:relative;flex:none;background:repeating-linear-gradient(90deg,transparent 0 21px,#ececec 21px 22px)}
-.fl.on .ft{background-color:#f3f7fd}
+.fr span{flex:none;width:22px;text-align:center;font-size:10px;line-height:20px;color:var(--mu);border-left:1px solid var(--linha)}
+.fr span:nth-child(6n+1){color:var(--tx);font-weight:600}
+.fr span.fora{color:var(--mu2)}
+.ft{position:relative;flex:none;background:repeating-linear-gradient(90deg,transparent 0 21px,var(--linha2) 21px 22px)}
+.fl.on .ft{background-color:color-mix(in srgb,var(--sel) 30%,transparent)}
 .fb{position:absolute;top:3px;bottom:3px;display:flex;align-items:center;gap:3px;padding:0 3px;background:#ffe7a8;border:1px solid #e0b64a;border-radius:4px;overflow:hidden;cursor:var(--cur-p,pointer);font-size:10px;color:#6a4b00}
 .fb canvas{flex:none;display:block;background:#fff;border:1px solid rgba(0,0,0,.12);border-radius:2px}
 .fb small{font-weight:600}
-.fb.vazio{background:transparent;border:1px dashed #cfcfcf;color:#aaa}
+.fb.vazio{background:transparent;border:1px dashed var(--bd);color:var(--mu2)}
 .fb.q{border-color:#d29b10}
 .fb.on{background:#ffd76a;border-color:#c98b00;box-shadow:0 0 0 2px rgba(255,170,0,.35)}
 .fb.vazio.segue{background:repeating-linear-gradient(90deg,#ffe7a8 0 6px,#fff3d1 6px 8px);border:1px solid #e0b64a;color:#b08a2a}
-.fb.vazio.parada{background:#f4f4f4;border:1px solid #bbb}.fb.vazio.parada small::after{content:" ×"}
+.fb.vazio.parada{background:var(--fn);border:1px solid var(--bd)}.fb.vazio.parada small::after{content:" ×"}
 .fb.vazio.on{background:rgba(255,215,106,.25);border-style:solid}
 .fal{position:absolute;top:0;right:0;bottom:0;width:6px;cursor:var(--cur-ew,ew-resize)}
 .fb:hover .fal{background:rgba(0,0,0,.12)}
 .fag{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:#e5483b;z-index:5;pointer-events:none}
 .fag::before{content:"";position:absolute;top:0;left:-4px;border:5px solid transparent;border-top-color:#e5483b}
-#quadros{display:flex;gap:2px;overflow-x:auto;padding:5px 8px 7px;min-height:84px;background:repeating-linear-gradient(90deg,#efefef 0 23px,#e4e4e4 23px 24px)}
-.qd{flex:none;display:flex;flex-direction:column;align-items:center;gap:1px;padding:2px;border:1px solid var(--bd);background:#fff;cursor:var(--cur-p,pointer)}
+#quadros{display:flex;gap:2px;overflow-x:auto;padding:5px 8px 7px;min-height:84px;background:repeating-linear-gradient(90deg,var(--tiraA) 0 23px,var(--tiraB) 23px 24px)}
+.qd{flex:none;display:flex;flex-direction:column;align-items:center;gap:1px;padding:2px;border:1px solid var(--bd);background:var(--pn3);cursor:var(--cur-p,pointer)}
 .qd.on{border-color:var(--ac);box-shadow:0 0 0 2px var(--sel)}
 .qd canvas{display:block;background:#fff}
 .qd small{font-size:10px;color:var(--mu)}
@@ -230,7 +232,7 @@ body.porCamada #quadros{display:none}
 #projLista{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
 .proj{display:flex;flex-direction:column;gap:3px;text-align:left;padding:5px}
 .proj img,.proj .semcapa{width:100%;aspect-ratio:16/9;object-fit:contain;background:#fff;border:1px solid var(--bd2)}
-.proj .semcapa{display:grid;place-items:center;color:#999;font-size:22px}
+.proj .semcapa{display:grid;place-items:center;color:var(--mu2);font-size:22px}
 .proj small{color:var(--mu)}
 .fim{display:flex;justify-content:flex-end;gap:6px;margin-top:10px}
 .ajuda p{line-height:1.6;margin:6px 0}
@@ -238,11 +240,11 @@ body.porCamada #quadros{display:none}
 body:not(.dudu) .soDudu{display:none!important}
 
 /* menuzinho de clique direito, trecho da reprodução e arrastar desenhos (27/12) */
-.emenu{position:fixed;z-index:200;min-width:210px;display:flex;flex-direction:column;padding:4px;background:#fbfbfb;border:1px solid var(--bd);border-radius:6px;box-shadow:0 8px 24px rgba(0,0,0,.25)}
+.emenu{position:fixed;z-index:200;min-width:210px;display:flex;flex-direction:column;padding:4px;background:var(--menu);border:1px solid var(--bd);border-radius:6px;box-shadow:0 8px 24px rgba(0,0,0,.25)}
 .emenu button{text-align:left;padding:5px 10px;border:0;background:none;border-radius:4px;font:inherit;font-size:12px;color:inherit;cursor:var(--cur-p,pointer)}
 .emenu button:hover{background:var(--sel)}
-.emenu button.perigo{color:#b3261e}
-.emenu hr{border:0;border-top:1px solid #e3e3e3;margin:3px 2px}
+.emenu button.perigo{color:var(--perigo)}
+.emenu hr{border:0;border-top:1px solid var(--linha);margin:3px 2px}
 .fr{position:relative}
 .ftrecho{position:absolute;top:0;bottom:0;background:rgba(80,150,255,.16);border-left:2px solid #3b82f6;border-right:2px solid #3b82f6;pointer-events:none}
 .fb.arrasta{opacity:.75;z-index:6;box-shadow:0 4px 12px rgba(0,0,0,.25);cursor:var(--cur-mover,grabbing)}
@@ -250,21 +252,21 @@ body:not(.dudu) .soDudu{display:none!important}
 
 /* abas de projeto (vários abertos, como no Clip Studio) e Recentes */
 #abas{gap:2px;align-items:flex-end;overflow-x:auto}
-.aba{cursor:var(--cur-p,pointer);max-width:320px;opacity:.8;background:#e6e6e6}
+.aba{cursor:var(--cur-p,pointer);max-width:320px;opacity:.8;background:var(--pn)}
 .aba.on{opacity:1;background:var(--pn2)}
 .aba .abaNome{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .aba.on .abaNome{font-weight:600}
 .abaX{width:18px;height:18px;padding:0;border:0;background:none;display:grid;place-items:center;border-radius:3px;opacity:.55}
 .abaX:hover{background:rgba(0,0,0,.1);opacity:1}
-.abaX svg{width:12px;height:12px;fill:none;stroke:#333;stroke-width:2;stroke-linecap:round}
-.abaMais{align-self:center;width:22px;height:22px;padding:0;margin-left:4px;border:0;background:none;font-size:16px;color:#555;border-radius:4px}
+.abaX svg{width:12px;height:12px;fill:none;stroke:var(--ico);stroke-width:2;stroke-linecap:round}
+.abaMais{align-self:center;width:22px;height:22px;padding:0;margin-left:4px;border:0;background:none;font-size:16px;color:var(--mu);border-radius:4px}
 .abaMais:hover{background:rgba(0,0,0,.08)}
 .recTit{padding:4px 10px 2px;font-size:11px;color:var(--mu)}
 #recentes button{padding-left:18px;max-width:340px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .recVazio{padding:2px 18px 4px;font-size:12px;color:var(--mu)}
 
 /* janelinha do tamanho do papel (arrastar alças) */
-#papelJan{position:fixed;left:56px;bottom:200px;z-index:60;width:300px;background:#f4f4f4;border:1px solid var(--bd);box-shadow:0 6px 20px rgba(0,0,0,.3);font-size:12px}
+#papelJan{position:fixed;left:56px;bottom:200px;z-index:60;width:300px;background:var(--pn2);border:1px solid var(--bd);box-shadow:0 6px 20px rgba(0,0,0,.3);font-size:12px}
 #papelJan[hidden]{display:none}
 .pjTit{background:var(--tit);padding:3px 8px;font-size:11px;border-bottom:1px solid var(--bd)}
 .pjCorpo{display:flex;gap:10px;padding:8px}
@@ -273,8 +275,8 @@ body:not(.dudu) .soDudu{display:none!important}
 .pjCampos input{width:70px}
 .pjRefT{margin:6px 0 4px;color:var(--mu)}
 #pjRef{display:grid;grid-template-columns:repeat(3,16px);gap:4px}
-#pjRef button{width:16px;height:16px;padding:0;border:1px solid #888;background:#fff;border-radius:2px}
-#pjRef button.on{background:#333}
+#pjRef button{width:16px;height:16px;padding:0;border:1px solid var(--mu);background:var(--pn3);border-radius:2px}
+#pjRef button.on{background:var(--tx)}
 .pjBot{display:flex;flex-direction:column;gap:5px}
 .pjBot button{min-width:80px}
 .pjDica{padding:0 8px 8px;color:var(--mu);font-size:11px}
@@ -289,7 +291,7 @@ body:not(.dudu) .soDudu{display:none!important}
 
 /* vídeo → GIF */
 #vidJan[hidden]{display:none}
-.vidCx{width:min(1100px,96vw);height:min(680px,92vh);display:flex;flex-direction:column;background:#f6f6f6;border:1px solid var(--bd);box-shadow:0 12px 40px rgba(0,0,0,.4)}
+.vidCx{width:min(1100px,96vw);height:min(680px,92vh);display:flex;flex-direction:column;background:var(--pn2);border:1px solid var(--bd);box-shadow:0 12px 40px rgba(0,0,0,.4)}
 .vidTopo{display:flex;align-items:center;gap:10px;padding:8px 10px;border-bottom:1px solid var(--bd);background:var(--tit)}
 .vidTopo .mut{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .vX{border:0;background:none;font-size:14px}
@@ -303,14 +305,14 @@ body:not(.dudu) .soDudu{display:none!important}
 .vidDir{width:300px;border-left:1px solid var(--bd);padding:10px;display:flex;flex-direction:column;gap:8px;overflow:auto}
 #vAnda{display:flex;align-items:center;gap:6px}
 #vAnda[hidden]{display:none}
-.vBarra{flex:1;height:8px;background:#ddd;border-radius:4px;overflow:hidden}
+.vBarra{flex:1;height:8px;background:var(--linha);border-radius:4px;overflow:hidden}
 .vBarra i{display:block;height:100%;width:0;background:#3b82f6;transition:width .3s}
 #vLista{display:flex;flex-direction:column;gap:6px;font-size:12px}
-.vCena{display:flex;gap:8px;align-items:center;text-align:left;padding:4px;border:1px solid var(--bd);border-radius:4px;background:#fff}
+.vCena{display:flex;gap:8px;align-items:center;text-align:left;padding:4px;border:1px solid var(--bd);border-radius:4px;background:var(--pn3)}
 .vCena.on{border-color:#3b82f6;box-shadow:0 0 0 2px rgba(59,130,246,.25)}
 .vCena img{width:110px;height:62px;object-fit:cover;background:#000;flex:none}
 .vCena b{font-size:12px}
-.vMov{height:5px;background:#eee;border-radius:3px;margin-top:5px;width:120px}
+.vMov{height:5px;background:var(--linha);border-radius:3px;margin-top:5px;width:120px}
 .vMov i{display:block;height:100%;background:#f0a500;border-radius:3px}
 .mut{color:var(--mu)}
 
@@ -318,11 +320,11 @@ body:not(.dudu) .soDudu{display:none!important}
 #atJan[hidden]{display:none}
 .atCx{width:min(560px,94vw)}
 #atBusca{margin-bottom:6px;padding:5px 8px}
-.atGrupo{padding:6px 8px 3px;font-weight:600;font-size:12px;background:#f2f2f2;border-bottom:1px solid #e6e6e6}
-.atLin{display:flex;align-items:center;gap:6px;padding:3px 8px;border-bottom:1px solid #f0f0f0;font-size:13px}
+.atGrupo{padding:6px 8px 3px;font-weight:600;font-size:12px;background:var(--pn);border-bottom:1px solid var(--linha)}
+.atLin{display:flex;align-items:center;gap:6px;padding:3px 8px;border-bottom:1px solid var(--linha);font-size:13px}
 .atLin span{flex:1}
 .atTecla{min-width:120px;font-family:Consolas,monospace;font-size:12px}
-.atTecla.mudou{border-color:#3b82f6;color:#1d4ed8}
+.atTecla.mudou{border-color:#3b82f6;color:var(--ac)}
 .atTecla.ouvindo{background:#fff7d6;border-color:#f0a500}
 .atVolta{border:0;background:none;padding:0 4px;color:var(--mu)}
 .atVolta[hidden]{visibility:hidden;display:inline-block}
@@ -351,3 +353,14 @@ body:not(.dudu) .soDudu{display:none!important}
 .gsTit button svg{width:12px;height:12px;fill:currentColor;stroke:currentColor;stroke-width:2}
 .gsTit input{width:56px}
 .gifSolto canvas{display:block;width:100%;height:auto;flex:1;object-fit:contain;min-height:0}
+
+/* ---------- 28/12 remake: tema escuro (Janela › Tema escuro; tema.js) e regras de calma ---------- */
+html[data-tema=escuro]{--bg:#262626;--pn:#323232;--pn2:#3a3a3a;--pn3:#2a2a2a;--tit:#2c2c2c;--tx:#e4e4e4;--tx2:#c9c9c9;--mu:#9b9b9b;--mu2:#6c6c6c;--bd:#1c1c1c;--bd2:#2a2a2a;
+  --hov:#424b57;--hovb:#5a7396;--sel:#3a5276;--ac:#5c9cf2;--papel:#4a4a4a;--menu:#383838;--ico:#d8d8d8;--linha:#2c2c2c;--linha2:#343434;--grade:#2b2b2b;--cab:#333;--fn:#353535;
+  --tiraA:#2e2e2e;--tiraB:#292929;--perigo:#ff8a80;--sombraM:2px 4px 14px rgba(0,0,0,.55);color-scheme:dark}
+html[data-tema=escuro] .mi .sub,html[data-tema=escuro] .msub .sub2,html[data-tema=escuro] .pop,html[data-tema=escuro] .emenu{box-shadow:var(--sombraM)}
+html[data-tema=escuro] .fb canvas,html[data-tema=escuro] .qd canvas,html[data-tema=escuro] .cam canvas{border-color:#555}
+html[data-tema=escuro] #info{background:rgba(0,0,0,.55)}
+/* calma: foco visível só pelo teclado, sem animação para quem pediu menos movimento */
+:focus-visible{outline:2px solid var(--ac);outline-offset:1px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}

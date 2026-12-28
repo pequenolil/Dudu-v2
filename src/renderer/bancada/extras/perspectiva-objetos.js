@@ -116,8 +116,16 @@
   }
 
   /* ---------- objetos ---------- */
-  function eixos(ob) { var a = (+ob.yaw || 0) * R; return { x: [Math.cos(a), 0, Math.sin(a)], z: [-Math.sin(a), 0, Math.cos(a)] }; }
-  function local(ob, lx, ly, lz) { var e = eixos(ob), y0 = +ob.y || 0; return [ob.X + e.x[0] * lx + e.z[0] * lz, y0 + ly, ob.Z + e.x[2] * lx + e.z[2] * lz]; }
+  /* 28/12 (Lucas: "tiltar os objetos 3D"): além do giro (yaw), cada objeto pode inclinar (ip, em volta do eixo x dele)
+   * e tombar (ir, em volta do eixo z dele), girando pela base. local() leva um ponto do objeto para o mundo. */
+  function gira(ob, lx, ly, lz) {
+    var ir = (+ob.ir || 0) * R, ip = (+ob.ip || 0) * R, a = (+ob.yaw || 0) * R;
+    var x1 = lx * Math.cos(ir) - ly * Math.sin(ir), y1 = lx * Math.sin(ir) + ly * Math.cos(ir), z1 = lz;
+    var y2 = y1 * Math.cos(ip) - z1 * Math.sin(ip), z2 = y1 * Math.sin(ip) + z1 * Math.cos(ip);
+    return [x1 * Math.cos(a) - z2 * Math.sin(a), y2, x1 * Math.sin(a) + z2 * Math.cos(a)];
+  }
+  function eixos(ob) { return { x: gira(ob, 1, 0, 0), y: gira(ob, 0, 1, 0), z: gira(ob, 0, 0, 1) }; }
+  function local(ob, lx, ly, lz) { var v = gira(ob, lx, ly, lz); return [ob.X + v[0], (+ob.y || 0) + v[1], ob.Z + v[2]]; }
   function novo(tipo, X, Z, i) {
     var o = { tipo: tipo, X: X, Z: Z, y: 0, yaw: tipo === 'caixa' ? 30 : 0, cor: CORES[i % CORES.length], on: true, guias: tipo === 'caixa' };
     if (tipo === 'caixa') { o.w = 2; o.d = 2; o.h = 2; }
@@ -140,7 +148,7 @@
           linhaLonga(tx, K, local(ob, 0, 0, i * d), e.x); linhaLonga(tx, K, local(ob, 0, h, i * d), e.x);
           linhaLonga(tx, K, local(ob, i * w, 0, 0), e.z); linhaLonga(tx, K, local(ob, i * w, h, 0), e.z);
         }
-        if (K.modo === 'olho' || (K.modo === 'normal' && Math.abs(K.F[1]) > 0.02)) cs.forEach(function (q) { linhaLonga(tx, K, local(ob, q[0], 0, q[1]), [0, 1, 0]); });
+        if (K.modo === 'olho' || (K.modo === 'normal' && (Math.abs(K.F[1]) > 0.02 || ob.ip || ob.ir))) cs.forEach(function (q) { linhaLonga(tx, K, local(ob, q[0], 0, q[1]), e.y); });
         tx.stroke(); tx.restore();
       }
       tx.lineWidth = 2 * lw; tx.beginPath();
@@ -179,7 +187,7 @@
       var rr = +ob.r || 1, hh = +ob.h || 2, deit = !!ob.deitado, n = 64, k;
       var ponto = function (t, ang) { return deit ? local(ob, (t - 0.5) * hh, rr + Math.sin(ang) * rr, Math.cos(ang) * rr) : local(ob, Math.cos(ang) * rr, t * hh, Math.sin(ang) * rr); };
       var boca = function (t) { var prim = true; for (k = 0; k <= n; k++) { var q = proj(K, ponto(t, k / n * Math.PI * 2)); if (!q) { prim = true; continue; } if (prim) { tx.moveTo(q.x, q.y); prim = false; } else tx.lineTo(q.x, q.y); } };
-      var A = deit ? e.x : [0, 1, 0], C0 = deit ? local(ob, -hh / 2, rr, 0) : local(ob, 0, 0, 0), C1 = [C0[0] + A[0] * hh, C0[1] + A[1] * hh, C0[2] + A[2] * hh];
+      var A = deit ? e.x : e.y, C0 = deit ? local(ob, -hh / 2, rr, 0) : local(ob, 0, 0, 0), C1 = [C0[0] + A[0] * hh, C0[1] + A[1] * hh, C0[2] + A[2] * hh];
       if (guiasOn && ob.guias) { tx.save(); tx.globalAlpha *= 0.35; tx.lineWidth = lw; tx.beginPath(); linhaLonga(tx, K, C0, A); for (k = 0; k < 4; k++) linhaLonga(tx, K, ponto(0, k * Math.PI / 2), A); tx.stroke(); tx.restore(); }
       tx.lineWidth = 2 * lw; tx.beginPath(); boca(0); boca(1);
       var Vw = K.modo === 'iso' ? [-K.F[0], -K.F[1], -K.F[2]] : [K.pos[0] - (C0[0] + C1[0]) / 2, K.pos[1] - (C0[1] + C1[1]) / 2, K.pos[2] - (C0[2] + C1[2]) / 2];
@@ -246,7 +254,7 @@
     tx.save(); tx.globalAlpha = 1;
     o.lista.forEach(function (ob, i) {
       if (ob.on === false || ob.tipo !== 'caixa' || K.modo === 'iso') return;
-      var e = eixos(ob), vs = [e.x, e.z]; if (Math.abs(K.F[1]) > 0.02) vs.push([0, 1, 0]);
+      var e = eixos(ob), vs = [e.x, e.z]; if (Math.abs(K.F[1]) > 0.02 || ob.ip || ob.ir) vs.push(e.y);
       vs.forEach(function (v) {
         [v, [-v[0], -v[1], -v[2]]].slice(0, K.modo === 'olho' ? 2 : 1).forEach(function (vv) {
           var p = pontoFuga(K, vv); if (!p || !isFinite(p.x) || Math.abs(p.x) > 1e5 || Math.abs(p.y) > 1e5) return;
@@ -326,6 +334,68 @@
     api.msg(n === 1 ? '1 ponto: a caixa de frente para a câmera.' : n === 2 ? '2 pontos: a caixa girada.' : '3 pontos: a câmera olhando para baixo (Inclinação).');
   }
 
+
+  /* 28/12 (Lucas: "não se encaixa nos pontos já estabelecidos"): monta a câmera dos Objetos 3D a partir dos pontos de
+   * fuga do módulo Perspectiva, para as caixas caírem nos mesmos pontos. 1 ponto: caixa de frente, a lente no ponto.
+   * 2 pontos: horizonte, giro e lente pela distância dos pontos (f² = −da·db em volta do centro). 3 pontos: o centro
+   * da lente é o ortocentro do triângulo e a inclinação sai do 3º ponto. */
+  var R2G = 180 / Math.PI;
+  function nrm(v) { var n = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0] / n, v[1] / n, v[2] / n]; }
+  function cameraDosPontos(pts, D, focoAtual) {
+    if (!pts || !pts.length) return null;
+    var P = pts.map(function (p) { return { x: p.x * D.w, y: p.y * D.h }; }), a = P[0], b = P[1], c = P[2], cx = D.w / 2;
+    var r = { cx: cx, py: a.y, f: focoAtual, incl: 0, giro: 0, dir: [0, 0, 1] };
+    if (!b) { r.cx = a.x; return r; }
+    r.giro = Math.atan2(b.y - a.y, b.x - a.x) * R2G; if (r.giro > 90) r.giro -= 180; if (r.giro < -90) r.giro += 180;
+    if (c) {   // ortocentro: interseção das alturas por a e por b
+      var abx = b.x - a.x, aby = b.y - a.y, bcx = c.x - b.x, bcy = c.y - b.y;
+      /* (p − a)·(c − b) = 0 e (p − b)·(c − a) = 0 */
+      var A1 = bcx, B1 = bcy, C1 = bcx * a.x + bcy * a.y, A2 = c.x - a.x, B2 = c.y - a.y, C2 = A2 * b.x + B2 * b.y, det = A1 * B2 - A2 * B1;
+      if (Math.abs(det) > 1e-6) {
+        var px = (C1 * B2 - C2 * B1) / det, py = (A1 * C2 - A2 * C1) / det, f2 = -((a.x - px) * (b.x - px) + (a.y - py) * (b.y - py));
+        if (f2 > 1) {
+          var f = Math.sqrt(f2), d1 = nrm([a.x - px, -(a.y - py), f]), d2 = nrm([b.x - px, -(b.y - py), f]);
+          var up = nrm([d1[1] * d2[2] - d1[2] * d2[1], d1[2] * d2[0] - d1[0] * d2[2], d1[0] * d2[1] - d1[1] * d2[0]]);
+          if (up[1] < 0) up = [-up[0], -up[1], -up[2]];
+          return { cx: px, py: py, f: f, incl: Math.asin(Math.max(-1, Math.min(1, -up[2]))) * R2G, giro: Math.atan2(up[0], up[1]) * R2G, dir: d1, tres: true };
+        }
+      }
+    }
+    /* 2 pontos: o pé do centro no horizonte e a distância (com sinal) de cada ponto até ele */
+    var L = Math.hypot(b.x - a.x, b.y - a.y) || 1, ux = (b.x - a.x) / L, uy = (b.y - a.y) / L;
+    var t = ((cx - a.x) * ux + (D.h / 2 - a.y) * uy), fx = a.x + ux * t, fy = a.y + uy * t, da = -t, db = L - t;
+    if (-da * db <= 1) { t = L / 2; fx = a.x + ux * t; fy = a.y + uy * t; da = -t; db = t; r.meio = true; }   // os dois do mesmo lado: a lente vai para o meio deles
+    r.cx = fx; r.py = fy; r.f = Math.sqrt(-da * db); r.dir = nrm([da, 0, r.f]);
+    return r;
+  }
+  function seguePontos(api, avisa) {
+    var D = api.D(); if (!D) return false;
+    var po = api.opcoes('persp', { pts: [] }), o = api.opcoes('perspObj', PADRAO);
+    var r = cameraDosPontos(po.pts, D, Math.max(0.15, (+o.cam.foco || 100) / 100) * D.h);
+    if (!r) { if (avisa) api.msg('Ponha os pontos de fuga em Perspectiva (pontos de fuga) primeiro.'); return false; }
+    var c = o.cam; c.modo = 'normal';
+    c.foco = Math.round(Math.max(15, Math.min(800, r.f / D.h * 100)) * 10) / 10;
+    c.cx = Math.round(r.cx / D.w * 1000) / 10; c.hor = Math.round(r.py / D.h * 1000) / 10;
+    c.incl = Math.round(Math.max(-80, Math.min(80, r.incl)) * 10) / 10; c.giro = Math.round(Math.max(-60, Math.min(60, r.giro)) * 10) / 10;
+    /* direção da caixa: a do 1º ponto, levada da câmera para o mundo */
+    var K = camDe(o, D), d = r.dir, ux = d[0] * K.cg - d[1] * K.sg, uy = d[0] * K.sg + d[1] * K.cg;
+    var wv = [ux * K.R[0] + uy * K.U[0] + d[2] * K.F[0], ux * K.R[1] + uy * K.U[1] + d[2] * K.F[1], ux * K.R[2] + uy * K.U[2] + d[2] * K.F[2]];
+    var yaw = po.pts.length === 1 ? 0 : Math.atan2(wv[2], wv[0]) * R2G;
+    o.lista.forEach(function (bx) { if (bx.tipo === 'caixa' || bx.tipo === 'grade') { var k = Math.round(((+bx.yaw || 0) - (o._yawBase || 0)) / 90) * 90; bx.yaw = Math.round((yaw + k) * 10) / 10; } });
+    o._yawBase = yaw; o.on = true;
+    if (avisa) api.msg('Objetos 3D encaixados nos ' + po.pts.length + ' ponto(s) de fuga' + (r.meio ? ' (os dois pontos estão do mesmo lado: a lente foi para o meio deles).' : '.'));
+    return true;
+  }
+  function segueAgora(api) { var o = api.opcoes('perspObj', PADRAO), po = api.opcoes('persp', { pts: [] }); return o.segue !== false && !!(po.pts && po.pts.length); }
+  var ultPts = '';
+  setInterval(function () {
+    var api = window.EizouExtras && window.EizouExtras.api; if (!api || !api.D || !api.D()) return;
+    var o = api.opcoes('perspObj', PADRAO); if (o.segue === false) { ultPts = ''; return; }   // ligado por padrão
+    var k = JSON.stringify(api.opcoes('persp', { pts: [] }).pts || []) + api.D().w + 'x' + api.D().h;
+    if (k === ultPts) return; ultPts = k;
+    if (seguePontos(api, false)) { api.desenha(); sinc(api); }
+  }, 250);
+
   /* ---------- painel ---------- */
   var ui = {};
   function lista(api) {
@@ -336,13 +406,22 @@
         '<span data-s="' + i + '" style="flex:1;cursor:pointer">' + TIPOS[b.tipo] + ' ' + (i + 1) + '</span>' +
         (b.tipo === 'cilindro' ? '<label class="chk" title="Eixo no chão (cano, tronco caído) em vez de em pé"><input type="checkbox" data-dt="' + i + '"' + (b.deitado ? ' checked' : '') + '>deitado</label>' : '') +
         (b.tipo === 'caixa' || b.tipo === 'cilindro' ? '<label class="chk" title="Retas até os pontos de fuga"><input type="checkbox" data-g="' + i + '"' + (b.guias ? ' checked' : '') + '>fuga</label>' : '') +
-        '<label class="chk" title="Mostrar"><input type="checkbox" data-o="' + i + '"' + (b.on !== false ? ' checked' : '') + '>👁</label>' +
+        '<label class="chk" title="Mostrar"><input type="checkbox" data-o="' + i + '"' + (b.on !== false ? ' checked' : '') + '><svg viewBox="0 0 24 24" style="width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></label>' +
         '<button data-x="' + i + '" title="Apagar" style="padding:0 5px">✕</button></div>';
     }).join('') : '<div style="opacity:.7">Nenhum objeto. Use os botões acima ou o clique duplo no chão (em Ajustar).</div>';
+    /* 28/12 (Lucas: subir/descer e tiltar cada objeto): controles do objeto escolhido */
+    var b = o.lista[o.sel], box = ui.el.querySelector('.poSel');
+    if (!box) { box = document.createElement('div'); box.className = 'poSel'; L.parentNode.insertBefore(box, L.nextSibling); }
+    if (!b) { box.innerHTML = ''; return; }
+    var lin = function (rot, k, min, max, passo, v, un) { return '<label title="' + rot + ' do objeto escolhido">' + rot + ' <input type="range" min="' + min + '" max="' + max + '" step="' + passo + '" data-ob="' + k + '" value="' + v + '"><span>' + (Math.round(v * 10) / 10) + un + '</span></label>'; };
+    box.innerHTML = '<div style="font-size:11px;opacity:.75;margin-top:4px">' + TIPOS[b.tipo] + ' ' + (o.sel + 1) + ' (escolhido)</div>' +
+      lin('Altura do chão', 'y', -5, 30, 0.1, +b.y || 0, ' m') + lin('Inclinar', 'ip', -90, 90, 1, +b.ip || 0, '°') + lin('Tombar', 'ir', -90, 90, 1, +b.ir || 0, '°') +
+      '<div style="display:flex;gap:4px"><button data-ob0="1" title="Volta para o chão, sem inclinação">No chão, reto</button></div>';
   }
   function painel(el, api) {
     el.insertAdjacentHTML('beforeend',
-      '<div style="display:flex;gap:4px;flex-wrap:wrap"><button data-p="1">1 ponto</button><button data-p="2">2 pontos</button><button data-p="3">3 pontos</button></div>' +
+      '<label class="chk" title="A câmera dos objetos usa os pontos de fuga da seção Perspectiva e acompanha quando eles mudam"><input type="checkbox" data-t="segue"> Usar os pontos de fuga da Perspectiva</label>' +
+      '<div class="poPresets" style="display:flex;gap:4px;flex-wrap:wrap"><button data-p="1">1 ponto</button><button data-p="2">2 pontos</button><button data-p="3">3 pontos</button></div>' +
       '<label>Câmera <select data-k="modo"><option value="normal">normal</option><option value="olho">olho de peixe</option><option value="iso">isométrica</option></select></label>' +
       '<label title="Onde fica o horizonte na tela">Horizonte <input type="range" min="-20" max="120" data-k="hor"></label>' +
       '<label title="Lente: menor = grande angular (distorce mais); maior = teleobjetiva (quase sem fuga)">Lente <input type="range" min="25" max="400" data-k="foco"></label>' +
@@ -358,8 +437,10 @@
     el.addEventListener('input', function (e) {
       var t = e.target, o = api.opcoes('perspObj', PADRAO);
       if (t.dataset.k) { if (t.dataset.k === 'alt10') o.cam.alt = +t.value / 10; else o.cam[t.dataset.k] = t.type === 'range' ? +t.value : t.value; api.mudou(); return; }
+      if (t.dataset.t === 'segue') { o.segue = t.checked; ultPts = ''; if (t.checked) seguePontos(api, true); api.mudou(); sinc(api); return; }
       if (t.dataset.t) { o[t.dataset.t] = t.type === 'checkbox' ? t.checked : +t.value; api.mudou(); return; }
       if (t.dataset.c != null) { var b = o.lista[+t.dataset.c]; if (b) { b.cor = t.value; api.desenha(); } }
+      if (t.dataset.ob && o.lista[o.sel]) { o.lista[o.sel][t.dataset.ob] = +t.value; var sp = t.nextElementSibling; if (sp) sp.textContent = (Math.round(+t.value * 10) / 10) + (t.dataset.ob === 'y' ? ' m' : '°'); api.mudou(); }
     });
     el.addEventListener('change', function (e) {
       var t = e.target, o = api.opcoes('perspObj', PADRAO);
@@ -375,12 +456,16 @@
       if (t.dataset.s != null) { o.sel = +t.dataset.s; api.mudou(); lista(api); }
       if (t.dataset.x != null) { o.lista.splice(+t.dataset.x, 1); o.sel = Math.min(o.sel, o.lista.length - 1); api.mudou(); lista(api); }
       if (t.dataset.a === 'editar') modoEditar(api, !editando);
+      if (t.dataset.ob0 && o.lista[o.sel]) { var s0 = o.lista[o.sel]; s0.y = 0; s0.ip = 0; s0.ir = 0; api.mudou(); lista(api); }
     });
   }
   function sinc(api) {
     if (!ui.el) return; var o = api.opcoes('perspObj', PADRAO), c = o.cam;
     [].forEach.call(ui.el.querySelectorAll('[data-k]'), function (i) { i.value = i.dataset.k === 'alt10' ? Math.round((+c.alt || 1.6) * 10) : c[i.dataset.k]; i.disabled = c.modo === 'iso' && /incl|alt10|foco/.test(i.dataset.k); });
     [].forEach.call(ui.el.querySelectorAll('[data-t]'), function (i) { var v = o[i.dataset.t]; if (i.type === 'checkbox') i.checked = v !== false; else i.value = v; });
+    /* seguindo os pontos: a câmera vem deles, então os ajustes dela ficam travados */
+    [].forEach.call(ui.el.querySelectorAll('[data-k]'), function (i) { if (segueAgora(api) && /hor|foco|incl|giro|modo/.test(i.dataset.k)) i.disabled = true; });
+    var pr = ui.el.querySelector('.poPresets'); if (pr) pr.style.display = segueAgora(api) ? 'none' : 'flex';
     var s = ui.el.querySelector('[data-v=alt]'); if (s) s.textContent = ' ' + (+c.alt || 1.6).toFixed(1) + ' m';
     lista(api);
   }
@@ -400,6 +485,6 @@
       add('Perspectiva: pôr uma pessoa (altura)', function () { adiciona(api, 'pessoa'); });
       add('Ajustar os objetos de perspectiva', function () { modoEditar(api, true); });
     },
-    _t: { camDe: camDe, proj: proj, raio: raio, noPlano: noPlano, naVertical: naVertical, pontoFuga: pontoFuga, local: local, novo: novo, PADRAO: PADRAO }
+    _t: { cameraDosPontos: cameraDosPontos, camDe: camDe, proj: proj, raio: raio, noPlano: noPlano, naVertical: naVertical, pontoFuga: pontoFuga, local: local, novo: novo, PADRAO: PADRAO }
   });
 })();

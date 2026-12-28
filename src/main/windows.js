@@ -780,10 +780,10 @@ function openLeitorFlutuante() {
   const manda = () => { try { if (_leitor && !_leitor.isDestroyed()) _leitor.webContents.send('leitor:flutuarJa'); } catch (e) { require('./utils/aviso-erro').avisa('windows:leitor-flutua', e); } };
   if (jaAberto) manda(); else if (_leitor) _leitor.webContents.once('did-finish-load', () => setTimeout(manda, 300));
 }
-function openLeitor(serie, vol) {
+function openLeitor(serie, vol, pagina) {   // pagina (28/12): abrir o PDF nessa página (dicas do Eizou)
   if (_leitor && !_leitor.isDestroyed()) {
     _leitor.show(); _leitor.focus();
-    if (serie) _leitor.webContents.send('open-request', { serie: String(serie), vol: vol || null });
+    if (serie) _leitor.webContents.send('open-request', { serie: String(serie), vol: vol || null, page: +pagina || 0 });
     return;
   }
   _leitor = new BrowserWindow({
@@ -797,7 +797,7 @@ function openLeitor(serie, vol) {
   try { require('./features/leitor-pdf').setWindow(_leitor); } catch (e) { _avisaErro('windows:797', e); }
   _leitor.loadFile(_rendererFile(path.join('leitor', 'index.html')));
   if (serie) _leitor.webContents.once('did-finish-load', () => {
-    if (_leitor && !_leitor.isDestroyed()) _leitor.webContents.send('open-request', { serie: String(serie), vol: vol || null });
+    if (_leitor && !_leitor.isDestroyed()) _leitor.webContents.send('open-request', { serie: String(serie), vol: vol || null, page: +pagina || 0 });
   });
 }
 

@@ -14,12 +14,15 @@
     if (ERR[m.id] >= 3) return padrao;
     try { return fn(); } catch (e) { ERR[m.id] = (ERR[m.id] || 0) + 1; console.warn('[mural ' + m.id + ']', e && e.message); if (ERR[m.id] === 3 && api()) api().toast('A função “' + m.nome + '” deu erro e ficou desligada até reabrir o mural.'); return padrao; }
   }
+  /* 28/12 (remake): ícones de linha para os botões dos módulos (pelo id ou pelo nome); sem ícone aqui, fica o emoji do módulo */
+  var ICONES = {"bDesenho": "<path d=\"m15 5 4 4L8 20H4v-4z\"/><path d=\"m13 7 4 4\"/>", "bGrafo": "<circle cx=\"6\" cy=\"6\" r=\"2.5\"/><circle cx=\"18\" cy=\"8\" r=\"2.5\"/><circle cx=\"9\" cy=\"18\" r=\"2.5\"/><path d=\"M8.2 7.2 16 7.6M7 8.5l1.5 7M16.5 10l-5.6 6.4\"/>", "bMapa": "<path d=\"M9 4 3 6v14l6-2 6 2 6-2V4l-6 2z\"/><path d=\"M9 4v14M15 6v14\"/>", "bVisoes": "<rect x=\"3\" y=\"4\" width=\"18\" height=\"16\" rx=\"2\"/><path d=\"M9 4v16M15 4v16\"/>", "Página": "<path d=\"M6 3h9l4 4v14H6z\"/><path d=\"M14 3v5h5\"/>", "Tabela": "<rect x=\"3\" y=\"4\" width=\"18\" height=\"16\" rx=\"2\"/><path d=\"M3 10h18M3 15h18M10 4v16\"/>", "mais": "<circle cx=\"5\" cy=\"12\" r=\"1.3\"/><circle cx=\"12\" cy=\"12\" r=\"1.3\"/><circle cx=\"19\" cy=\"12\" r=\"1.3\"/>"};
   var nav = null;
   /* (28/12, o Lucas: a barra da esquerda ganhou barra de rolagem) os botões dos módulos com mais:true vão para um
    * "⋯ Mais" que abre ao lado; só o Desenhar fica direto na barra */
   var mais = null, maisL = [];
   function botao(m, b) {
-    var e = document.createElement('button'); if (b.id) e.id = b.id; e.title = b.title || b.nome; e.innerHTML = '<span></span>'; e.firstChild.textContent = b.ico; e.appendChild(document.createTextNode(b.nome));
+    var e = document.createElement('button'); if (b.id) e.id = b.id; e.title = b.title || b.nome; e.innerHTML = '<span></span>'; var ic = ICONES[b.id] || ICONES[b.nome];
+    if (ic) e.firstChild.innerHTML = '<svg class="ifr" viewBox="0 0 24 24" aria-hidden="true">' + ic + '</svg>'; else e.firstChild.textContent = b.ico; e.appendChild(document.createTextNode(b.nome));
     e.onclick = function (ev) { var p = document.getElementById('mxMais'); if (p) p.remove(); prot(m, function () { b.fn(ev, e); }); };
     return e;
   }
@@ -36,7 +39,7 @@
     m.botoes.forEach(function (b) {
       if (!b.mais) { var e = botao(m, b); if (mais) nav.insertBefore(e, mais); else nav.appendChild(e); return; }
       maisL.push({ m: m, b: b });
-      if (!mais) { mais = document.createElement('button'); mais.id = 'bMxMais'; mais.title = 'Mais cartões e ferramentas (página, tabela, minimapa…)'; mais.innerHTML = '<span>⋯</span>Mais'; mais.onclick = abreMais; nav.appendChild(mais); }
+      if (!mais) { mais = document.createElement('button'); mais.id = 'bMxMais'; mais.title = 'Mais cartões e ferramentas (página, tabela, minimapa…)'; mais.innerHTML = '<span><svg class="ifr" viewBox="0 0 24 24" aria-hidden="true">' + ICONES.mais + '</svg></span>Mais'; mais.onclick = abreMais; nav.appendChild(mais); }
     });
   }
   window.MuralExtras = {

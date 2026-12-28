@@ -16,3 +16,5 @@ run-stdout.txt
 backups-codigo/
 # avisos do Claude para o Du-Du ("terminei X"): o Du-Du lê e apaga
 .avisos-claude/
+# copia da ultima versao publicada (git worktree) para voltar se algo quebrar (features/versao-estavel.js)
+.estavel/

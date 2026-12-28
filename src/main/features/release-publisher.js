@@ -385,6 +385,8 @@ function notificar(mensagem, humor) {
  * @returns {Promise<{ msg: string, humor: string, error?: string }>}
  */
 async function publicar(descricao) {
+  /* 28/12: rodando pela cópia estável (.estavel) não publica: ela é só a versão antiga para usar enquanto a nova quebra */
+  try { if (require('./versao-estavel').rodandoEstavel()) return { error: 'Você está na versão publicada (estável). Volte para a versão nova antes de publicar.', humor: 'erro' }; } catch (e) { console.error('[publicar] estável:', e && e.message); }
   // 1. Verificar ambiente
   if (!isDevEnvironment()) {
     return {
@@ -460,6 +462,7 @@ async function publicar(descricao) {
       _etapa(resultado.sucesso ? 'pronto' : 'erro', { msg: resultado.sucesso ? '' : (resultado.erro || 'o instalador não compilou') });
       if (resultado.sucesso) {
         notificar(`Atualização v${resultado.versao} publicada no GitHub!`, 'feliz');
+        try { require('./versao-estavel').guardar(); } catch (e) { console.error('[publicar] versão estável:', e && e.message); }   // a publicada vira a cópia estável
       } else {
         const erro = resultado.erro || 'Falha ao compilar o instalador';
         notificar(`Erro ao publicar v${resultado.versao}: ${erro}`, 'erro');

@@ -6,6 +6,7 @@
 <!-- Mural do Du-Du (o "mural": Projetos fase 2, 27/12; nome escolhido em 27/12 — pendurar ideias e imagens). Tela infinita de cartões ligada aos Projetos e ao diário.
      Inspirado no jeito de usar de murais visuais (pedido do amigo W), com visual e nome próprios. -->
 <link rel="stylesheet" href="estilos.css">
+<link rel="stylesheet" href="shared/base.css"><!-- componentes comuns (28/12, remake) -->
 <script src="estilos.js"></script>
 <script src="shared/pergunta.js"></script>
 <style>
@@ -28,6 +29,8 @@ header .acoes button,#zoom button{border:1px solid var(--bd);background:var(--pn
 nav#ferr{position:fixed;left:0;top:0;bottom:0;width:68px;padding:64px 6px 10px;display:flex;flex-direction:column;gap:4px;background:var(--pn);border-right:1px solid var(--bd);z-index:31;overflow:auto}
 nav#ferr button{border:0;background:none;border-radius:10px;padding:6px 2px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:10.5px;color:var(--mu)}
 nav#ferr button span{font-size:21px;line-height:1.1}
+.imn{display:inline-grid;place-items:center;width:16px;margin-right:6px;vertical-align:-3px}.imn svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.ifr{width:22px;height:22px;display:block;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}   /* 28/12 (remake): ícones de linha, pedido do Lucas ("a tela mais calma") */
 nav#ferr button:hover,nav#ferr button.on{background:color-mix(in srgb,var(--ac) 14%,transparent);color:var(--tx)}
 nav#ferr hr{border:0;border-top:1px solid var(--bd);margin:4px 6px;width:auto}
 #palco{position:fixed;left:68px;top:54px;right:0;bottom:0;overflow:hidden;background-image:radial-gradient(var(--grade) 1.2px,transparent 1.2px);cursor:var(--cur-n,default)}
@@ -139,18 +142,18 @@ svg#fios text{font-size:12px;fill:var(--mu);paint-order:stroke;stroke:var(--bg);
   <div class="acoes"><button id="bGuia" title="Como usar o Mural (mini guia)">?</button><button id="bMod" title="Começar com um modelo pronto">Modelos</button><button id="bMurais" title="Seus murais (pastas dos projetos)">Murais</button><button id="bPrSend" title="Abre um PureRef com as imagens escolhidas do mural (ou todas, se nada estiver escolhido)">→ PureRef</button><button id="bExp" title="Salvar o que está na tela como imagem (Imagens › Du-Du Murais)">Exportar</button></div>
 </header>
 <nav id="ferr">
-  <button data-novo="nota" title="Nota (ou clique duas vezes num lugar vazio)"><span>📝</span>Nota</button>
-  <button data-novo="tarefas" title="Lista de tarefas"><span>☑️</span>Tarefas</button>
-  <button data-novo="titulo" title="Título grande para separar áreas"><span>🔠</span>Título</button>
-  <button data-novo="link" title="Link de um site"><span>🔗</span>Link</button>
-  <button data-novo="coluna" title="Coluna: arraste cartões para dentro"><span>🗂️</span>Coluna</button>
-  <button data-novo="mural" title="Um mural dentro desta (clique duas vezes para entrar)"><span><img src="dock/mural.svg" alt="" style="width:24px;height:24px"></span>Mural</button>
-  <button data-novo="cor" title="Amostra de cor"><span>🎨</span>Cor</button>
-  <button id="bSeta" title="Seta: clique num cartão e depois em outro (Esc sai)"><span>↗️</span>Seta</button>
+  <button data-novo="nota" title="Nota (ou clique duas vezes num lugar vazio)"><span><svg class="ifr" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 12h7M9 16h5"/></svg></span>Nota</button>
+  <button data-novo="tarefas" title="Lista de tarefas"><span><svg class="ifr" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="m8 12 3 3 5-6"/></svg></span>Tarefas</button>
+  <button data-novo="titulo" title="Título grande para separar áreas"><span><svg class="ifr" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6V4h14v2M12 4v16M9 20h6"/></svg></span>Título</button>
+  <button data-novo="link" title="Link de um site"><span><svg class="ifr" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg></span>Link</button>
+  <button data-novo="coluna" title="Coluna: arraste cartões para dentro"><span><svg class="ifr" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="7" height="16" rx="2"/><rect x="13" y="4" width="7" height="10" rx="2"/></svg></span>Coluna</button>
+  <button data-novo="mural" title="Um mural dentro desta (clique duas vezes para entrar)"><span><svg class="ifr" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><rect x="7" y="8" width="5" height="4" rx="1"/><rect x="13" y="10" width="4" height="6" rx="1"/></svg></span>Mural</button>
+  <button data-novo="cor" title="Amostra de cor"><span><svg class="ifr" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.6-.9 1.2-1.8-.4-.9.2-1.9 1.2-1.9H17a4 4 0 0 0 4-4c0-5-4-10.3-9-10.3z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10" cy="7" r="1"/><circle cx="14.5" cy="7" r="1"/></svg></span>Cor</button>
+  <button id="bSeta" title="Seta: clique num cartão e depois em outro (Esc sai)"><span><svg class="ifr" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M10 5h9v9"/></svg></span>Seta</button>
   <hr>
-  <button id="bImg" title="Imagem ou arquivo do PC (também dá para arrastar ou colar)"><span>🖼️</span>Arquivo</button>
-  <button id="bGal" title="Pegar imagens da Galeria do Du-Du"><span>🗃️</span>Galeria</button>
-  <button id="bPr" title="Pôr uma cena do PureRef (.pur) no mural: mostra a prévia e abre no PureRef"><span>🟦</span>PureRef</button>
+  <button id="bImg" title="Imagem ou arquivo do PC (também dá para arrastar ou colar)"><span><svg class="ifr" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-8 8"/></svg></span>Arquivo</button>
+  <button id="bGal" title="Pegar imagens da Galeria do Du-Du"><span><svg class="ifr" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><rect x="13" y="13" width="8" height="8" rx="2"/></svg></span>Galeria</button>
+  <button id="bPr" title="Pôr uma cena do PureRef (.pur) no mural: mostra a prévia e abre no PureRef"><span><svg class="ifr" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 9h8M8 13h5"/></svg></span>PureRef</button>
   <input type="file" id="arqIn" multiple hidden><input type="file" id="purIn" accept=".pur" multiple hidden>
 </nav>
 <div id="palco"><div id="mundo"><svg id="fios"><defs></defs></svg></div><div id="laco"></div></div>
@@ -538,6 +541,14 @@ svg#fios text{font-size:12px;fill:var(--mu);paint-order:stroke;stroke:var(--bg);
   document.addEventListener("mouseup", function(ev){ if (movendoJanela) { ev.stopPropagation(); soltaJanela(); } }, true);
   window.addEventListener("blur", soltaJanela);
   document.addEventListener("keydown", function(ev){ if (ev.key === "Alt") ev.preventDefault(); });   // Alt sozinho não abre menu
+  /* 28/12 (remake, "a tela mais calma"): itens de menu com ícone de linha no lugar do emoji do começo do nome */
+  var ICO_MENU = [[/coment/i, '<path d="M4 5h16v11H9l-5 4z"/>'], [/propriedade/i, '<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.3"/>'], [/onde isso|voltar a ser/i, '<path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/>'],
+    [/tocar|v[ií]deo/i, '<path d="M7 5v14l11-7z"/>'], [/repetir/i, '<path d="M17 2l3 3-3 3"/><path d="M4 11V9a4 4 0 0 1 4-4h12M7 22l-3-3 3-3"/><path d="M20 13v2a4 4 0 0 1-4 4H4"/>'], [/./, '<path d="M5 12h14M13 6l6 6-6 6"/>']];
+  function nomeMenu(b, nome){
+    var t = String(nome || '').replace(/^[^\p{L}\p{N}]+/u, '').trim(), ic = ICO_MENU.find(function(x){ return x[0].test(t); });
+    var s = document.createElement('span'); s.className = 'imn'; s.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + ic[1] + '</svg>';
+    var w = el("b", null, ""); w.appendChild(s); w.appendChild(document.createTextNode(t)); b.appendChild(w);
+  }
   palco.addEventListener("contextmenu", function(ev){ ev.preventDefault();
     if (dirDown && (dirDown.pegou || Math.abs(ev.clientX - dirDown.x) + Math.abs(ev.clientY - dirDown.y) > 6)) { dirDown = null; return; } dirDown = null;
     var cEl = ev.target.closest(".c"), c = cEl && porId(cEl.dataset.id);
@@ -548,11 +559,11 @@ svg#fios text{font-size:12px;fill:var(--mu);paint-order:stroke;stroke:var(--bg);
     if (semPonte && !ext.length) return;
     (semPonte ? Promise.resolve(null) : window.api.ponte.destinos("nebulosa")).then(function(L){
       fechaPops(); var p = el("div", "pop"); p.style.left = Math.min(ev.clientX, innerWidth - 260) + "px"; p.style.top = Math.min(ev.clientY, innerHeight - 300) + "px"; document.body.appendChild(p);
-      ext.forEach(function(x){ var b = el("button", "mod"); b.appendChild(el("b", null, x.nome)); if (x.desc) b.appendChild(el("small", null, x.desc)); b.onclick = function(){ fechaPops(); x.fn(); }; p.appendChild(b); });
+      ext.forEach(function(x){ var b = el("button", "mod"); nomeMenu(b, x.nome); if (x.desc) b.appendChild(el("small", null, x.desc)); b.onclick = function(){ fechaPops(); x.fn(); }; p.appendChild(b); });
       setTimeout(function(){ document.addEventListener("mousedown", function fora(e2){ if (!p.contains(e2.target)) { p.remove(); document.removeEventListener("mousedown", fora); } }); }, 0);
       if (!L) return;
       p.appendChild(el("h4", null, "Mandar para…"));
-      (L || []).forEach(function(d){ var b = el("button", "mod"); b.appendChild(el("b", null, d.ico + " " + d.grupo)); b.appendChild(el("small", null, d.nome));
+      (L || []).forEach(function(d){ var b = el("button", "mod"); nomeMenu(b, d.grupo); b.appendChild(el("small", null, d.nome));
         b.onclick = function(){ fechaPops(); window.api.ponte.mandar(d.id, itemDoCartao(c)).then(function(r){ toast((r && r.msg) || "Pronto."); }).catch(function(){ toast("Não deu para mandar agora."); }); };
         p.appendChild(b); });
     }).catch(function(){ toast("Não deu para abrir o menu."); });
@@ -789,5 +800,6 @@ svg#fios text{font-size:12px;fill:var(--mu);paint-order:stroke;stroke:var(--bg);
 <script src="mural/tabela.js"></script>
 <script src="mural/exportar.js"></script>
 <script src="mural/grafo.js"></script>
+<script src="mural/notion.js"></script><!-- funções do Notion (propriedades, visões, [[links]], menu "/"): apagar esta linha tira tudo -->
 </body>
 </html>

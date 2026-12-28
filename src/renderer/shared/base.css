@@ -1,0 +1,61 @@
+/* Base comum das janelas do Du-Du (28/12, remake da interface).
+ * Camada 1 (primitivas) = as cores de cada estilo, que já existem (--bg, --pn, --bd, --tx, --mu, --ac, --er; nas janelas
+ * que seguem a barra elas vêm do estilo em estilos.css). Camada 2 (semântica) = os nomes abaixo, que os componentes
+ * usam. Uma janela nova só precisa ter as primitivas; os componentes (classes du-*) são iguais em todas.
+ * Regras de calma: um destaque por tela (só .du-btn.pri usa a cor de destaque cheia), texto secundário apagado, ícones
+ * do mesmo tamanho, poucas bordas, foco visível pelo teclado, sem animação para quem pede menos movimento. */
+:root{
+  --du-sup:var(--pn,#fff);--du-sup2:color-mix(in srgb,var(--du-sup) 92%,var(--du-txt));--du-fundo:var(--bg,#f4f4f2);
+  --du-txt:var(--tx,#1f1e1d);--du-txt2:var(--mu,#7d7a73);--du-borda:var(--bd,rgba(0,0,0,.13));
+  --du-destaque:var(--ac,#d97757);--du-perigo:var(--er,#c0302a);--du-sel:color-mix(in srgb,var(--du-destaque) 16%,transparent);
+  --du-e1:4px;--du-e2:8px;--du-e3:12px;--du-e4:16px;
+  --du-f1:11px;--du-f2:12px;--du-f3:13px;--du-f4:15px;
+  --du-r1:6px;--du-r2:10px;--du-r3:14px;
+  --du-sombra1:0 1px 3px rgba(0,0,0,.10);--du-sombra2:0 10px 30px rgba(0,0,0,.22);
+  --du-rapido:.12s;--du-medio:.2s;--du-ico:16px}
+/* botões */
+.du-btn{display:inline-flex;align-items:center;justify-content:center;gap:var(--du-e1);min-height:28px;padding:0 var(--du-e3);border:1px solid var(--du-borda);border-radius:var(--du-r1);
+  background:var(--du-sup);color:var(--du-txt);font:inherit;font-size:var(--du-f3);cursor:var(--cur-p,pointer);transition:background var(--du-rapido),border-color var(--du-rapido)}
+.du-btn:hover{background:var(--du-sup2)}
+.du-btn.pri{background:var(--du-destaque);border-color:var(--du-destaque);color:#fff}
+.du-btn.pri:hover{filter:brightness(1.07)}
+.du-btn.perigo{color:var(--du-perigo)}
+.du-btn.ico{width:28px;padding:0;border-color:transparent;background:transparent}
+.du-btn.ico:hover{background:var(--du-sel)}
+.du-btn.on{background:var(--du-sel);border-color:color-mix(in srgb,var(--du-destaque) 45%,transparent)}
+.du-btn svg{width:var(--du-ico);height:var(--du-ico);fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.du-btn:disabled{opacity:.45;cursor:var(--cur-x,not-allowed)}
+/* campos */
+.du-campo{box-sizing:border-box;min-height:28px;padding:0 var(--du-e2);border:1px solid var(--du-borda);border-radius:var(--du-r1);background:var(--du-sup);color:var(--du-txt);font:inherit;font-size:var(--du-f3)}
+.du-campo::placeholder{color:var(--du-txt2)}
+select.du-campo{padding-right:var(--du-e1)}
+/* abas */
+.du-abas{display:flex;gap:2px;padding:2px;border-radius:var(--du-r2);background:var(--du-sup2)}
+.du-aba{flex:1;min-height:26px;padding:0 var(--du-e3);border:0;border-radius:calc(var(--du-r2) - 2px);background:transparent;color:var(--du-txt2);font:inherit;font-size:var(--du-f3);cursor:var(--cur-p,pointer)}
+.du-aba.on{background:var(--du-sup);color:var(--du-txt);box-shadow:var(--du-sombra1)}
+/* painel flutuante, menu e janelinha */
+.du-painel{background:var(--du-sup);color:var(--du-txt);border:1px solid var(--du-borda);border-radius:var(--du-r3);box-shadow:var(--du-sombra2)}
+.du-painel-tit{display:flex;align-items:center;gap:var(--du-e2);padding:var(--du-e2) var(--du-e3);font-size:var(--du-f3);font-weight:600}
+.du-painel-tit .du-esp{flex:1}
+.du-menu{display:flex;flex-direction:column;min-width:200px;padding:var(--du-e1);background:var(--du-sup);border:1px solid var(--du-borda);border-radius:var(--du-r2);box-shadow:var(--du-sombra2)}
+.du-menu>button{display:flex;align-items:center;gap:var(--du-e2);padding:6px var(--du-e2);border:0;border-radius:var(--du-r1);background:none;color:var(--du-txt);font:inherit;font-size:var(--du-f3);text-align:left;cursor:var(--cur-p,pointer)}
+.du-menu>button:hover,.du-menu>button.sel{background:var(--du-sel)}
+.du-menu>button small{margin-left:auto;color:var(--du-txt2);font-size:var(--du-f1)}
+/* lista */
+.du-lista{display:flex;flex-direction:column}
+.du-item{display:flex;align-items:center;gap:var(--du-e2);padding:6px var(--du-e2);border-radius:var(--du-r1);cursor:var(--cur-p,pointer)}
+.du-item:hover{background:var(--du-sel)}
+.du-item small{color:var(--du-txt2)}
+/* etiqueta */
+.du-chip{display:inline-flex;align-items:center;gap:3px;max-width:100%;padding:1px 7px;border-radius:999px;background:var(--du-sup2);color:var(--du-txt2);font-size:var(--du-f1);line-height:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* estados */
+.du-vazio,.du-carregando,.du-erro{padding:var(--du-e4);text-align:center;color:var(--du-txt2);font-size:var(--du-f3)}
+.du-erro{color:var(--du-perigo)}
+.du-carregando::after{content:"";display:inline-block;width:12px;height:12px;margin-left:6px;vertical-align:-2px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:duGira .8s linear infinite}
+@keyframes duGira{to{transform:rotate(360deg)}}
+/* aviso */
+.du-toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:900;padding:8px 14px;border-radius:var(--du-r2);background:color-mix(in srgb,var(--du-txt) 90%,transparent);color:var(--du-sup);font-size:var(--du-f3);box-shadow:var(--du-sombra2)}
+.du-kbd{padding:0 4px;border:1px solid var(--du-borda);border-radius:4px;font:11px Consolas,monospace;color:var(--du-txt2)}
+/* calma */
+.du-calmo :focus-visible,.du-btn:focus-visible,.du-campo:focus-visible,.du-aba:focus-visible{outline:2px solid var(--du-destaque);outline-offset:1px}
+@media (prefers-reduced-motion:reduce){.du-btn,.du-aba,.du-carregando::after{transition:none;animation:none}}
