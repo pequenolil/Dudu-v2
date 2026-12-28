@@ -91,6 +91,7 @@ function _normaliza(e) {
     tags: Array.isArray(e.tags) ? e.tags.map(String) : [],
     fav: !!e.fav, criada: e.criada || new Date().toISOString(), t: e.t || Date.now(),
     ...(e.rapida ? { rapida: true } : {}),
+    ...(e.tituloAuto ? { tituloAuto: true, tituloLen: +e.tituloLen || 0 } : {}),
     ...(Array.isArray(e.stickers) && e.stickers.length ? { stickers: _stickers(e.stickers) } : {})
   };
 }
@@ -154,24 +155,32 @@ function _gravaJa() {
   if (_timer) { clearTimeout(_timer); _timer = null; }
   try {
     if (_sujo) {
-      if (!_fezBackup && fs.existsSync(FILE())) { try { fs.copyFileSync(FILE(), FILE().replace(/\.json$/, '.bak.json')); } catch (_e) { _avisaErro('diario:157', _e); } _fezBackup = true; }
+      if (!_fezBackup && fs.existsSync(FILE())) { try { fs.copyFileSync(FILE(), FILE().replace(/\.json$/, '.bak.json')); } catch (_e) { _avisaErro('diario:158', _e); } _fezBackup = true; }
       _gravaAtomico(FILE(), _entries); _sujo = false;
     }
     if (_sujoAuto) { _gravaAtomico(AUTOF(), _auto); _sujoAuto = false; }
   } catch (e) { console.error('[diary] não consegui gravar:', e.message); }
-  try { require('./obsidian').agenda('diario'); } catch (e) { _avisaErro('diario:162', e); }   // manda pro Obsidian, se ligado
+  try { require('./obsidian').agenda('diario'); } catch (e) { _avisaErro('diario:163', e); }   // manda pro Obsidian, se ligado
 }
 /** Todas as entradas escritas (para o Obsidian); null se o diário estiver trancado. */
 function todasEntradas() { _load(); if (_travado()) return null; return _entries.map((e) => Object.assign({}, e)); }
 function _grava() { if (!_timer) _timer = setTimeout(_gravaJa, 400); }
-try { app.on('before-quit', _gravaJa); } catch (_e) { _avisaErro('diario:167', _e); }
+try { app.on('before-quit', _gravaJa); } catch (_e) { _avisaErro('diario:168', _e); }
 
 const _travado = () => !!config.get('diary.pinHash', null) && !_desbloqueado;
 const _hash = (s) => crypto.createHash('sha256').update(String(s || '')).digest('hex');
 
 /* ---- Public API ---- */
 
-function init() { _load(); }
+function init() { _load(); try { require('./diario-titulos').init(); } catch (e) { _avisaErro('diario:175', e); } }
+/** diario-titulos: põe o nome que o Du-Du deu, se a entrada ainda não tem um título seu */
+function poeTituloAuto(id, titulo, len) {
+  _load(); if (_travado()) return false;
+  const it = _entries.find((x) => x.id === String(id)); if (!it) return false;
+  if (String(it.titulo || '').trim() && !it.tituloAuto) return false;
+  it.titulo = String(titulo).slice(0, 200); it.tituloAuto = true; it.tituloLen = +len || 0;
+  _sujo = true; _grava(); return true;
+}
 
 /* dias seguidos com entrada (contando de hoje, ou de ontem se hoje ainda não tem) */
 function _sequencia() {
@@ -233,9 +242,13 @@ function salvar(e) {
     stickers: _stickers(e.stickers)
   };
   let it = e.id ? _entries.find((x) => x.id === String(e.id)) : null;
+  /* título que o Du-Du deu (diario-titulos): a janela que estava aberta manda "" — continua o do Du-Du; escrever
+   * um título seu troca e desliga o automático */
+  if (it && it.tituloAuto) { if (!campos.titulo.trim() || campos.titulo === it.titulo) campos.titulo = it.titulo; else { delete it.tituloAuto; delete it.tituloLen; } }
   if (!it) { it = { id: Date.now().toString(36) + crypto.randomBytes(3).toString('hex'), criada: new Date().toISOString() }; _entries.push(it); }
   Object.assign(it, campos, { t: Date.now(), editada: new Date().toISOString() });
   _sujo = true; _grava();
+  try { require('./diario-titulos').agenda(it.id); } catch (err) { _avisaErro('diario:251', err); }
   return it;
 }
 
@@ -245,9 +258,10 @@ function anotarRapido(texto) {
   const t = String(texto || '').trim();
   if (!t) return null;
   const hoje = _entries.filter((e) => e.data === _today() && e.rapida).pop();
-  if (hoje) { hoje.texto = (hoje.texto + '\n' + horaK() + ' — ' + t).slice(0, 100000); hoje.t = Date.now(); _sujo = true; _grava(); return hoje; }
+  if (hoje) { hoje.texto = (hoje.texto + '\n' + horaK() + ' — ' + t).slice(0, 100000); hoje.t = Date.now(); _sujo = true; _grava(); try { require('./diario-titulos').agenda(hoje.id); } catch (err) { _avisaErro('diario:261', err); } return hoje; }
   const e = { id: Date.now().toString(36) + crypto.randomBytes(3).toString('hex'), data: _today(), titulo: '', texto: horaK() + ' — ' + t, humor: 0, tags: [], fav: false, criada: new Date().toISOString(), t: Date.now(), rapida: true };
   _entries.push(e); _sujo = true; _grava();
+  try { require('./diario-titulos').agenda(e.id); } catch (err) { _avisaErro('diario:264', err); }
   return e;
 }
 
@@ -337,7 +351,7 @@ async function resumo(data) {
       [{ role: 'user', content: 'Eventos do dia ' + dk + ':\n' + linhas }], { maxTokens: 300 });
     const txt = String(t || '').trim();
     if (txt.length > 20) return { ok: true, texto: txt, ia: true };
-  } catch (_e) { _avisaErro('diario:340', _e); }
+  } catch (_e) { _avisaErro('diario:354', _e); }
   return { ok: true, texto: _resumoLocal(L), ia: false };
 }
 
@@ -400,4 +414,4 @@ function metaApagar(id) {
   return true;
 }
 
-module.exports = { resumoDoDia, diasComRegistro, todasEntradas, doProjeto, init, estado, look, lookSet, unlock, lock, salvar, anotarRapido, apagar, listar, auto, autoSet, autoLog, pin, setPin, resumo, exportar, metas, metaSalvar, metaApagar, _gravaJa };
+module.exports = { poeTituloAuto, resumoDoDia, diasComRegistro, todasEntradas, doProjeto, init, estado, look, lookSet, unlock, lock, salvar, anotarRapido, apagar, listar, auto, autoSet, autoLog, pin, setPin, resumo, exportar, metas, metaSalvar, metaApagar, _gravaJa };

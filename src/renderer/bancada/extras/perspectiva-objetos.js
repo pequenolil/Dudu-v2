@@ -15,7 +15,7 @@
   if (!window.EizouExtras) return;
   var CORES = ['#e0533d', '#2f8fdd', '#2bb673', '#d9a21b', '#9b59d0', '#e0559b', '#18b5b5', '#7a8a99'];
   var PADRAO = { on: true, cam: { modo: 'normal', hor: 45, foco: 100, incl: 0, giro: 0, alt: 1.6 }, lista: [], sel: -1, guias: true, opac: 70 };
-  var TIPOS = { caixa: 'Caixa', circulo: 'Círculo', grade: 'Grade', pessoa: 'Pessoa' };
+  var TIPOS = { caixa: 'Caixa', cilindro: 'Cilindro', circulo: 'Círculo', grade: 'Grade', pessoa: 'Pessoa' };
   var editando = false, arr = null;
   var R = Math.PI / 180;
 
@@ -124,6 +124,7 @@
     if (tipo === 'circulo') { o.r = 1; }
     if (tipo === 'grade') { o.w = 8; o.n = 8; }
     if (tipo === 'pessoa') { o.h = 1.7; }
+    if (tipo === 'cilindro') { o.r = 1; o.h = 2; o.deitado = false; }   // 28/12: em pé (eixo vertical) ou deitado (eixo no chão)
     return o;
   }
   function desenhaObjeto(tx, K, ob, lw, guiasOn) {
@@ -173,6 +174,21 @@
       tx.lineWidth = 2 * lw; tx.beginPath(); var g = [[-W, -W], [W, -W], [W, W], [-W, W]];
       for (i = 0; i < 4; i++) linha(tx, K, local(ob, g[i][0], 0, g[i][1]), local(ob, g[(i + 1) % 4][0], 0, g[(i + 1) % 4][1]));
       tx.stroke();
+    } else if (ob.tipo === 'cilindro') {
+      /* cilindro: as duas bocas (elipses de verdade, da câmera), o meio apagado e as laterais que contornam */
+      var rr = +ob.r || 1, hh = +ob.h || 2, deit = !!ob.deitado, n = 64, k;
+      var ponto = function (t, ang) { return deit ? local(ob, (t - 0.5) * hh, rr + Math.sin(ang) * rr, Math.cos(ang) * rr) : local(ob, Math.cos(ang) * rr, t * hh, Math.sin(ang) * rr); };
+      var boca = function (t) { var prim = true; for (k = 0; k <= n; k++) { var q = proj(K, ponto(t, k / n * Math.PI * 2)); if (!q) { prim = true; continue; } if (prim) { tx.moveTo(q.x, q.y); prim = false; } else tx.lineTo(q.x, q.y); } };
+      var A = deit ? e.x : [0, 1, 0], C0 = deit ? local(ob, -hh / 2, rr, 0) : local(ob, 0, 0, 0), C1 = [C0[0] + A[0] * hh, C0[1] + A[1] * hh, C0[2] + A[2] * hh];
+      if (guiasOn && ob.guias) { tx.save(); tx.globalAlpha *= 0.35; tx.lineWidth = lw; tx.beginPath(); linhaLonga(tx, K, C0, A); for (k = 0; k < 4; k++) linhaLonga(tx, K, ponto(0, k * Math.PI / 2), A); tx.stroke(); tx.restore(); }
+      tx.lineWidth = 2 * lw; tx.beginPath(); boca(0); boca(1);
+      var Vw = K.modo === 'iso' ? [-K.F[0], -K.F[1], -K.F[2]] : [K.pos[0] - (C0[0] + C1[0]) / 2, K.pos[1] - (C0[1] + C1[1]) / 2, K.pos[2] - (C0[2] + C1[2]) / 2];
+      var S = [A[1] * Vw[2] - A[2] * Vw[1], A[2] * Vw[0] - A[0] * Vw[2], A[0] * Vw[1] - A[1] * Vw[0]], sn = Math.hypot(S[0], S[1], S[2]) || 1;
+      S = [S[0] / sn * rr, S[1] / sn * rr, S[2] / sn * rr];
+      linha(tx, K, [C0[0] + S[0], C0[1] + S[1], C0[2] + S[2]], [C1[0] + S[0], C1[1] + S[1], C1[2] + S[2]]);
+      linha(tx, K, [C0[0] - S[0], C0[1] - S[1], C0[2] - S[2]], [C1[0] - S[0], C1[1] - S[1], C1[2] - S[2]]);
+      tx.stroke();
+      tx.save(); tx.globalAlpha *= 0.35; tx.lineWidth = lw; tx.beginPath(); boca(0.5); linha(tx, K, C0, C1); for (k = 0; k < 4; k++) linha(tx, K, ponto(0, k * Math.PI / 2), ponto(1, k * Math.PI / 2)); tx.stroke(); tx.restore();
     } else if (ob.tipo === 'pessoa') {
       var H = ob.h, cab = H / 8;
       tx.lineWidth = 2 * lw; tx.beginPath();
@@ -195,6 +211,10 @@
     if (ob.tipo === 'circulo') { add('girar', local(ob, ob.r + 0.5, 0, 0)); add('tam', local(ob, ob.r, 0, ob.r)); }
     if (ob.tipo === 'grade') { add('girar', local(ob, ob.w / 2 + 0.6, 0, 0)); add('tam', local(ob, ob.w / 2, 0, ob.w / 2)); }
     if (ob.tipo === 'pessoa') add('alt', local(ob, 0, ob.h, 0));
+    if (ob.tipo === 'cilindro') {
+      if (ob.deitado) { add('girar', local(ob, ob.h / 2 + 0.6, 0, 0)); add('tam', local(ob, ob.h / 2, 0, ob.r)); }
+      else { add('tam', local(ob, ob.r, 0, 0)); add('alt', local(ob, 0, ob.h, 0)); }
+    }
     return L;
   }
 
@@ -268,6 +288,7 @@
           if (b.tipo === 'caixa') { b.w = Math.max(0.1, Math.abs(lx) * 2); b.d = ev.shiftKey ? b.w : Math.max(0.1, Math.abs(lz) * 2); }
           else if (b.tipo === 'circulo') b.r = Math.max(0.05, (Math.abs(lx) + Math.abs(lz)) / 2);
           else if (b.tipo === 'grade') b.w = Math.max(0.5, Math.max(Math.abs(lx), Math.abs(lz)) * 2);
+          else if (b.tipo === 'cilindro') { if (b.deitado) { b.h = Math.max(0.1, Math.abs(lx) * 2); b.r = Math.max(0.05, Math.abs(lz)); } else b.r = Math.max(0.05, Math.hypot(lx, lz)); }
         }
         if (arr.k === 'alt') { var hy = naVertical(K, p.x, p.y, b.X, b.Z); if (hy != null) b.h = Math.max(0.05, Math.round((hy - (+b.y || 0)) * 20) / 20); }
       }
@@ -313,7 +334,8 @@
       return '<div data-i="' + i + '" style="display:flex;align-items:center;gap:4px;padding:1px 2px;border-radius:4px;' + (i === o.sel ? 'background:rgba(127,127,127,.22)' : '') + '">' +
         '<input type="color" data-c="' + i + '" value="' + b.cor + '" style="width:18px;height:18px;padding:0;border:0;background:none">' +
         '<span data-s="' + i + '" style="flex:1;cursor:pointer">' + TIPOS[b.tipo] + ' ' + (i + 1) + '</span>' +
-        (b.tipo === 'caixa' ? '<label class="chk" title="Retas até os pontos de fuga"><input type="checkbox" data-g="' + i + '"' + (b.guias ? ' checked' : '') + '>fuga</label>' : '') +
+        (b.tipo === 'cilindro' ? '<label class="chk" title="Eixo no chão (cano, tronco caído) em vez de em pé"><input type="checkbox" data-dt="' + i + '"' + (b.deitado ? ' checked' : '') + '>deitado</label>' : '') +
+        (b.tipo === 'caixa' || b.tipo === 'cilindro' ? '<label class="chk" title="Retas até os pontos de fuga"><input type="checkbox" data-g="' + i + '"' + (b.guias ? ' checked' : '') + '>fuga</label>' : '') +
         '<label class="chk" title="Mostrar"><input type="checkbox" data-o="' + i + '"' + (b.on !== false ? ' checked' : '') + '>👁</label>' +
         '<button data-x="' + i + '" title="Apagar" style="padding:0 5px">✕</button></div>';
     }).join('') : '<div style="opacity:.7">Nenhum objeto. Use os botões acima ou o clique duplo no chão (em Ajustar).</div>';
@@ -327,7 +349,7 @@
       '<label title="Olhar para baixo (+) ou para cima (−): faz o 3º ponto de fuga">Inclinação <input type="range" min="-70" max="70" data-k="incl"></label>' +
       '<label title="Câmera inclinada para o lado">Giro <input type="range" min="-45" max="45" data-k="giro"></label>' +
       '<label title="Altura da câmera em metros: baixa = visão de minhoca, alta = de pássaro">Altura <input type="range" min="1" max="300" data-k="alt10"><span data-v="alt"></span></label>' +
-      '<div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:4px"><button data-n="caixa">＋ Caixa</button><button data-n="circulo">＋ Círculo</button><button data-n="grade">＋ Grade</button><button data-n="pessoa">＋ Pessoa</button></div>' +
+      '<div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:4px"><button data-n="caixa">＋ Caixa</button><button data-n="cilindro">＋ Cilindro</button><button data-n="circulo">＋ Círculo</button><button data-n="grade">＋ Grade</button><button data-n="pessoa">＋ Pessoa</button></div>' +
       '<div class="poLista" style="margin:4px 0;display:flex;flex-direction:column;gap:2px"></div>' +
       '<label class="chk"><input type="checkbox" data-t="on"> Mostrar</label> <label class="chk"><input type="checkbox" data-t="guias"> Retas de fuga</label>' +
       '<label>Força <input type="range" min="15" max="100" data-t="opac"></label>' +
@@ -342,6 +364,7 @@
     el.addEventListener('change', function (e) {
       var t = e.target, o = api.opcoes('perspObj', PADRAO);
       if (t.dataset.g != null) { o.lista[+t.dataset.g].guias = t.checked; api.mudou(); }
+      if (t.dataset.dt != null) { o.lista[+t.dataset.dt].deitado = t.checked; api.mudou(); }
       if (t.dataset.o != null) { o.lista[+t.dataset.o].on = t.checked; api.mudou(); }
       if (t.dataset.c != null) api.mudou();
     });
@@ -364,7 +387,7 @@
   document.addEventListener('keydown', function (e) { if (editando && e.key === 'Escape') { e.stopPropagation(); modoEditar(window.EizouExtras.api, false); } }, true);
 
   /* para o módulo "Detectar perspectiva" montar a câmera e a caixa */
-  window.PerspObjetos = { PADRAO: PADRAO, camDe: camDe, noPlano: noPlano, novo: novo, proj: proj, raio: raio, lista: function (api) { lista(api); } };
+  window.PerspObjetos = { adiciona: function (api, tipo) { adiciona(api, tipo); }, PADRAO: PADRAO, camDe: camDe, noPlano: noPlano, novo: novo, proj: proj, raio: raio, local: local, lista: function (api) { lista(api); } };
 
   window.EizouExtras.registra({
     id: 'perspObj', nome: 'Objetos de perspectiva', desc: 'Câmera (normal, olho de peixe, isométrica) com caixas, círculos, grades e pessoas — cada caixa com os próprios pontos de fuga',
@@ -372,6 +395,7 @@
     painel: painel, desenha: desenha, _sinc: function () { sinc(window.EizouExtras.api); },
     menu: function (add, api) {
       add('Perspectiva: pôr uma caixa', function () { adiciona(api, 'caixa'); });
+      add('Perspectiva: pôr um cilindro', function () { adiciona(api, 'cilindro'); });
       add('Perspectiva: pôr um círculo no chão', function () { adiciona(api, 'circulo'); });
       add('Perspectiva: pôr uma pessoa (altura)', function () { adiciona(api, 'pessoa'); });
       add('Ajustar os objetos de perspectiva', function () { modoEditar(api, true); });

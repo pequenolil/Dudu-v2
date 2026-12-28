@@ -289,7 +289,7 @@ function register(opc = {}) {
   h('bancada:mandarNebulosa', (_e, nome, bytes) => {
     if (!_dudu) return { ok: false, msg: 'Só dentro do Du-Du.' };
     const f = guardaImagem(nome, bytes);
-    return require('../ponte').mandar('nebulosa:geral', { tipo: 'imagem', src: require('url').pathToFileURL(f).href, nome: path.basename(f), origem: 'bancada' });
+    return require('../ponte').mandar('nebulosa:aberto', { tipo: 'imagem', src: require('url').pathToFileURL(f).href, nome: path.basename(f), origem: 'bancada' });
   });
 }
 function config_get(k) { try { return require('../../config-store').get(k, ''); } catch (e) { return ''; /* esperado: sem config (testes) */ } }

@@ -58,7 +58,12 @@ async function _olha() {
     poe(corDe(img.toBitmap(), sz.width, sz.height));
   } catch (er) { _avisaErro('capa-cor:59', er); } finally { _rodando = false; }
 }
-function iniciar() { if (_t) return; _t = setInterval(() => { _olha(); }, 5000); _olha(); }
+/* 28/12 (Lucas: "desligado por padrão"): o botão não fazia nada até 27/12, então quem tinha clicado nele sem querer
+ * viu a barra mudar de cor do nada. Uma vez só, desliga para todo mundo; quem quiser liga de novo. */
+function _desligaUmaVez() {
+  try { const st = require('../state-store'); if (st.get('capaCor.desligadoUmaVez', false)) return; st.set('capaCor.desligadoUmaVez', true); config().set('appearance.capa', false); } catch (e) { _avisaErro('capa-cor:64', e); }
+}
+function iniciar() { _desligaUmaVez(); if (_t) return; _t = setInterval(() => { _olha(); }, 5000); _olha(); }
 function parar() { if (_t) { clearInterval(_t); _t = null; } }
 
 module.exports = { cor, poe, corDe, iniciar, parar };

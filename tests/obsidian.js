@@ -91,6 +91,14 @@ checa('botão e comando para trazer do Obsidian, e de olho no vault com "sozinho
   fim();
 })();
 function fim() {
+/* 28/12: imagens da Galeria (dudu-asset://gal/o/<id>) chegam ao Obsidian */
+{ const _l3 = Module._load; Module._load = function (req, ...r) { if (req === './galeria') return { caminhoDe: (id) => (id === 'p408' ? 'C:/gal/kai.png' : null), arquivo: () => null, miniaturaArquivo: (id) => 'C:/gal/t/' + id + '.webp' }; return _l3.call(this, req, ...r); };
+  const cs = obs._teste.caminhoDeSrc;
+  checa('imagem da Galeria: gal/o/<id> acha o arquivo; gal/t/<id> cai na miniatura', cs('dudu-asset://gal/o/p408') === 'C:/gal/kai.png' && cs('dudu-asset://gal/t/zz') === 'C:/gal/t/zz.webp' && cs('dudu-asset://gal/o/nada') === null);
+  Module._load = _l3; }
+/* 28/12: nome do dia limpo, numa pasta por ano; a data fica nas propriedades */
+{ const rd = obs._teste.relDoDia;
+  checa('nome do dia: "28 dez · título da 1ª entrada com título", pasta do ano; sem título só "3 jan"', rd('2026-12-28', [{ titulo: '', criada: '1' }, { titulo: 'Grafo do mural', criada: '2' }]) === 'Du-Du/Diário/2026/28 dez · Grafo do mural.md' && rd('2027-01-03', []) === 'Du-Du/Diário/2027/3 jan.md'); }
 Module._load = _load;
 try { fs.rmSync(TMP, { recursive: true, force: true }); } catch (_) { /* esperado: o Windows às vezes segura a pasta */ }
 console.log('\n' + ok + ' ok, ' + falhas + ' falha(s)');

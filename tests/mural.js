@@ -62,5 +62,16 @@ checa('Tarefas abre o mural do projeto; "mural" e "quadro de visão" na barra', 
 { const mh = fs.readFileSync(path.join(__dirname, '..', 'src/renderer/mural.html'), 'utf8'), jv = fs.readFileSync(path.join(__dirname, '..', 'src/main/ipc/janelas-v1.js'), 'utf8');
   checa('Nebulosa: Alt + arrastar move a janela (como no PureRef)', /ev\.altKey/.test(mh) && /window\.api\.janela\.pega\(\)/.test(mh) && /ipcMain\.on\('janela:pega'/.test(jv)); }
 try { fs.rmSync(TMP, { recursive: true, force: true }); } catch (_) { /* esperado: o Windows às vezes segura a pasta */ }
+/* 28/12: cartões dos módulos (desenho, mídia, página, tabela) e comentários sobrevivem ao gravar */
+M.gravar('v-mod1', { nome: 'Módulos', cartoes: [
+  { id: 'd1', tipo: 'traco', x: 0, y: 0, w: 100, tracos: [{ cor: '#000000', l: 2, P: [[0, 0], [5, 5]], d: 'M0 0L5 5' }], vw: 1, vh: 1 },
+  { id: 'v1', tipo: 'midia', x: 0, y: 0, w: 300, kind: 'video', src: 'file:///v.mp4', loop: true, nome: 'v.mp4' },
+  { id: 'p1', tipo: 'pagina', x: 0, y: 0, w: 300, titulo: 'Roteiro', texto: 'x'.repeat(50000) },
+  { id: 't1', tipo: 'tabela', x: 0, y: 0, w: 560, titulo: 'Tabela', cols: [{ id: 'a', nome: 'Nome', tipo: 'texto' }], linhas: [{ id: 'r1', v: { a: 'oi' } }], ord: { col: 'a', dir: 1 } },
+  { id: 'n9', tipo: 'nota', x: 0, y: 0, w: 200, texto: 'com comentário', coment: [{ id: 'm1', t: 1, txt: 'olha isso' }], props: { status: 'Fazendo' }, lixo: () => 1 }
+], linhas: [] });
+{ const L = M.ler('v-mod1').cartoes, p = Object.fromEntries(L.map((c) => [c.id, c]));
+  checa('cartões dos módulos não somem ao gravar (desenho, vídeo, página, tabela)', L.length === 5 && p.d1.tracos[0].P.length === 2 && p.v1.loop === true && p.v1.src === 'file:///v.mp4' && p.p1.texto.length === 50000 && p.t1.linhas[0].v.a === 'oi' && p.t1.ord.col === 'a');
+  checa('comentários e propriedades ficam; campo desconhecido não', p.n9.coment[0].txt === 'olha isso' && p.n9.props.status === 'Fazendo' && !('lixo' in p.n9)); }
 console.log('\n' + ok + ' ok, ' + falhas + ' falha(s)');
 process.exit(falhas ? 1 : 0);

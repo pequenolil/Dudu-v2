@@ -143,7 +143,9 @@ function _extraiErroReal(e) {
 async function _executa(cadeia, chamadas) {
   const agora = Date.now();
   let fila = cadeia.filter((p) => chamadas[p] && _aberto[p] <= agora);
-  if (!fila.length) fila = cadeia.filter((p) => chamadas[p]);   // todos abertos: tenta assim mesmo (pode ter voltado)
+  /* todos abertos, ou só sobrou o Ollama (28/12, Otaene: as da internet estavam em pausa e o Ollama nem instalado →
+   * "fetch failed (ECONNREFUSED)"): tenta todas assim mesmo, na ordem (podem ter voltado) */
+  if (!fila.length || fila.every((p) => p === 'ollama')) fila = cadeia.filter((p) => chamadas[p]);
   if (!fila.length) throw uerr('Nenhum provedor de IA disponível.');
   let ultimo = null;
   for (const p of fila) {
@@ -174,6 +176,9 @@ async function _executa(cadeia, chamadas) {
         break;
       }
     }
+  }
+  if (ultimo && /ECONNREFUSED/.test(ultimo.message || '') && fila[fila.length - 1] === 'ollama' && fila.length === 1) {
+    ultimo = uerr('o Ollama (IA local) não está aberto neste PC. Cole uma chave grátis (Groq ou Gemini) nas Configurações › IA, ou abra o Ollama.');
   }
   throw ultimo || uerr('Nenhum provedor de IA disponível.');
 }

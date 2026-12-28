@@ -48,6 +48,7 @@ svg#fios text{font-size:12px;fill:var(--mu);paint-order:stroke;stroke:var(--bg);
 .c .tx:empty::before{content:attr(data-ph);color:var(--mu)}
 .c.titulo{background:transparent;border:0;box-shadow:none}
 .c.titulo .tx{font-size:26px;font-weight:800;padding:4px 6px}
+.c.titulo .tx:not(:focus){cursor:var(--cur-m,move)}   /* 28/12: o título arrasta pelo texto; clique duplo edita */
 .c.nota.fundo{border-color:transparent}
 .c .h{font-weight:700;padding:10px 14px 2px;outline:none}
 .c .h:empty::before{content:attr(data-ph);color:var(--mu)}
@@ -359,10 +360,21 @@ svg#fios text{font-size:12px;fill:var(--mu);paint-order:stroke;stroke:var(--bg);
     var e = mundo.querySelector('[data-id="' + c.id + '"] [contenteditable]'); if (e && tipo !== "mural") e.focus();
   }
   async function poeArquivos(lista, p){
-    if (!A) return; var cams = [];
-    for (var i = 0; i < lista.length; i++) { var cm = A.caminhoDe(lista[i]); if (cm) cams.push(cm); }
+    if (!A) return; var cams = [], soltas = [];
+    for (var i = 0; i < lista.length; i++) { var cm = A.caminhoDe(lista[i]); if (cm) cams.push(cm); else if (/^image\//.test(lista[i].type || "")) soltas.push(lista[i]); }
     ULT_DROP = { t: Date.now(), cams: cams.join("|").toLowerCase() };
-    return poeCaminhos(cams, p);
+    await poeCaminhos(cams, p);
+    /* 28/12: imagem sem arquivo no PC (copiada do navegador, print, arrastada do Discord): vai pelos bytes */
+    for (var k = 0; k < soltas.length; k++) await poeImagemSolta(soltas[k], { x: p.x + (cams.length + k) * 24, y: p.y + (cams.length + k) * 24 });
+  }
+  function lerDataUrl(f){ return new Promise(function(ok, falha){ var fr = new FileReader(); fr.onload = function(){ ok(fr.result); }; fr.onerror = function(){ falha(fr.error); }; fr.readAsDataURL(f); }); }
+  async function poeImagemSolta(f, p){
+    if (!A || !A.baixar) return;
+    if (f.size > 60 * 1024 * 1024) { toast("Imagem grande demais (mais de 60 MB)."); return; }
+    var url; try { url = typeof f === "string" ? f : await lerDataUrl(f); } catch (e) { toast("Não consegui ler essa imagem."); return; }
+    var r = await A.baixar(url, "");
+    if (r && r.ok) { marcaDesfazer(); M.cartoes.push(novo("imagem", p.x, p.y, { src: r.src, orig: r.orig, nome: (f && f.name && f.name !== "image.png") ? f.name : r.nome, tam: r.tam })); mudou(); toast("Imagem posta no mural."); }
+    else toast((r && r.msg) || "Não consegui pôr essa imagem.");
   }
   var ULT_DROP = { t: 0, cams: "" };
   async function poeCaminhos(cams, p){
@@ -423,7 +435,8 @@ svg#fios text{font-size:12px;fill:var(--mu);paint-order:stroke;stroke:var(--bg);
     if (!id) { LSEL = null; if (!ev.shiftKey) SEL.clear(); var p = noMundo(ev.clientX, ev.clientY); arr = { tipo: "laco", x0: ev.clientX, y0: ev.clientY, p0: p, base: new Set(SEL) }; desenha(); return; }
     var c = porId(id);
     if (ev.target.classList.contains("tam")) { marcaDesfazer(); arr = { tipo: "tam", id: id, x0: ev.clientX, w0: c.w, h0: cEl.offsetHeight }; ev.preventDefault(); return; }
-    if (ev.target.isContentEditable || /INPUT|BUTTON|TEXTAREA/.test(ev.target.tagName)) { if (!SEL.has(id)) { SEL = new Set([id]); LSEL = null; [].forEach.call(mundo.querySelectorAll(".c.sel"), function(e){ e.classList.remove("sel"); }); cEl.classList.add("sel"); } return; }
+    var tituloSolto = c && c.tipo === "titulo" && ev.target.isContentEditable && document.activeElement !== ev.target;   // 28/12 (Lucas: "não consigo arrastar os títulos"): o texto do título é o pegador; editar é com clique duplo
+    if (!tituloSolto && (ev.target.isContentEditable || /INPUT|BUTTON|TEXTAREA/.test(ev.target.tagName))) { if (!SEL.has(id)) { SEL = new Set([id]); LSEL = null; [].forEach.call(mundo.querySelectorAll(".c.sel"), function(e){ e.classList.remove("sel"); }); cEl.classList.add("sel"); } return; }
     LSEL = null;
     if (ev.shiftKey) { if (SEL.has(id)) SEL.delete(id); else SEL.add(id); } else if (!SEL.has(id)) SEL = new Set([id]);
     var pai = paiDe(id);
@@ -475,6 +488,7 @@ svg#fios text{font-size:12px;fill:var(--mu);paint-order:stroke;stroke:var(--bg);
     var cEl = ev.target.closest(".c");
     if (!cEl) { var p = noMundo(ev.clientX, ev.clientY); adiciona("nota", p.x - 20, p.y - 16); return; }
     var c = porId(cEl.dataset.id); if (!c) return;
+    if (c.tipo === "titulo") { var tx = cEl.querySelector(".tx"); if (tx) { tx.focus(); try { var rg = document.caretRangeFromPoint(ev.clientX, ev.clientY), s = getSelection(); if (rg && tx.contains(rg.startContainer)) { s.removeAllRanges(); s.addRange(rg); } } catch (e) { /* esperado: sem posição do cursor */ } } return; }
     if (c.tipo === "mural" && !ev.target.isContentEditable) { PILHA.push({ id: ID, nome: M.nome }); ir(c.alvo); }
     else if (c.tipo === "arquivo" && A) A.abrirArquivo(c.src);
     else if (c.tipo === "pureref" && !ev.target.closest("button")) pureAbrir(c);
@@ -581,11 +595,28 @@ svg#fios text{font-size:12px;fill:var(--mu);paint-order:stroke;stroke:var(--bg);
       else { var F = ["", "#fde68a", "#bbf7d0", "#bfdbfe", "#fbcfe8", "#86efac"]; c1.fundo = F[(F.indexOf(c1.fundo || "") + 1) % F.length] || undefined; } mudou(); } }
   });
   document.addEventListener("keyup", function(ev){ if (ev.key === "z" || ev.key === "Z") teclaZ = false; if (ev.key === " ") { espaco = false; if (!arr) palco.classList.remove("mao"); } });
+  /* 28/12: Ctrl+V pega também imagem copiada (print, "copiar imagem" do navegador) e arquivos copiados no Explorer
+   * (esses o navegador não entrega: quem lê é o Du-Du, pela área de transferência do Windows) */
+  var colouEv = 0;
+  document.addEventListener("keydown", function(ev){
+    if (!(ev.ctrlKey || ev.metaKey) || ev.key.toLowerCase() !== "v" || ev.target.isContentEditable || /INPUT|TEXTAREA/.test(ev.target.tagName)) return;
+    var t0 = Date.now(); setTimeout(function(){ if (colouEv < t0) colaDoWindows(); }, 160);
+  });
+  async function colaDoWindows(){
+    if (!A || !A.colar) return; var r = await A.colar(); var p = centroVisivel();
+    if (r && r.caminhos && r.caminhos.length) { await poeCaminhos(r.caminhos, p); return; }
+    if (r && r.imagem) await poeImagemSolta(r.imagem, p);
+  }
   document.addEventListener("paste", async function(ev){
     if (ev.target.isContentEditable || /INPUT|TEXTAREA/.test(ev.target.tagName)) return;
-    var fs = ev.clipboardData && ev.clipboardData.files; var p = centroVisivel();
+    colouEv = Date.now();
+    var cd = ev.clipboardData, fs = cd && cd.files; var p = centroVisivel();
     if (fs && fs.length) { ev.preventDefault(); await poeArquivos(fs, p); return; }
-    var t = ev.clipboardData && ev.clipboardData.getData("text/plain"); if (!t) return; ev.preventDefault(); marcaDesfazer();
+    var its = cd && cd.items, img = null; for (var i = 0; its && i < its.length; i++) if (its[i].kind === "file" && /^image\//.test(its[i].type)) { img = its[i].getAsFile(); break; }
+    if (img) { ev.preventDefault(); await poeImagemSolta(img, p); return; }
+    var hm = cd && (cd.getData("text/html") || "").match(/<img[^>]+src=["']([^"']+)["']/i);
+    if (hm && A && A.baixar) { ev.preventDefault(); var su = hm[1].replace(/&amp;/g, "&"); toast("Baixando a imagem…"); var rb = await A.baixar(su, ""); if (rb && rb.ok) { marcaDesfazer(); M.cartoes.push(novo("imagem", p.x, p.y, { src: rb.src, orig: rb.orig, nome: rb.nome, tam: rb.tam })); mudou(); toast("Imagem posta no mural."); return; } }
+    var t = cd && cd.getData("text/plain"); if (!t) { ev.preventDefault(); colaDoWindows(); return; } ev.preventDefault(); marcaDesfazer();
     if (/^https?:\/\/\S+$/i.test(t.trim())) { var u = t.trim(), tt = u; try { tt = new URL(u).hostname.replace(/^www\./, ""); } catch (e) { tt = u; } M.cartoes.push(novo("link", p.x, p.y, { url: u, titulo: tt })); }
     else M.cartoes.push(novo("nota", p.x, p.y, { texto: t.slice(0, 20000) }));
     mudou();
@@ -723,7 +754,7 @@ svg#fios text{font-size:12px;fill:var(--mu);paint-order:stroke;stroke:var(--bg);
     if (!A) return;
     clearTimeout(timer);
     if (M && timer) A.gravar(ID, { nome: M.nome, dono: M.dono, cartoes: M.cartoes, linhas: M.linhas });
-    A.ler(id).then(function(m){ ID = m.id; M = m; DESF = []; REF = []; SEL.clear(); LSEL = null; V = { x: 80, y: 60, z: 1 }; aplicaVista(); desenha(); document.title = "Mural · " + M.nome; if (M.cartoes.length) setTimeout(cabe, 60);
+    return A.ler(id).then(function(m){ ID = m.id; M = m; DESF = []; REF = []; SEL.clear(); LSEL = null; V = { x: 80, y: 60, z: 1 }; aplicaVista(); desenha(); document.title = "Mural · " + M.nome; if (M.cartoes.length) setTimeout(cabe, 60);
       /* mural que não existe (ou foi apagado) só passa a existir quando alguém mexe nele: abrir não recria (Lucas, 28/12) */ });
   }
   if (A) A.aoIr(function(id){ if (id !== ID) { PILHA = []; ir(id); } });
@@ -744,7 +775,7 @@ svg#fios text{font-size:12px;fill:var(--mu);paint-order:stroke;stroke:var(--bg);
   /* ponte para os módulos de mural/ (28/12: desenho à mão, vídeo e áudio, comentários, minimapa, páginas, tabelas,
    * exportar PNG/PDF). Cada módulo é um arquivo à parte; apagar a linha <script> dele tira só ele. */
   window.MuralAPI = { M: function(){ return M; }, V: function(){ return V; }, poeVista: function(v){ V.x = v.x; V.y = v.y; if (v.z) V.z = v.z; aplicaVista(); desenhaFios(); }, ID: function(){ return ID; }, A: A,
-    palco: palco, mundo: mundo, el: el, toast: toast, nid: nid, porId: porId, paiDe: paiDe, novo: novo, adiciona: adiciona, mudou: mudou, salva: salva, desenha: desenha, desenhaFios: desenhaFios,
+    palco: palco, mundo: mundo, el: el, ir: function(id, pilha){ PILHA = (pilha || []).slice(); return ir(id); }, toast: toast, nid: nid, porId: porId, paiDe: paiDe, novo: novo, adiciona: adiciona, mudou: mudou, salva: salva, desenha: desenha, desenhaFios: desenhaFios,
     marcaDesfazer: marcaDesfazer, noMundo: noMundo, caixa: caixa, cabe: cabe, zoomEm: zoomEm, centroVisivel: centroVisivel, editavel: editavel, fechaPops: fechaPops,
     SEL: function(){ return SEL; }, escolhe: function(ids){ SEL = new Set(ids || []); LSEL = null; desenha(); } };
 })();
@@ -757,5 +788,6 @@ svg#fios text{font-size:12px;fill:var(--mu);paint-order:stroke;stroke:var(--bg);
 <script src="mural/pagina.js"></script>
 <script src="mural/tabela.js"></script>
 <script src="mural/exportar.js"></script>
+<script src="mural/grafo.js"></script>
 </body>
 </html>

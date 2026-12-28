@@ -528,5 +528,26 @@
       "Barra: “status atualização” diz em que etapa está a publicação, e “mandar log” manda o log para o Lucas (você vê tudo antes de enviar).",
       "Relatório de bug: se o Du-Du fechar sozinho, na próxima vez ele avisa o que estava fazendo e deixa o relatório pronto, com o fim do log (limpo, sem nomes nem chaves); relatórios grandes não somem mais."
     ]
+  },
+  "2.3.17": {
+    "titulo": "Du-Du 2.3.17",
+    "resumo": "Detectar perspectiva mais esperto: escolhe os pontos de fuga juntos e mostra as retas que usou.",
+    "novidades": [
+      "Detectar perspectiva (ainda experimental, mas bem melhor): escolhe os pontos de fuga juntos, exigindo que as direções sejam perpendiculares (antes achava cada um sozinho e inventava 3º ponto); junta os pedaços de um traço à mão numa reta só e ignora hachura, texto e rabisco; mostra as retas que usou, uma cor por ponto de fuga; diz a certeza (alta, média, baixa); e “Outra solução” troca para a próxima combinação se a primeira não servir.",
+      "Mural: o ✨ da Galeria (e o “Mandar para…”) manda a imagem para o mural que está aberto na janela — sem a janela aberta, vai para o mural principal como antes.",
+      "Mural: Ctrl+V cola imagem copiada (print, “copiar imagem” do navegador) e arquivos copiados no Explorer; arrastar imagem do navegador, Discord etc. também entra mesmo quando ela não é um arquivo do PC — não precisa mais passar pela Galeria.",
+      "Mural: os títulos agora arrastam pelo próprio texto; para editar, clique duas vezes.",
+      "Réguas (no Eizou e nas réguas de fora): botões + Caixa 3D e + Cilindro. O cilindro pode ficar em pé ou deitado e ter as retas até os pontos de fuga.",
+      "Detectar perspectiva → Ajustar pelas linhas: arraste 2 pares de linhas para cima de arestas do desenho (vermelhas numa direção, azuis na outra) e a câmera se acerta na hora. Marque 'verticais' para um 3º par (prédio visto de cima ou de baixo). Funciona mesmo quando a detecção automática erra.",
+      "Mural → ⋯ Mais → 🕸️ Grafo: todos os murais e cartões como bolinhas ligadas, igual ao grafo do Obsidian. A bolinha grande Mural fica no meio, com os murais em volta, os murais de dentro e os cartões de cada um. Arraste as bolinhas, use a roda para o zoom e passe o mouse para acender os vizinhos. Clicar num cartão leva até ele.",
+      "Diário: o Du-Du dá nome às entradas sem título, e elas deixam de aparecer só como uma data. O nome sai uns segundos depois de você parar de escrever. As entradas antigas são nomeadas aos poucos ao abrir. Se você escrever um título, vale o seu.",
+      "Obsidian: o grafo do Obsidian agora mostra o Mural igual ao 🕸️ Grafo. Aparece uma nota Mural, uma nota para cada mural (inclusive os de dentro) e uma para cada cartão, ligadas entre si. As setas viram ligações. Cartão apagado some de lá também, a não ser que você tenha mexido na nota.",
+      "IA: quando as IAs da internet estavam em pausa por alguns minutos (depois de um erro) e o Ollama não estava instalado, o Du-Du dizia 'fetch failed (ECONNREFUSED)'. Agora ele tenta as da internet assim mesmo e, se nada responder, explica o que fazer.",
+      "Obsidian: os nomes dos tópicos no grafo ficaram curtos. Na hora sai um corte de até 5 palavras, e a IA resume os textos longos em 2 a 4 palavras logo depois. O texto inteiro continua dentro da nota.",
+      "Obsidian: as imagens que vieram da Galeria não iam para o Obsidian (o quadro e as notas mostravam só '🖼 nome'). Agora elas vão para Mural/anexos, aparecem no quadro e nas notas, e o plugin Extended Graph consegue mostrá-las nas bolinhas.",
+      "Mural: desenhos à mão, vídeos e áudios, páginas, tabelas e comentários sumiam quando o mural era fechado e aberto de novo, porque não eram gravados. Agora ficam guardados.",
+      "Obsidian: as notas do diário agora têm nome de gente, como '28 dez · Grafo do mural', numa pasta por ano. O nome vem do título da primeira entrada do dia, e as notas antigas com nome de data são renomeadas sozinhas.",
+      "A 'Cor da música' (a barra mudar de cor com a capa do Spotify) vem desligada. Quem quiser, liga em Configurações › Aparência."
+    ]
   }
 }

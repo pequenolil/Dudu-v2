@@ -277,6 +277,7 @@ contextBridge.exposeInMainWorld('api', {
     apagar: (id) => ipcRenderer.invoke('mural:apagar', id),
     arquivo: (caminho) => ipcRenderer.invoke('mural:arquivo', caminho),
     baixar: (url, referer) => ipcRenderer.invoke('mural:baixar', url, referer),
+    colar: () => ipcRenderer.invoke('mural:colar'),   // 28/12: arquivos copiados no Explorer / imagem da área de transferência do Windows
     abrirArquivo: (src) => ipcRenderer.invoke('mural:abrirArquivo', src),
     link: (url) => ipcRenderer.invoke('mural:link', url),
     novoFilho: () => ipcRenderer.invoke('mural:novoFilho'),

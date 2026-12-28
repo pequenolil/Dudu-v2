@@ -47,6 +47,31 @@ s = cena({ modo: 'normal', hor: 45, foco: 120, incl: 0, giro: 6, alt: 1.6 }, 25)
 checa('câmera girada: o giro volta', c && perto(c.giro, 6, 0.3) && perto(c.f, 960, 10) && perto(c.hor, 45, 0.6), JSON.stringify(c));
 s = cena({ modo: 'normal', hor: 50, foco: 80, incl: 15, giro: 0, alt: 1.6 }, 35); c = T.camera(T.achaPontos(s, rnd), W, H);
 checa('olhando para baixo: acha o 3º ponto e a inclinação', c && c.tres && perto(c.incl, 15, 1) && perto(c.f, 640, 15), JSON.stringify(c));
+/* v2: pedaços de um traço viram uma reta; grupos que não podem ser perpendiculares não viram câmera */
+const pd = (x1, y1, x2, y2) => { const L = Math.hypot(x2 - x1, y2 - y1); return { x1, y1, x2, y2, mx: (x1 + x2) / 2, my: (y1 + y2) / 2, dx: (x2 - x1) / L, dy: (y2 - y1) / L, L }; };
+const juntos = T.juntaRetas([pd(100, 100, 200, 101), pd(215, 101.2, 300, 102), pd(310, 102, 400, 103.1), pd(100, 300, 400, 200)], Math.hypot(W, H));
+checa('junta os pedaços de um traço numa reta só', juntos.length === 2 && Math.abs(juntos.find((s) => s.L > 250 && Math.abs(s.dy) < 0.1).L - 300) < 3, JSON.stringify(juntos.map((s) => Math.round(s.L))));
+const grupo = (v, n) => ({ v, segs: [], peso: n, vertical: 0.1, soma: n, id: Math.random() });
+const mesmoLado = T.montaCamera(grupo([1500, 300, 1], 100), grupo([2600, 310, 1], 90), null, W, H);
+checa('dois pontos do mesmo lado do meio não viram 2 pontos (não são perpendiculares)', mesmoLado === null);
+const ss = T.solucoes([grupo([2000, 300, 1], 100), grupo([-500, 305, 1], 80), Object.assign(grupo([600, 4000, 1], 60), { vertical: 0.99 })], W, H);
+checa('várias soluções, a melhor primeiro, com nota de certeza', ss.length >= 2 && ss[0].score >= ss[1].score && ss[0].conf > 0 && ss[0].conf <= 1, JSON.stringify(ss.map((r) => [r.chave, r.tres, Math.round(r.conf * 100)])));
+
+/* modo assistido (28/12): pares de linhas postos em cima das arestas de uma caixa vista por uma câmera conhecida
+ * devolvem a câmera (horizonte e lente), e com o par vertical também a inclinação */
+function assTeste(cam, vert) {
+  const o = ctx.EizouExtras.api.opcoes('perspObj', P.PADRAO); o.lista = []; o.cam = Object.assign({}, P.PADRAO.cam, cam);
+  const K = P.camDe(o, D), cx = P.novo('caixa', 0.5, 9, 0); cx.yaw = 30; cx.w = 3; cx.d = 3; cx.h = 4;
+  const pr = (x, y, z) => { const q = P.proj(K, P.local(cx, x, y, z)); return [q.x, q.y]; };
+  const a = T.assOpc(ctx.EizouExtras.api); a.vert = vert;
+  a.pares = [[[pr(-1.5, 0, 1.5), pr(1.5, 0, 1.5)], [pr(-1.5, 4, 1.5), pr(1.5, 4, 1.5)]], [[pr(1.5, 0, -1.5), pr(1.5, 0, 1.5)], [pr(1.5, 4, -1.5), pr(1.5, 4, 1.5)]], [[pr(-1.5, 0, 1.5), pr(-1.5, 4, 1.5)], [pr(1.5, 0, -1.5), pr(1.5, 4, -1.5)]]];
+  o.cam = Object.assign({}, P.PADRAO.cam, { hor: 10, foco: 300 }); o.lista = [cx];   // bagunça a câmera antes
+  T.assInicia(ctx.EizouExtras.api); T.assCalcula(ctx.EizouExtras.api, true); return o.cam;
+}
+let ca = assTeste({ modo: 'normal', hor: 42, foco: 110, incl: 0, giro: 0, alt: 1.6, cx: 50 }, false);
+checa('assistido, 2 pares: horizonte e lente voltam', perto(ca.hor, 42, 0.6) && perto(ca.foco, 110, 2), JSON.stringify(ca));
+ca = assTeste({ modo: 'normal', hor: 50, foco: 90, incl: 14, giro: 0, alt: 1.6, cx: 50 }, true);
+checa('assistido, com verticais: a inclinação volta', perto(ca.incl, 14, 1) && perto(ca.foco, 90, 3), JSON.stringify(ca));
 checa('sem retas: não inventa câmera', T.camera(T.achaPontos([], rnd), W, H) === null);
 
 /* aplicar: monta a câmera e uma caixa na direção certa */

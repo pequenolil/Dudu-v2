@@ -388,7 +388,7 @@
             el('div', { class: 'pbt' },
               el('button', { class: 'pb' + (i.estrelas ? ' on' : ''), 'data-pa': 'fav', title: i.estrelas ? 'Tirar das favoritas' : 'Favoritar', text: i.estrelas ? '♥' : '♡' }),
               el('button', { class: 'pb', 'data-pa': 'parecidas', title: 'Parecidas com esta', text: '🔍' }),
-              el('button', { class: 'pb', 'data-pa': 'mural', title: 'Mandar para o Mural', text: '✨' })),
+              el('button', { class: 'pb', 'data-pa': 'mural', title: 'Mandar para o Mural (o que estiver aberto)', text: '✨' })),
             el('div', { class: 'pnm' }, el('b', { text: nomeC }), el('small', { text: med }))))
         : el('div', { class: 'card' + (S.sel.has(i.id) ? ' sel' : '') + (S.lay === 'justificado' ? ' semCap' : ''), draggable: 'true', title: nomeC + (med ? ' · ' + med : '') },
           th,
@@ -1282,7 +1282,7 @@
     const precisa = () => { if (!id) { toast('Escolha uma imagem primeiro.'); return false; } return true; };
     if (a === 'aleatorio') { const b = document.getElementById('btAlea'); if (b) b.click(); }
     else if (a === 'parecidas') { if (precisa()) { S.base = id; vista('parecidas'); } }
-    else if (a === 'nebulosa') { if (precisa() && window.api.ponte) { const it = (S.itens || []).find((x) => x.id === id) || {}; window.api.ponte.mandar('nebulosa:geral', { tipo: 'imagem', gal: id, nome: it.nome || '', origem: 'galeria' }).then((r) => toast((r && r.msg) || 'Pronto.')); } }
+    else if (a === 'nebulosa') { if (precisa() && window.api.ponte) { const it = (S.itens || []).find((x) => x.id === id) || {}; window.api.ponte.mandar('nebulosa:aberto', { tipo: 'imagem', gal: id, nome: it.nome || '', origem: 'galeria' }).then((r) => toast((r && r.msg) || 'Pronto.')); } }
     else if (a === 'favoritar') { if (precisa()) G.item(id).then((it) => G.salvar(id, { estrelas: it && it.estrelas ? 0 : 5 })).then((r) => { toast(r && r.ok ? (r.item && r.item.estrelas ? 'Favoritada.' : 'Tirada das favoritas.') : 'Não consegui.'); painel(); }); }
     else if (a === 'ocultar') { if (precisa()) ocultarIds(S.sel && S.sel.size ? [...S.sel] : [id]); }
     else if (a === 'board') vista('board');
@@ -2225,7 +2225,7 @@
       if (pb) {   // botões do cartão no modo Pinterest: não escolhem nem abrem a imagem
         e.stopPropagation(); const id = pb.closest('.card').dataset.id, pa = pb.dataset.pa;
         if (pa === 'parecidas') { S.base = id; vista('parecidas'); }
-        else if (pa === 'mural' && window.api.ponte) { const it = (S.itens || []).find((x) => x.id === id) || {}; window.api.ponte.mandar('nebulosa:geral', { tipo: 'imagem', gal: id, nome: it.nome || '', origem: 'galeria' }).then((r) => toast((r && r.msg) || 'Pronto.')); }
+        else if (pa === 'mural' && window.api.ponte) { const it = (S.itens || []).find((x) => x.id === id) || {}; window.api.ponte.mandar('nebulosa:aberto', { tipo: 'imagem', gal: id, nome: it.nome || '', origem: 'galeria' }).then((r) => toast((r && r.msg) || 'Pronto.')); }
         else if (pa === 'fav') G.item(id).then((it) => G.salvar(id, { estrelas: it && it.estrelas ? 0 : 5 })).then((r) => { if (r && r.ok) { const ii = (S.itens || []).find((x) => x.id === id); if (ii) ii.estrelas = r.item && r.item.estrelas; const no = S.nos.get(id); if (no) { no.remove(); S.nos.delete(id); } desenha(); toast(r.item && r.item.estrelas ? 'Favoritada.' : 'Tirada das favoritas.'); } }).catch((er) => toast('Não consegui: ' + (er && er.message), true));
         return;
       }

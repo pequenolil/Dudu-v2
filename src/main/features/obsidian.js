@@ -25,6 +25,7 @@ const config = () => require('../config-store');
 const PASTA = 'Du-Du';
 const limpaNome = (s) => String(s || '').replace(/[<>:"/\\|?*\u0000-\u001f#^[\]]/g, '').replace(/\s+/g, ' ').trim().slice(0, 80) || 'Sem nome';
 
+let _resumindo = false;
 function vault() { const v = config().get('obsidian.vault', ''); return typeof v === 'string' ? v : ''; }
 function verifica(p) {
   p = String(p || '').trim();
@@ -33,7 +34,7 @@ function verifica(p) {
   if (!st.isDirectory()) return { ok: false, msg: 'Isso não é uma pasta.' };
   const temObs = fs.existsSync(path.join(p, '.obsidian'));
   if (!temObs) {   // o Obsidian cria o vault numa subpasta com o nome dele (C:\Obisidian\pequenolil\pequenolil): acha sozinho
-    let filhos = []; try { filhos = fs.readdirSync(p, { withFileTypes: true }).filter((d) => d.isDirectory() && fs.existsSync(path.join(p, d.name, '.obsidian'))); } catch (e) { _avisaErro('obsidian:36', e); }
+    let filhos = []; try { filhos = fs.readdirSync(p, { withFileTypes: true }).filter((d) => d.isDirectory() && fs.existsSync(path.join(p, d.name, '.obsidian'))); } catch (e) { _avisaErro('obsidian:37', e); }
     if (filhos.length === 1) { const dentro = path.join(p, filhos[0].name); return { ok: true, temObs: true, dentro, msg: 'O vault de verdade está em ' + dentro + ' (usei essa).' }; }
   }
   return { ok: true, temObs, msg: temObs ? 'Vault do Obsidian encontrado.' : 'A pasta existe, mas ainda não tem a pasta .obsidian (abra ela no Obsidian uma vez como vault).' };
@@ -41,7 +42,7 @@ function verifica(p) {
 function definir(p) {
   const v = verifica(p); if (!v.ok) return v;
   config().set('obsidian.vault', path.resolve(v.dentro || String(p).trim()));
-  try { vigiar(); } catch (e) { _avisaErro('obsidian:44', e); }
+  try { vigiar(); } catch (e) { _avisaErro('obsidian:45', e); }
   return Object.assign(estado(), { msg: v.msg });
 }
 function estado() {
@@ -49,7 +50,7 @@ function estado() {
   if (ver.dentro) { config().set('obsidian.vault', ver.dentro); v = ver.dentro; ver = verifica(v); }   // guardado errado antes (a pasta de fora): corrige
   return { vault: v, ok: ver.ok, temObs: !!ver.temObs, msg: ver.msg, auto: config().get('obsidian.auto', false) === true, ultima: config().get('obsidian.ultima', 0) || 0 };
 }
-function setAuto(v) { config().set('obsidian.auto', !!v); try { vigiar(); } catch (e) { _avisaErro('obsidian:52', e); } return estado(); }
+function setAuto(v) { config().set('obsidian.auto', !!v); try { vigiar(); } catch (e) { _avisaErro('obsidian:53', e); } return estado(); }
 
 /* ---- escrever sem atropelar o que foi mexido no Obsidian ---- */
 function _escritos() { const o = config().get('obsidian.escritos', {}); return o && typeof o === 'object' ? o : {}; }
@@ -75,9 +76,18 @@ const COR_CANVAS = (c) => (typeof c === 'string' && /^#[0-9a-f]{6}$/i.test(c) ? 
 function _caminhoDeSrc(src) {
   try {
     if (/^file:\/\//.test(src)) return require('url').fileURLToPath(src);
-    const m = /^dudu-asset:\/\/gal\/(.+)$/.exec(src); if (m) return require('./galeria').arquivo(decodeURIComponent(m[1].split(/[?#]/)[0]));
-  } catch (e) { _avisaErro('obsidian:79', e); }
+    /* 28/12: a Galeria serve dudu-asset://gal/o/<id> (original) e gal/t/<id> (miniatura) — antes ia "o/<id>" inteiro
+     * para arquivo() e nenhuma imagem da Galeria chegava ao Obsidian. Item de pasta (Pinterest etc.): o caminho dele. */
+    const m = /^dudu-asset:\/\/gal\/(?:([to])\/)?([^?#]+)/.exec(src);
+    if (m) { const g = require('./galeria'), id = decodeURIComponent(m[2]); const p = (g.caminhoDe && g.caminhoDe(id)) || g.arquivo(id); return p || (m[1] === 't' && g.miniaturaArquivo ? g.miniaturaArquivo(id) : null); }
+  } catch (e) { _avisaErro('obsidian:83', e); }
   return null;
+}
+/* o anexo que o canvasDe copiou para Mural/anexos (para a nota do tópico mostrar a imagem) */
+function _anexoRel(c, raizVault) {
+  const orig = _caminhoDeSrc(c.orig || c.src); if (!orig) return '';
+  const nomeArq = crypto.createHash('md5').update(orig).digest('hex').slice(0, 8) + '-' + limpaNome(path.basename(orig)).replace(/\s/g, '_');
+  return fs.existsSync(path.join(raizVault, PASTA, 'Mural', 'anexos', nomeArq)) ? PASTA + '/Mural/anexos/' + nomeArq : '';
 }
 function canvasDe(m, nomesDosMurais, raizVault) {
   const nodes = [], edges = [], dirAnexos = path.join(raizVault, PASTA, 'Mural', 'anexos');
@@ -102,7 +112,7 @@ function canvasDe(m, nomesDosMurais, raizVault) {
         const nomeArq = crypto.createHash('md5').update(orig).digest('hex').slice(0, 8) + '-' + limpaNome(path.basename(orig)).replace(/\s/g, '_');
         const dest = path.join(dirAnexos, nomeArq);
         try { if (!fs.existsSync(dest)) { fs.mkdirSync(dirAnexos, { recursive: true }); fs.copyFileSync(orig, dest); } Object.assign(n, { type: 'file', file: PASTA + '/Mural/anexos/' + nomeArq }); }
-        catch (e) { _avisaErro('obsidian:105', e); Object.assign(n, { type: 'text', text: '🖼 ' + (c.nome || path.basename(orig)) }); }
+        catch (e) { _avisaErro('obsidian:115', e); Object.assign(n, { type: 'text', text: '🖼 ' + (c.nome || path.basename(orig)) }); }
       } else Object.assign(n, { type: 'text', text: '🖼 ' + (c.nome || 'imagem') });
     } else Object.assign(n, { type: 'text', text: c.texto || '' });
     nodes.push(n);
@@ -132,7 +142,7 @@ function nebulosaDeCanvas(cv, raizVault) {
       const abs = path.join(raizVault, String(n.file));
       if (/\.(png|jpe?g|gif|webp|bmp|avif)$/i.test(n.file) && fs.existsSync(abs)) {
         let src = require('url').pathToFileURL(abs).href;
-        try { const g = require('./mural').guardaArquivo(abs); if (g && g.ok && g.src) src = g.src; } catch (e) { _avisaErro('obsidian:135', e); }
+        try { const g = require('./mural').guardaArquivo(abs); if (g && g.ok && g.src) src = g.src; } catch (e) { _avisaErro('obsidian:145', e); }
         cartoes.push(Object.assign(base, { tipo: 'imagem', src, nome: path.basename(abs) }));
       } else cartoes.push(Object.assign(base, { tipo: 'nota', texto: '📄 [[' + String(n.file).replace(/\.md$/i, '') + ']]' }));
     } else if (n.type === 'group') cartoes.push(Object.assign(base, { tipo: 'coluna', titulo: String(n.label || ''), filhos: [] }));
@@ -173,6 +183,17 @@ function trazer(arqCanvas) {
 
 /* ---- Diário → notas por dia ---- */
 const HUMOR = ['', '😞', '🙁', '😐', '🙂', '😄'];
+/* 28/12 (Lucas: nome do dia "o mais clean possível"): a nota do dia é  Diário/<ano>/<dia> <mês> · <título>.md
+ * ("28 dez · Grafo do mural"); o título é o da 1ª entrada com título (que o Du-Du dá sozinho). Sem título: "28 dez".
+ * A data de verdade fica nas propriedades (data:), que é o que a volta lê. Quando o título muda, o arquivo é
+ * renomeado (depois de trazer o que você mudou lá). */
+const MES3 = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+function relDoDia(data, entradas) {
+  const [a, m, d] = data.split('-');
+  const tit = ((entradas || []).slice().sort((x, y) => String(x.criada).localeCompare(String(y.criada))).find((e) => String(e.titulo || '').trim()) || {}).titulo || '';
+  const nome = limpaNome(+d + ' ' + MES3[+m - 1] + (tit ? ' · ' + String(tit).trim().slice(0, 60) : ''));
+  return PASTA + '/Diário/' + a + '/' + nome + '.md';
+}
 /* ---- ligações para o grafo do Obsidian (27/12, pedido do Lucas): o grafo só liga notas com [[links]]. Cada nota do
  * Du-Du ganha nas propriedades (frontmatter, que o Du-Du ignora na volta) um link para a nota "Du-Du/Início", e o dia do
  * diário liga às listas que têm tarefa com prazo naquele dia. A nota Início lista tudo (dias, listas e murais). ---- */
@@ -202,8 +223,8 @@ function comResumo(texto, r) {
 function notaInicio(dias, listas, murais) {
   const s = ['---', 'fonte: Du-Du', '---', '', '# Du-Du', '', 'Tudo o que o Du-Du manda para o Obsidian (atualizada a cada envio).', ''];
   if (listas.length) s.push('## Tarefas', '', ...listas.map((n) => '- [[' + PASTA + '/Tarefas/' + n + '|' + n + ']]'), '');
-  if (murais.length) s.push('## Mural', '', ...murais.map((n) => '- [[' + PASTA + '/Mural/' + n + '.canvas|' + n + ']]'), '');
-  if (dias.length) s.push('## Diário', '', ...dias.sort().reverse().map((d) => '- [[' + PASTA + '/Diário/' + d + '|' + d.split('-').reverse().join('/') + ']]'), '');
+  if (murais.length) s.push('## Mural', '', '- [[' + PASTA + '/Mural|🕸️ Mural (todos os murais e tópicos)]]', ...murais.map((n) => '- [[' + PASTA + '/Mural/' + n + '.canvas|' + n + ']]'), '');
+  if (dias.length) s.push('## Diário', '', ...dias.map((x) => (typeof x === 'string' ? { d: x, rel: PASTA + '/Diário/' + x + '.md' } : x)).sort((a, b) => b.d.localeCompare(a.d)).map((x) => '- [[' + x.rel.replace(/\.md$/, '') + '|' + path.basename(x.rel, '.md') + ']]'), '');
   return s.join('\n');
 }
 function notaDoDia(data, entradas) {
@@ -223,7 +244,7 @@ function notaDaLista(l, tarefas) {
 function mandar(oque) {
   const v = vault(), ver = verifica(v);
   if (!ver.ok) return { ok: false, msg: ver.msg };
-  try { puxar(); } catch (e) { _avisaErro('obsidian:226', e); }   // antes de escrever, traz o que mudou lá (para não perder nada)
+  try { puxar(); } catch (e) { _avisaErro('obsidian:247', e); }   // antes de escrever, traz o que mudou lá (para não perder nada)
   const so = oque ? new Set([].concat(oque)) : null, conflitos = [], feitos = { nebulosa: 0, diario: 0, tarefas: 0 }, avisos = [];
   const base = path.join(v, PASTA), ligados = { dias: [], listas: [], murais: [] };
   if (!so || so.has('nebulosa')) {
@@ -238,7 +259,23 @@ function mandar(oque) {
         if (_escreve(path.join(v, rel), JSON.stringify(canvasDe(m, nomes, v), null, '\t'), rel, conflitos)) feitos.nebulosa++;
       }
       config().set('obsidian.murais', mapaMurais);   // qual .canvas é qual mural (para trazer de volta o que mudar lá)
-    } catch (e) { _avisaErro('obsidian:241', e); avisos.push('Mural: ' + e.message); }
+      /* 28/12: grafo do Obsidian — uma nota por mural e por cartão, ligadas (obsidian-grafo.js) */
+      if (config().get('obsidian.grafo', true) !== false) {
+        try {
+          const curtos = config().get('obsidian.titulosCurtos', {}) || {};
+          const g = require('./obsidian-grafo').escreve(v, { PASTA, conflitos, limpaNome, nomes, lista, curtos, lerMural: (id) => mural.ler(id), anexoRel: (c) => _anexoRel(c, v),
+            escreve: _escreve, escritos: _escritos, gravaEscritos: (es) => config().set('obsidian.escritos', es) });
+          if (g.notas || g.apagados) console.log('[obsidian] grafo: ' + g.notas + ' nota(s) escritas, ' + g.apagados + ' apagada(s)');
+          /* textos longos: a IA resume em segundo plano e manda de novo com os nomes curtos */
+          if (g.pendentes.length && !_resumindo) {
+            _resumindo = true;
+            require('./obsidian-grafo').resume(g.pendentes, curtos, require('../ai/ai-router').callTextLight)
+              .then((n) => { _resumindo = false; if (n) { config().set('obsidian.titulosCurtos', curtos); mandar('nebulosa'); } })
+              .catch((e) => { _resumindo = false; _avisaErro('obsidian:274', e); });
+          }
+        } catch (e) { _avisaErro('obsidian:276', e); avisos.push('Grafo do Mural: ' + e.message); }
+      }
+    } catch (e) { _avisaErro('obsidian:278', e); avisos.push('Mural: ' + e.message); }
   }
   if (!so || so.has('diario')) {
     try {
@@ -246,22 +283,31 @@ function mandar(oque) {
       if (L === null) avisos.push('O diário está trancado: destranque para mandar.');
       else {
         const porDia = new Map(); for (const e of L) { if (!porDia.has(e.data)) porDia.set(e.data, []); porDia.get(e.data).push(e); }
-        let porPrazo = {}; try { const dt = require('./tarefas').dados(); for (const t of dt.tarefas) if (t.prazo) { const l = dt.listas.find((x) => x.id === t.lista); if (l) (porPrazo[t.prazo] = porPrazo[t.prazo] || new Set()).add(PASTA + '/Tarefas/' + limpaNome(l.nome)); } } catch (e) { _avisaErro('obsidian:249', e); }
-        const D = require('./diary'); let comAuto = []; try { comAuto = D.diasComRegistro ? D.diasComRegistro() : []; } catch (e) { _avisaErro('obsidian:250', e); }
+        let porPrazo = {}; try { const dt = require('./tarefas').dados(); for (const t of dt.tarefas) if (t.prazo) { const l = dt.listas.find((x) => x.id === t.lista); if (l) (porPrazo[t.prazo] = porPrazo[t.prazo] || new Set()).add(PASTA + '/Tarefas/' + limpaNome(l.nome)); } } catch (e) { _avisaErro('obsidian:286', e); }
+        const D = require('./diary'); let comAuto = []; try { comAuto = D.diasComRegistro ? D.diasComRegistro() : []; } catch (e) { _avisaErro('obsidian:287', e); }
         for (const dk of comAuto) if (!porDia.has(dk)) porDia.set(dk, []);   // dia só com o registro automático também ganha nota
-        for (const [data, es] of porDia) { const rel = PASTA + '/Diário/' + data + '.md', ex = [...(porPrazo[data] || [])]; let rs = null; try { rs = D.resumoDoDia ? D.resumoDoDia(data) : null; } catch (e) { _avisaErro('obsidian:252', e); }
-          if (_escreve(path.join(v, rel), comLigacoes(comResumo(notaDoDia(data, es), rs), ex), rel, conflitos, (atual) => comLigacoes(comResumo(atual, rs), ex))) feitos.diario++; ligados.dias.push(data); }
+        const arqs = config().get('obsidian.diasArq', {}) || {};
+        for (const [data, es] of porDia) { const rel = relDoDia(data, es), ex = [...(porPrazo[data] || [])]; let rs = null; try { rs = D.resumoDoDia ? D.resumoDoDia(data) : null; } catch (e) { _avisaErro('obsidian:290', e); }
+          /* nome mudou (título novo, ou o nome antigo AAAA-MM-DD.md): leva o arquivo para o nome novo */
+          const antes = arqs[data] || PASTA + '/Diário/' + data + '.md';
+          if (antes.toLowerCase() !== rel.toLowerCase() && fs.existsSync(path.join(v, antes)) && !fs.existsSync(path.join(v, rel))) {
+            try { fs.mkdirSync(path.dirname(path.join(v, rel)), { recursive: true }); fs.renameSync(path.join(v, antes), path.join(v, rel)); const e2 = _escritos(); if (e2[antes.toLowerCase()]) { e2[rel.toLowerCase()] = fs.statSync(path.join(v, rel)).mtimeMs; delete e2[antes.toLowerCase()]; config().set('obsidian.escritos', e2); } }
+            catch (e) { _avisaErro('obsidian:295', e); }
+          }
+          arqs[data] = rel;
+          if (_escreve(path.join(v, rel), comLigacoes(comResumo(notaDoDia(data, es), rs), ex), rel, conflitos, (atual) => comLigacoes(comResumo(atual, rs), ex))) feitos.diario++; ligados.dias.push({ d: data, rel }); }
+        config().set('obsidian.diasArq', arqs);
       }
-    } catch (e) { _avisaErro('obsidian:255', e); avisos.push('Diário: ' + e.message); }
+    } catch (e) { _avisaErro('obsidian:301', e); avisos.push('Diário: ' + e.message); }
   }
   if (!so || so.has('tarefas')) {
     try {
       const d = require('./tarefas').dados();
       for (const l of d.listas) { const rel = PASTA + '/Tarefas/' + limpaNome(l.nome) + '.md', minhas = d.tarefas.filter((t) => t.lista === l.id); ligados.listas.push(limpaNome(l.nome)); if (_escreve(path.join(v, rel), comLigacoes(notaDaLista(l, minhas)), rel, conflitos, (atual) => comLigacoes(mesclaLista(atual, minhas)))) feitos.tarefas++; }
-    } catch (e) { _avisaErro('obsidian:261', e); avisos.push('Tarefas: ' + e.message); }
+    } catch (e) { _avisaErro('obsidian:307', e); avisos.push('Tarefas: ' + e.message); }
   }
-  try { if (!fs.existsSync(path.join(base, 'Leia-me.md'))) { fs.mkdirSync(base, { recursive: true }); fs.writeFileSync(path.join(base, 'Leia-me.md'), '# Du-Du\n\nEsta pasta é escrita pelo Du-Du.\n\n- **Mural/**: cado Mural como quadro (.canvas)\n- **Diário/**: uma nota por dia\n- **Tarefas/**: cada lista ou projeto com caixinhas\n\nSe você editar um arquivo aqui, o Du-Du não escreve por cima dele (avisa em vez disso). Para trazer um quadro de volta, use Configurações → Obsidian → Trazer um quadro.\n', 'utf8'); } } catch (e) { _avisaErro('obsidian:263', e); }
-  if (!so) { try { const rel = INICIO + '.md'; _escreve(path.join(v, rel), notaInicio(ligados.dias, ligados.listas, ligados.murais), rel, conflitos); } catch (e) { _avisaErro('obsidian:264', e); } }
+  try { if (!fs.existsSync(path.join(base, 'Leia-me.md'))) { fs.mkdirSync(base, { recursive: true }); fs.writeFileSync(path.join(base, 'Leia-me.md'), '# Du-Du\n\nEsta pasta é escrita pelo Du-Du.\n\n- **Mural/**: cado Mural como quadro (.canvas)\n- **Diário/**: uma nota por dia\n- **Tarefas/**: cada lista ou projeto com caixinhas\n\nSe você editar um arquivo aqui, o Du-Du não escreve por cima dele (avisa em vez disso). Para trazer um quadro de volta, use Configurações → Obsidian → Trazer um quadro.\n', 'utf8'); } } catch (e) { _avisaErro('obsidian:309', e); }
+  if (!so) { try { const rel = INICIO + '.md'; _escreve(path.join(v, rel), notaInicio(ligados.dias, ligados.listas, ligados.murais), rel, conflitos); } catch (e) { _avisaErro('obsidian:310', e); } }
   config().set('obsidian.ultima', Date.now());
   const tot = feitos.nebulosa + feitos.diario + feitos.tarefas;
   return { ok: true, feitos, conflitos, avisos, msg: 'Mandei para o Obsidian: ' + feitos.nebulosa + ' mural(s), ' + feitos.diario + ' dia(s) do diário, ' + feitos.tarefas + ' lista(s).' + (conflitos.length ? ' ' + conflitos.length + ' arquivo(s) mexido(s) no Obsidian ficaram como estavam.' : '') + (avisos.length ? ' ' + avisos.join(' ') : '') + (!tot && !conflitos.length ? ' (nada mudou)' : '') };
@@ -305,7 +351,7 @@ function _mexidos(sub, ext) {
   }
   return out;
 }
-function _muralMudou(id) { try { const w = require('../windows').getMural(); if (w && !w.isDestroyed()) w.webContents.send('mural:deFora', id); } catch (e) { _avisaErro('obsidian:308', e); } }
+function _muralMudou(id) { try { const w = require('../windows').getMural(); if (w && !w.isDestroyed()) w.webContents.send('mural:deFora', id); } catch (e) { _avisaErro('obsidian:354', e); } }
 function _ignorados() { const v = config().get('obsidian.muraisApagados', []); return new Set(Array.isArray(v) ? v : []); }
 /** Mural apagado no Du-Du: o .canvas dele vai para Du-Du\Mural\.lixeira (o Obsidian não mostra pastas com ponto)
  * e fica marcado para não voltar como mural novo. */
@@ -319,10 +365,11 @@ function esqueceMural(id) {
       const abs = path.join(v, ...k.split('/')), lix = path.join(v, PASTA, 'Mural', '.lixeira');
       const real = fs.readdirSync(path.dirname(abs)).find((f) => f.toLowerCase() === path.basename(abs));   // o mapa guarda em minúsculas
       if (real) { fs.mkdirSync(lix, { recursive: true }); fs.renameSync(path.join(path.dirname(abs), real), path.join(lix, Date.now() + ' ' + real)); }
-    } catch (e) { _avisaErro('obsidian:322', e); }
+    } catch (e) { _avisaErro('obsidian:368', e); }
   }
   config().set('obsidian.murais', mapa); config().set('obsidian.muraisApagados', [...ign].slice(-200));
 }
+function _anosDoDiario() { const v = vault(); try { return fs.readdirSync(path.join(v, PASTA, 'Diário'), { withFileTypes: true }).filter((d) => d.isDirectory() && /^\d{4}$/.test(d.name)).map((d) => d.name); } catch (e) { return []; /* esperado: pasta ainda não existe */ } }
 function _marca(k, mt) { const es = _escritos(); es[k] = mt; config().set('obsidian.escritos', es); }
 function puxar() {
   const feitos = { tarefas: 0, diario: 0 }, avisos = [];
@@ -342,13 +389,14 @@ function puxar() {
       }
       _marca(a.k, a.mt);
     }
-  } catch (e) { _avisaErro('obsidian:345', e); avisos.push('Tarefas: ' + e.message); }
+  } catch (e) { _avisaErro('obsidian:392', e); avisos.push('Tarefas: ' + e.message); }
   /* diário */
   try {
-    const D = require('./diary'), todas = D.todasEntradas(), mex = _mexidos('Diário');
+    const D = require('./diary'), todas = D.todasEntradas(), mex = _mexidos('Diário').concat(_anosDoDiario().flatMap((a) => _mexidos('Diário/' + a)));
     if (mex.length && todas === null) avisos.push('O diário está trancado: destranque para trazer o que você escreveu no Obsidian.');
     else for (const a of mex) {
-      const data = a.f.replace(/\.md$/i, ''); if (!/^\d{4}-\d{2}-\d{2}$/.test(data)) continue;
+      const bruto = fs.readFileSync(a.abs, 'utf8'), dfm = /^---[\s\S]*?\ndata:\s*(\d{4}-\d{2}-\d{2})/.exec(bruto);
+      const data = dfm ? dfm[1] : a.f.replace(/\.md$/i, ''); if (!/^\d{4}-\d{2}-\d{2}$/.test(data)) continue;
       const corpo = fs.readFileSync(a.abs, 'utf8').replace(/^---[\s\S]*?\n---\s*\n?/, '');
       const partes = corpo.split(/^## /m), doDia = todas.filter((e) => e.data === data).sort((x, y) => String(x.criada).localeCompare(String(y.criada)));
       const solto = partes.shift().trim();
@@ -362,7 +410,7 @@ function puxar() {
       });
       _marca(a.k, a.mt);
     }
-  } catch (e) { _avisaErro('obsidian:365', e); avisos.push('Diário: ' + e.message); }
+  } catch (e) { _avisaErro('obsidian:413', e); avisos.push('Diário: ' + e.message); }
   /* Mural: canvas mexido no Obsidian */
   try {
     const mex = _mexidos('Mural', 'canvas');
@@ -384,24 +432,24 @@ function puxar() {
         _marca(a.k, fs.statSync(a.abs).mtimeMs);
       }
     }
-  } catch (e) { _avisaErro('obsidian:387', e); avisos.push('Mural: ' + e.message); }
+  } catch (e) { _avisaErro('obsidian:435', e); avisos.push('Mural: ' + e.message); }
   const n = feitos.tarefas + feitos.diario + (feitos.mural || 0);
   return { ok: true, feitos, avisos, msg: n ? 'Trouxe do Obsidian: ' + feitos.tarefas + ' mudança(s) nas tarefas, ' + feitos.diario + ' no diário e ' + (feitos.mural || 0) + ' mural(s).' + (avisos.length ? ' ' + avisos.join(' ') : '') : (avisos.length ? avisos.join(' ') : 'Nada novo no Obsidian.') };
 }
 /* de olho no vault: mexeu num arquivo da pasta Du-Du, traz (com "sozinho" ligado) */
 let _olho = null, _tOlho = null;
 function vigiar() {
-  try { if (_olho) { _olho.close(); _olho = null; } } catch (e) { _avisaErro('obsidian:394', e); }
+  try { if (_olho) { _olho.close(); _olho = null; } } catch (e) { _avisaErro('obsidian:442', e); }
   const v = vault(); if (!v || config().get('obsidian.auto', false) !== true) return false;
   const dir = path.join(v, PASTA); if (!fs.existsSync(dir)) return false;
   try {
     _olho = fs.watch(dir, { recursive: true }, (_ev, nome) => {
       if (!nome || /\.dudu-tmp$/.test(nome) || !/\.(md|canvas)$/i.test(nome)) return;
-      clearTimeout(_tOlho); _tOlho = setTimeout(() => { try { const r = puxar(); if (r.feitos.tarefas + r.feitos.diario + (r.feitos.mural || 0)) console.log('[obsidian]', r.msg); } catch (e) { _avisaErro('obsidian:400', e); } }, 1500);
+      clearTimeout(_tOlho); _tOlho = setTimeout(() => { try { const r = puxar(); if (r.feitos.tarefas + r.feitos.diario + (r.feitos.mural || 0)) console.log('[obsidian]', r.msg); } catch (e) { _avisaErro('obsidian:448', e); } }, 1500);
     });
-    _olho.on('error', (e) => _avisaErro('obsidian:402', e));
+    _olho.on('error', (e) => _avisaErro('obsidian:450', e));
     return true;
-  } catch (e) { _avisaErro('obsidian:404', e); return false; }
+  } catch (e) { _avisaErro('obsidian:452', e); return false; }
 }
 
 /* mandar sozinho ao salvar (se ligado), juntando várias mudanças seguidas */
@@ -409,7 +457,7 @@ const _fila = new Set(); let _t = null;
 function agenda(oque) {
   try { if (config().get('obsidian.auto', false) !== true || !vault()) return; } catch (e) { return; /* esperado: sem config (testes) */ }
   _fila.add(oque); clearTimeout(_t);
-  _t = setTimeout(() => { const l = [..._fila]; _fila.clear(); try { mandar(l); } catch (e) { _avisaErro('obsidian:412', e); } }, 4000);
+  _t = setTimeout(() => { const l = [..._fila]; _fila.clear(); try { mandar(l); } catch (e) { _avisaErro('obsidian:460', e); } }, 4000);
 }
 
 /* ---- botão "Instalar Local REST API" (27/12, pedido do Lucas): baixa o plugin do próprio autor (GitHub,
@@ -432,7 +480,7 @@ async function instalarRest() {
     if (!Array.isArray(L)) L = [];
     if (!L.includes(REST_ID)) { L.push(REST_ID); require('../dados').gravar(lista, L); }
     return { ok: true, versao: man.version, msg: 'Local REST API ' + man.version + ' instalado no vault. Feche e abra o Obsidian; se ele pedir, desligue o "Modo restrito" em Configurações › Plugins da comunidade. A chave do plugin aparece nas configurações dele.' };
-  } catch (e) { _avisaErro('obsidian:435', e); return { ok: false, msg: 'Não consegui baixar o plugin do GitHub (' + String(e && e.message).slice(0, 80) + ').' }; }
+  } catch (e) { _avisaErro('obsidian:483', e); return { ok: false, msg: 'Não consegui baixar o plugin do GitHub (' + String(e && e.message).slice(0, 80) + ').' }; }
 }
 
-module.exports = { esqueceMural, instalarRest, _teste: { baixa: (f) => { _baixa = f; } }, mesclaCanvas, puxar, vigiar, mesclaLista, _lerTarefa, vault, verifica, definir, estado, setAuto, mandar, trazer, agenda, canvasDe, nebulosaDeCanvas, notaDoDia, notaDaLista, limpaNome, PASTA };
+module.exports = { esqueceMural, instalarRest, _teste: { baixa: (f) => { _baixa = f; }, caminhoDeSrc: (s) => _caminhoDeSrc(s), relDoDia }, mesclaCanvas, puxar, vigiar, mesclaLista, _lerTarefa, vault, verifica, definir, estado, setAuto, mandar, trazer, agenda, canvasDe, nebulosaDeCanvas, notaDoDia, notaDaLista, limpaNome, PASTA };

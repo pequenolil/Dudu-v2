@@ -815,7 +815,9 @@ html.wsty[data-sty=xp] body,html.wsty[data-sty=xp] input,html.wsty[data-sty=xp] 
   document.documentElement.style.setProperty("--fs",lsGet("dia.fs","17")+"px");aplicaLook();
 
   // quando a janela volta ao foco, atualiza o que o Du-Du anotou (ex.: depois de ouvir músicas)
-  window.addEventListener("focus",function(){if(S&&!S.locked)api.diaEstado().then(function(s){if(s.locked){carrega();return}S.autoDias=s.autoDias;S.auto=s.auto;S.seq=s.seq;renderCal();renderAuto()})});
+  window.addEventListener("focus",function(){if(S&&!S.locked)api.diaEstado().then(function(s){if(s.locked){carrega();return}S.autoDias=s.autoDias;S.auto=s.auto;S.seq=s.seq;renderCal();renderAuto();
+    /* 28/12: títulos que o Du-Du deu enquanto a janela estava sem foco (main/features/diario-titulos.js) */
+    var mudouT=false;(s.entries||[]).forEach(function(n){var o=S.entries.find(function(x){return x.id===n.id});if(o&&n.titulo&&o.titulo!==n.titulo&&(!o.titulo||o.tituloAuto)){o.titulo=n.titulo;o.tituloAuto=n.tituloAuto;mudouT=true;if(cur&&cur.id===n.id&&!cur.titulo.trim()){cur.titulo=n.titulo;$("titulo").value=n.titulo}}});if(mudouT)renderLista()})});
   /* roda de programas aberta em cima do Diário: ações daqui (windows.js RODA_ACOES) */
   if(api.roda&&api.roda.aoAcao)api.roda.aoAcao(function(a){
     var b={nova:"novo",hoje:"hojeb",metas:"bMetas"}[a];if(b&&$(b)){$(b).click();return}

@@ -10,7 +10,7 @@ const { avisa: _avisaErro } = require('../utils/aviso-erro');
  * Depois avisa as janelas abertas ('ponte:chegou') para atualizarem.
  *
  * Item: { tipo: 'imagem'|'texto'|'link'|'tarefa', texto?, titulo?, url?, gal? (id da Galeria), src? (dudu-asset://… ou file://), nome?, origem? }
- * Destino: 'nebulosa' | 'nebulosa:<id>' | 'tarefas' | 'tarefas:<idLista>' | 'diario'
+ * Destino: 'nebulosa' | 'nebulosa:<id>' | 'nebulosa:aberto' (o mural que está aberto na janela; sem janela, o principal) | 'tarefas' | 'tarefas:<idLista>' | 'diario'
  */
 
 const txt = (s, n) => String(s == null ? '' : s).replace(/\u0000/g, '').trim().slice(0, n);
@@ -18,6 +18,11 @@ const ORIGENS = { galeria: 'Galeria', tarefas: 'Tarefas', nebulosa: 'Mural', dia
 let _muralNaJanela = null;   // qual mural a janela do Mural está mostrando (janelas-v1 avisa a cada mural:ler)
 
 function muralAberto(id) { _muralNaJanela = id ? String(id) : null; }
+/** O mural da janela do Mural, se ela estiver aberta (28/12: a Galeria manda para o mural que está aberto). */
+function _idAberto() {
+  try { const w = require('../windows').getMural(); if (w && !w.isDestroyed() && w.isVisible() && _muralNaJanela) return _muralNaJanela; } catch (e) { /* esperado: janela fechada */ }
+  return null;
+}
 
 function _limpaItem(it) {
   it = it && typeof it === 'object' ? it : {};
@@ -42,13 +47,14 @@ function destinos(origem) {
   if (origem !== 'nebulosa') {
     try {
       const ms = require('./mural').lista();
-      const geral = ms.find((m) => m.id === 'geral');
+      const geral = ms.find((m) => m.id === 'geral'), ab = _idAberto(), mab = ab && ms.find((m) => m.id === ab);
+      if (ab) L.push({ id: 'nebulosa:aberto', grupo: 'Mural', nome: 'Mural aberto: ' + (mab ? mab.nome : 'Mural'), ico: '📌' });
       L.push({ id: 'nebulosa:geral', grupo: 'Mural', nome: geral ? geral.nome : 'Meu mural', ico: '✨' });
       for (const m of ms.filter((x) => x.id !== 'geral').slice(0, 5)) L.push({ id: 'nebulosa:' + m.id, grupo: 'Mural', nome: m.nome, ico: '✨' });
-    } catch (e) { _avisaErro('ponte:48', e); }
+    } catch (e) { _avisaErro('ponte:54', e); }
   }
   if (origem !== 'tarefas') {
-    try { for (const l of require('./tarefas').dados().listas.filter((x) => x.status !== 'arquivado').slice(0, 6)) L.push({ id: 'tarefas:' + l.id, grupo: 'Tarefas', nome: l.nome, ico: l.ico || '✅' }); } catch (e) { _avisaErro('ponte:51', e); }
+    try { for (const l of require('./tarefas').dados().listas.filter((x) => x.status !== 'arquivado').slice(0, 6)) L.push({ id: 'tarefas:' + l.id, grupo: 'Tarefas', nome: l.nome, ico: l.ico || '✅' }); } catch (e) { _avisaErro('ponte:57', e); }
   }
   if (origem !== 'diario') L.push({ id: 'diario', grupo: 'Diário', nome: 'Anotação de hoje', ico: '📔' });
   L.push({ id: 'bancada', grupo: 'Eizou', nome: 'Abrir no GIF ref (só imagens)', ico: '🎬' });
@@ -75,7 +81,7 @@ function _avisaJanelas(destino) {
   try {
     const { BrowserWindow } = require('electron');
     for (const w of BrowserWindow.getAllWindows()) { try { if (!w.isDestroyed()) w.webContents.send('ponte:chegou', { destino }); } catch (e) { /* esperado: janela fechando */ } }
-  } catch (e) { _avisaErro('ponte:78', e); }
+  } catch (e) { _avisaErro('ponte:84', e); }
 }
 
 function _paraNebulosa(idM, o) {
@@ -131,14 +137,15 @@ function mandar(destino, item) {
   let r;
   try {
     if (/^nebulosa(?::|$)/.test(d)) {
-      const id = d.split(':')[1] || 'geral';
+      let id = d.split(':')[1] || 'geral';
+      if (id === 'aberto') id = _idAberto() || 'geral';
       if (!/^[a-z0-9][a-z0-9_-]{0,63}$/i.test(id)) return { ok: false, msg: 'Mural inválido.' };
       r = _paraNebulosa(id, o);
     } else if (/^tarefas(?::|$)/.test(d)) r = _paraTarefas(d.split(':')[1] || '', o);
     else if (d === 'diario') r = _paraDiario(o);
     else if (d === 'bancada') r = _paraBancada(o);
     else return { ok: false, msg: 'Não conheço esse destino.' };
-  } catch (e) { _avisaErro('ponte:141', e); return { ok: false, msg: 'Não deu para mandar agora.' }; }
+  } catch (e) { _avisaErro('ponte:148', e); return { ok: false, msg: 'Não deu para mandar agora.' }; }
   if (r.ok) {
     _avisaJanelas(d.split(':')[0]);
     try { require('./diary').autoLog('ponte', 'mandou ' + (o.tipo === 'imagem' ? 'uma imagem' : o.tipo === 'link' ? 'um link' : 'um texto') + ' para ' + d.split(':')[0]); } catch (e) { /* esperado: diário desligado */ }

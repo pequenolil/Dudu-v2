@@ -109,6 +109,9 @@
   function painel(el, api) {
     el.insertAdjacentHTML('beforeend',
       '<div style="display:flex;gap:4px;flex-wrap:wrap">' + Object.keys(TIPOS).map(function (k) { return '<button data-n="' + k + '">+ ' + TIPOS[k] + '</button>'; }).join('') + '</div>' +
+      /* 28/12 (Lucas: "adicionar esses quadrados/cilindros na régua normal também"): sólidos em perspectiva — entram nos
+       * Objetos de perspectiva (seguem a câmera de lá: horizonte, lente, inclinação) */
+      (window.PerspObjetos ? '<div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:4px"><button data-s3="caixa" title="Caixa em perspectiva (Objetos de perspectiva)">+ Caixa 3D</button><button data-s3="cilindro" title="Cilindro em perspectiva (Objetos de perspectiva)">+ Cilindro</button></div>' : '') +
       '<div data-lista style="margin:4px 0"></div>' +
       '<label class="chk"><input type="checkbox" data-k="on"> Mostrar</label>' +
       '<label>Cor <input type="color" data-k="cor"> <input type="range" min="15" max="100" data-k="opac"></label>' +
@@ -122,6 +125,7 @@
     el.addEventListener('click', function (e) {
       var t = e.target, o = api.opcoes('reguas', PADRAO);
       if (t.dataset.n) { o.lista.push(nova(t.dataset.n, api.D())); o.on = true; api.mudou(); if (!editando) modoEditar(api, true); }
+      if (t.dataset.s3 && window.PerspObjetos) { if (editando) modoEditar(api, false); window.PerspObjetos.adiciona(api, t.dataset.s3); }
       if (t.dataset.x != null) { o.lista.splice(+t.dataset.x, 1); api.mudou(); }
       if (t.dataset.a === 'editar') modoEditar(api, !editando);
     });
