@@ -104,7 +104,7 @@ function trata(m) {
       var r;
       if (m.modo === 'perto') r = nucleo().achaPerto(ref.p, atual.p, m.ultima || { e: 1, x: 0, y: 0 }, m.escala, m.raio || 40);
       else r = achaRapido(ref, atual, m.escala);
-      ultima = atual;
+      if (r && r.ok) ultima = atual;   // falha não estraga a última foto boa para promover
       var out = resultadoDe(r);
       out.tipo = 'resposta'; out.id = id; out.acao = 'conta'; out.alvo = usarRecente ? 'recente' : 'inicial';
       self.postMessage(out);

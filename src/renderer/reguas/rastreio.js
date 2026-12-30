@@ -281,7 +281,7 @@
   function resultadoVale(pedido, atual) {
     return !!(pedido && atual && pedido.sessao === atual.sessao && Math.abs(pedido.zoom - atual.zoom) < 1e-9 && pedido.alvoAtivo === atual.alvoAtivo);
   }
-  function contaFalha(n) { var x = (n || 0) + 1; return { n: x, congela: x >= 3 }; }
+  function contaFalha(n) { var x = (n || 0) + 1; return { n: x, congela: x >= 6 }; }
   function decideConta(e) {
     if (!e) return 'nada';
     if (e.forcarTudo || e.zoomMudou) return 'tudo';
@@ -362,7 +362,7 @@
     };
   }
 
-  var TR_FALHAS = 3, TR_RAIO = 40, TR_PARADA_MS = 1000, TR_CHECK_MS = 5000, TR_TIMEOUT_MS = 6000;
+  var TR_FALHAS = 6, TR_RAIO = 40, TR_PARADA_MS = 1000, TR_CHECK_MS = 5000, TR_TIMEOUT_MS = 6000;
   /* 30/12 (rápido): depois que o zoom muda, espera a rodinha parar (~80 ms) antes de disparar a busca. */
   var TR_ESTAVEL_MS = 80;
   /* Reserva: ajuste manual em pixels físicos da captura quando não dá para medir a borda/retângulo da janela. */
@@ -952,7 +952,7 @@
     if (!d.ok) {
       if (ped.modo === 'perto') { trForcarTudo = true; agendaPasso(s, 0); return; }
       if (ped.tipo === 'checkInicial') { trUltimoCheckInicial = Date.now(); agendaPasso(s, 100); return; }
-      /* sem achar a folha: repete a busca inteira (mesmo com a foto parada) até a 3ª falha congelar */
+      /* falhou: mantém trUltimaT/trUltimaRel/trUltimoOk/trB na última posição boa; só tenta de novo até a 6ª falha */
       trForcarTudo = true;
       falhaConta(api, d.motivo || d.erro || 'não achei a folha');
       agendaAposConta(s);

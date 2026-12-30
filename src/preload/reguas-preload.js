@@ -10,6 +10,7 @@ contextBridge.exposeInMainWorld('reguasApi', {
   editar: (on) => ipcRenderer.invoke('reguas:editar', on),
   mostrar: (on) => ipcRenderer.invoke('reguas:mostrar', on),
   ligar: (on) => ipcRenderer.invoke('reguas:ligar', on),   // o olho do painel: liga/desliga sem fechar o painel
+  mouseAlca: (on) => ipcRenderer.invoke('reguas:mouseAlca', on),   // 30/12: captura o mouse só em cima de ponto de fuga/alça
   auto: (m) => ipcRenderer.invoke('reguas:auto', m),
   capturaTela: (r) => ipcRenderer.invoke('reguas:captura', r),   // Detectar perspectiva na tela (28/12)
   rastreioFonte: (titulo, comRect) => ipcRenderer.invoke('reguas:rastreio-fonte', titulo, comRect),   // tracking › etapa 1/3: janela do Clip para capturar (e retângulo visível)
@@ -19,5 +20,6 @@ contextBridge.exposeInMainWorld('reguasApi', {
   rastreioSalvar: (url) => ipcRenderer.invoke('reguas:rastreio-salvar', url),   // tracking › etapa 1: salva a foto do teste
   aoEstado: (fn) => { const f = (_e, d) => fn(d); ipcRenderer.on('reguas:estado', f); return () => ipcRenderer.removeListener('reguas:estado', f); },
   aoDetectar: (fn) => { const f = () => fn(); ipcRenderer.on('reguas:detectar', f); return () => ipcRenderer.removeListener('reguas:detectar', f); },
+  aoComando: (fn) => { const f = (_e, d) => fn(d); ipcRenderer.on('reguas:comando', f); return () => ipcRenderer.removeListener('reguas:comando', f); },
   aoModo: (fn) => { const f = (_e, d) => fn(d); ipcRenderer.on('reguas:modo', f); return () => ipcRenderer.removeListener('reguas:modo', f); }
 });

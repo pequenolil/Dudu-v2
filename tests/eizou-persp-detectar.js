@@ -74,12 +74,21 @@ ca = assTeste({ modo: 'normal', hor: 50, foco: 90, incl: 14, giro: 0, alt: 1.6, 
 checa('assistido, com verticais: a inclinação volta', perto(ca.incl, 14, 1) && perto(ca.foco, 90, 3), JSON.stringify(ca));
 checa('sem retas: não inventa câmera', T.camera(T.achaPontos([], rnd), W, H) === null);
 
-/* aplicar: monta a câmera e uma caixa na direção certa */
+/* aplicar: ajusta a câmera e a grade de Perspectiva, mas não cria mais caixa 3D sozinha */
 const api = ctx.EizouExtras.api, o = api.opcoes('perspObj', P.PADRAO); o.lista = [];
 s = cena({ modo: 'normal', hor: 40, foco: 100, incl: 0, giro: 0, alt: 1.6 }, 30); c = T.camera(T.achaPontos(s, rnd), W, H);
 T.aplica(api, c, W, H);
-const yaw = o.lista[0] && ((o.lista[0].yaw % 90) + 90) % 90;
-checa('aplicar: câmera nos Objetos de perspectiva e caixa alinhada', perto(o.cam.hor, 40, 1) && perto(o.cam.foco, 100, 2) && o.lista.length === 1 && perto(yaw, 30, 2), JSON.stringify({ cam: o.cam, yaw: o.lista[0] && o.lista[0].yaw }));
+const grade = api.opcoes('persp', { on: true, pts: [], linhas: 24, chao: false, cor: '#8a4fd1', opac: 45 });
+checa('aplicar: câmera e grade ajustadas, sem criar caixa 3D', perto(o.cam.hor, 40, 1) && perto(o.cam.foco, 100, 2) && o.lista.length === 0 && grade.on && grade.chao && grade.pts.length === 2, JSON.stringify({ cam: o.cam, lista: o.lista.length, pts: grade.pts }));
+/* o botão “Ajustar grid pelos traços” mexe só na grade (nem câmera, nem caixa) */
+const camGrade = JSON.stringify(o.cam);
+T.aplica(api, c, W, H, null, null, true);
+checa('modo só grade: não cria caixa e não mexe na câmera 3D', o.lista.length === 0 && JSON.stringify(o.cam) === camGrade && grade.pts.length === 2, JSON.stringify({ cam: o.cam, lista: o.lista.length }));
+const s3 = cena({ modo: 'normal', hor: 50, foco: 80, incl: 15, giro: 0, alt: 1.6 }, 35), c3 = T.camera(T.achaPontos(s3, rnd), W, H), p3 = T.pontosDaGrade(c3, W, H, null, D);
+checa('grade detectada com 3 pontos: inclui o ponto vertical', p3 && p3.length === 3, JSON.stringify(p3 && p3.length));
+/* o modo assistido também não cria caixa quando não existe nenhuma */
+const oSemCaixa = api.opcoes('perspObj', P.PADRAO); oSemCaixa.lista = []; T.assOpc(api).pares = null; T.assInicia(api);
+checa('ajustar pelas linhas sem caixa: usa referência na memória e não cria objeto', oSemCaixa.lista.length === 0 && !!T.assOpc(api).pares);
 /* nas réguas por cima da tela: a imagem é um pedaço da tela (o centro da lente vai para o meio do pedaço) */
 o.lista = []; T.aplica(api, c, W, H, { x: 300, y: 100, w: 600, h: 400 });
 const K2 = P.camDe(o, D), a30 = 30 * Math.PI / 180, vpTela = P.proj(K2, [Math.cos(a30) * 1e6, 1.6, Math.sin(a30) * 1e6]);

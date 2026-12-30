@@ -786,6 +786,8 @@
     if (ev.pointerType === 'touch' && toqueDown(ev)) return;
     tela.setPointerCapture(ev.pointerId);
     var p = noPapel(ev), rc = relCentro(ev);
+    /* 30/12: ponto de fuga/alça de perspectiva pega o clique antes de qualquer ferramenta; fora deles, desenha normal */
+    if (ev.button === 0 && !espaco && !ev.ctrlKey && !ev.altKey && window.EizouExtras && window.EizouExtras.ponteiro && window.EizouExtras.ponteiro('down', ev)) { arr = { tipo: 'extra' }; tela.style.cursor = 'grabbing'; return; }
     if (PN && ev.button === 0 && !espaco) { var al = alcaEm(p); arr = { tipo: 'papel', al: al || (p.x > PN.x && p.y > PN.y && p.x < PN.x + PN.w && p.y < PN.y + PN.h ? 'mover' : null), p0: p, r0: Object.assign({}, PN) }; if (!arr.al) arr = null; return; }
     /* Espaço + Ctrl: lupa · Espaço + Shift: gira · Espaço + Alt: afasta (os atalhos do Clip Studio) */
     if (espaco && (ev.ctrlKey || ev.altKey)) { arr = { tipo: 'zoom', x: ev.clientX, c: rc, z: V.z, mexeu: false, fora: ev.altKey }; return; }
@@ -815,6 +817,12 @@
   tela.addEventListener('pointermove', function (ev) {
     if (ev.pointerType === 'touch' && toqueMove(ev)) return;
     var bx = tela.getBoundingClientRect(); MOUSE.on = true; MOUSE.x = ev.clientX - bx.left; MOUSE.y = ev.clientY - bx.top;
+    if (arr && arr.tipo === 'extra') { if (window.EizouExtras && window.EizouExtras.ponteiro) window.EizouExtras.ponteiro('move', ev); return; }
+    if (!arr && window.EizouExtras && window.EizouExtras.ponteiro) {
+      var sobreExtra = window.EizouExtras.ponteiro('hover', ev);
+      if (sobreExtra) { tela.style.cursor = 'grab'; return; }
+      if (tela.style.cursor === 'grab' || tela.style.cursor === 'grabbing') tela.style.cursor = '';
+    }
     if (!arr && PN) { var pa = noPapel(ev), ka = alcaEm(pa) || (pa.x > PN.x && pa.y > PN.y && pa.x < PN.x + PN.w && pa.y < PN.y + PN.h ? 'mover' : ''); tela.style.cursor = ka ? 'var(--cur-' + (ka === 'mover' ? 'mover' : 'redim') + ',' + CUR_ALCA[ka] + ')' : ''; return; }
     if (!arr) { if (/^(caneta|lapis|aero|borracha)$/.test(ferr)) desenha(); return; }
     if (arr.tipo === 'papel') {
@@ -844,9 +852,15 @@
     if (a.tipo === 'traco') terminaTraco();
     else if ((a.tipo === 'laco' || a.tipo === 'ret') && laco) { var pts = laco; laco = null; if (pts.length > 2) { var b = bboxDe(pts); if (b.w > 2 && b.h > 2) sel = { path: caminhoLaco(pts), bbox: b }; } desenha(); }
   }
-  tela.addEventListener('pointerup', function (ev) { if (ev.pointerType === 'touch') toqueUp(ev); fimPonteiro(); });
-  tela.addEventListener('pointercancel', function (ev) { if (ev.pointerType === 'touch') toqueUp(ev); fimPonteiro(); });
-  tela.addEventListener('pointerleave', function () { MOUSE.on = false; desenha(); });
+  tela.addEventListener('pointerup', function (ev) {
+    if (arr && arr.tipo === 'extra') { arr = null; if (window.EizouExtras && window.EizouExtras.ponteiro) { window.EizouExtras.ponteiro('up', ev); tela.style.cursor = window.EizouExtras.ponteiro('hover', ev) ? 'grab' : ''; } return; }
+    if (ev.pointerType === 'touch') toqueUp(ev); fimPonteiro();
+  });
+  tela.addEventListener('pointercancel', function (ev) {
+    if (arr && arr.tipo === 'extra') { arr = null; if (window.EizouExtras && window.EizouExtras.ponteiro) window.EizouExtras.ponteiro('up', ev); tela.style.cursor = ''; return; }
+    if (ev.pointerType === 'touch') toqueUp(ev); fimPonteiro();
+  });
+  tela.addEventListener('pointerleave', function () { MOUSE.on = false; if (!arr && (tela.style.cursor === 'grab' || tela.style.cursor === 'grabbing')) tela.style.cursor = ''; desenha(); });
   /* dois cliques com a mão: cabe na tela; com a lupa: 100% (como no Clip Studio) */
   tela.addEventListener('dblclick', function () { if (ferr === 'mao') cabe(); else if (ferr === 'zoom') zoom100(); });
   /* tela de toque: dois dedos movem, aproximam e giram; um dedo desenha */

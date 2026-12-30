@@ -20,7 +20,7 @@ const { avisa: _avisaErro } = require('../../utils/aviso-erro');
  */
 const path = require('path');
 const config = () => require('../../config-store');
-let _win = null, _ligado = false, _editando = false, _poll = null, _regs = [], _capturando = false;
+let _win = null, _ligado = false, _editando = false, _poll = null, _regs = [], _capturando = false, _sobreAlca = false;
 const PADRAO_ATUAL = { camera: { on: true, escurece: 0, prop: '16:9', tam: 70 }, guias: {}, persp: { on: true, pts: [] }, reguas: { on: true, lista: [] } };
 const PROG = {
   clip: /clipstudiopaint|clip studio/i,
@@ -43,11 +43,26 @@ function _janela() {
   _win.setAlwaysOnTop(true, 'screen-saver', 1);
   _win.setIgnoreMouseEvents(true, { forward: true });
   _win.loadFile(require('../../utils/paths').rendererHtml('reguas', 'index.html')).catch((e) => _avisaErro('reguas:45', e));
-  _win.on('closed', () => { _win = null; _ligado = false; _editando = false; });
+  _win.on('closed', () => { _win = null; _ligado = false; _editando = false; _sobreAlca = false; });
   /* 28/12 (Lucas: "não posso mexer na minha tela enquanto não liberar, e quando dou tab ele não libera sozinho"):
    * no modo ajustar, trocar de janela (Alt+Tab, clicar na barra de tarefas, Win) devolve o clique para o programa */
-  _win.on('blur', () => { if (_editando && !_capturando) { console.log('[reguas] perdeu o foco: deixando o clique passar'); editar(false); } });
+  _win.on('blur', () => {
+    if (_editando && !_capturando) { console.log('[reguas] perdeu o foco: deixando o clique passar'); editar(false); }
+    else if (_sobreAlca) { _sobreAlca = false; _aplicaMouse(); }
+  });
   return _win;
+}
+/* 30/12: o overlay só captura o mouse em cima de um ponto de fuga/alça (ou no modo ajustar). O resto atravessa. */
+function _aplicaMouse() {
+  if (!_win || _win.isDestroyed()) return;
+  const captura = _editando || (_sobreAlca && _ligado);
+  _win.setIgnoreMouseEvents(!captura, { forward: true });
+}
+function mouseAlca(on) {
+  _sobreAlca = !!on && _ligado && !_editando && !!_win && !_win.isDestroyed() && _win.isVisible();
+  _aplicaMouse();
+  if (!_sobreAlca && !_editando && _win && !_win.isDestroyed() && _win.isFocused && _win.isFocused() && _win.blur) _win.blur();
+  return { ok: true, captura: _editando || _sobreAlca };
 }
 function _cobreTela() {
   const { screen } = require('electron');
@@ -55,7 +70,7 @@ function _cobreTela() {
   const b = d.bounds;
   _janela().setBounds({ x: b.x, y: b.y, width: b.width, height: b.height });
 }
-function _manda(canal, dado) { try { if (_win && !_win.isDestroyed()) _win.webContents.send(canal, dado); } catch (e) { _avisaErro('reguas:58', e); } }
+function _manda(canal, dado) { try { if (_win && !_win.isDestroyed()) _win.webContents.send(canal, dado); } catch (e) { _avisaErro('reguas:73', e); } }
 
 function estado() {
   const a = config().get('reguas.atual', null);
@@ -96,8 +111,10 @@ async function _confere() {
 }
 function mostrar(on) {
   _ligado = on === undefined ? !_ligado : !!on;
+  _sobreAlca = false;
   if (_ligado) { _janela(); _cobreTela(); _win.showInactive(); clearInterval(_poll); _poll = setInterval(_confere, 1500); _confere(); }
   else { clearInterval(_poll); _poll = null; editar(false); if (_win && !_win.isDestroyed()) _win.hide(); }
+  _aplicaMouse();
   _manda('reguas:modo', _modo());
   return { ok: true, ligado: _ligado, msg: _ligado ? 'Réguas na tela (' + config().get('reguas.atalho', 'Ctrl+Alt+R') + ' esconde; duas vezes rápido ajusta).' : 'Réguas escondidas.' };
 }
@@ -106,17 +123,19 @@ const _modo = () => ({ editando: _editando, ligado: _ligado });
  * tira as guias da tela e deixa o painel aberto (para ligar de novo no mesmo botão); a janela só some ao fechar o ajuste. */
 function ligar(on) {
   if (!_editando) return mostrar(on);
-  _ligado = !!on; clearInterval(_poll); _poll = _ligado ? setInterval(_confere, 1500) : null;
+  _ligado = !!on; if (!_ligado) _sobreAlca = false; clearInterval(_poll); _poll = _ligado ? setInterval(_confere, 1500) : null;
+  _aplicaMouse();
   _manda('reguas:modo', _modo());
   return { ok: true, ligado: _ligado };
 }
 /* ajustar: a janela passa a pegar o mouse e o teclado; sair devolve o clique para o programa de baixo */
 function editar(on) {
   _editando = on === undefined ? !_editando : !!on;
+  _sobreAlca = false;
   if (_editando && !_ligado) mostrar(true);
   if (!_win || _win.isDestroyed()) return { ok: true, editando: _editando };
   if (_editando) { _cobreTela(); _win.setIgnoreMouseEvents(false); _win.show(); _win.moveTop(); _win.focus(); }
-  else { _win.setIgnoreMouseEvents(true, { forward: true }); _win.blur(); if (!_ligado) _win.hide(); }
+  else { _sobreAlca = false; _win.setIgnoreMouseEvents(true, { forward: true }); _win.blur(); if (!_ligado) _win.hide(); }
   console.log('[reguas] ' + (_editando ? 'ajustando' : 'pronto (clique passa)'));
   _manda('reguas:modo', _modo());
   return { ok: true, editando: _editando };
@@ -128,10 +147,41 @@ function detectar() {
   setTimeout(() => _manda('reguas:detectar', {}), 350);   // dá tempo da janela pegar o mouse e o painel abrir
   return { ok: true, msg: 'Arraste um retângulo em volta do desenho.' };
 }
+/* 30/12: comandos da fatia Réguas / Layout da roda. Os que dependem da janela vão para o renderer, que usa as funções
+ * já existentes (pontos de fuga, realinhar, acompanhamento). O clique continua atravessando fora do modo ajustar. */
+function _mandaComando(acao, atraso) {
+  const env = () => _manda('reguas:comando', { acao: acao });
+  const wc = _win && !_win.isDestroyed() ? _win.webContents : null;
+  if (wc && wc.isLoading && wc.isLoading()) wc.once('did-finish-load', () => setTimeout(env, atraso || 60));
+  else setTimeout(env, atraso || 0);
+}
+function comandoRoda(acao) {
+  const a = String(acao || '');
+  if (a === 'mostrar') {
+    const on = !_ligado;
+    if (_editando) ligar(on); else mostrar(on);
+    return { ok: true, ligado: _ligado, msg: _ligado ? 'Réguas na tela.' : 'Réguas escondidas.' };
+  }
+  if (a === 'ajustar') { editar(); return { ok: true, editando: _editando, msg: _editando ? 'Ajustando as réguas.' : 'Clique volta a passar.' }; }
+  if (a === 'painel') { if (!_ligado) mostrar(true); editar(true); return { ok: true, editando: _editando, msg: 'Painel Layout aberto.' }; }
+  if (a === 'realinhar') {
+    if (!_ligado) mostrar(true);
+    editar(true);
+    _mandaComando('realinhar', 350);
+    return { ok: true, msg: 'Realinhar: clique os 2 primeiros pontos na folha.' };
+  }
+  if (a === 'pontos' || a === 'acompanhar') {
+    const visivel = _win && !_win.isDestroyed() && _win.isVisible();
+    if (!_ligado || !visivel) mostrar(true);
+    _mandaComando(a, visivel ? 0 : 350);
+    return { ok: true, msg: a === 'pontos' ? 'Trocando os pontos de fuga…' : 'Alternando o acompanhamento da folha…' };
+  }
+  return { ok: false, msg: 'Comando das réguas desconhecido.' };
+}
 function iniciar() {
   parar();
   const { globalShortcut, ipcMain } = require('electron');
-  const reg = (a, fn) => { if (!a) return false; try { if (globalShortcut.register(a, fn)) { _regs.push(a); return true; } console.warn('[reguas] atalho em uso por outro programa: ' + a); } catch (e) { _avisaErro('reguas:134', e); } return false; };
+  const reg = (a, fn) => { if (!a) return false; try { if (globalShortcut.register(a, fn)) { _regs.push(a); return true; } console.warn('[reguas] atalho em uso por outro programa: ' + a); } catch (e) { _avisaErro('reguas:184', e); } return false; };
   /* Ctrl+Alt+R: mostra/esconde; apertar DUAS vezes rápido entra no modo ajustar (o Ctrl+Alt+E pode estar com outro
    * programa ou virar caractere do AltGr em alguns teclados — 28/12, "Ctrl+Alt+E não faz nada") */
   let _ultR = 0, _timerR = null;
@@ -153,6 +203,7 @@ function iniciar() {
   h('reguas:editar', (_e, on) => editar(on));
   h('reguas:mostrar', (_e, on) => mostrar(on));
   h('reguas:ligar', (_e, on) => ligar(on));
+  h('reguas:mouseAlca', (_e, on) => mouseAlca(on));
   /* 28/12: foto de um pedaço da tela para o "Detectar perspectiva" das réguas. A janela das réguas fica fora da foto
    * (proteção de captura do Windows) e volta logo depois; r em pixels da tela (DIP), devolve PNG em data: */
   h('reguas:captura', async (_e, r) => {
@@ -169,7 +220,7 @@ function iniciar() {
       const img = q ? f.thumbnail.crop(q) : f.thumbnail;
       const s = img.getSize();
       return { ok: true, url: img.toDataURL(), w: s.width, h: s.height, escala: sf };
-    } catch (e) { _avisaErro('reguas:172', e); return { ok: false, msg: 'Não consegui tirar a foto da tela.' }; }
+    } catch (e) { _avisaErro('reguas:223', e); return { ok: false, msg: 'Não consegui tirar a foto da tela.' }; }
     finally { _capturando = false; try { if (_win && !_win.isDestroyed()) _win.setContentProtection(false); } catch (e) { /* esperado: janela fechou */ } }
   });
   h('reguas:auto', (_e, m) => { config().set('reguas.auto', m === 'sempre' || m === 'desenho' ? m : 'clip'); _confere(); return estado(); });
@@ -181,4 +232,4 @@ function parar() {
   _regs = []; clearInterval(_poll); _poll = null;
 }
 
-module.exports = { iniciar, parar, mostrar, ligar, editar, detectar, estado, gravar, salvarPredef, apagarPredef, usarPredef, predefs, _teste: { PADRAO_ATUAL } };
+module.exports = { iniciar, parar, mostrar, ligar, editar, detectar, mouseAlca, comandoRoda, estado, gravar, salvarPredef, apagarPredef, usarPredef, predefs, _teste: { PADRAO_ATUAL } };

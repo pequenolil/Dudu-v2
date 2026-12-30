@@ -137,8 +137,9 @@ let RTR = null;
       !API.resultadoVale(ped, { sessao: 2, zoom: 1.2, alvoAtivo: 'recente' }) &&
       !API.resultadoVale(null, ped));
 
-    checa('contar falhas: congela na 3ª', API.contaFalha(0).n === 1 && !API.contaFalha(0).congela &&
-      API.contaFalha(1).n === 2 && !API.contaFalha(1).congela && API.contaFalha(2).n === 3 && API.contaFalha(2).congela);
+    checa('contar falhas: congela na 6ª', API.contaFalha(0).n === 1 && !API.contaFalha(0).congela &&
+      API.contaFalha(3).n === 4 && !API.contaFalha(3).congela &&
+      API.contaFalha(4).n === 5 && !API.contaFalha(4).congela && API.contaFalha(5).n === 6 && API.contaFalha(5).congela);
     checa('decidir a conta: zoom/forçar procura tudo; mesma foto não faz nada',
       API.decideConta({ zoomMudou: true }) === 'tudo' && API.decideConta({ forcarTudo: true }) === 'tudo' &&
       API.decideConta({ mesmoQuadro: true }) === 'nada' && API.decideConta({}) === 'perto' && API.decideConta(null) === 'nada');
@@ -205,13 +206,14 @@ let RTR = null;
   const W = 192, H = 192;
   const montaWorker = () => {
     const recebidas = [], importados = [];
-    const ctx = { console, Math, isFinite };
+    const ctx = { postMessage: (m) => recebidas.push(m) };
     ctx.self = ctx;
-    ctx.postMessage = (m) => recebidas.push(m);
     ctx.importScripts = (a) => { importados.push(a); };
-    vm.createContext(ctx);
-    vm.runInContext(fs.readFileSync(path.join(RAIZ, 'src/renderer/reguas/rastreio-nucleo.js'), 'utf8'), ctx, { filename: 'rastreio-nucleo.js' });
-    vm.runInContext(codigo, ctx, { filename: 'rastreio-worker.js' });
+    const nucleoCod = fs.readFileSync(path.join(RAIZ, 'src/renderer/reguas/rastreio-nucleo.js'), 'utf8');
+    /* new Function no mesmo contexto (vm deixava o cálculo ~40x mais lento nos testes): module sombreado
+     * para o núcleo registrar em self.RastreioNucleo como no worker de verdade. */
+    const roda = new Function('self', 'importScripts', 'postMessage', 'module', nucleoCod + '\n' + codigo);
+    roda(ctx, ctx.importScripts, ctx.postMessage, undefined);
     return { ctx, recebidas, importados, envia(msg) { recebidas.length = 0; ctx.onmessage({ data: msg }); return recebidas[recebidas.length - 1] || null; } };
   };
   let sd = 17;
@@ -255,6 +257,26 @@ let RTR = null;
   checa('worker: busca rápida com zoom novo (reduzida + refino) acerta dentro de 2 px',
     cz && cz.tipo === 'resposta' && cz.id === 21 && cz.acao === 'conta' && cz.ok === true &&
     Math.abs(cz.x - T3.x) < 2 && Math.abs(cz.y - T3.y) < 2 && Math.abs(cz.escala - 1.3) < 0.02 && cz.nota > 0.5, JSON.stringify(cz));
+  const wd = montaWorker();
+  wd.envia({ tipo: 'iniciar', id: 1, w: W, h: H, rgba: ref.buffer });
+  const cd = wd.envia({ tipo: 'conta', id: 2, w: W, h: H, rgba: vista(T3).buffer, modo: 'tudo', escala: 1.3, alvo: 'inicial', ultima: { e: 1, x: 0, y: 0 }, raio: 40 });
+  checa('worker: zoom com arrasto pequeno acerta dentro de 2 px (busca rápida estável)',
+    cd && cd.ok === true && Math.abs(cd.x - T3.x) < 2 && Math.abs(cd.y - T3.y) < 2 && Math.abs(cd.escala - 1.3) < 0.02, JSON.stringify(cd));
+  const T4 = { e: 1.15, x: 62, y: 50 };
+  const wb = montaWorker();
+  wb.envia({ tipo: 'iniciar', id: 1, w: W, h: H, rgba: ref.buffer });
+  const cb = wb.envia({ tipo: 'conta', id: 2, w: W, h: H, rgba: vista(T4).buffer, modo: 'tudo', escala: 1.15, alvo: 'inicial', ultima: { e: 1, x: 0, y: 0 }, raio: 40 });
+  checa('worker: zoom com arrasto maior acerta dentro de 2 px (busca rápida estável)',
+    cb && cb.ok === true && Math.abs(cb.x - T4.x) < 2 && Math.abs(cb.y - T4.y) < 2 && Math.abs(cb.escala - 1.15) < 0.02, JSON.stringify(cb));
+  const we = montaWorker();
+  we.envia({ tipo: 'iniciar', id: 1, w: W, h: H, rgba: ref.buffer });
+  const ce1 = we.envia({ tipo: 'conta', id: 2, w: W, h: H, rgba: vista1.buffer, modo: 'tudo', escala: 1, alvo: 'inicial', ultima: { e: 1, x: 0, y: 0 }, raio: 40 });
+  const cef = we.envia({ tipo: 'conta', id: 3, w: W, h: H, rgba: vista({ e: 1, x: 500, y: 500 }).buffer, modo: 'tudo', escala: 1, alvo: 'inicial', ultima: { e: 1, x: 0, y: 0 }, raio: 40 });
+  const pep = we.envia({ tipo: 'promover', id: 4 });
+  const cep = we.envia({ tipo: 'conta', id: 5, w: W, h: H, rgba: vista1.buffer, modo: 'perto', escala: 1, alvo: 'recente', ultima: { e: 1, x: 0, y: 0 }, raio: 40 });
+  checa('worker: falha não estraga a última foto boa usada para promover',
+    ce1 && ce1.ok === true && cef && cef.ok === false && pep && pep.ok === true && cep && cep.ok === true &&
+    Math.abs(cep.x) < 1 && Math.abs(cep.y) < 1, JSON.stringify({ ce1, cef, pep, cep }));
   const w2 = montaWorker();
   const cedo = w2.envia({ tipo: 'conta', id: 1, w: W, h: H, rgba: ref.buffer, modo: 'tudo', escala: 1, alvo: 'inicial' });
   checa('worker: conta antes de iniciar avisa erro', cedo && cedo.tipo === 'resposta' && cedo.acao === 'conta' && cedo.ok === false && /foto inicial/i.test(cedo.erro || ''), JSON.stringify(cedo));
@@ -313,6 +335,10 @@ let RTR = null;
     /function reduzCinza/.test(worker) && /LADO_REDUZIDO = 190/.test(worker) && /function achaRapido/.test(worker) &&
     /nucleoOk\.acha\(ref\.pc, atual\.pc, escala\)/.test(worker) && /RAIO_REFINO = 24/.test(worker) &&
     /nucleoOk\.achaPerto\(ref\.p, atual\.p, \{ e: c\.escala, x: c\.x \* k, y: c\.y \* k \}, escala, RAIO_REFINO\)/.test(worker));
+  checa('volta estável: worker sem atalho direto e mantendo a foto boa quando a conta falha',
+    !/RAIO_DIRETO/.test(worker) && !/NOTA_DIRETA/.test(worker) &&
+    /function achaRapido\(ref, atual, escala\)/.test(worker) &&
+    /achaRapido\(ref, atual, m\.escala\)/.test(worker) && /if \(r && r\.ok\) ultima = atual/.test(worker));
   checa('HTML: CSP libera worker-src self e carrega o núcleo antes do rastreio',
     /worker-src 'self'/.test(html) && /<script src="rastreio-nucleo\.js"><\/script>\s*<script src="rastreio\.js"><\/script>/.test(html));
   checa('laço do acompanhamento não usa reguas:captura nem proteção de captura',
@@ -320,6 +346,10 @@ let RTR = null;
   checa('acompanhamento: falha repete a busca e o estado perdido clareia o desenho',
     /if \(!d\.ok\)[\s\S]{0,700}trForcarTudo = true[\s\S]{0,200}falhaConta/.test(rend) &&
     /fase === 'perdido' \? '0\.42'/.test(rend) && /function perdeFolha/.test(rend));
+  checa('estável: só desiste na 6ª falha e mantém a última posição boa enquanto tenta de novo',
+    /TR_FALHAS = 6/.test(rend) && /function contaFalha\(n\) \{ var x = \(n \|\| 0\) \+ 1; return \{ n: x, congela: x >= 6 \}; \}/.test(rend) &&
+    /if \(!d\.ok\)[\s\S]{0,900}mantém trUltimaT\/trUltimaRel\/trUltimoOk\/trB na última posição boa[\s\S]{0,200}trForcarTudo = true[\s\S]{0,120}falhaConta/.test(rend) &&
+    /if \(r && r\.ok\) ultima = atual/.test(worker));
   checa('acompanhamento: aviso de estado fica na tela fora do painel', /trBadge/.test(rend) && /position:fixed/.test(rend));
 }
 

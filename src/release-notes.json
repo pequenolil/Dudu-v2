@@ -589,5 +589,16 @@
       "Réguas: o Limpar também tira as retas coloridas do Detectar perspectiva.",
       "Objetos 3D acompanham os pontos de fuga na hora, sem atraso. Caixa, cilindro e círculo novos já nascem num tamanho que cabe no papel."
     ]
+  },
+  "2.3.20": {
+    "titulo": "Du-Du 2.3.20",
+    "resumo": "Réguas e guias acompanham a folha sozinhas no Clip Studio e no Eizou, os pontos de fuga podem ser arrastados direto na tela e a Roda Radial ganhou atalhos de Réguas e Layout. Também chegaram o botão \"Ajustar grid pelos traços\" e o tema Liquid Glass.",
+    "novidades": [
+      "Réguas e guias de perspectiva acompanham automaticamente o zoom e o arrasto da folha no Clip Studio. Elas não aparecem nas capturas e pausam sozinhas quando outro programa fica na frente.",
+      "Pontos de fuga podem ser arrastados direto na tela, tanto no Eizou quanto por cima do Clip Studio, sem precisar ligar o modo de ajuste antes. O realinhamento rápido com 2 cliques também está aí: marque dois pontos na folha e depois os mesmos pontos do desenho onde eles estão agora.",
+      "No Eizou, réguas, perspectiva, objetos 3D e detecção acompanham o zoom, o arrasto, o giro e o espelho da folha em tempo real. O novo botão \"Ajustar grid pelos traços\" alinha a perspectiva sem criar uma caixa 3D por cima do desenho.",
+      "Novo atalho rápido de Réguas e Layout na Roda Radial, com acesso direto às principais ações de perspectiva.",
+      "Novo tema Liquid Glass na barra de comandos, com fundo embaçado e brilho que acompanha o mouse."
+    ]
   }
 }

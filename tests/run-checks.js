@@ -401,6 +401,12 @@ console.log('5) Chat aberto da barra (simulado)');
   else falha('eizou-vista.js', ((rvi.stdout || '') + (rvi.stderr || '')).split('\n').filter((l) => /FALHA|Error/.test(l)).slice(0, 3).join(' | '));
 }
 {
+  const r = spawnSync(process.execPath, [path.join(__dirname, 'roda-pontos.js')], { encoding: 'utf8', cwd: RAIZ, timeout: 60000 });
+  const saida = (r.stdout || '') + (r.stderr || '');
+  if (r.status === 0) passa('Eizou e réguas: pontos de fuga arrastáveis direto, sub-arco Réguas / Layout na roda e detecção sem caixa 3D — tests/roda-pontos.js');
+  else falha('roda-pontos.js', saida.split('\n').filter((l) => /FALHA|Error/.test(l)).slice(0, 3).join(' | '));
+}
+{
   const r = spawnSync(process.execPath, [path.join(__dirname, 'icones-kit-2000.js')], { encoding: 'utf8', cwd: RAIZ, timeout: 60000 });
   const saida = (r.stdout || '') + (r.stderr || '');
   if (r.status === 0) passa('ícones dos programas para Autômato e Anos 2000: todo estilo, todo programa — tests/icones-kit-2000.js');

@@ -897,6 +897,7 @@ let _roda = null;
 const RODA_LADO = 560;   // 27/12: 420 → 560 para caber o anel de fora (subdivisões)   // a roda (anel de 372 px) com folga para a fatia escolhida crescer
 const RODA_PROG = () => Object.assign({}, DOCK_PROG, {
   reguas: () => { try { const R = require('./features/reguas'); R.editar(!R.estado().editando); } catch (e) { require('./utils/aviso-erro').avisa('windows:roda-reguas', e); } },   // réguas por cima da tela: abre o ajuste (28/12)
+  reguasLayout: () => { try { require('./features/reguas').comandoRoda('painel'); } catch (e) { require('./utils/aviso-erro').avisa('windows:roda-reguas-layout', e); } },
   tarefas: () => openTarefas(), aparencia: () => openAparencia(), config: () => openConfig(), modos: () => openModos(), editor: () => openEditorBarra(), bancada: () => openBancada(), guardaroupa: () => openGuardaRoupa(),
   mural: () => { try { require('./features/mural').abrir(); } catch (e) { require('./utils/aviso-erro').avisa('windows:roda-mural', e); openTarefas(); } }
 });
@@ -918,9 +919,18 @@ function _rodaSubDudu() {
   /* réguas: no anel de fora, ajustar e as predefinições (28/12; ligar/desligar foi para o olho do painel Layout em 29/12) */
   s.gravar = [{ id: 'sub:gt:5', nome: 'Gravar a tela → Eizou (até 2 min)', ico: '🎥' }];
   try { const R = require('./features/reguas'); s.reguas = [{ id: 'sub:rg:ajustar', nome: 'Ajustar as réguas', ico: '✏️' }, { id: 'sub:rg:detectar', nome: 'Detectar perspectiva da tela', ico: '📐' }].concat(R.predefs().slice(0, 6).map((p, i) => ({ id: 'sub:rg:p' + i, nome: p.nome, ico: '📐' }))); } catch (e) { require('./utils/aviso-erro').avisa('windows:roda-subreguas', e); }
+  /* 30/12: fatia Réguas / Layout com sub-arco próprio (ícones de linha desenhados na roda) */
+  s.reguasLayout = [
+    { id: 'sub:rl:mostrar', nome: 'Mostrar / esconder réguas', ico: 'rl:mostrar' },
+    { id: 'sub:rl:ajustar', nome: 'Alternar modo ajustar', ico: 'rl:ajustar' },
+    { id: 'sub:rl:realinhar', nome: 'Realinhar com 2 cliques', ico: 'rl:realinhar' },
+    { id: 'sub:rl:pontos', nome: 'Alternar pontos de fuga', ico: 'rl:pontos' },
+    { id: 'sub:rl:acompanhar', nome: 'Ligar / desligar acompanhamento', ico: 'rl:acompanhar' },
+    { id: 'sub:rl:painel', nome: 'Abrir painel Layout', ico: 'rl:painel' }
+  ];
   return s;
 }
-const RODA_PADRAO = ['galeria', 'mural', 'diario', 'leitor', 'lembrete', 'spotify', 'bancada', 'guardaroupa'];   // 1ª aba (8); a 2ª são os programas do PC. Tarefas e Configurações saíram em 27/12 (a engrenagem virou botão ao lado da barra)
+const RODA_PADRAO = ['galeria', 'mural', 'diario', 'leitor', 'lembrete', 'spotify', 'bancada', 'reguasLayout'];   // 1ª aba (8); a 2ª são os programas do PC. Tarefas e Configurações saíram em 27/12 (a engrenagem virou botão ao lado da barra)
 function rodaItens() {
   const conhecidos = RODA_PROG();
   let l = null; try { l = config.get('roda.itens', null); } catch (_) { l = null; }
@@ -929,9 +939,19 @@ function rodaItens() {
   else if (!config.get('roda.semConfig', false)) {
     l = l.filter((k) => k !== 'config' && k !== 'tarefas');
     for (const k of RODA_PADRAO) if (l.length < 8 && !l.includes(k)) l.push(k);   // completar o padrão: só até a 1ª página
-    try { config.set('roda.itens', l); config.set('roda.semConfig', true); } catch (e) { _avisaErro('windows:932', e); }
+    try { config.set('roda.itens', l); config.set('roda.semConfig', true); } catch (e) { _avisaErro('windows:942', e); }
   }
-  /* as Réguas ficam na rodela de ferramentas da roda (renderer/roda/ferramentas.js); dá para pôr também na roda pelo "+" */
+  /* 30/12: Réguas / Layout entra na 1ª página no lugar de Guarda-roupa (que continua no "+"); quem já tem roda salva
+   * recebe a troca uma vez, sem perder as páginas do PC. */
+  if (!config.get('roda.reguasLayout', false)) {
+    if (!l.includes('reguasLayout')) {
+      const ig = l.indexOf('guardaroupa');
+      if (ig >= 0) l[ig] = 'reguasLayout';
+      else if (l.length < 8) l.push('reguasLayout');
+      else if (l.length) l[7] = 'reguasLayout';
+    }
+    try { config.set('roda.itens', l); config.set('roda.reguasLayout', true); } catch (e) { _avisaErro('windows:953', e); }
+  }
   return [...new Set(l.map(String))].filter((k) => conhecidos[k]).slice(0, 32);   // até 4 páginas de 8
 }
 function _criaRoda() {
@@ -1028,7 +1048,7 @@ function gravarTelaParaEizou(segundos) {
     .then((r) => { if (r && !r.ok && !r.cancelado && r.msg) { try { require('./features/companion').say(r.msg); } catch (e) { /* esperado: mascote desligado */ } } return r; });
 }
 /* a tela Ícones (features/icones.js) trocou um ícone de programa: roda e coluna de programas releem */
-function rodaIconesMudou() { const m = _rodaIcones(); for (const w of [_roda, _dock]) { try { if (w && !w.isDestroyed()) w.webContents.send('roda:icones', m); } catch (e) { _avisaErro('windows:1031', e); } } }
+function rodaIconesMudou() { const m = _rodaIcones(); for (const w of [_roda, _dock]) { try { if (w && !w.isDestroyed()) w.webContents.send('roda:icones', m); } catch (e) { _avisaErro('windows:1051', e); } } }
 /* ---- tela Ícones (28/12): todos os ícones do estilo, trocar por um seu, pacote .zip ---- */
 let _icones = null;
 function openIcones() {
@@ -1120,6 +1140,7 @@ function rodaEscolhe(id) {
   const mn = /^sub:neb:([a-z0-9_-]+)$/i.exec(String(id)); if (mn) { openMural(mn[1]); return; }
   if (id === 'sub:gt:5') { gravarTelaParaEizou(5); return; }
   const mrg = /^sub:rg:(ajustar|detectar|p(\d))$/.exec(String(id)); if (mrg) { try { const R = require('./features/reguas'); if (mrg[1] === 'ajustar') R.editar(true); else if (mrg[1] === 'detectar') R.detectar(); else { R.usarPredef(+mrg[2]); R.mostrar(true); } } catch (e) { require('./utils/aviso-erro').avisa('windows:roda-rg', e); } return; }
+  const mrl = /^sub:rl:(mostrar|ajustar|realinhar|pontos|acompanhar|painel)$/.exec(String(id)); if (mrl) { try { require('./features/reguas').comandoRoda(mrl[1]); } catch (e) { require('./utils/aviso-erro').avisa('windows:roda-rl', e); } return; }
   const msp = /^sub:sp:(toggle|next|prev|like|volMais|volMenos|qual)$/.exec(String(id)); if (msp) { _spRoda(msp[1]); return; }   // comando do Spotify   // subdivisão do Mural
   const f = RODA_PROG()[String(id || '')];
   if (f) f();
@@ -1207,7 +1228,7 @@ function closeSpotify() {
 function reopenSpotify() {
   const w = _spotifyWin;
   if (!w || w.isDestroyed()) return;
-  try { const b = w.getBounds(); state.set('spotPos', { x: b.x, y: b.y }); } catch (e) { _avisaErro('windows:1210', e); }
+  try { const b = w.getBounds(); state.set('spotPos', { x: b.x, y: b.y }); } catch (e) { _avisaErro('windows:1231', e); }
   _spotifyWin = null;
   w.destroy();
   setTimeout(openSpotify, 80);
@@ -1236,9 +1257,9 @@ function openSpotify() {
   if (bloom) { try { _spotifyWin.setBackgroundMaterial('acrylic'); } catch (_) { /* esperado: janela fechando ou recurso que o Windows não tem */ } }
   _spotifyWin.setMenu(null);
   _spotifyWin.setAlwaysOnTop(true, state.get('spotPin', false) ? 'screen-saver' : 'floating');
-  _spotifyWin.on('moved', () => { try { const b = _spotifyWin.getBounds(); state.set('spotPos', { x: b.x, y: b.y }); } catch (e) { _avisaErro('windows:1239', e); } });
+  _spotifyWin.on('moved', () => { try { const b = _spotifyWin.getBounds(); state.set('spotPos', { x: b.x, y: b.y }); } catch (e) { _avisaErro('windows:1260', e); } });
   _spotifyWin.on('closed', () => { _spotifyWin = null; });
-  try { require('./game/game-overlay').registerFlutuante(_spotifyWin); } catch (e) { _avisaErro('windows:1241', e); }   // em jogo: não rouba foco nem clique
+  try { require('./game/game-overlay').registerFlutuante(_spotifyWin); } catch (e) { _avisaErro('windows:1262', e); }   // em jogo: não rouba foco nem clique
   _spotifyWin.once('ready-to-show', () => { if (_spotifyWin && !_spotifyWin.isDestroyed()) _mostra(_spotifyWin); });
   _temaGadget(_spotifyWin);
   _spotifyWin.loadFile(_rendererFile('spotify.html'))
@@ -1273,7 +1294,7 @@ function openReiniciar(titulo, acao, modo, sub) {
       if (w.isDestroyed()) return;
       const { buildLook } = require('./utils/bar-look');
       w.webContents.send('rs:theme', buildLook(String(state.get('barEstilo') || config.get('appearance.style', 'cmin'))));
-    } catch (e) { _avisaErro('windows:1276', e); }
+    } catch (e) { _avisaErro('windows:1297', e); }
   });
   _reiniciar.loadFile(_rendererFile('reiniciar.html'), { query });   // antes: src/main/renderer/... (não existe): a confirmação de reinício nunca abria
 }
@@ -1341,7 +1362,7 @@ function ytmCompacto(on) {
 
 /* Busca/playlist pedida pela barra ou voz: abre no navegador (onde está a conta) e mostra o mini player. */
 function ytmIr(url) {
-  try { if (/^https:\/\/music\.youtube\.com\//.test(String(url))) require('electron').shell.openExternal(url).catch(() => {}); } catch (e) { _avisaErro('windows:1344', e); }
+  try { if (/^https:\/\/music\.youtube\.com\//.test(String(url))) require('electron').shell.openExternal(url).catch(() => {}); } catch (e) { _avisaErro('windows:1365', e); }
   openYtmMini();
   return true;
 }
@@ -1364,9 +1385,9 @@ function openYtmMini() {
   _naBandeja(_ytmMini, 'ytmusic', 'Gadget do YouTube Music');
   _ytmMini.setMenu(null);
   _ytmMini.setAlwaysOnTop(true, 'floating');
-  _ytmMini.on('moved', () => { try { const b = _ytmMini.getBounds(); state.set('ytmMiniPos', { x: b.x, y: b.y }); } catch (e) { _avisaErro('windows:1367', e); } });
+  _ytmMini.on('moved', () => { try { const b = _ytmMini.getBounds(); state.set('ytmMiniPos', { x: b.x, y: b.y }); } catch (e) { _avisaErro('windows:1388', e); } });
   _ytmMini.on('closed', () => { _ytmMini = null; });
-  try { require('./game/game-overlay').registerFlutuante(_ytmMini); } catch (e) { _avisaErro('windows:1369', e); }   // em jogo: não rouba foco nem clique
+  try { require('./game/game-overlay').registerFlutuante(_ytmMini); } catch (e) { _avisaErro('windows:1390', e); }   // em jogo: não rouba foco nem clique
   _ytmMini.once('ready-to-show', () => { if (_ytmMini && !_ytmMini.isDestroyed()) _mostra(_ytmMini); });
   _temaGadget(_ytmMini);
   _ytmMini.loadFile(_rendererFile('ytm-mini.html'))
@@ -1444,7 +1465,7 @@ function raiseOverlay(win) {
     if (!win || win.isDestroyed()) return;
     win.setAlwaysOnTop(true, 'screen-saver');
     win.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
-  } catch (e) { _avisaErro('windows:1447', e); }
+  } catch (e) { _avisaErro('windows:1468', e); }
 }
 
 /* Chamado antes de mostrar a barra (ex.: "tema aleatório a cada vez que a barra abre", ipc/janelas-v1.js). */
@@ -1476,13 +1497,13 @@ function showCommand(opts) {
         c.setPosition(x, y);
         junto = true;
       }
-    } catch (e) { _avisaErro('windows:1479', e); }
+    } catch (e) { _avisaErro('windows:1500', e); }
   }
   if (!junto) try {   // abre no monitor onde está o cursor, no mesmo ponto do main.js antigo
     const wa = screen.getDisplayNearestPoint(screen.getCursorScreenPoint()).workArea;
     const w = c.getSize()[0];
     c.setPosition(Math.round(wa.x + (wa.width - w) / 2), Math.round(wa.y + wa.height * 0.22));
-  } catch (e) { _avisaErro('windows:1485', e); }
+  } catch (e) { _avisaErro('windows:1506', e); }
   c.moveTop();
   c.setAlwaysOnTop(true, 'screen-saver', 1);   // reafirma depois de mostrar/focar
   c.moveTop();
@@ -1578,17 +1599,17 @@ function toggleCommand() {
     const emJogo = require('./game/game-overlay').isGameMode();
     const comp = require('./features/companion');
     if (!emJogo && comp.ativo() && _companion && !_companion.isDestroyed() && _command && !_command.isDestroyed()) {
-      try { comp.garantirVisivel(); } catch (e) { _avisaErro('windows:1581', e); }
+      try { comp.garantirVisivel(); } catch (e) { _avisaErro('windows:1602', e); }
       if (_command.isVisible() && _command.isFocused()) { _command.hide(); return; }   // atalho de novo: fecha
       showCommand();   // no lugar de sempre (pedido do Lucas); showCommand({ junto: true }) abre colada no mascote
       return;
     }
     if (require('./features/companion').ativo() && _companion && !_companion.isDestroyed()) {   // inclui o companheiro automático do jogo
-      try { require('./features/companion').garantirVisivel(); } catch (e) { _avisaErro('windows:1587', e); }   // o chat abre no boneco: se ele sumiu da tela, volta antes
+      try { require('./features/companion').garantirVisivel(); } catch (e) { _avisaErro('windows:1608', e); }   // o chat abre no boneco: se ele sumiu da tela, volta antes
       raiseOverlay(_companion);
       if (require('./features/companion').openChat() !== false) return;   // não deu para abrir o chat (ex.: em jogo com o companheiro desligado): abre a barra
     }
-  } catch (e) { _avisaErro('windows:1591', e); }
+  } catch (e) { _avisaErro('windows:1612', e); }
   const c = _command;
   if (!c || c.isDestroyed()) return;
   // ✓ SEMPRE chama showCommand(): nunca deixa a barra "presa" fechada
@@ -1619,11 +1640,11 @@ function setCmdTyping(v)  { _cmdTyping = !!v; }
 
 /* Registra quem quer ser avisado de mudanças (ex.: reconstruir o menu do Tray). */
 function onChange(fn) { _onChange = typeof fn === 'function' ? fn : null; }
-function emitChange() { try { if (_onChange) _onChange(); } catch (e) { _avisaErro('windows:1622', e); } }
+function emitChange() { try { if (_onChange) _onChange(); } catch (e) { _avisaErro('windows:1643', e); } }
 
 
 function broadcast(channel, payload) {
-  if (channel === 'cmd:theme') { try { pushTemaMenus(); } catch (e) { _avisaErro('windows:1626', e); } }   // o estilo da barra mudou: as janelas de menu acompanham
+  if (channel === 'cmd:theme') { try { pushTemaMenus(); } catch (e) { _avisaErro('windows:1647', e); } }   // o estilo da barra mudou: as janelas de menu acompanham
   const allWins = [_command, _dock, _eng, _companion, _settings, _onboarding, _aparencia, _shortcut, _comandos, _config, _diario, _folga, _mixer, _modos, _tarefas, _programas, _spotifyWin, _notes, _leitor, _reiniciar, _fab, _player, _tokens, _tutorial, _ytm, _ytmMini, _ligaDesliga, _funcoes, _galeria, _texto, _correcoes, _gatilhos, ..._timers.values()];
   for (const win of allWins) {
     try { if (win && !win.isDestroyed()) win.webContents.send(channel, payload); } catch (_) { /* esperado: janela fechando ou recurso que o Windows não tem */ }

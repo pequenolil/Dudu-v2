@@ -257,38 +257,59 @@
   }
   function norm(v) { var n = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0] / n, v[1] / n, v[2] / n]; }
 
-  /* ---------- 4. aplicar nos Objetos de perspectiva ---------- */
-  /* regiao: onde a imagem fica no papel/tela {x, y, w, h}; sem ela, encaixada no papel (contain) */
-  function aplica(api, r, w, h, regiao, caixaExistente) {
-    var P = window.PerspObjetos; if (!P) { api.msg('Ligue o módulo Objetos de perspectiva (painel Layout › Mais ações e módulos).'); return false; }
-    var D = api.D(), o = api.opcoes('perspObj', P.PADRAO);
-    if (!regiao) { var e0 = Math.min(D.w / w, D.h / h); regiao = { x: (D.w - w * e0) / 2, y: (D.h - h * e0) / 2, w: w * e0, h: h * e0 }; }
-    var esc = regiao.w / w;
+  /* ---------- 4. aplicar nos Objetos de perspectiva e na grade de Perspectiva ---------- */
+  var PERSP0 = { on: true, pts: [], linhas: 24, chao: false, cor: '#8a4fd1', opac: 45 };
+  function regiaoDe(D, w, h, regiao) {
+    if (regiao) return regiao;
+    var e0 = Math.min(D.w / w, D.h / h);
+    return { x: (D.w - w * e0) / 2, y: (D.h - h * e0) / 2, w: w * e0, h: h * e0 };
+  }
+  /* 30/12: os pontos achados viram os pontos de fuga da grade (Perspectiva), em coordenadas do papel. */
+  function pontosDaGrade(r, w, h, regiao, D) {
+    if (!r) return null;
+    var reg = regiaoDe(D, w, h, regiao), esc = reg.w / w, us = r.usados || [], A = us[0], B = us[1];
+    if (!A) return null;
+    var emPapel = function (p) { return { x: reg.x + p.x * esc, y: reg.y + p.y * esc }; };
+    var a = finito(A); if (!a) return null;
+    var pa = emPapel(a);
+    if (!B || r.um) {   // 1 ponto: o 2º fica longe, na direção do horizonte girado (se houver)
+      var ang = (r.giro || 0) * Math.PI / 180, L = Math.max(reg.w, reg.h) * 4;
+      return [pa, { x: pa.x + Math.cos(ang) * L, y: pa.y + Math.sin(ang) * L }];
+    }
+    var b = finito(B); if (!b) return [pa];
+    var pts = [pa, emPapel(b)];
+    if (r.tres && us[2]) { var c = finito(us[2]); if (c) pts.push(emPapel(c)); }
+    return pts;
+  }
+  function aplicaGrade(api, r, w, h, regiao) {
+    var D = api.D(), reg = regiaoDe(D, w, h, regiao), pts = pontosDaGrade(r, w, h, reg, D);
+    if (!pts || !pts.length) return null;
+    var g = api.opcoes('persp', PERSP0);
+    g.on = true; g.chao = true; g.pts = pts.map(function (p) { return { x: p.x / D.w, y: p.y / D.h }; });
+    return reg;
+  }
+  /* regiao: onde a imagem fica no papel/tela {x, y, w, h}; sem ela, encaixada no papel (contain).
+   * 30/12: não cria mais caixa 3D sozinha; a caixa fica para os botões + Caixa / clique duplo no chão. */
+  function aplica(api, r, w, h, regiao, caixaExistente, soGrade) {
+    var P = window.PerspObjetos, D = api.D(), reg = regiaoDe(D, w, h, regiao);
+    if (!soGrade && !P) { api.msg('Ligue o módulo Objetos de perspectiva (painel Layout › Mais ações e módulos).'); return false; }
+    aplicaGrade(api, r, w, h, reg);
+    if (soGrade) { api.mudou(); return { caixa: null, regiao: reg, esc: reg.w / w, grade: true }; }
+    var o = api.opcoes('perspObj', P.PADRAO), esc = reg.w / w;
     o.on = true; o.segue = false;   // a câmera veio da imagem: não seguir os pontos da Perspectiva
     o.cam.modo = 'normal';
     o.cam.foco = Math.round(Math.max(25, Math.min(400, r.f * esc / D.h * 100)));
-    o.cam.hor = Math.round(Math.max(-20, Math.min(120, (regiao.y + (r.hor / 100) * h * esc) / D.h * 100)) * 10) / 10;
-    o.cam.cx = Math.round((regiao.x + regiao.w / 2) / D.w * 1000) / 10;   // o centro da lente é o meio do pedaço analisado
+    o.cam.hor = Math.round(Math.max(-20, Math.min(120, (reg.y + (r.hor / 100) * h * esc) / D.h * 100)) * 10) / 10;
+    o.cam.cx = Math.round((reg.x + reg.w / 2) / D.w * 1000) / 10;   // o centro da lente é o meio do pedaço analisado
     o.cam.incl = Math.round(Math.max(-70, Math.min(70, r.incl || 0)));
     o.cam.giro = Math.round(Math.max(-45, Math.min(45, r.giro || 0)));
-    /* direção da caixa: a reta do 1º ponto de fuga, levada da câmera para o mundo */
-    var K = P.camDe(o, D), d = r.dirA || [1, 0, 1];
-    var cg = K.cg, sg = K.sg, ux = d[0] * cg - d[1] * sg, uy = d[0] * sg + d[1] * cg;
-    var wv = [ux * K.R[0] + uy * K.U[0] + d[2] * K.F[0], ux * K.R[1] + uy * K.U[1] + d[2] * K.F[1], ux * K.R[2] + uy * K.U[2] + d[2] * K.F[2]];
-    var yaw = Math.atan2(wv[2], wv[0]) * 180 / Math.PI;
-    if (caixaExistente) { caixaExistente.yaw = Math.round(yaw); api.mudou(); if (P.lista) P.lista(api); return { caixa: caixaExistente, regiao: regiao, esc: esc }; }   // modo assistido: só gira a caixa
-    /* 28/12 (teste do Lucas: a caixa saía minúscula, lá no horizonte): a caixa vai no meio do pedaço analisado, num
-     * tamanho que ocupa ~1/3 da altura dele. Se o chão aparece ali, ela fica apoiada no chão; se não (câmera olhando
-     * para cima), fica no ar, no meio da imagem. */
-    var cx = P.novo('caixa', 0, 6, o.lista.length); cx.yaw = Math.round(yaw); cx.guias = true;
-    var ry = P.raio(K, regiao.x + regiao.w / 2, regiao.y + regiao.h * 0.62), dn = Math.hypot(ry.d[0], ry.d[1], ry.d[2]) || 1, dd = [ry.d[0] / dn, ry.d[1] / dn, ry.d[2] / dn];
-    var alvo = regiao.h * 0.35, dist = Math.max(1, Math.min(300, K.f * 2 / alvo)), tg = dd[1] < -1e-4 ? -ry.o[1] / dd[1] : Infinity, s;
-    if (tg < dist * 2) { s = Math.max(0.2, Math.min(60, alvo * tg / K.f)); cx.X = ry.o[0] + dd[0] * tg; cx.Z = ry.o[2] + dd[2] * tg; cx.y = 0; }
-    else { s = 2; cx.X = ry.o[0] + dd[0] * dist; cx.Z = ry.o[2] + dd[2] * dist; cx.y = Math.round((ry.o[1] + dd[1] * dist - s / 2) * 100) / 100; }
-    cx.w = cx.d = cx.h = Math.round(s * 100) / 100;
-    o.lista.push(cx); o.sel = o.lista.length - 1;
+    if (caixaExistente) {   // modo assistido com uma caixa já escolhida: só gira a caixa, sem criar outra
+      var K = P.camDe(o, D), d = r.dirA || [1, 0, 1], cg = K.cg, sg = K.sg, ux = d[0] * cg - d[1] * sg, uy = d[0] * sg + d[1] * cg;
+      var wv = [ux * K.R[0] + uy * K.U[0] + d[2] * K.F[0], ux * K.R[1] + uy * K.U[1] + d[2] * K.F[1], ux * K.R[2] + uy * K.U[2] + d[2] * K.F[2]];
+      caixaExistente.yaw = Math.round(Math.atan2(wv[2], wv[0]) * 180 / Math.PI);
+    }
     api.mudou(); if (P.lista) P.lista(api);
-    return { caixa: cx, regiao: regiao, esc: esc };
+    return { caixa: caixaExistente || null, regiao: reg, esc: esc, grade: true };
   }
 
   /* ---------- v2: o que foi achado fica à mostra (retas coloridas por grupo) e dá para trocar de solução ---------- */
@@ -296,14 +317,13 @@
   function nivel(c) { return c >= 0.5 ? 'alta' : c >= 0.3 ? 'média' : 'baixa'; }
   function usaSolucao(api, i) {
     var u = ultima; if (!u || !u.sols.length) return;
-    var P = window.PerspObjetos, o = P && api.opcoes('perspObj', P.PADRAO);
-    if (o && u.caixa) { var k = o.lista.indexOf(u.caixa); if (k >= 0) o.lista.splice(k, 1); }
     u.i = ((i % u.sols.length) + u.sols.length) % u.sols.length;
-    var r = u.sols[u.i], res = aplica(api, r, u.w, u.h, u.regiao);
+    var r = u.sols[u.i], res = aplica(api, r, u.w, u.h, u.regiao, null, u.soGrade);
     if (!res) return;
-    u.caixa = res.caixa; u.regiaoUsada = res.regiao; u.esc = res.esc; u.mostrar = true;
+    u.regiaoUsada = res.regiao; u.esc = res.esc; u.mostrar = true;
     api.msg('Perspectiva ' + (u.nome === 'a tela' ? 'da tela' : 'de ' + u.nome) + ': ' + (r.tres ? '3 pontos' : r.um ? '1 ponto' : '2 pontos') + ' — certeza ' + nivel(r.conf) + ' (' + Math.round(r.conf * 100) + '% das retas). ' +
-      (u.sols.length > 1 ? 'Solução ' + (u.i + 1) + ' de ' + u.sols.length + ': “Outra solução” troca. ' : '') + 'As retas coloridas são as que eu usei.');
+      'Pontos de fuga, horizonte e grade ajustados' + (u.soGrade ? ' (sem mexer na câmera).' : '; a caixa 3D fica para você criar quando quiser.') +
+      (u.sols.length > 1 ? ' Solução ' + (u.i + 1) + ' de ' + u.sols.length + ': “Outra solução” troca.' : '') + ' As retas coloridas são as que eu usei.');
     sincPainel();
   }
   function desenhaRetas(tx, api, z) {
@@ -334,26 +354,26 @@
     if (E && E.compoe && D) { var cv = document.createElement('canvas'); cv.width = D.w; cv.height = D.h; E.compoe(E.Q(), cv, true); return { img: cv, nome: 'o desenho deste quadro' }; }
     return null;
   }
-  function detectaImagem(api, img, nome, regiao) {
+  function detectaImagem(api, img, nome, regiao, soGrade) {
     var W = img.width, H = img.height, e = Math.min(1, LADO / Math.max(W, H)), w = Math.max(16, Math.round(W * e)), h = Math.max(16, Math.round(H * e));
     var cv = document.createElement('canvas'); cv.width = w; cv.height = h;
     var g = cv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); g.drawImage(img, 0, 0, w, h);
     var r = analisa(g.getImageData(0, 0, w, h), w, h);
     if (!r.cam) { ultima = null; sincPainel(); api.msg('Não achei retas que se encontram ' + (nome === 'a tela' ? 'na tela' : 'em ' + nome) + ' (' + r.segs + ' retas compridas). Funciona melhor com prédios, móveis, ruas, quartos.'); return; }
-    ultima = { sols: r.sols, i: 0, w: w, h: h, regiao: regiao, nome: nome, retas: r.retas, caixa: null, mostrar: true };
+    ultima = { sols: r.sols, i: 0, w: w, h: h, regiao: regiao, nome: nome, retas: r.retas, soGrade: !!soGrade, mostrar: true };
     usaSolucao(api, 0);
   }
-  function detecta(api) {
-    if (window.reguasApi && window.reguasApi.capturaTela) { escolheArea(api); return; }
+  function detecta(api, soGrade) {
+    if (window.reguasApi && window.reguasApi.capturaTela) { escolheArea(api, soGrade); return; }
     var f = fonte(api);
     if (!f) { api.msg('Abra uma imagem no GIF ref (ou desenhe no quadro) para detectar a perspectiva.'); return; }
-    detectaImagem(api, f.img, f.nome);
+    detectaImagem(api, f.img, f.nome, null, soGrade);
   }
 
   /* ---------- nas réguas por cima da tela: arrastar um retângulo em volta do desenho ---------- */
   var area = null, escolhendo = false;
   function fimArea(api) { escolhendo = false; area = null; api.tampa(null); if (window.EizouExtras.paraEdicao) window.EizouExtras.paraEdicao(); api.desenha(); }
-  function escolheArea(api) {
+  function escolheArea(api, soGrade) {
     escolhendo = true; area = null;
     api.msg('Arraste um retângulo em volta do desenho (só a tela de desenho, sem os painéis). Esc cancela; um clique usa a tela inteira.');
     api.tampa(function (t, p) {
@@ -362,7 +382,7 @@
       else if (t === 'up' && area) {
         var D = api.D(), r = { x: Math.min(area.x0, area.x1), y: Math.min(area.y0, area.y1), w: Math.abs(area.x1 - area.x0), h: Math.abs(area.y1 - area.y0) };
         if (r.w < 40 || r.h < 40) r = { x: 0, y: 0, w: D.w, h: D.h };
-        fimArea(api); tiraFoto(api, r);
+        fimArea(api); tiraFoto(api, r, soGrade);
       }
     }, 'crosshair');
   }
@@ -377,13 +397,13 @@
     var papel = { x: (tela.x - T.x) / T.e, y: (tela.y - T.y) / T.e, w: tela.w / T.e, h: tela.h / T.e };
     return { tela: tela, papel: papel };
   }
-  function tiraFoto(api, r) {
+  function tiraFoto(api, r, soGrade) {
     api.msg('Olhando a tela…');
     var q = regiaoDaFoto(api, r);
     window.reguasApi.capturaTela(q.tela).then(function (res) {
       if (!res || !res.ok) { api.msg((res && res.msg) || 'Não consegui tirar a foto da tela.'); return; }
       var im = new Image();
-      im.onload = function () { detectaImagem(api, im, 'a tela', q.papel); };
+      im.onload = function () { detectaImagem(api, im, 'a tela', q.papel, soGrade); };
       im.onerror = function () { api.msg('A foto da tela veio estragada.'); };
       im.src = res.url;
     }, function (e) { api.msg('Não consegui tirar a foto da tela: ' + (e && e.message)); });
@@ -421,19 +441,20 @@
   var ASS0 = { pares: null, vert: false }, assistindo = false, assArr = null, assCaixa = null;
   var CORES_P = ['#ff4d4d', '#3d8bff', '#2bc96b'];
   function assOpc(api) { return api.opcoes('perspAssist', ASS0); }
-  /* as linhas começam em cima das arestas da caixa atual (ou de uma nova), para você só arrastar até o desenho */
+  /* as linhas começam em cima das arestas da caixa atual; sem caixa, usam uma referência só na memória (não criam objeto) */
   function assInicia(api) {
     var P = window.PerspObjetos; if (!P) { api.msg('Ligue o módulo Objetos de perspectiva (painel Layout › Mais ações e módulos).'); return false; }
     var D = api.D(), o = api.opcoes('perspObj', P.PADRAO), a = assOpc(api);
     var cx = o.lista[o.sel] && o.lista[o.sel].tipo === 'caixa' ? o.lista[o.sel] : o.lista.filter(function (b) { return b.tipo === 'caixa'; })[0];
-    if (!cx) {
+    var ref = cx;
+    if (!ref) {
       o.on = true; var K0 = P.camDe(o, D), ch = P.noPlano(K0, D.w / 2, D.h * 0.75, 0) || [0, 0, 6];
-      cx = P.novo('caixa', ch[0], ch[2], o.lista.length); cx.yaw = 30; cx.guias = true; o.lista.push(cx); o.sel = o.lista.length - 1;
+      ref = P.novo('caixa', ch[0], ch[2], 0); ref.yaw = 30; ref.guias = true;
     }
-    assCaixa = cx;
+    assCaixa = cx || null;
     if (!a.pares) {
-      var K = P.camDe(o, D), w2 = cx.w / 2, d2 = cx.d / 2, h = cx.h;
-      var pr = function (x, y, z) { var q = P.proj(K, P.local(cx, x, y, z)); return q ? [q.x, q.y] : [D.w / 2, D.h / 2]; };
+      var K = P.camDe(o, D), w2 = ref.w / 2, d2 = ref.d / 2, h = ref.h;
+      var pr = function (x, y, z) { var q = P.proj(K, P.local(ref, x, y, z)); return q ? [q.x, q.y] : [D.w / 2, D.h / 2]; };
       a.pares = [
         [[pr(-w2, 0, d2), pr(w2, 0, d2)], [pr(-w2, h, d2), pr(w2, h, d2)]],     // ao longo do x da caixa
         [[pr(w2, 0, -d2), pr(w2, 0, d2)], [pr(w2, h, -d2), pr(w2, h, d2)]],     // ao longo do z
@@ -504,12 +525,13 @@
   }
   document.addEventListener('keydown', function (e) { if (assistindo && e.key === 'Escape') { e.stopPropagation(); assModo(window.EizouExtras.api, false); } }, true);
 
-  window.PerspDetectar = { detecta: function () { detecta(window.EizouExtras.api); } };
+  window.PerspDetectar = { detecta: function () { detecta(window.EizouExtras.api); }, grid: function () { detecta(window.EizouExtras.api, true); } };
   window.EizouExtras.registra({
-    id: 'perspDetecta', nome: 'Detectar perspectiva', desc: 'Acha o horizonte e os pontos de fuga de uma foto de referência ou do desenho e monta a câmera',
+    id: 'perspDetecta', nome: 'Detectar perspectiva', desc: 'Acha o horizonte e os pontos de fuga de uma foto de referência ou do desenho e ajusta a grade e a câmera, sem criar caixa 3D',
     painel: function (el, api) {
       var tela = !!(window.reguasApi && window.reguasApi.capturaTela);
-      el.insertAdjacentHTML('beforeend', '<div style="opacity:.8;margin-bottom:4px">' + (tela ? 'Arraste um retângulo em volta do desenho no Clip Studio (ou outro programa) e eu acho os pontos de fuga.' : 'Usa a imagem aberta no GIF ref; sem ela, o desenho do quadro atual.') + '</div><button data-a="det">' + (tela ? 'Detectar perspectiva da tela' : 'Detectar perspectiva') + '</button>' +
+      el.insertAdjacentHTML('beforeend', '<div style="opacity:.8;margin-bottom:4px">' + (tela ? 'Arraste um retângulo em volta do desenho no Clip Studio (ou outro programa) e eu acho os pontos de fuga.' : 'Usa a imagem aberta no GIF ref; sem ela, o desenho do quadro atual.') + '</div>' +
+        '<div style="display:flex;gap:4px;flex-wrap:wrap"><button data-a="det">' + (tela ? 'Detectar perspectiva da tela' : 'Detectar perspectiva') + '</button><button data-a="grid" title="Ajusta só os pontos de fuga, o horizonte e a grade; não cria caixa 3D">Ajustar grid pelos traços</button></div>' +
         '<div data-v="info" style="margin:4px 0;opacity:.85"></div><div style="display:flex;gap:4px;flex-wrap:wrap"><button data-a="outra" disabled title="Troca para a próxima combinação de pontos de fuga">Outra solução</button><button data-a="retas" disabled>Esconder as retas</button></div>' +
         '<div style="margin-top:6px;opacity:.8">Ou à mão: ponha pares de linhas em cima de arestas do desenho.</div><div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><button data-a="assist">Ajustar pelas linhas</button><label class="chk" title="Um 3º par nas verticais (prédio visto de cima/de baixo)"><input type="checkbox" data-a="vert"> verticais (3 pontos)</label><button data-a="assZera" title="Recomeça as linhas em cima da caixa">Recomeçar</button></div>');
       uiP = el; uiA = el; sincPainel(); sincAss();
@@ -517,6 +539,7 @@
       el.addEventListener('click', function (e) {
         var a = e.target.dataset.a;
         if (a === 'det') detecta(api);
+        if (a === 'grid') detecta(api, true);
         if (a === 'outra' && ultima) usaSolucao(api, ultima.i + 1);
         if (a === 'retas' && ultima) { ultima.mostrar = !ultima.mostrar; sincPainel(); api.desenha(); }
         if (a === 'assist') assModo(api, !assistindo);
@@ -526,7 +549,12 @@
     desenha: function (tx, api, z, tocando) { desenhaArea(tx, api, z); if (!tocando) { desenhaRetas(tx, api, z); desenhaAss(tx, api, z); } },
     limpa: function () { ultima = null; sincPainel(); },   // as retas coloridas ficavam na tela depois do Limpar
     editar: function (on) { if (!on && assistindo) assModo(window.EizouExtras.api, false); },
-    menu: function (add, api) { add('Detectar a perspectiva da imagem', function () { detecta(api); }); add('Ajustar a perspectiva pelas linhas', function () { assModo(api, true); }); add('Perspectiva detectada: outra solução', function () { if (ultima) usaSolucao(api, ultima.i + 1); else api.msg('Detecte primeiro.'); }); },
-    _t: { semMoldura: semMoldura, firmeza: firmeza, passaPor: passaPor, segmentos: segmentos, cinza: cinza, achaPontos: achaPontos, camera: camera, analisa: analisa, aplica: aplica, detectaImagem: detectaImagem, juntaRetas: juntaRetas, solucoes: solucoes, montaCamera: montaCamera, cameraAntiga: cameraAntiga, assCalcula: assCalcula, assInicia: assInicia, assOpc: assOpc, ultima: function () { return ultima; } }
+    menu: function (add, api) {
+      add('Detectar a perspectiva da imagem', function () { detecta(api); });
+      add('Ajustar grid pelos traços', function () { detecta(api, true); });
+      add('Ajustar a perspectiva pelas linhas', function () { assModo(api, true); });
+      add('Perspectiva detectada: outra solução', function () { if (ultima) usaSolucao(api, ultima.i + 1); else api.msg('Detecte primeiro.'); });
+    },
+    _t: { semMoldura: semMoldura, firmeza: firmeza, passaPor: passaPor, segmentos: segmentos, cinza: cinza, achaPontos: achaPontos, camera: camera, analisa: analisa, aplica: aplica, aplicaGrade: aplicaGrade, pontosDaGrade: pontosDaGrade, detectaImagem: detectaImagem, juntaRetas: juntaRetas, solucoes: solucoes, montaCamera: montaCamera, cameraAntiga: cameraAntiga, assCalcula: assCalcula, assInicia: assInicia, assOpc: assOpc, ultima: function () { return ultima; } }
   });
 })();

@@ -74,9 +74,14 @@
       tx.fillStyle = '#fff'; tx.strokeStyle = o.cor; tx.lineWidth = 2 * lw; tx.beginPath(); tx.arc(p.x, p.y, r, 0, Math.PI * 2); tx.fill(); tx.stroke();
       if (editando) { tx.fillStyle = o.cor; tx.font = '700 ' + (10 / z) + 'px "Segoe UI",sans-serif'; tx.textAlign = 'center'; tx.textBaseline = 'middle'; tx.fillText(String(i + 1), p.x, p.y + 0.5 / z); }
     });
-    if (editando) alcas(o, D, api).forEach(function (h, i) {
+    alcas(o, D, api).forEach(function (h, i) {
       if (!h) return;
       var ux = h.ux, uy = h.uy, vx = -uy, vy = ux;
+      if (!editando) {   // 30/12: fora do ajustar, a alça de borda fica discreta e já dá para arrastar direto
+        tx.save(); tx.globalAlpha = 0.72; tx.fillStyle = o.cor; tx.strokeStyle = '#fff'; tx.lineWidth = 1.5 * lw;
+        tx.beginPath(); tx.moveTo(h.x + ux * 17, h.y + uy * 17); tx.lineTo(h.x + ux * 7 + vx * 6, h.y + uy * 7 + vy * 6); tx.lineTo(h.x + ux * 7 - vx * 6, h.y + uy * 7 - vy * 6); tx.closePath(); tx.fill(); tx.stroke();
+        tx.beginPath(); tx.arc(h.x, h.y, 9 / z, 0, Math.PI * 2); tx.fill(); tx.stroke(); tx.restore(); return;
+      }
       tx.fillStyle = o.cor; tx.strokeStyle = '#fff'; tx.lineWidth = 2 * lw;
       tx.beginPath(); tx.moveTo(h.x + ux * 24, h.y + uy * 24); tx.lineTo(h.x + ux * 10 + vx * 9, h.y + uy * 10 + vy * 9); tx.lineTo(h.x + ux * 10 - vx * 9, h.y + uy * 10 - vy * 9); tx.closePath(); tx.fill(); tx.stroke();   // seta para o ponto
       tx.beginPath(); tx.arc(h.x, h.y, 13 / z, 0, Math.PI * 2); tx.fill(); tx.stroke();
@@ -107,18 +112,42 @@
   }
   function pertoAlca(o, D, p, z, api) { var L = alcas(o, D, api); for (var i = 0; i < L.length; i++) if (L[i] && Math.hypot(L[i].x - p.x, L[i].y - p.y) < 20 / z) return { i: i, k: L[i].k, p0: p, x0: o.pts[i].x * D.w, y0: o.pts[i].y * D.h }; return null; }
   function perto(o, D, p, z) { var lim = 14 / z; for (var i = 0; i < o.pts.length; i++) if (Math.hypot(o.pts[i].x * D.w - p.x, o.pts[i].y * D.h - p.y) < lim) return i; return -1; }
+  function arrastaPonto(o, D, d, p, ev, api) {
+    var q = o.pts[d.i]; if (!q) return;
+    if (d.puxa) { q.x = (d.puxa.x0 + (p.x - d.puxa.p0.x) * d.puxa.k) / D.w; q.y = (d.puxa.y0 + (p.y - d.puxa.p0.y) * d.puxa.k) / D.h; }
+    else { q.x = p.x / D.w; q.y = p.y / D.h; }
+    /* Shift: o ponto fica na mesma altura do 1º (horizonte reto) */
+    if (ev.shiftKey && d.i > 0) q.y = o.pts[0].y;
+    if (ev.shiftKey && d.i === 0) o.pts.slice(1, 2).forEach(function (r) { r.y = q.y; });
+    api.mudou();
+  }
+  function alvoDireto(o, D, p, z, api) {
+    var a = pertoAlca(o, D, p, z, api); if (a) return { i: a.i, puxa: a };
+    var i = perto(o, D, p, z); return i >= 0 ? { i: i, puxa: null } : null;
+  }
+  var arrDireto = null;
+  /* 30/12: arrastar ponto/alça direto no Eizou e no overlay, sem abrir "Mover pontos". Só pega o clique em cima de
+   * uma alça; fora dela devolve false e o Eizou desenha normalmente. O modo ajustar continua usando toque(). */
+  function ponteiro(tipo, p, ev, api) {
+    if (editando) return false;
+    var o = api.opcoes('persp', PADRAO); if (!o.on || !o.pts.length) { arrDireto = null; return false; }
+    var D = api.D(), v = api.vista && api.vista(), z = (v && v.z) || api.V().z;
+    if (tipo === 'hover') return !!(arrDireto || alvoDireto(o, D, p, z, api));
+    if (tipo === 'down') {
+      if (ev.button !== 0) return false;
+      var a = alvoDireto(o, D, p, z, api); if (!a) return false;
+      arrDireto = { i: a.i, puxa: a.puxa }; return true;
+    }
+    if (!arrDireto) return false;
+    if (tipo === 'move') { arrastaPonto(o, D, arrDireto, p, ev, api); return true; }
+    if (tipo === 'up') { arrDireto = null; api.desenha(); return true; }
+    return false;
+  }
   function toque(tipo, p, ev, api) {
     var o = api.opcoes('persp', PADRAO), D = api.D(), v = api.vista && api.vista(), z = (v && v.z) || api.V().z;
     if (tipo === 'down') { puxa = pertoAlca(o, D, p, z, api); arrI = puxa ? puxa.i : perto(o, D, p, z); }
-    else if (tipo === 'move' && arrI >= 0) {
-      var q = o.pts[arrI];
-      if (puxa) { q.x = (puxa.x0 + (p.x - puxa.p0.x) * puxa.k) / D.w; q.y = (puxa.y0 + (p.y - puxa.p0.y) * puxa.k) / D.h; }
-      else { q.x = p.x / D.w; q.y = p.y / D.h; }
-      /* Shift: o ponto fica na mesma altura do 1º (horizonte reto) */
-      if (ev.shiftKey && arrI > 0) q.y = o.pts[0].y;
-      if (ev.shiftKey && arrI === 0) o.pts.slice(1, 2).forEach(function (r) { r.y = q.y; });
-      api.mudou();
-    } else if (tipo === 'up') { arrI = -1; puxa = null; api.desenha(); }
+    else if (tipo === 'move' && arrI >= 0) arrastaPonto(o, D, { i: arrI, puxa: puxa }, p, ev, api);
+    else if (tipo === 'up') { arrI = -1; puxa = null; api.desenha(); }
     else if (tipo === 'dbl') { if (perto(o, D, p, z) < 0 && !pertoAlca(o, D, p, z, api) && o.pts.length < 3) { o.pts.push({ x: p.x / D.w, y: p.y / D.h }); api.mudou(); } }
     else if (tipo === 'ctx') { var al = pertoAlca(o, D, p, z, api), i = al ? al.i : perto(o, D, p, z); if (i >= 0) { o.pts.splice(i, 1); api.mudou(); } }
   }
@@ -169,10 +198,14 @@
   }
   document.addEventListener('keydown', function (e) { if (editando && e.key === 'Escape') { e.stopPropagation(); modoEditar(window.EizouExtras.api, false); } }, true);
 
+  window.PerspGuias = { proximo: function (api) {
+    var o = api.opcoes('persp', PADRAO), n = (o.pts || []).length, prox = n >= 3 ? 1 : n + 1;
+    preset(api, prox); return prox;
+  } };
   window.EizouExtras.registra({
-    _t: { alcaDe: alcaDe, mapa: mapa, alcas: alcas, pertoAlca: pertoAlca, perto: perto }, id: 'persp', nome: 'Perspectiva', desc: 'Pontos de fuga (1, 2 ou 3), horizonte e grade de chão',
+    _t: { alcaDe: alcaDe, mapa: mapa, alcas: alcas, pertoAlca: pertoAlca, perto: perto, ponteiro: ponteiro }, id: 'persp', nome: 'Perspectiva', desc: 'Pontos de fuga (1, 2 ou 3), horizonte e grade de chão',
     editar: function (on) { if (editando !== on) modoEditar(window.EizouExtras.api, on); },
-    painel: painel, desenha: desenha, _sinc: function () { sinc(window.EizouExtras.api); },
+    painel: painel, desenha: desenha, ponteiro: ponteiro, _sinc: function () { sinc(window.EizouExtras.api); },
     menu: function (add, api) {
       add('Perspectiva: 1 ponto', function () { preset(api, 1); });
       add('Perspectiva: 2 pontos', function () { preset(api, 2); });

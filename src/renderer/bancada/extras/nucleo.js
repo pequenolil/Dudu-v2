@@ -330,6 +330,19 @@
         tx.restore();
       });
     },
+    /* 30/12: ponteiro direto nas guias (sem abrir "Mover pontos"). O módulo que pegar o clique ganha o arrasto;
+     * se ninguém pegar, o Eizou segue com a ferramenta normal. A tampa do modo ajustar continua tendo prioridade. */
+    ponteiro: function (tipo, ev) {
+      if (!api.D() || !tudoVisivel() || tampaAtiva) return false;
+      var v = vistaDe(), p = v ? v.eventoParaPapel(ev) : api.noPapel(ev);
+      for (var i = 0; i < MODS.length; i++) {
+        var m = MODS[i]; if (!ligado(m.id) || !m.ponteiro) continue;
+        var pegou = false;
+        protegido(m, function () { pegou = !!m.ponteiro(tipo, p, ev, api); });
+        if (pegou) return true;
+      }
+      return false;
+    },
     /* projeto trocou (aba, abrir, novo): os painéis releem as opções */
     projetoMudou: function () { if (_pronto) { montaPainel(); montaMenu(); } },
     modulos: function () { return MODS.map(function (m) { return { id: m.id, nome: m.nome, ligado: ligado(m.id) }; }); },
