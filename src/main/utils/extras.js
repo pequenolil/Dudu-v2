@@ -781,6 +781,7 @@ function wallpaperUrl(a, w, h, site) {
 // ================= aparência por comando =================
 const ESTILO_ALIAS = {
   'aero 2000': 'w7', 'windows 7': 'w7', 'win7': 'w7', 'seven': 'w7', 'w7': 'w7',
+  'vidro liquido': 'liquido', 'vidro líquido': 'liquido', 'liquido': 'liquido', 'líquido': 'liquido', 'liquid glass': 'liquido', 'liquid': 'liquido',
   'frutiger aero': 'aero', 'aero': 'aero', 'oasis': 'oasis', 'oásis': 'oasis', 'prata': 'prata', 'prateado': 'prata', 'player prateado': 'prata', 'xp prata': 'prata', 'oasis aero': 'oasis', 'player 2007': 'oasis', 'aqua': 'aqua', 'frutiger aqua': 'aqua', 'eco': 'eco', 'frutiger eco': 'eco',
   'dark aero': 'dark', 'dark': 'dark', 'escuro': 'dark', 'technozen': 'technozen', 'zen': 'technozen', 'metro': 'metro', 'frutiger metro': 'metro', 'asfalto': 'asfalto', 'mundo aberto': 'asfalto', 'gta': 'asfalto', 'lamina': 'lamina', 'lâmina': 'lamina', 'lamina verde': 'lamina', 'lâmina verde': 'lamina', 'console': 'lamina',
   'dorfic': 'dorfic', 'aurora': 'aurora', 'frutiger aurora': 'aurora',

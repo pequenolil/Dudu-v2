@@ -98,7 +98,17 @@ function mostrar(on) {
   _ligado = on === undefined ? !_ligado : !!on;
   if (_ligado) { _janela(); _cobreTela(); _win.showInactive(); clearInterval(_poll); _poll = setInterval(_confere, 1500); _confere(); }
   else { clearInterval(_poll); _poll = null; editar(false); if (_win && !_win.isDestroyed()) _win.hide(); }
+  _manda('reguas:modo', _modo());
   return { ok: true, ligado: _ligado, msg: _ligado ? 'Réguas na tela (' + config().get('reguas.atalho', 'Ctrl+Alt+R') + ' esconde; duas vezes rápido ajusta).' : 'Réguas escondidas.' };
+}
+const _modo = () => ({ editando: _editando, ligado: _ligado });
+/* 29/12 (Lucas: "ligar/desligar overlay ficasse aqui, não na roda"): o olho no título do painel Layout. Desligar daqui
+ * tira as guias da tela e deixa o painel aberto (para ligar de novo no mesmo botão); a janela só some ao fechar o ajuste. */
+function ligar(on) {
+  if (!_editando) return mostrar(on);
+  _ligado = !!on; clearInterval(_poll); _poll = _ligado ? setInterval(_confere, 1500) : null;
+  _manda('reguas:modo', _modo());
+  return { ok: true, ligado: _ligado };
 }
 /* ajustar: a janela passa a pegar o mouse e o teclado; sair devolve o clique para o programa de baixo */
 function editar(on) {
@@ -106,9 +116,9 @@ function editar(on) {
   if (_editando && !_ligado) mostrar(true);
   if (!_win || _win.isDestroyed()) return { ok: true, editando: _editando };
   if (_editando) { _cobreTela(); _win.setIgnoreMouseEvents(false); _win.show(); _win.moveTop(); _win.focus(); }
-  else { _win.setIgnoreMouseEvents(true, { forward: true }); _win.blur(); }
+  else { _win.setIgnoreMouseEvents(true, { forward: true }); _win.blur(); if (!_ligado) _win.hide(); }
   console.log('[reguas] ' + (_editando ? 'ajustando' : 'pronto (clique passa)'));
-  _manda('reguas:modo', { editando: _editando });
+  _manda('reguas:modo', _modo());
   return { ok: true, editando: _editando };
 }
 
@@ -121,7 +131,7 @@ function detectar() {
 function iniciar() {
   parar();
   const { globalShortcut, ipcMain } = require('electron');
-  const reg = (a, fn) => { if (!a) return false; try { if (globalShortcut.register(a, fn)) { _regs.push(a); return true; } console.warn('[reguas] atalho em uso por outro programa: ' + a); } catch (e) { _avisaErro('reguas:124', e); } return false; };
+  const reg = (a, fn) => { if (!a) return false; try { if (globalShortcut.register(a, fn)) { _regs.push(a); return true; } console.warn('[reguas] atalho em uso por outro programa: ' + a); } catch (e) { _avisaErro('reguas:134', e); } return false; };
   /* Ctrl+Alt+R: mostra/esconde; apertar DUAS vezes rápido entra no modo ajustar (o Ctrl+Alt+E pode estar com outro
    * programa ou virar caractere do AltGr em alguns teclados — 28/12, "Ctrl+Alt+E não faz nada") */
   let _ultR = 0, _timerR = null;
@@ -142,6 +152,7 @@ function iniciar() {
   h('reguas:usarPredef', (_e, i) => ({ ok: usarPredef(+i) }));
   h('reguas:editar', (_e, on) => editar(on));
   h('reguas:mostrar', (_e, on) => mostrar(on));
+  h('reguas:ligar', (_e, on) => ligar(on));
   /* 28/12: foto de um pedaço da tela para o "Detectar perspectiva" das réguas. A janela das réguas fica fora da foto
    * (proteção de captura do Windows) e volta logo depois; r em pixels da tela (DIP), devolve PNG em data: */
   h('reguas:captura', async (_e, r) => {
@@ -158,10 +169,11 @@ function iniciar() {
       const img = q ? f.thumbnail.crop(q) : f.thumbnail;
       const s = img.getSize();
       return { ok: true, url: img.toDataURL(), w: s.width, h: s.height, escala: sf };
-    } catch (e) { _avisaErro('reguas:161', e); return { ok: false, msg: 'Não consegui tirar a foto da tela.' }; }
+    } catch (e) { _avisaErro('reguas:172', e); return { ok: false, msg: 'Não consegui tirar a foto da tela.' }; }
     finally { _capturando = false; try { if (_win && !_win.isDestroyed()) _win.setContentProtection(false); } catch (e) { /* esperado: janela fechou */ } }
   });
   h('reguas:auto', (_e, m) => { config().set('reguas.auto', m === 'sempre' || m === 'desenho' ? m : 'clip'); _confere(); return estado(); });
+  require('./rastreio').iniciar(h);   // 30/12: tracking › etapa 1 (só o teste da captura da janela do Clip)
   return { ok: true };
 }
 function parar() {
@@ -169,4 +181,4 @@ function parar() {
   _regs = []; clearInterval(_poll); _poll = null;
 }
 
-module.exports = { iniciar, parar, mostrar, editar, detectar, estado, gravar, salvarPredef, apagarPredef, usarPredef, predefs, _teste: { PADRAO_ATUAL } };
+module.exports = { iniciar, parar, mostrar, ligar, editar, detectar, estado, gravar, salvarPredef, apagarPredef, usarPredef, predefs, _teste: { PADRAO_ATUAL } };

@@ -21,7 +21,7 @@
   }
   ler(); window.addEventListener('focus', ler);
   function ligado() { return !CFG.mudo && CFG.pacote !== 'mudo' && !(PROG && CFG.programas && CFG.programas[PROG] === false); }
-  var FAM = { aero: 'bolha', oasis: 'bolha', prata: 'mecanico', w7: 'bolha', vidro: 'bolha', frutiger: 'bolha', cyber: 'chip', gameboy: 'chip', pixel: 'chip', vhs: 'chip', metro: 'madeira', asfalto: 'madeira', papel: 'papel', jojo: 'papel', p5: 'maquina', bocchi: 'mecanico' };
+  var FAM = { aero: 'bolha', oasis: 'bolha', prata: 'mecanico', w7: 'bolha', vidro: 'bolha', liquido: 'bolha', frutiger: 'bolha', cyber: 'chip', gameboy: 'chip', pixel: 'chip', vhs: 'chip', metro: 'madeira', asfalto: 'madeira', papel: 'papel', jojo: 'papel', p5: 'maquina', bocchi: 'mecanico' };
   function pacote() {
     if (CFG.pacote && CFG.pacote !== 'auto') return CFG.pacote;
     var s = document.documentElement.getAttribute('data-sty') || ''; return FAM[s] || 'suave';

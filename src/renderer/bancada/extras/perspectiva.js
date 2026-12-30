@@ -7,14 +7,43 @@
   'use strict';
   if (!window.EizouExtras) return;
   var PADRAO = { on: true, pts: [], linhas: 24, chao: false, cor: '#8a4fd1', opac: 45 };
-  var editando = false, arrI = -1;
+  var editando = false, arrI = -1, puxa = null;
+
+  /* 29/12 (Lucas: "se o ponto está fora da tela eu não consigo mexer nele"): cada ponto de fuga que não aparece ganha uma
+   * alça na borda, na direção dele. Arrastar a alça move o ponto de verdade, multiplicado pela distância; dá para puxar
+   * várias vezes para levar mais longe. As contas são em pixels da janela, então valem com zoom, giro e no overlay. */
+  function mapa(api) {   // papel <-> janela: usa a câmera viva da folha (zoom, arrasto, giro e espelho)
+    var v = api.vista && api.vista(); if (!v) return null;
+    var q = v.area; if (!q || !(q.width > 80 && q.height > 80)) return null;
+    return { q: q,
+      papel: function (x, y) { if (x && typeof x === 'object') { y = x.y; x = x.x; } return v.paraPapel(x, y); },
+      janela: function (x, y) { if (x && typeof x === 'object') { y = x.y; x = x.x; } return v.paraTela(x, y); } };
+  }
+  function alcaDe(m, pt, painel) {   // pt e retorno em pixels da janela; null = o ponto já aparece
+    var q = m.q, M = 34, sob = function (x, y, f) { return painel && x > painel.left - f && x < painel.right + f && y > painel.top - f && y < painel.bottom + f; };
+    var dentro = pt.x > q.left + 6 && pt.x < q.right - 6 && pt.y > q.top + 6 && pt.y < q.bottom - 6;
+    if (dentro && !sob(pt.x, pt.y, 0)) return null;
+    var cx = q.left + q.width / 2, cy = q.top + q.height / 2, dx = pt.x - cx, dy = pt.y - cy, d = Math.hypot(dx, dy); if (d < 1) return null;
+    var t = Math.min(1, (q.width / 2 - M) / (Math.abs(dx) || 1e-9), (q.height / 2 - M) / (Math.abs(dy) || 1e-9));
+    for (var i = 0; i < 60 && sob(cx + dx * t, cy + dy * t, 18); i++) t *= 0.95;   // não deixa a alça embaixo do painel Layout
+    return { x: cx + dx * t, y: cy + dy * t, k: 1 / t, ux: dx / d, uy: dy / d };
+  }
+  function alcas(o, D, api) {
+    var m = mapa(api); if (!m) return [];
+    var pn = document.getElementById('extPainel'), pr = pn && pn.style.display !== 'none' && pn.getBoundingClientRect ? pn.getBoundingClientRect() : null;
+    return o.pts.map(function (p) {
+      var a = alcaDe(m, m.janela({ x: p.x * D.w, y: p.y * D.h }), pr); if (!a) return null;
+      var c = m.papel(a.x, a.y), b = m.papel(a.x + a.ux * 10, a.y + a.uy * 10); return { x: c.x, y: c.y, k: a.k, ux: (b.x - c.x) / 10, uy: (b.y - c.y) / 10 };   // u = 1 pixel da tela na direção do ponto
+    });
+  }
 
   function horizonte(o, D) { return o.pts.length ? o.pts[0].y * D.h : D.h / 2; }
   function desenha(tx, api, z, tocando) {
     if (tocando) return;
     var o = api.opcoes('persp', PADRAO); if (!o.on || !o.pts.length) return;
     var D = api.D(), lw = 1 / z, R = Math.hypot(D.w, D.h) * 3;
-    tx.save(); tx.beginPath(); tx.rect(0, 0, D.w, D.h); if (!editando) tx.clip();
+    /* 30/12: no overlay as réguas podem ter transformação T; o corte em D.w×D.h cortaria no lugar errado */
+    tx.save(); tx.beginPath(); tx.rect(0, 0, D.w, D.h); if (!editando && !window.EizouOverlay) tx.clip();
     tx.strokeStyle = o.cor; tx.lineWidth = lw; tx.globalAlpha = (o.opac || 45) / 100;
     var P = o.pts.map(function (p) { return { x: p.x * D.w, y: p.y * D.h }; });
     /* horizonte: pelos dois primeiros pontos (ou reto, com um só) */
@@ -45,6 +74,14 @@
       tx.fillStyle = '#fff'; tx.strokeStyle = o.cor; tx.lineWidth = 2 * lw; tx.beginPath(); tx.arc(p.x, p.y, r, 0, Math.PI * 2); tx.fill(); tx.stroke();
       if (editando) { tx.fillStyle = o.cor; tx.font = '700 ' + (10 / z) + 'px "Segoe UI",sans-serif'; tx.textAlign = 'center'; tx.textBaseline = 'middle'; tx.fillText(String(i + 1), p.x, p.y + 0.5 / z); }
     });
+    if (editando) alcas(o, D, api).forEach(function (h, i) {
+      if (!h) return;
+      var ux = h.ux, uy = h.uy, vx = -uy, vy = ux;
+      tx.fillStyle = o.cor; tx.strokeStyle = '#fff'; tx.lineWidth = 2 * lw;
+      tx.beginPath(); tx.moveTo(h.x + ux * 24, h.y + uy * 24); tx.lineTo(h.x + ux * 10 + vx * 9, h.y + uy * 10 + vy * 9); tx.lineTo(h.x + ux * 10 - vx * 9, h.y + uy * 10 - vy * 9); tx.closePath(); tx.fill(); tx.stroke();   // seta para o ponto
+      tx.beginPath(); tx.arc(h.x, h.y, 13 / z, 0, Math.PI * 2); tx.fill(); tx.stroke();
+      tx.fillStyle = '#fff'; tx.font = '700 ' + (12 / z) + 'px "Segoe UI",sans-serif'; tx.textAlign = 'center'; tx.textBaseline = 'middle'; tx.fillText(String(i + 1), h.x, h.y + 0.5 / z);
+    });
   }
 
   /* controles por número (28/12): horizonte, abertura (distância dos pontos 1-2 ao centro = quanto distorce),
@@ -68,19 +105,22 @@
     if (o.pts[2]) { var vr = g.vert / 100; o.pts[2].x = cx - Math.sin(a) * vr / ar; o.pts[2].y = cy + Math.cos(a) * vr; }
     api.mudou();
   }
+  function pertoAlca(o, D, p, z, api) { var L = alcas(o, D, api); for (var i = 0; i < L.length; i++) if (L[i] && Math.hypot(L[i].x - p.x, L[i].y - p.y) < 20 / z) return { i: i, k: L[i].k, p0: p, x0: o.pts[i].x * D.w, y0: o.pts[i].y * D.h }; return null; }
   function perto(o, D, p, z) { var lim = 14 / z; for (var i = 0; i < o.pts.length; i++) if (Math.hypot(o.pts[i].x * D.w - p.x, o.pts[i].y * D.h - p.y) < lim) return i; return -1; }
   function toque(tipo, p, ev, api) {
-    var o = api.opcoes('persp', PADRAO), D = api.D(), z = api.V().z;
-    if (tipo === 'down') arrI = perto(o, D, p, z);
+    var o = api.opcoes('persp', PADRAO), D = api.D(), v = api.vista && api.vista(), z = (v && v.z) || api.V().z;
+    if (tipo === 'down') { puxa = pertoAlca(o, D, p, z, api); arrI = puxa ? puxa.i : perto(o, D, p, z); }
     else if (tipo === 'move' && arrI >= 0) {
-      var q = o.pts[arrI]; q.x = p.x / D.w; q.y = p.y / D.h;
+      var q = o.pts[arrI];
+      if (puxa) { q.x = (puxa.x0 + (p.x - puxa.p0.x) * puxa.k) / D.w; q.y = (puxa.y0 + (p.y - puxa.p0.y) * puxa.k) / D.h; }
+      else { q.x = p.x / D.w; q.y = p.y / D.h; }
       /* Shift: o ponto fica na mesma altura do 1º (horizonte reto) */
       if (ev.shiftKey && arrI > 0) q.y = o.pts[0].y;
       if (ev.shiftKey && arrI === 0) o.pts.slice(1, 2).forEach(function (r) { r.y = q.y; });
       api.mudou();
-    } else if (tipo === 'up') arrI = -1;
-    else if (tipo === 'dbl') { if (perto(o, D, p, z) < 0 && o.pts.length < 3) { o.pts.push({ x: p.x / D.w, y: p.y / D.h }); api.mudou(); } }
-    else if (tipo === 'ctx') { var i = perto(o, D, p, z); if (i >= 0) { o.pts.splice(i, 1); api.mudou(); } }
+    } else if (tipo === 'up') { arrI = -1; puxa = null; api.desenha(); }
+    else if (tipo === 'dbl') { if (perto(o, D, p, z) < 0 && !pertoAlca(o, D, p, z, api) && o.pts.length < 3) { o.pts.push({ x: p.x / D.w, y: p.y / D.h }); api.mudou(); } }
+    else if (tipo === 'ctx') { var al = pertoAlca(o, D, p, z, api), i = al ? al.i : perto(o, D, p, z); if (i >= 0) { o.pts.splice(i, 1); api.mudou(); } }
   }
   function preset(api, n) {
     var o = api.opcoes('persp', PADRAO); o.on = true;
@@ -91,7 +131,7 @@
     editando = on;
     if (ui.el) { var b = ui.el.querySelector('[data-a=editar]'); if (b) { b.textContent = on ? 'Pronto (Esc)' : 'Mover pontos'; b.classList.toggle('on', on); } }
     api.tampa(on ? function (t, p, ev) { toque(t, p, ev, api); } : null, 'crosshair');
-    if (on) api.msg('Arraste os pontos (Shift deixa na altura do horizonte). Clique duplo põe um ponto; botão direito tira. Esc termina.');
+    if (on) api.msg('Arraste os pontos (Shift deixa na altura do horizonte). Ponto fora da tela: arraste a alça com seta na borda. Clique duplo põe um ponto; botão direito tira. Esc termina.');
     api.mudou();
   }
 
@@ -130,7 +170,7 @@
   document.addEventListener('keydown', function (e) { if (editando && e.key === 'Escape') { e.stopPropagation(); modoEditar(window.EizouExtras.api, false); } }, true);
 
   window.EizouExtras.registra({
-    id: 'persp', nome: 'Perspectiva', desc: 'Pontos de fuga (1, 2 ou 3), horizonte e grade de chão',
+    _t: { alcaDe: alcaDe, mapa: mapa, alcas: alcas, pertoAlca: pertoAlca, perto: perto }, id: 'persp', nome: 'Perspectiva', desc: 'Pontos de fuga (1, 2 ou 3), horizonte e grade de chão',
     editar: function (on) { if (editando !== on) modoEditar(window.EizouExtras.api, on); },
     painel: painel, desenha: desenha, _sinc: function () { sinc(window.EizouExtras.api); },
     menu: function (add, api) {

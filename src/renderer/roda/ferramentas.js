@@ -91,7 +91,7 @@
     R.itens().then(function (d) {
       var sd = (d && d.subDudu) || {};
       var s = (sd.gravar || [{ id: 'sub:gt:5', nome: 'Gravar a tela → Eizou (até 2 min)', ico: '🎥' }])
-        .concat(sd.reguas || [{ id: 'sub:rg:ajustar', nome: 'Ajustar as réguas', ico: '✏️' }, { id: 'sub:rg:mostrar', nome: 'Mostrar / esconder réguas', ico: '👁️' }]);
+        .concat(sd.reguas || [{ id: 'sub:rg:ajustar', nome: 'Ajustar as réguas', ico: '✏️' }]);
       itens = s.slice(0, 8).map(function (x) { return { id: x.id, nome: (/^sub:rg:p/.test(x.id) ? 'Réguas: ' : '') + x.nome, ico: x.ico }; });
       monta(); recorta(caixa.classList.contains('abre') ? formaAberta + formaAba : formaAba);
     }).catch(function () { /* esperado: roda ainda carregando */ });

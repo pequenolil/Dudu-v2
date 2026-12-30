@@ -9,8 +9,14 @@ contextBridge.exposeInMainWorld('reguasApi', {
   usarPredef: (i) => ipcRenderer.invoke('reguas:usarPredef', i),
   editar: (on) => ipcRenderer.invoke('reguas:editar', on),
   mostrar: (on) => ipcRenderer.invoke('reguas:mostrar', on),
+  ligar: (on) => ipcRenderer.invoke('reguas:ligar', on),   // o olho do painel: liga/desliga sem fechar o painel
   auto: (m) => ipcRenderer.invoke('reguas:auto', m),
   capturaTela: (r) => ipcRenderer.invoke('reguas:captura', r),   // Detectar perspectiva na tela (28/12)
+  rastreioFonte: (titulo, comRect) => ipcRenderer.invoke('reguas:rastreio-fonte', titulo, comRect),   // tracking › etapa 1/3: janela do Clip para capturar (e retângulo visível)
+  rastreioJanela: (tela) => ipcRenderer.invoke('reguas:rastreio-janela', tela),   // tracking › etapa 3: janela da frente e escala do monitor
+  rastreioOcr: (url) => ipcRenderer.invoke('reguas:rastreio-ocr', url),   // tracking › etapa 3: OCR do título desenhado pelo Clip
+  rastreioOcrFim: () => ipcRenderer.invoke('reguas:rastreio-ocr-fim'),   // tracking › etapa 3: fecha o OCR
+  rastreioSalvar: (url) => ipcRenderer.invoke('reguas:rastreio-salvar', url),   // tracking › etapa 1: salva a foto do teste
   aoEstado: (fn) => { const f = (_e, d) => fn(d); ipcRenderer.on('reguas:estado', f); return () => ipcRenderer.removeListener('reguas:estado', f); },
   aoDetectar: (fn) => { const f = () => fn(); ipcRenderer.on('reguas:detectar', f); return () => ipcRenderer.removeListener('reguas:detectar', f); },
   aoModo: (fn) => { const f = (_e, d) => fn(d); ipcRenderer.on('reguas:modo', f); return () => ipcRenderer.removeListener('reguas:modo', f); }

@@ -20,6 +20,7 @@ A pessoa trabalha no impulso e mistura assuntos. Organize por ela, sem cobrar.
 - Faça backup em `backups-codigo` antes de mudança grande.
 - Não use o PC da pessoa (mouse, teclado, programas) sem pedir.
 - Nunca escreva chaves, senhas ou dados pessoais em código, log, `LISTA.md` ou neste arquivo. A pasta vai para o GitHub.
+- Tudo que a pessoa cria tem que dar para editar, apagar e desfazer, do mesmo jeito em todas as janelas: siga `docs/padrao-acoes.md` e use `src/renderer/shared/acoes.js`. Confira a lista do fim daquele arquivo antes de entregar função nova.
 - Só publique uma versão quando a pessoa pedir.
 - Não renomeie o `Animatrix.exe`: o Godot exige o mesmo nome do arquivo `.pck`.
 - Depois de mudar código, rode `npm test`. Se não der para rodar ou testar no PC real, diga isso.

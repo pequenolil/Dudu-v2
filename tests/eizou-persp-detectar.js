@@ -89,5 +89,16 @@ checa('réguas: carrega o detectar e tira a foto sem as réguas (proteção de c
 const bi = fs.readFileSync(path.join(B, 'index.html'), 'utf8');
 checa('carrega no Eizou depois dos objetos', /perspectiva-objetos\.js[\s\S]*perspectiva-detectar\.js/.test(bi) && /compoe: function \(qi, cv, fundo\)/.test(fs.readFileSync(path.join(B, 'bancada.js'), 'utf8')));
 
+/* 29/12 (vídeo do Lucas): a moldura do quadrinho não é perspectiva, e 3 retas soltas não dão "certeza alta" */
+{
+  const w = 1000, h = 300, mold = [pd(10, 5, 980, 6), pd(8, 295, 990, 294), pd(6, 8, 7, 290)], piso = [pd(300, 150, 500, 190), pd(320, 200, 560, 260), pd(350, 120, 600, 160)];
+  checa('moldura do quadrinho sai da conta', T.semMoldura(mold.concat(piso), w, h).length === 3);
+  checa('uma linha só perto da borda não é moldura (fica)', T.semMoldura([mold[0]].concat(piso), w, h).length === 4);
+  const g = (n) => ({ segs: new Array(n).fill(0) });
+  checa('certeza cresce com o número de retas do grupo', T.firmeza(g(3)) < T.firmeza(g(4)) && T.firmeza(g(4)) < T.firmeza(g(10)) && T.firmeza(g(3)) < 0.2);
+  checa('reta que passa por cima do ponto de fuga não conta', T.passaPor(pd(0, 0, 100, 0), [50, 0, 1]) && !T.passaPor(pd(0, 0, 100, 0), [500, 0, 1]));
+  const u = det.limpa; checa('Limpar das réguas esquece as retas coloridas', typeof u === 'function' && /EizouExtras\.limpa\(\); window\.EizouExtras\.remonta/.test(fs.readFileSync(path.join(B, '..', 'reguas', 'app.js'), 'utf8')));
+  T.detectaImagem; u(); checa('depois do Limpar não sobra detecção', T.ultima() === null);
+}
 console.log('\n' + ok + ' ok, ' + ruim + ' falha(s)');
 process.exit(ruim ? 1 : 0);

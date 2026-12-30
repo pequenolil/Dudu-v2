@@ -138,6 +138,7 @@ contextBridge.exposeInMainWorld('api', {
   vozStatus: ()    => ipcRenderer.invoke('voz:status'),
 
   /* command/renderer.js push listeners */
+  vidroBarra: { aoChegar: (fn) => { ipcRenderer.on('barra:vidro', (_e, d) => fn(d)); }, usa: (on) => ipcRenderer.send('barra:vidro-usa', !!on) },   // foto da tela atrás da barra (estilo Vidro Líquido)
   onCmdTheme: (fn) => { const h = (_e,...a)=>fn(...a); ipcRenderer.on('cmd:theme',h); return ()=>ipcRenderer.removeListener('cmd:theme',h); },
   onCmdChar:  (fn) => { const h = (_e,...a)=>fn(...a); ipcRenderer.on('cmd:char', h); return ()=>ipcRenderer.removeListener('cmd:char', h); },
   onCmdReset: (fn) => { const h = (_e,...a)=>fn(...a); ipcRenderer.on('cmd:reset',h); return ()=>ipcRenderer.removeListener('cmd:reset',h); },

@@ -108,6 +108,7 @@ function _createCommand() {
   win.on('show', () => { try { _mostraDock(); } catch (e) { _avisaErro('windows:108', e); } });
   win.on('hide', () => { try { _escondeDock(); } catch (e) { _avisaErro('windows:109', e); } });
   win.on('move', () => { try { _posDock(); } catch (e) { _avisaErro('windows:110', e); } });
+  try { require('./features/vidro-barra').liga(win); } catch (e) { _avisaErro('windows:111', e); }   // estilo Vidro Líquido: foto da tela atrás da barra
   return win;
 }
 
@@ -192,7 +193,7 @@ function _posEng() {
     const wa = screen.getDisplayMatching(b).workArea;
     if (x + DOCK_M + ENG_PILL > wa.x + wa.width) x = px - ENG_GAP - ENG_PILL - DOCK_M;   // sem espaço: vai para a esquerda
     if (_dockLigado() && _dock && !_dock.isDestroyed() && x < px) x -= DOCK_W + DOCK_GAP;   // não cobre a coluna de programas
-  } catch (e) { _avisaErro('windows:195', e); }
+  } catch (e) { _avisaErro('windows:196', e); }
   _eng.setPosition(Math.round(x), Math.round(py + p.h / 2 - ENG_PILL / 2 - DOCK_M));   // centrada na altura do painel
 }
 function _mostraEng() {
@@ -205,7 +206,7 @@ function _mostraEng() {
 }
 function _escondeEng() { if (_eng && !_eng.isDestroyed()) _eng.hide(); }
 function engrenagemVer(v) {
-  try { config.set('barra.engrenagem', !!v); } catch (e) { _avisaErro('windows:208', e); }
+  try { config.set('barra.engrenagem', !!v); } catch (e) { _avisaErro('windows:209', e); }
   if (v && _command && !_command.isDestroyed() && _command.isVisible()) _mostraEng(); else _escondeEng();
   return { ok: true, ligada: !!v };
 }
@@ -222,7 +223,7 @@ function _posDock() {
   try {
     const wa = screen.getDisplayMatching(b).workArea;
     if (x + DOCK_M < wa.x) x = px + p.w + DOCK_GAP - DOCK_M;   // sem espaço à esquerda: vai para a direita da barra
-  } catch (e) { _avisaErro('windows:225', e); }
+  } catch (e) { _avisaErro('windows:226', e); }
   _dock.setPosition(Math.round(x), Math.round(py - DOCK_M));   // topo da coluna alinhado ao topo do painel da barra
 }
 /* A coluna (~100 MB) só existe enquanto a barra é usada: escondida há uns minutos (desempenho.dockFechaMin, 3), fecha;
@@ -266,7 +267,7 @@ function dockVer(v) {
 }
 function dockFixar(v) {
   const fixo = !!v;
-  try { config.set('barra.dockFixo', fixo); } catch (e) { _avisaErro('windows:269', e); }
+  try { config.set('barra.dockFixo', fixo); } catch (e) { _avisaErro('windows:270', e); }
   return { ok: true, fixo };
 }
 // a página pede a altura certa ao abrir/recolher (a janela encolhe junto para não bloquear cliques atrás dela)
@@ -455,7 +456,7 @@ function openSettings(secao) {
   if (!_settings || _settings.isDestroyed()) _settings = _createSettings();
   _settings.show(); _settings.focus();
   if (secao && /^[a-zA-Z]+$/.test(secao)) {   // abre já na seção (ex.: 'obsSec', 'sonsSec'), vindo das Configurações
-    const wc = _settings.webContents, vai = () => wc.executeJavaScript('(function(){var e=document.getElementById(' + JSON.stringify(secao) + ');if(e){e.scrollIntoView({block:"start"});e.style.outline="2px solid var(--ac,#4a90e2)";setTimeout(function(){e.style.outline=""},1600)}})()').catch((e) => _avisaErro('windows:458', e));
+    const wc = _settings.webContents, vai = () => wc.executeJavaScript('(function(){var e=document.getElementById(' + JSON.stringify(secao) + ');if(e){e.scrollIntoView({block:"start"});e.style.outline="2px solid var(--ac,#4a90e2)";setTimeout(function(){e.style.outline=""},1600)}})()').catch((e) => _avisaErro('windows:459', e));
     if (wc.isLoading()) wc.once('did-finish-load', vai); else vai();
   }
 }
@@ -491,7 +492,7 @@ function openBancada(refs) {
   });
   _bancada.setMenu(null);   // visual neutro próprio (programa de desenho): não segue o estilo da barra
   _bancada.loadFile(_rendererFile(path.join('bancada', 'index.html')));
-  if (refs && refs.length) _bancada.webContents.once('did-finish-load', () => { try { _bancada.webContents.send('bancada:ref', refs); } catch (e) { _avisaErro('windows:494', e); } });
+  if (refs && refs.length) _bancada.webContents.once('did-finish-load', () => { try { _bancada.webContents.send('bancada:ref', refs); } catch (e) { _avisaErro('windows:495', e); } });
   _bancada.on('closed', () => { _bancada = null; });
   try { require('./features/diary').autoLog('animacao', 'abriu a Bancada'); } catch (e) { /* esperado: diário desligado */ }
 }
@@ -620,7 +621,7 @@ function openTutorial() {
   w.setMenu(null); _auxTema(w);
   w.on('closed', () => {
     if (_tutorial === w) _tutorial = null;
-    try { config.set('tutorialVisto', true); } catch (e) { _avisaErro('windows:623', e); }
+    try { config.set('tutorialVisto', true); } catch (e) { _avisaErro('windows:624', e); }
   });
   w.loadFile(_rendererFile('tutorial.html'));
 }
@@ -656,7 +657,7 @@ function openQuadros(link) {
   });
   const w = _quadros;
   w.setMenu(null); _auxTema(w);
-  w.on('closed', () => { if (_quadros === w) _quadros = null; try { require('./features/quadros-video').cancelar(); } catch (e) { _avisaErro('windows:659', e); } });
+  w.on('closed', () => { if (_quadros === w) _quadros = null; try { require('./features/quadros-video').cancelar(); } catch (e) { _avisaErro('windows:660', e); } });
   w.loadFile(_rendererFile('quadros.html'), link ? { query: { link: String(link) } } : undefined);
 }
 function getQuadros() { return _quadros; }
@@ -702,7 +703,7 @@ function _auxTema(win) {
 function pushTemaMenus() {
   let t; try { t = _temaMenus(); } catch (_) { return; }
   for (const w of _JANELAS_MENU()) { try { if (w && !w.isDestroyed()) w.webContents.send('note:theme', t); } catch (_) { /* esperado: janela fechando ou recurso que o Windows não tem */ } }
-  try { require('./features/arrastar-universal').tema(t); } catch (e) { _avisaErro('windows:705', e); }   // painel de arrastar (outra janela, outro módulo)
+  try { require('./features/arrastar-universal').tema(t); } catch (e) { _avisaErro('windows:706', e); }   // painel de arrastar (outra janela, outro módulo)
 }
 
 /* Janela do quadro de lembretes (para enviar o formulário do lembrete: cmd:fill). */
@@ -737,10 +738,10 @@ function _criaNotes(mostrar) {
     if (_temAvisos()) { e.preventDefault(); _notes.hide(); }
   });
   /* Pin ativo: clicar fora não esconde/minimiza os Lembretes; fica por cima de tudo */
-  try { if (state.get('pinned', false)) _notes.setAlwaysOnTop(true, 'screen-saver'); } catch (e) { _avisaErro('windows:740', e); }
+  try { if (state.get('pinned', false)) _notes.setAlwaysOnTop(true, 'screen-saver'); } catch (e) { _avisaErro('windows:741', e); }
   _notes.on('blur', () => {
     if (!_notes || _notes.isDestroyed()) return;
-    if (state.get('pinned', false)) { try { _notes.setAlwaysOnTop(true, 'screen-saver'); } catch (e) { _avisaErro('windows:743', e); } }
+    if (state.get('pinned', false)) { try { _notes.setAlwaysOnTop(true, 'screen-saver'); } catch (e) { _avisaErro('windows:744', e); } }
   });
   /* estilo da barra nas notas (opcional, ligado na janela Aparência: "nota") */
   _notes.webContents.once('did-finish-load', () => pushNoteTheme());
@@ -754,9 +755,9 @@ function _temaGadget(win) {
       try {
         if (!win || win.isDestroyed()) return;
         win.webContents.send('cmd:theme', require('./utils/bar-look').buildLook(require('./state-store').get('barEstilo', undefined)));
-      } catch (e) { _avisaErro('windows:757', e); }
+      } catch (e) { _avisaErro('windows:758', e); }
     });
-  } catch (e) { _avisaErro('windows:759', e); }
+  } catch (e) { _avisaErro('windows:760', e); }
 }
 
 /* note:theme → notas: { on, estilo, cor, cor2, wh, ws }. on=false devolve o visual padrão das notas. */
@@ -770,7 +771,7 @@ function pushNoteTheme() {
     if (!on) { _notes.webContents.send('note:theme', { on: false }); return; }
     const { buildLook } = require('./utils/bar-look');
     _notes.webContents.send('note:theme', Object.assign({ on: true }, buildLook(estilo), { dark: false }));
-  } catch (e) { _avisaErro('windows:773', e); }
+  } catch (e) { _avisaErro('windows:774', e); }
 }
 
 /* Leitor de mangá / PDF: janela própria com renderer/leitor (lógica migrada do leitor.js antigo). */
@@ -793,8 +794,8 @@ function openLeitor(serie, vol, pagina) {   // pagina (28/12): abrir o PDF nessa
   _naBandeja(_leitor, 'leitor', 'Leitor de mangá');
   _leitor.setMenu(null);
   _leitor.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
-  _leitor.on('closed', () => { _leitor = null; try { require('./features/leitor-pdf').setWindow(null); } catch (e) { _avisaErro('windows:796', e); } });
-  try { require('./features/leitor-pdf').setWindow(_leitor); } catch (e) { _avisaErro('windows:797', e); }
+  _leitor.on('closed', () => { _leitor = null; try { require('./features/leitor-pdf').setWindow(null); } catch (e) { _avisaErro('windows:797', e); } });
+  try { require('./features/leitor-pdf').setWindow(_leitor); } catch (e) { _avisaErro('windows:798', e); }
   _leitor.loadFile(_rendererFile(path.join('leitor', 'index.html')));
   if (serie) _leitor.webContents.once('did-finish-load', () => {
     if (_leitor && !_leitor.isDestroyed()) _leitor.webContents.send('open-request', { serie: String(serie), vol: vol || null, page: +pagina || 0 });
@@ -914,9 +915,9 @@ function _rodaSubDudu() {
   const s = {};
   try { s.mural = require('./features/mural').lista().slice(0, 8).map((m) => ({ id: 'sub:neb:' + m.id, nome: m.nome, ico: '✨' })); } catch (e) { require('./utils/aviso-erro').avisa('windows:roda-subneb', e); }
   s.spotify = SP_RODA.map((c) => ({ id: 'sub:sp:' + c[0], nome: c[1], ico: c[2] }));   // comandos diretos do Spotify no anel de fora (27/12)
-  /* réguas: no anel de fora, ajustar, mostrar/esconder e as predefinições (28/12) */
+  /* réguas: no anel de fora, ajustar e as predefinições (28/12; ligar/desligar foi para o olho do painel Layout em 29/12) */
   s.gravar = [{ id: 'sub:gt:5', nome: 'Gravar a tela → Eizou (até 2 min)', ico: '🎥' }];
-  try { const R = require('./features/reguas'); s.reguas = [{ id: 'sub:rg:ajustar', nome: 'Ajustar as réguas', ico: '✏️' }, { id: 'sub:rg:mostrar', nome: 'Mostrar / esconder', ico: '👁️' }, { id: 'sub:rg:detectar', nome: 'Detectar perspectiva da tela', ico: '📐' }].concat(R.predefs().slice(0, 6).map((p, i) => ({ id: 'sub:rg:p' + i, nome: p.nome, ico: '📐' }))); } catch (e) { require('./utils/aviso-erro').avisa('windows:roda-subreguas', e); }
+  try { const R = require('./features/reguas'); s.reguas = [{ id: 'sub:rg:ajustar', nome: 'Ajustar as réguas', ico: '✏️' }, { id: 'sub:rg:detectar', nome: 'Detectar perspectiva da tela', ico: '📐' }].concat(R.predefs().slice(0, 6).map((p, i) => ({ id: 'sub:rg:p' + i, nome: p.nome, ico: '📐' }))); } catch (e) { require('./utils/aviso-erro').avisa('windows:roda-subreguas', e); }
   return s;
 }
 const RODA_PADRAO = ['galeria', 'mural', 'diario', 'leitor', 'lembrete', 'spotify', 'bancada', 'guardaroupa'];   // 1ª aba (8); a 2ª são os programas do PC. Tarefas e Configurações saíram em 27/12 (a engrenagem virou botão ao lado da barra)
@@ -928,7 +929,7 @@ function rodaItens() {
   else if (!config.get('roda.semConfig', false)) {
     l = l.filter((k) => k !== 'config' && k !== 'tarefas');
     for (const k of RODA_PADRAO) if (l.length < 8 && !l.includes(k)) l.push(k);   // completar o padrão: só até a 1ª página
-    try { config.set('roda.itens', l); config.set('roda.semConfig', true); } catch (e) { _avisaErro('windows:931', e); }
+    try { config.set('roda.itens', l); config.set('roda.semConfig', true); } catch (e) { _avisaErro('windows:932', e); }
   }
   /* as Réguas ficam na rodela de ferramentas da roda (renderer/roda/ferramentas.js); dá para pôr também na roda pelo "+" */
   return [...new Set(l.map(String))].filter((k) => conhecidos[k]).slice(0, 32);   // até 4 páginas de 8
@@ -1027,7 +1028,7 @@ function gravarTelaParaEizou(segundos) {
     .then((r) => { if (r && !r.ok && !r.cancelado && r.msg) { try { require('./features/companion').say(r.msg); } catch (e) { /* esperado: mascote desligado */ } } return r; });
 }
 /* a tela Ícones (features/icones.js) trocou um ícone de programa: roda e coluna de programas releem */
-function rodaIconesMudou() { const m = _rodaIcones(); for (const w of [_roda, _dock]) { try { if (w && !w.isDestroyed()) w.webContents.send('roda:icones', m); } catch (e) { _avisaErro('windows:1030', e); } } }
+function rodaIconesMudou() { const m = _rodaIcones(); for (const w of [_roda, _dock]) { try { if (w && !w.isDestroyed()) w.webContents.send('roda:icones', m); } catch (e) { _avisaErro('windows:1031', e); } } }
 /* ---- tela Ícones (28/12): todos os ícones do estilo, trocar por um seu, pacote .zip ---- */
 let _icones = null;
 function openIcones() {
@@ -1118,7 +1119,7 @@ function rodaEscolhe(id) {
   const ms = /^sub:pc:(\d+):(\d+)$/.exec(String(id)); if (ms) { require('./features/roda').subAbrir(ms[1], ms[2]); return; }   // subdivisão (site/pasta)
   const mn = /^sub:neb:([a-z0-9_-]+)$/i.exec(String(id)); if (mn) { openMural(mn[1]); return; }
   if (id === 'sub:gt:5') { gravarTelaParaEizou(5); return; }
-  const mrg = /^sub:rg:(ajustar|mostrar|detectar|p(\d))$/.exec(String(id)); if (mrg) { try { const R = require('./features/reguas'); if (mrg[1] === 'ajustar') R.editar(true); else if (mrg[1] === 'detectar') R.detectar(); else if (mrg[1] === 'mostrar') R.mostrar(); else { R.usarPredef(+mrg[2]); R.mostrar(true); } } catch (e) { require('./utils/aviso-erro').avisa('windows:roda-rg', e); } return; }
+  const mrg = /^sub:rg:(ajustar|detectar|p(\d))$/.exec(String(id)); if (mrg) { try { const R = require('./features/reguas'); if (mrg[1] === 'ajustar') R.editar(true); else if (mrg[1] === 'detectar') R.detectar(); else { R.usarPredef(+mrg[2]); R.mostrar(true); } } catch (e) { require('./utils/aviso-erro').avisa('windows:roda-rg', e); } return; }
   const msp = /^sub:sp:(toggle|next|prev|like|volMais|volMenos|qual)$/.exec(String(id)); if (msp) { _spRoda(msp[1]); return; }   // comando do Spotify   // subdivisão do Mural
   const f = RODA_PROG()[String(id || '')];
   if (f) f();
@@ -1206,7 +1207,7 @@ function closeSpotify() {
 function reopenSpotify() {
   const w = _spotifyWin;
   if (!w || w.isDestroyed()) return;
-  try { const b = w.getBounds(); state.set('spotPos', { x: b.x, y: b.y }); } catch (e) { _avisaErro('windows:1209', e); }
+  try { const b = w.getBounds(); state.set('spotPos', { x: b.x, y: b.y }); } catch (e) { _avisaErro('windows:1210', e); }
   _spotifyWin = null;
   w.destroy();
   setTimeout(openSpotify, 80);
@@ -1235,9 +1236,9 @@ function openSpotify() {
   if (bloom) { try { _spotifyWin.setBackgroundMaterial('acrylic'); } catch (_) { /* esperado: janela fechando ou recurso que o Windows não tem */ } }
   _spotifyWin.setMenu(null);
   _spotifyWin.setAlwaysOnTop(true, state.get('spotPin', false) ? 'screen-saver' : 'floating');
-  _spotifyWin.on('moved', () => { try { const b = _spotifyWin.getBounds(); state.set('spotPos', { x: b.x, y: b.y }); } catch (e) { _avisaErro('windows:1238', e); } });
+  _spotifyWin.on('moved', () => { try { const b = _spotifyWin.getBounds(); state.set('spotPos', { x: b.x, y: b.y }); } catch (e) { _avisaErro('windows:1239', e); } });
   _spotifyWin.on('closed', () => { _spotifyWin = null; });
-  try { require('./game/game-overlay').registerFlutuante(_spotifyWin); } catch (e) { _avisaErro('windows:1240', e); }   // em jogo: não rouba foco nem clique
+  try { require('./game/game-overlay').registerFlutuante(_spotifyWin); } catch (e) { _avisaErro('windows:1241', e); }   // em jogo: não rouba foco nem clique
   _spotifyWin.once('ready-to-show', () => { if (_spotifyWin && !_spotifyWin.isDestroyed()) _mostra(_spotifyWin); });
   _temaGadget(_spotifyWin);
   _spotifyWin.loadFile(_rendererFile('spotify.html'))
@@ -1272,7 +1273,7 @@ function openReiniciar(titulo, acao, modo, sub) {
       if (w.isDestroyed()) return;
       const { buildLook } = require('./utils/bar-look');
       w.webContents.send('rs:theme', buildLook(String(state.get('barEstilo') || config.get('appearance.style', 'cmin'))));
-    } catch (e) { _avisaErro('windows:1275', e); }
+    } catch (e) { _avisaErro('windows:1276', e); }
   });
   _reiniciar.loadFile(_rendererFile('reiniciar.html'), { query });   // antes: src/main/renderer/... (não existe): a confirmação de reinício nunca abria
 }
@@ -1340,7 +1341,7 @@ function ytmCompacto(on) {
 
 /* Busca/playlist pedida pela barra ou voz: abre no navegador (onde está a conta) e mostra o mini player. */
 function ytmIr(url) {
-  try { if (/^https:\/\/music\.youtube\.com\//.test(String(url))) require('electron').shell.openExternal(url).catch(() => {}); } catch (e) { _avisaErro('windows:1343', e); }
+  try { if (/^https:\/\/music\.youtube\.com\//.test(String(url))) require('electron').shell.openExternal(url).catch(() => {}); } catch (e) { _avisaErro('windows:1344', e); }
   openYtmMini();
   return true;
 }
@@ -1363,9 +1364,9 @@ function openYtmMini() {
   _naBandeja(_ytmMini, 'ytmusic', 'Gadget do YouTube Music');
   _ytmMini.setMenu(null);
   _ytmMini.setAlwaysOnTop(true, 'floating');
-  _ytmMini.on('moved', () => { try { const b = _ytmMini.getBounds(); state.set('ytmMiniPos', { x: b.x, y: b.y }); } catch (e) { _avisaErro('windows:1366', e); } });
+  _ytmMini.on('moved', () => { try { const b = _ytmMini.getBounds(); state.set('ytmMiniPos', { x: b.x, y: b.y }); } catch (e) { _avisaErro('windows:1367', e); } });
   _ytmMini.on('closed', () => { _ytmMini = null; });
-  try { require('./game/game-overlay').registerFlutuante(_ytmMini); } catch (e) { _avisaErro('windows:1368', e); }   // em jogo: não rouba foco nem clique
+  try { require('./game/game-overlay').registerFlutuante(_ytmMini); } catch (e) { _avisaErro('windows:1369', e); }   // em jogo: não rouba foco nem clique
   _ytmMini.once('ready-to-show', () => { if (_ytmMini && !_ytmMini.isDestroyed()) _mostra(_ytmMini); });
   _temaGadget(_ytmMini);
   _ytmMini.loadFile(_rendererFile('ytm-mini.html'))
@@ -1443,7 +1444,7 @@ function raiseOverlay(win) {
     if (!win || win.isDestroyed()) return;
     win.setAlwaysOnTop(true, 'screen-saver');
     win.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
-  } catch (e) { _avisaErro('windows:1446', e); }
+  } catch (e) { _avisaErro('windows:1447', e); }
 }
 
 /* Chamado antes de mostrar a barra (ex.: "tema aleatório a cada vez que a barra abre", ipc/janelas-v1.js). */
@@ -1475,13 +1476,13 @@ function showCommand(opts) {
         c.setPosition(x, y);
         junto = true;
       }
-    } catch (e) { _avisaErro('windows:1478', e); }
+    } catch (e) { _avisaErro('windows:1479', e); }
   }
   if (!junto) try {   // abre no monitor onde está o cursor, no mesmo ponto do main.js antigo
     const wa = screen.getDisplayNearestPoint(screen.getCursorScreenPoint()).workArea;
     const w = c.getSize()[0];
     c.setPosition(Math.round(wa.x + (wa.width - w) / 2), Math.round(wa.y + wa.height * 0.22));
-  } catch (e) { _avisaErro('windows:1484', e); }
+  } catch (e) { _avisaErro('windows:1485', e); }
   c.moveTop();
   c.setAlwaysOnTop(true, 'screen-saver', 1);   // reafirma depois de mostrar/focar
   c.moveTop();
@@ -1577,17 +1578,17 @@ function toggleCommand() {
     const emJogo = require('./game/game-overlay').isGameMode();
     const comp = require('./features/companion');
     if (!emJogo && comp.ativo() && _companion && !_companion.isDestroyed() && _command && !_command.isDestroyed()) {
-      try { comp.garantirVisivel(); } catch (e) { _avisaErro('windows:1580', e); }
+      try { comp.garantirVisivel(); } catch (e) { _avisaErro('windows:1581', e); }
       if (_command.isVisible() && _command.isFocused()) { _command.hide(); return; }   // atalho de novo: fecha
       showCommand();   // no lugar de sempre (pedido do Lucas); showCommand({ junto: true }) abre colada no mascote
       return;
     }
     if (require('./features/companion').ativo() && _companion && !_companion.isDestroyed()) {   // inclui o companheiro automático do jogo
-      try { require('./features/companion').garantirVisivel(); } catch (e) { _avisaErro('windows:1586', e); }   // o chat abre no boneco: se ele sumiu da tela, volta antes
+      try { require('./features/companion').garantirVisivel(); } catch (e) { _avisaErro('windows:1587', e); }   // o chat abre no boneco: se ele sumiu da tela, volta antes
       raiseOverlay(_companion);
       if (require('./features/companion').openChat() !== false) return;   // não deu para abrir o chat (ex.: em jogo com o companheiro desligado): abre a barra
     }
-  } catch (e) { _avisaErro('windows:1590', e); }
+  } catch (e) { _avisaErro('windows:1591', e); }
   const c = _command;
   if (!c || c.isDestroyed()) return;
   // ✓ SEMPRE chama showCommand(): nunca deixa a barra "presa" fechada
@@ -1618,11 +1619,11 @@ function setCmdTyping(v)  { _cmdTyping = !!v; }
 
 /* Registra quem quer ser avisado de mudanças (ex.: reconstruir o menu do Tray). */
 function onChange(fn) { _onChange = typeof fn === 'function' ? fn : null; }
-function emitChange() { try { if (_onChange) _onChange(); } catch (e) { _avisaErro('windows:1621', e); } }
+function emitChange() { try { if (_onChange) _onChange(); } catch (e) { _avisaErro('windows:1622', e); } }
 
 
 function broadcast(channel, payload) {
-  if (channel === 'cmd:theme') { try { pushTemaMenus(); } catch (e) { _avisaErro('windows:1625', e); } }   // o estilo da barra mudou: as janelas de menu acompanham
+  if (channel === 'cmd:theme') { try { pushTemaMenus(); } catch (e) { _avisaErro('windows:1626', e); } }   // o estilo da barra mudou: as janelas de menu acompanham
   const allWins = [_command, _dock, _eng, _companion, _settings, _onboarding, _aparencia, _shortcut, _comandos, _config, _diario, _folga, _mixer, _modos, _tarefas, _programas, _spotifyWin, _notes, _leitor, _reiniciar, _fab, _player, _tokens, _tutorial, _ytm, _ytmMini, _ligaDesliga, _funcoes, _galeria, _texto, _correcoes, _gatilhos, ..._timers.values()];
   for (const win of allWins) {
     try { if (win && !win.isDestroyed()) win.webContents.send(channel, payload); } catch (_) { /* esperado: janela fechando ou recurso que o Windows não tem */ }

@@ -11,6 +11,7 @@ Montada em 22/12/2026 a partir do resumo do projeto. Para guardar algo, escreva 
 
 ## Depois
 
+- [ ] (ajuste) Levar o padrão de editar, apagar e desfazer (`docs/padrao-acoes.md`) para Tarefas, Lembretes e predefinições das réguas; depois o resto da tabela
 - [ ] (ajuste) Fase 0, parte 2b: passar para `dados.js` os módulos que ainda gravam JSON por conta própria (diário, lembretes, busca, Galeria, perfis de jogo…; 15 gravações, limite no `npm test`)
 - [ ] (função) Fase 0, parte 3: registro de operações com desfazer (decidido em 23/12: registro + desfazer; as janelas ficam para depois)
 - [ ] (ajuste) Fase 0: dados que só existem dentro das janelas (Galeria, Diário, Configurações, Leitor) para arquivo, como os lembretes
@@ -24,5 +25,6 @@ Montada em 22/12/2026 a partir do resumo do projeto. Para guardar algo, escreva 
 
 ## Ideias
 
+- [ ] (função) Controle do PC e "Oficina do Stark" com a mão pela webcam, com tecla, pedal ou voz para clicar. Só quando houver webcam
 - [ ] (função) "Mais ativo", partes 2 a 5: iniciativa própria, humor, memória e o controle "quanto ele se mete"
 - [ ] (função) Tela "O que o Du-Du lembra"

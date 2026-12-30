@@ -396,6 +396,9 @@ console.log('5) Chat aberto da barra (simulado)');
   const rpo = spawnSync(process.execPath, [path.join(__dirname, 'eizou-persp-objetos.js')], { encoding: 'utf8', cwd: RAIZ, timeout: 60000 });
   if (rpo.status === 0) passa('objetos de perspectiva: câmera normal/olho de peixe/isométrica, chão, pontos de fuga — tests/eizou-persp-objetos.js');
   else falha('eizou-persp-objetos.js', ((rpo.stdout || '') + (rpo.stderr || '')).split('\n').filter((l) => /FALHA|Error/.test(l)).slice(0, 3).join(' | '));
+  const rvi = spawnSync(process.execPath, [path.join(__dirname, 'eizou-vista.js')], { encoding: 'utf8', cwd: RAIZ, timeout: 60000 });
+  if (rvi.status === 0) passa('Eizou: réguas, perspectiva, objetos 3D e detecção acompanham zoom, arrasto, giro e espelho — tests/eizou-vista.js');
+  else falha('eizou-vista.js', ((rvi.stdout || '') + (rvi.stderr || '')).split('\n').filter((l) => /FALHA|Error/.test(l)).slice(0, 3).join(' | '));
 }
 {
   const r = spawnSync(process.execPath, [path.join(__dirname, 'icones-kit-2000.js')], { encoding: 'utf8', cwd: RAIZ, timeout: 60000 });
@@ -408,6 +411,12 @@ console.log('5) Chat aberto da barra (simulado)');
   const saida = (r.stdout || '') + (r.stderr || '');
   if (r.status === 0) passa('régua de elipse: largura e altura no próprio eixo, losango gira, Shift círculo — tests/reguas-elipse.js');
   else falha('reguas-elipse.js', saida.split('\n').filter((l) => /FALHA|Error/.test(l)).slice(0, 3).join(' | '));
+}
+{
+  const r = spawnSync(process.execPath, [path.join(__dirname, 'reguas-rastreio.js')], { encoding: 'utf8', cwd: RAIZ, timeout: 60000 });
+  const saida = (r.stdout || '') + (r.stderr || '');
+  if (r.status === 0) passa('réguas: tracking (T, realinhar, acompanhamento no Clip e worker) — tests/reguas-rastreio.js');
+  else falha('reguas-rastreio.js', saida.split('\n').filter((l) => /FALHA|Error/.test(l)).slice(0, 3).join(' | '));
 }
 {
   const r = spawnSync(process.execPath, [path.join(__dirname, 'eizou-extras.js')], { encoding: 'utf8', cwd: RAIZ, timeout: 60000 });
@@ -549,6 +558,12 @@ console.log('5) Chat aberto da barra (simulado)');
   const saida = (r.stdout || '') + (r.stderr || '');
   if (r.status === 0) passa('Galeria: ocultar imagens, ignorar subpastas e pastas ocultas do Windows — tests/galeria-ocultar.js');
   else falha('galeria-ocultar.js', saida.split('\n').filter((l) => /FALHA|Error/.test(l)).slice(0, 3).join(' | '));
+}
+{
+  const r = spawnSync(process.execPath, [path.join(__dirname, 'estilo-liquido.js')], { encoding: 'utf8', cwd: RAIZ, timeout: 30000 });
+  const saida = (r.stdout || '') + (r.stderr || '');
+  if (r.status === 0) passa('estilo de barra Vidro Líquido (foto, lente, tom da letra) — tests/estilo-liquido.js');
+  else falha('estilo-liquido.js', saida.split('\n').filter((l) => /FALHA|Error/.test(l)).slice(0, 3).join(' | '));
 }
 {
   const r = spawnSync(process.execPath, [path.join(__dirname, 'estilo-lamina.js')], { encoding: 'utf8', cwd: RAIZ, timeout: 30000 });

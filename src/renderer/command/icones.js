@@ -14,7 +14,7 @@
   'use strict';
   var FAMILIA = {
     p5: 'bloco', pop: 'bloco', jojo: 'bloco', jojo4: 'bloco', dmc: 'bloco', metro: 'bloco', lamina: 'bloco', asfalto: 'bloco', kh: 'bloco', miguel: 'bloco', metal: 'bloco',
-    xp: 'brilho', w7: 'brilho', w7t: 'brilho', aero: 'brilho', oasis: 'brilho', prata: 'brilho', aqua: 'brilho', vidro: 'brilho', capri: 'brilho', eco: 'brilho',
+    xp: 'brilho', w7: 'brilho', w7t: 'brilho', aero: 'brilho', oasis: 'brilho', prata: 'brilho', aqua: 'brilho', vidro: 'brilho', capri: 'brilho', liquido: 'brilho', eco: 'brilho',
     cyber: 'neon', cmin: 'neon', retrowave: 'neon', miami: 'neon', technozen: 'neon', vhs: 'neon', aurora: 'neon',
     papel: 'tinta', castelo: 'tinta', mononoke: 'tinta', garden: 'tinta', tatami: 'tinta', quadra: 'tinta', chaveiro: 'tinta', mosaico: 'tinta', bocchi: 'tinta', bocchil: 'tinta',
     gameboy: 'pixel', autom: 'bloco',

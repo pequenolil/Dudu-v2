@@ -573,5 +573,21 @@
       "Eizou: as Dicas de animação ganharam desenhos para quase todas (31 de 33) e um botão '▶ Ver em movimento' em 24 delas: uma animação curtinha mostrando a dica (bolinha quicando, sai e chega devagar, 1 em 1 × 2 em 2, antecipação, arcos, sobreposição, andar, tremida…), muitas comparando o jeito certo com o outro.",
       "Objetos 3D: cada objeto agora pode subir e descer (Altura do chão), Inclinar e Tombar, nos controles do objeto escolhido. 'No chão, reto' volta ao normal."
     ]
+  },
+  "2.3.19": {
+    "titulo": "Du-Du 2.3.19",
+    "resumo": "Réguas e guias que acompanham sozinhas a folha no Clip Studio e no Eizou, com realinhamento em 2 cliques. Também chegaram o tema Liquid Glass e melhorias no Mural e na perspectiva.",
+    "novidades": [
+      "Réguas e guias de perspectiva acompanham sozinhas o zoom e o arrasto da folha no Clip Studio. Elas não saem nas capturas e pausam quando você troca de janela.",
+      "Réguas por cima da tela: Realinhar com 2 cliques. Marque dois pontos fáceis de achar na folha, mexa ou dê zoom no Clip Studio e marque os mesmos dois pontos do desenho onde eles estão agora. Para voltar ao lugar salvo, use Voltar ao normal.",
+      "No Eizou, réguas, perspectiva, objetos 3D e detecção de perspectiva acompanham na hora o zoom, o arrasto, o giro e o espelho da folha.",
+      "Novo tema Liquid Glass na barra de comandos: o fundo fica embaçado, a luz do contorno segue o mouse e a letra se ajusta ao fundo. Em jogo, o vidro fica mais simples.",
+      "Mural: agora dá para editar, copiar, resolver e apagar cada comentário, pelo ⋯ ou pelo botão direito. Apagou sem querer? O aviso tem Desfazer. Resolver guarda o comentário no fim da lista e dá para reabrir. O que você estava escrevendo não se perde ao clicar fora.",
+      "Detectar perspectiva: a moldura do quadrinho não conta mais como perspectiva, e poucas retas soltas não dão mais 'certeza alta'.",
+      "Réguas por cima da tela: o olho no título do painel Layout agora liga e desliga o overlay inteiro. A opção Mostrar / esconder saiu da roda, e o botão Esconder saiu do painel. Ctrl+Alt+R continua valendo.",
+      "Perspectiva: ponto de fuga fora da tela agora dá para mexer. Em Mover pontos, ele ganha uma alça com seta na borda; arraste a alça e o ponto acompanha.",
+      "Réguas: o Limpar também tira as retas coloridas do Detectar perspectiva.",
+      "Objetos 3D acompanham os pontos de fuga na hora, sem atraso. Caixa, cilindro e círculo novos já nascem num tamanho que cabe no papel."
+    ]
   }
 }

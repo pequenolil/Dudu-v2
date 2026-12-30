@@ -102,6 +102,12 @@
     var n = Math.hypot(dx, dy); if (n < 1e-9) return 0;
     var c = Math.abs(dx * s.dx + dy * s.dy) / n; return Math.acos(Math.min(1, c));
   }
+  /* 29/12: uma aresta nunca passa por cima do próprio ponto de fuga (ele fica no infinito dela). Reta que atravessa o
+   * ponto só cruzou ali por acaso e não conta para o grupo. */
+  function passaPor(s, v) {
+    if (Math.abs(v[2]) < 1e-9) return false;
+    return Math.hypot(v[0] / v[2] - s.mx, v[1] / v[2] - s.my) < s.L * 0.5;
+  }
   function achaPontos(segs, rnd) {
     var resto = segs.slice().sort(function (a, b) { return b.L - a.L; }), achados = [], TOL = 2 * Math.PI / 180;
     rnd = rnd || Math.random;
@@ -110,11 +116,11 @@
       for (var it = 0; it < 1500; it++) {
         var a = top[(rnd() * top.length) | 0], b = top[(rnd() * top.length) | 0]; if (a === b) continue;
         var v = cruz(retaH(a), retaH(b)), nn = Math.hypot(v[0], v[1], v[2]); if (nn < 1e-12) continue; v = [v[0] / nn, v[1] / nn, v[2] / nn];
-        var pont = 0; for (var i = 0; i < resto.length; i++) { var e = erroAng(resto[i], v); if (e < TOL) pont += resto[i].L * (1 - e / TOL); }
+        var pont = 0; for (var i = 0; i < resto.length; i++) { var e = erroAng(resto[i], v); if (e < TOL && !passaPor(resto[i], v)) pont += resto[i].L * (1 - e / TOL); }
         if (!melhor || pont > melhor.pont) melhor = { v: v, pont: pont };
       }
       if (!melhor) break;
-      var dentro = resto.filter(function (s) { return erroAng(s, melhor.v) < TOL * 1.5; });
+      var dentro = resto.filter(function (s) { return erroAng(s, melhor.v) < TOL * 1.5 && !passaPor(s, melhor.v); });
       if (dentro.length < 3) break;
       /* refina: o ponto que melhor passa por todas as retas do grupo (mínimos quadrados) */
       var A = [0, 0, 0, 0, 0], ok = true;
@@ -134,6 +140,10 @@
   /* v2: a câmera sai de uma COMBINAÇÃO de grupos (2 no horizonte + vertical opcional), e só vale se as direções
    * forem perpendiculares entre si (mundo "Manhattan"): lente plausível e o ponto vertical batendo com o previsto. */
   var ANG = Math.PI / 180;
+  /* 29/12: duas retas quaisquer sempre se cruzam, então só a 3ª em diante prova alguma coisa: 4 retas valem 1/2, 6 valem
+   * 2/3, 20 valem 9/10. Com 3 (uma prova só, fácil de sair por acaso) vale metade da conta. Antes 3 ou 4 retas compridas
+   * sem relação davam "certeza alta". */
+  function firmeza(p) { var n = p.segs ? p.segs.length : 0; return !n ? 1 : n === 3 ? 1 / 6 : Math.max(0, (n - 2) / n); }
   function montaCamera(A, B, V, w, h) {
     var cx = w / 2, cy = h / 2, M = Math.max(w, h), a = finito(A), b = B ? finito(B) : null, r = { usados: [A] };
     if (!a && b) { var tt = A; A = B; B = tt; a = b; b = null; r.usados = [A]; }
@@ -178,7 +188,7 @@
     } else {
       r.hor = a.y / h * 100; r.incl = 0; r.giro = 0; r.f = h; r.um = true; r.dirA = norm([a.x - cx, 0, r.f]);
     }
-    r.score = r.usados.reduce(function (t, p) { return t + p.soma; }, 0);
+    r.score = r.usados.reduce(function (t, p) { return t + p.soma * firmeza(p); }, 0);
     r.chave = r.usados.map(function (p) { return p.id; }).sort().join('-');
     return r;
   }
@@ -292,7 +302,7 @@
     var r = u.sols[u.i], res = aplica(api, r, u.w, u.h, u.regiao);
     if (!res) return;
     u.caixa = res.caixa; u.regiaoUsada = res.regiao; u.esc = res.esc; u.mostrar = true;
-    api.msg('Perspectiva de ' + u.nome + ': ' + (r.tres ? '3 pontos' : r.um ? '1 ponto' : '2 pontos') + ' — certeza ' + nivel(r.conf) + ' (' + Math.round(r.conf * 100) + '% das retas). ' +
+    api.msg('Perspectiva ' + (u.nome === 'a tela' ? 'da tela' : 'de ' + u.nome) + ': ' + (r.tres ? '3 pontos' : r.um ? '1 ponto' : '2 pontos') + ' — certeza ' + nivel(r.conf) + ' (' + Math.round(r.conf * 100) + '% das retas). ' +
       (u.sols.length > 1 ? 'Solução ' + (u.i + 1) + ' de ' + u.sols.length + ': “Outra solução” troca. ' : '') + 'As retas coloridas são as que eu usei.');
     sincPainel();
   }
@@ -329,7 +339,7 @@
     var cv = document.createElement('canvas'); cv.width = w; cv.height = h;
     var g = cv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); g.drawImage(img, 0, 0, w, h);
     var r = analisa(g.getImageData(0, 0, w, h), w, h);
-    if (!r.cam) { ultima = null; sincPainel(); api.msg('Não achei retas que se encontram em ' + nome + ' (' + r.segs + ' retas compridas). Funciona melhor com prédios, móveis, ruas, quartos.'); return; }
+    if (!r.cam) { ultima = null; sincPainel(); api.msg('Não achei retas que se encontram ' + (nome === 'a tela' ? 'na tela' : 'em ' + nome) + ' (' + r.segs + ' retas compridas). Funciona melhor com prédios, móveis, ruas, quartos.'); return; }
     ultima = { sols: r.sols, i: 0, w: w, h: h, regiao: regiao, nome: nome, retas: r.retas, caixa: null, mostrar: true };
     usaSolucao(api, 0);
   }
@@ -356,12 +366,24 @@
       }
     }, 'crosshair');
   }
+  /* 30/12: escolheArea usa coordenadas da folha; a foto da tela precisa das coordenadas da tela (T), limitadas ao monitor.
+   * O papel devolvido é o pedaço da folha que a foto mostra, para as retas achadas voltarem no lugar certo. */
+  function regiaoDaFoto(api, r) {
+    var D = api.D(), T = (window.Reguas && window.Reguas.T) ? window.Reguas.T() : { e: 1, x: 0, y: 0 };
+    var x0 = T.e * r.x + T.x, y0 = T.e * r.y + T.y, w0 = r.w * T.e, h0 = r.h * T.e;
+    var xa = Math.max(0, Math.min(D.w, x0)), ya = Math.max(0, Math.min(D.h, y0));
+    var xb = Math.max(0, Math.min(D.w, x0 + w0)), yb = Math.max(0, Math.min(D.h, y0 + h0));
+    var tela = { x: xa, y: ya, w: Math.max(1, xb - xa), h: Math.max(1, yb - ya) };
+    var papel = { x: (tela.x - T.x) / T.e, y: (tela.y - T.y) / T.e, w: tela.w / T.e, h: tela.h / T.e };
+    return { tela: tela, papel: papel };
+  }
   function tiraFoto(api, r) {
     api.msg('Olhando a tela…');
-    window.reguasApi.capturaTela(r).then(function (res) {
+    var q = regiaoDaFoto(api, r);
+    window.reguasApi.capturaTela(q.tela).then(function (res) {
       if (!res || !res.ok) { api.msg((res && res.msg) || 'Não consegui tirar a foto da tela.'); return; }
       var im = new Image();
-      im.onload = function () { detectaImagem(api, im, 'a tela', r); };
+      im.onload = function () { detectaImagem(api, im, 'a tela', q.papel); };
       im.onerror = function () { api.msg('A foto da tela veio estragada.'); };
       im.src = res.url;
     }, function (e) { api.msg('Não consegui tirar a foto da tela: ' + (e && e.message)); });
@@ -372,9 +394,22 @@
     tx.save(); tx.setLineDash([6 / z, 4 / z]); tx.lineWidth = 2 / z; tx.strokeStyle = '#ff3b7f';
     tx.strokeRect(Math.min(area.x0, area.x1), Math.min(area.y0, area.y1), Math.abs(area.x1 - area.x0), Math.abs(area.y1 - area.y0)); tx.restore();
   }
+  /* 29/12 (vídeo do Lucas): a moldura do quadrinho virava "perspectiva". Se as bordas do pedaço analisado têm um contorno
+   * (retas na horizontal/vertical coladas em pelo menos 2 lados, cobrindo boa parte de cada um), elas saem da conta. */
+  function semMoldura(segs, w, h) {
+    var lados = { c: [], b: [], e: [], d: [] }, mx = w * 0.05, my = h * 0.08, TA = Math.sin(4 * Math.PI / 180);
+    segs.forEach(function (s) {
+      if (Math.abs(s.dy) < TA) { if (Math.max(s.y1, s.y2) < my) lados.c.push(s); else if (Math.min(s.y1, s.y2) > h - my) lados.b.push(s); }
+      else if (Math.abs(s.dx) < TA) { if (Math.max(s.x1, s.x2) < mx) lados.e.push(s); else if (Math.min(s.x1, s.x2) > w - mx) lados.d.push(s); }
+    });
+    var tem = Object.keys(lados).filter(function (k) { var t = lados[k].reduce(function (a, s) { return a + s.L; }, 0); return t > (k === 'c' || k === 'b' ? w : h) * 0.3; });
+    if (tem.length < 2) return segs;
+    var fora = []; tem.forEach(function (k) { fora = fora.concat(lados[k]); });
+    return segs.filter(function (s) { return fora.indexOf(s) < 0; });
+  }
   function analisa(img, w, h, rnd) {
     var diag = Math.hypot(w, h), brutos = segmentos(cinza(img, w, h), w, h);
-    var segs = juntaRetas(brutos, diag).filter(function (s) { return s.L >= diag * 0.04; });
+    var segs = semMoldura(juntaRetas(brutos, diag).filter(function (s) { return s.L >= diag * 0.04; }), w, h);
     var pontos = achaPontos(segs, rnd), tot = segs.reduce(function (t, s) { return t + s.L; }, 0);
     var sols = solucoes(pontos, w, h, tot);
     return { segs: segs.length, brutos: brutos.length, retas: segs, pontos: pontos, sols: sols, cam: sols[0] || null };
@@ -417,7 +452,7 @@
     aplica(api, r, D.w, D.h, { x: 0, y: 0, w: D.w, h: D.h }, assCaixa);
   }
   function assToque(tipo, p, ev, api) {
-    var a = assOpc(api), z = api.V().z, lim = 12 / z;
+    var a = assOpc(api), v = api.vista && api.vista(), z = (v && v.z) || api.V().z, lim = 12 / z;
     if (tipo === 'down') {
       assArr = null; var melhor = null;
       a.pares.forEach(function (par, i) { if (i === 2 && !a.vert) return; par.forEach(function (l, j) { l.forEach(function (q, k) { var d = Math.hypot(q[0] - p.x, q[1] - p.y); if (d < lim && (!melhor || d < melhor.d)) melhor = { i: i, j: j, k: k, d: d }; }); }); });
@@ -489,8 +524,9 @@
       });
     },
     desenha: function (tx, api, z, tocando) { desenhaArea(tx, api, z); if (!tocando) { desenhaRetas(tx, api, z); desenhaAss(tx, api, z); } },
+    limpa: function () { ultima = null; sincPainel(); },   // as retas coloridas ficavam na tela depois do Limpar
     editar: function (on) { if (!on && assistindo) assModo(window.EizouExtras.api, false); },
     menu: function (add, api) { add('Detectar a perspectiva da imagem', function () { detecta(api); }); add('Ajustar a perspectiva pelas linhas', function () { assModo(api, true); }); add('Perspectiva detectada: outra solução', function () { if (ultima) usaSolucao(api, ultima.i + 1); else api.msg('Detecte primeiro.'); }); },
-    _t: { segmentos: segmentos, cinza: cinza, achaPontos: achaPontos, camera: camera, analisa: analisa, aplica: aplica, detectaImagem: detectaImagem, juntaRetas: juntaRetas, solucoes: solucoes, montaCamera: montaCamera, cameraAntiga: cameraAntiga, assCalcula: assCalcula, assInicia: assInicia, assOpc: assOpc, ultima: function () { return ultima; } }
+    _t: { semMoldura: semMoldura, firmeza: firmeza, passaPor: passaPor, segmentos: segmentos, cinza: cinza, achaPontos: achaPontos, camera: camera, analisa: analisa, aplica: aplica, detectaImagem: detectaImagem, juntaRetas: juntaRetas, solucoes: solucoes, montaCamera: montaCamera, cameraAntiga: cameraAntiga, assCalcula: assCalcula, assInicia: assInicia, assOpc: assOpc, ultima: function () { return ultima; } }
   });
 })();

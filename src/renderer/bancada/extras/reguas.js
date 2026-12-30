@@ -76,7 +76,7 @@
     return null;
   }
   function toque(tipo, p, ev, api) {
-    var o = api.opcoes('reguas', PADRAO), D = api.D(), z = api.V().z;
+    var o = api.opcoes('reguas', PADRAO), D = api.D(), v = api.vista && api.vista(), z = (v && v.z) || api.V().z;
     if (tipo === 'down') { arr = acha(o, D, p, z); if (arr) arr.p0 = p; return; }
     if (tipo === 'up') { arr = null; return; }
     if (tipo === 'ctx') { var h = acha(o, D, p, z); if (h) { o.lista.splice(h.i, 1); api.mudou(); } return; }

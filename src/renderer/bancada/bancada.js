@@ -335,7 +335,18 @@
   function redimensiona() { DPR = window.devicePixelRatio || 1; var r = $('area').getBoundingClientRect(); tela.width = Math.max(1, r.width * DPR); tela.height = Math.max(1, r.height * DPR); desenha(); }
   window.bancadaRedimensiona = redimensiona;
   function matriz() { var m = new DOMMatrix(); m.translateSelf(tela.width / 2 + V.x * DPR, tela.height / 2 + V.y * DPR); m.rotateSelf(V.rot); m.scaleSelf(V.z * DPR * (V.flip ? -1 : 1), V.z * DPR); m.translateSelf(-D.w / 2, -D.h / 2); return m; }
-  function noPapel(ev) { var r = tela.getBoundingClientRect(), p = new DOMPoint((ev.clientX - r.left) * DPR, (ev.clientY - r.top) * DPR).matrixTransform(matriz().inverse()); return { x: p.x, y: p.y }; }
+  /* 30/12: a mesma matriz do desenho vira papel ↔ tela em pixels da janela. Os módulos de extras/ leem isto a cada
+   * quadro e a cada ponteiro; zoom, arrasto, giro e espelho acompanham sem conta paralela nem atraso. */
+  function vistaRaw() {
+    var r = tela.getBoundingClientRect(), m = matriz(), d = DPR || 1;
+    return { fonte: 'eizou', area: { left: r.left, top: r.top, right: r.right, bottom: r.bottom, width: r.width, height: r.height },
+      a: m.a / d, b: m.b / d, c: m.c / d, d: m.d / d, e: m.e / d + r.left, f: m.f / d + r.top,
+      escala: V.z, rot: V.rot, flip: !!V.flip, dpr: d, papel: D ? { w: D.w, h: D.h } : null };
+  }
+  function noPapel(ev) {
+    var v = vistaRaw(), dx = ev.clientX - v.e, dy = ev.clientY - v.f, det = v.a * v.d - v.b * v.c;
+    return { x: (v.d * dx - v.c * dy) / det, y: (-v.b * dx + v.a * dy) / det };
+  }
   function cabe() { var r = $('area').getBoundingClientRect(); V.z = Math.min((r.width - 40) / D.w, (r.height - 40) / D.h) || 1; V.x = 0; V.y = 0; V.rot = 0; desenha(); }
   /* zoom em volta de um ponto (px a partir do centro da tela; sem ponto, o centro): o ponto debaixo do mouse fica parado,
    * como no Clip Studio/Krita/Photoshop. Os degraus da lupa e do Ctrl +/- seguem a lista dos programas de desenho. */
@@ -1733,7 +1744,10 @@
     A.aoRef(function (arqs) { A.lerRef(arqs).then(async function (l) { if (!l || !l.length) return; await window.RefGif.abrir(l); if (l.length === 1 && /\.gif$/i.test(l[0].nome)) abrirGifComo(l[0].nome, l[0].bytes); }); });   // GIF vindo da Galeria: abre no GIF ref e pergunta como estudar
   }
   /* ponte para os módulos de extras/ (28/12): eles leem o projeto e a vista, mas não mexem no desenho */
-  window.EizouAPI = { D: function () { return D; }, V: function () { return V; }, Q: function () { return Q; }, vaiPara: function (i) { vaiPara(i); }, desenha: desenha, noPapel: noPapel, compoe: function (qi, cv, fundo) { return compoe(qi, cv, fundo); }, msg: msg, tocando: function () { return tocando; },
+  window.EizouAPI = { D: function () { return D; }, V: function () { return V; }, Q: function () { return Q; }, vaiPara: function (i) { vaiPara(i); }, desenha: desenha, noPapel: noPapel, vista: vistaRaw,
+    gestoFolha: function (ev) { return !!(ev && (ev.button === 1 || (ev.button === 0 && (espaco || (ev.getModifierState && ev.getModifierState(' ')))))); },
+    moveVista: function (dx, dy) { V.x += +dx || 0; V.y += +dy || 0; desenha(); },
+    compoe: function (qi, cv, fundo) { return compoe(qi, cv, fundo); }, msg: msg, tocando: function () { return tocando; },
     guardaEst: guardaEst, marcaEst: marcaEst, nid: nid, trecho: function () { return TRECHO ? trechoAB() : null; } };
   window.__bancada = { celula: function () { return celula(Q, C); }, estado: function () { return { D: D, Q: Q, C: C, cel: CEL.size, suj: SUJ.size }; }, novoProjeto: novoProjeto, novoQuadro: novoQuadro, balde: balde };   // testes
 })();

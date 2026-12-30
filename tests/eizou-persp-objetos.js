@@ -76,5 +76,17 @@ checa('carrega no Eizou e nas réguas por cima da tela', /extras\/perspectiva-ob
   const c3 = T.cameraDosPontos([{ x: -0.2, y: 0.3 }, { x: 1.2, y: 0.3 }, { x: 0.5, y: 3 }], Dp, 400);
   checa('3 pontos: lente no ortocentro, olhando para baixo', c3 && c3.tres && Math.abs(c3.cx - 500) < 1e-6 && c3.incl > 0);
 }
+/* 29/12: objeto novo cabe no papel; e a câmera segue os pontos de fuga no mesmo desenho */
+{
+  ['caixa', 'cilindro'].forEach((t) => {
+    o.cam = { modo: 'normal', hor: 42, foco: 80, incl: 0, giro: 0, alt: 1.6 }; const k = T.camDe(o, D), g = T.noPlano(k, D.w / 2, D.h * 0.8, 0), ob = T.cabe(k, D, T.novo(t, g[0], g[2], 0));
+    const l = ob.w ? ob.w / 2 : ob.r, ys = [[-l, 0], [l, 0], [-l, ob.h], [l, ob.h]].flatMap(([x, y]) => [-l, l].map((zz) => T.proj(k, T.local(ob, x, y, zz)).y));
+    checa(t + ' nova cabe no papel', Math.min(...ys) > 0 && Math.max(...ys) < D.h && Math.max(...ys) - Math.min(...ys) < D.h * 0.45 && ob.h > 0.05, JSON.stringify(ob));
+  });
+  const pe = T.cabe(T.camDe(o, D), D, T.novo('pessoa', 0, 2, 0)); checa('a pessoa continua com 1,70 m (escala)', pe.h === 1.7);
+  o.segue = true; o.on = true; const po = api.opcoes('persp', { pts: [] }); po.pts = [{ x: -0.2, y: 0.3 }, { x: 1.2, y: 0.3 }]; mod.desenha(fake, api, 1, false);
+  const antes = o.cam.hor; po.pts.forEach((p) => { p.y = 0.6; }); mod.desenha(fake, api, 1, false);
+  checa('mexeu nos pontos de fuga: a câmera muda no mesmo desenho', Math.round(antes) === 30 && Math.round(o.cam.hor) === 60, antes + ' → ' + o.cam.hor);
+}
 console.log('\n' + ok + ' ok, ' + ruim + ' falha(s)');
 process.exit(ruim ? 1 : 0);

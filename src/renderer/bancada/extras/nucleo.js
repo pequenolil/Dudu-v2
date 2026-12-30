@@ -21,12 +21,54 @@
   var liga = function (id, on) { try { localStorage.setItem('eizou.ext.' + id, on ? '1' : '0'); } catch (e) { /* esperado: sem localStorage */ } };
   var E = function () { return window.EizouAPI; };
 
+  /* Câmera única da folha (30/12): o módulo recebe uma conta só para papel ↔ tela, com a mesma matriz do desenho.
+   * A conta é refeita a cada desenho e a cada ponteiro: nada de posição guardada de um quadro para outro. */
+  function criaVista(cam) {
+    if (!cam) return null;
+    var a = +cam.a, b = +cam.b, c = +cam.c, d = +cam.d, e = +cam.e, f = +cam.f, det = a * d - b * c;
+    if (![a, b, c, d, e, f].every(isFinite) || Math.abs(det) < 1e-12) return null;
+    var q = cam.area || {}, left = isFinite(+q.left) ? +q.left : 0, top = isFinite(+q.top) ? +q.top : 0;
+    var width = isFinite(+q.width) ? +q.width : 0, height = isFinite(+q.height) ? +q.height : 0;
+    var right = isFinite(+q.right) ? +q.right : left + width, bottom = isFinite(+q.bottom) ? +q.bottom : top + height;
+    function paraTela(x, y) { return { x: e + a * x + c * y, y: f + b * x + d * y }; }
+    function paraPapel(x, y) { var dx = x - e, dy = y - f; return { x: (d * dx - c * dy) / det, y: (-b * dx + a * dy) / det }; }
+    function visivel() {
+      var ps = [paraPapel(left, top), paraPapel(right, top), paraPapel(right, bottom), paraPapel(left, bottom)];
+      var xs = ps.map(function (p) { return p.x; }), ys = ps.map(function (p) { return p.y; });
+      var x0 = Math.min.apply(null, xs), x1 = Math.max.apply(null, xs), y0 = Math.min.apply(null, ys), y1 = Math.max.apply(null, ys);
+      return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
+    }
+    var z = +cam.escala > 0 ? +cam.escala : Math.sqrt(Math.abs(det));
+    return {
+      fonte: cam.fonte || '', area: { left: left, top: top, right: right, bottom: bottom, width: width, height: height },
+      a: a, b: b, c: c, d: d, e: e, f: f, z: z, rot: isFinite(+cam.rot) ? +cam.rot : Math.atan2(b, a) * 180 / Math.PI,
+      flip: !!cam.flip, dpr: +cam.dpr > 0 ? +cam.dpr : 1, papel: cam.papel || null, revisao: +cam.revisao || 0,
+      paraTela: paraTela, paraPapel: paraPapel, eventoParaPapel: function (ev) { return paraPapel(ev.clientX, ev.clientY); }, visivel: visivel
+    };
+  }
+  function vistaDe() {
+    var E0 = E(), raw = E0 && E0.vista ? E0.vista() : null, v = raw ? criaVista(raw) : null;
+    if (v) return v;
+    if (!E0 || !E0.noPapel) return null;
+    var a = $('area'); if (!a || !a.getBoundingClientRect) return null;
+    var q = a.getBoundingClientRect(); if (!(q.width > 80 && q.height > 80)) return null;
+    var f = function (x, y) { return E0.noPapel({ clientX: x, clientY: y }); };
+    var o = f(q.left, q.top), u = f(q.left + 100, q.top), w = f(q.left, q.top + 100);
+    var ax = (u.x - o.x) / 100, ay = (u.y - o.y) / 100, bx = (w.x - o.x) / 100, by = (w.y - o.y) / 100, dt = ax * by - ay * bx;
+    if (!isFinite(dt) || Math.abs(dt) < 1e-12) return null;
+    return criaVista({ fonte: 'fallback', area: q, a: by / dt, b: -ay / dt, c: -bx / dt, d: ax / dt,
+      e: q.left - (by * o.x - bx * o.y) / dt, f: q.top - (-ay * o.x + ax * o.y) / dt });
+  }
+
   var api = {
     D: function () { return E() && E().D(); },
     V: function () { return E() && E().V(); },
+    vista: vistaDe,
     msg: function (t) { if (E()) E().msg(t); },
     desenha: function () { if (E()) E().desenha(); },
-    noPapel: function (ev) { return E().noPapel(ev); },
+    noPapel: function (ev) { var v = vistaDe(); return v ? v.eventoParaPapel(ev) : E().noPapel(ev); },
+    podeArrastarFolha: function (ev) { var E0 = E(); return !!(E0 && E0.gestoFolha && E0.gestoFolha(ev) && E0.moveVista); },
+    moveVista: function (dx, dy) { var E0 = E(); if (!E0 || !E0.moveVista) return false; E0.moveVista(dx, dy); return true; },
     /* quadro atual e ir para um quadro (28/12, chaves de câmera); na janela de réguas não há quadros */
     Q: function () { return E() && E().Q ? E().Q() : 0; },
     vaiPara: function (i) { if (E() && E().vaiPara) E().vaiPara(i); },
@@ -51,15 +93,25 @@
       tampaAtiva = !!fn;
       var t = $('extTampa');
       if (!t) { t = document.createElement('div'); t.id = 'extTampa'; t.style.cssText = 'position:absolute;inset:0;z-index:5;display:none;touch-action:none'; ($('area') || document.body).appendChild(t); }
-      t.onpointerdown = t.onpointermove = t.onpointerup = t.ondblclick = t.oncontextmenu = null;
+      t.onpointerdown = t.onpointermove = t.onpointerup = t.onpointercancel = t.ondblclick = t.oncontextmenu = null;
       if (!fn) { t.style.display = 'none'; return; }
       t.style.display = 'block'; t.style.cursor = cursor || 'move';
-      var arr = false;
-      t.onpointerdown = function (ev) { if (ev.button === 1 || (ev.button === 0 && ev.getModifierState && ev.getModifierState(' '))) return; arr = true; t.setPointerCapture(ev.pointerId); fn('down', api.noPapel(ev), ev); };
-      t.onpointermove = function (ev) { fn(arr ? 'move' : 'hover', api.noPapel(ev), ev); };
-      t.onpointerup = function (ev) { if (!arr) return; arr = false; fn('up', api.noPapel(ev), ev); };
-      t.ondblclick = function (ev) { fn('dbl', api.noPapel(ev), ev); };
-      t.oncontextmenu = function (ev) { ev.preventDefault(); fn('ctx', api.noPapel(ev), ev); };
+      var arr = false, pan = null;
+      var ponto = function (ev) { var v = api.vista(); return v ? v.eventoParaPapel(ev) : api.noPapel(ev); };
+      t.onpointerdown = function (ev) {
+        /* 30/12: com o ajuste aberto, o arrasto da folha (botão do meio ou Espaço+arrastar) continua andando junto */
+        if (api.podeArrastarFolha(ev)) { pan = { x: ev.clientX, y: ev.clientY }; arr = false; t.setPointerCapture(ev.pointerId); t.style.cursor = 'grabbing'; ev.preventDefault(); return; }
+        if (ev.button === 1 || (ev.button === 0 && ev.getModifierState && ev.getModifierState(' '))) return;
+        arr = true; t.setPointerCapture(ev.pointerId); fn('down', ponto(ev), ev);
+      };
+      t.onpointermove = function (ev) {
+        if (pan) { var dx = ev.clientX - pan.x, dy = ev.clientY - pan.y; pan.x = ev.clientX; pan.y = ev.clientY; api.moveVista(dx, dy); return; }
+        fn(arr ? 'move' : 'hover', ponto(ev), ev);
+      };
+      t.onpointerup = function (ev) { if (pan) { pan = null; t.style.cursor = cursor || 'move'; return; } if (!arr) return; arr = false; fn('up', ponto(ev), ev); };
+      t.onpointercancel = function () { arr = false; pan = null; t.style.cursor = cursor || 'move'; };
+      t.ondblclick = function (ev) { fn('dbl', ponto(ev), ev); };
+      t.oncontextmenu = function (ev) { ev.preventDefault(); fn('ctx', ponto(ev), ev); };
       t.onwheel = function (ev) { var tela = $('tela'); if (tela) tela.dispatchEvent(new WheelEvent('wheel', ev)); ev.preventDefault(); };   // o zoom continua funcionando
     }
   };
@@ -110,11 +162,16 @@
   function mostraPainel(on, semLembrar) { if (!painel) return; painel.hidden = !on; painel.style.display = on ? '' : 'none'; if (!semLembrar) lembra('painelAberto', on); if (botao) botao.classList.toggle('on', on); }
   function painelAberto() { return !!painel && painel.style.display !== 'none'; }
   /* chave geral: esconde todas as guias da tela sem mexer nas opções de cada uma */
-  var KV = function () { return window.EizouExtrasSemLembrar ? 'visivelTela' : 'visivel'; };   // a janela de réguas tem a chave dela
-  var tudoVisivel = function () { return lembra(KV()) !== false; };
+  var KV = function () { return 'visivel'; };
+  var tudoVisivel = function () { return window.EizouOverlay ? window.EizouOverlay.ligado() : lembra(KV()) !== false; };
   /* 28/12 (remake): olho de linha no lugar de 👁/🚫 */
   var OLHO = '<svg viewBox="0 0 24 24" style="width:14px;height:14px;display:block;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>', OLHO_F = '<svg viewBox="0 0 24 24" style="width:14px;height:14px;display:block;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round"><path d="M3 3l18 18M10.6 5.1A10.8 10.8 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.2 4.1M6.6 6.6C3.8 8.4 2 12 2 12s3.6 7 10 7c1.8 0 3.4-.5 4.7-1.3M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>';
-  function trocaVisivel() { lembra(KV(), !tudoVisivel()); var o = $('extOlho'); if (o) { o.innerHTML = tudoVisivel() ? OLHO : OLHO_F; o.title = tudoVisivel() ? 'Esconder todas as guias da tela' : 'Mostrar as guias de novo'; } fechaAjustes(); montaMenu(); api.desenha(); api.msg(tudoVisivel() ? 'Guias do Layout visíveis.' : 'Guias do Layout escondidas.'); }
+  /* 29/12: na janela de réguas o olho liga/desliga o overlay inteiro (window.EizouOverlay, em reguas/app.js) */
+  function pintaOlho() { var o = $('extOlho'), v = tudoVisivel(), ov = window.EizouOverlay; if (!o) return; o.innerHTML = v ? OLHO : OLHO_F; o.title = ov ? (v ? 'Desligar o overlay' : 'Ligar o overlay') : v ? 'Esconder todas as guias da tela' : 'Mostrar as guias de novo'; o.setAttribute('aria-label', o.title); o.setAttribute('aria-pressed', v ? 'true' : 'false'); }
+  function trocaVisivel() {
+    if (window.EizouOverlay) { fechaAjustes(); window.EizouOverlay.troca(); return; }
+    lembra(KV(), !tudoVisivel()); pintaOlho(); fechaAjustes(); montaMenu(); api.desenha(); api.msg(tudoVisivel() ? 'Guias do Layout visíveis.' : 'Guias do Layout escondidas.');
+  }
   var botao = null;
   function montaPainel() {
     var area = $('area'); if (!area) return;
@@ -133,7 +190,7 @@
         t.onpointerup = function () { t.onpointermove = t.onpointerup = null; lembra('painelPos', [parseInt(painel.style.left, 10) || 0, parseInt(painel.style.top, 10) || 0]); };
       });
       $('extFecha').onclick = function () { mostraPainel(false); };
-      $('extOlho').onclick = trocaVisivel; $('extOlho').innerHTML = tudoVisivel() ? OLHO : OLHO_F; $('extOlho').title = tudoVisivel() ? 'Esconder todas as guias da tela' : 'Mostrar as guias de novo';
+      $('extOlho').onclick = trocaVisivel; pintaOlho();
       $('extMin').onclick = function () { var c = $('extCorpo'), min = c.style.display !== 'none'; c.style.display = min ? 'none' : ''; $('extMin').innerHTML = min ? '<svg viewBox="0 0 24 24"><path d="M6 12h12M12 6v12"/></svg>' : '<svg viewBox="0 0 24 24"><path d="M6 12h12"/></svg>'; $('extMin').title = min ? 'Abrir' : 'Recolher'; lembra('painelMin', min); };
       if (lembra('painelMin') === true) { setTimeout(function () { $('extMin').click(); }, 0); }
       /* botão na barra de cima (régua com câmera) */
@@ -279,6 +336,9 @@
     mostraPainel: function (on, semLembrar) { if (!painel) montaUi(); mostraPainel(on, semLembrar); },
     paraEdicao: function () { fechaAjustes(); },
     remonta: function () { montaUi(); },
+    pintaOlho: function () { pintaOlho(); },
+    /* "Limpar" (29/12): cada módulo joga fora o que guarda fora do D.extras (ex.: as retas do Detectar perspectiva) */
+    limpa: function () { fechaAjustes(); MODS.forEach(function (m) { if (m.limpa) protegido(m, function () { m.limpa(api); }); }); },
     /* exportar pela câmera (28/12): o retângulo da câmera em cada quadro, com os movimentos; null sem câmera ligada */
     cameraEm: function (qi) { var cam = MODS.find(function (m) { return m.id === 'camera'; }); if (!cam || !ligado('camera') || !cam.retanguloEm) return null; var r = null; protegido(cam, function () { r = cam.retanguloEm(api, qi); }); return r; }
   };

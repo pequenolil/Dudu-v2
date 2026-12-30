@@ -5,6 +5,7 @@
   function modo(m) {
     var on = !!(m && m.editando);
     document.body.classList.toggle('edita', on);
+    if (m && typeof m.ligado === 'boolean') window.Reguas.ligado(m.ligado);
     if (window.EizouExtras) { window.EizouExtras.mostraPainel(on, true); if (!on) window.EizouExtras.paraEdicao(); }
     window.Reguas.desenha();
   }

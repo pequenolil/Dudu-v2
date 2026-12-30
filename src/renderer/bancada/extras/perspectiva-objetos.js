@@ -228,9 +228,11 @@
 
   function desenha(tx, api, z, tocando) {
     if (tocando) return;
+    if (acompanha(api)) setTimeout(function () { sinc(api); }, 0);   // os pontos de fuga mudaram: a câmera muda neste mesmo desenho
     var o = api.opcoes('perspObj', PADRAO); if (!o.on || (!o.lista.length && !editando)) return;
     var D = api.D(), K = camDe(o, D), lw = 1 / z;
-    tx.save(); tx.beginPath(); tx.rect(0, 0, D.w, D.h); if (!editando) tx.clip();
+    /* 30/12: no overlay as réguas podem ter transformação T; o corte em D.w×D.h cortaria no lugar errado */
+    tx.save(); tx.beginPath(); tx.rect(0, 0, D.w, D.h); if (!editando && !window.EizouOverlay) tx.clip();
     tx.globalAlpha = (o.opac || 70) / 100; tx.lineJoin = 'round';
     /* horizonte (as direções na altura dos olhos); no olho de peixe é uma curva */
     if (K.modo !== 'iso') {
@@ -272,7 +274,7 @@
 
   /* ---------- ajustar com o mouse ---------- */
   function perto(api, o, p) {
-    var D = api.D(), K = camDe(o, D), z = api.V().z, lim = 12 / z, melhor = null;
+    var D = api.D(), K = camDe(o, D), v = api.vista && api.vista(), z = (v && v.z) || api.V().z, lim = 12 / z, melhor = null;
     if (o.lista[o.sel]) alcas(K, o.lista[o.sel]).forEach(function (h) { var d = Math.hypot(h.p.x - p.x, h.p.y - p.y); if (d < lim && (!melhor || d < melhor.d)) melhor = { i: o.sel, k: h.k, d: d }; });
     if (melhor) return melhor;
     o.lista.forEach(function (ob, i) { var c = proj(K, local(ob, 0, 0, 0)); if (!c) return; var d = Math.hypot(c.x - p.x, c.y - p.y); if (d < lim * 1.6 && (!melhor || d < melhor.d)) melhor = { i: i, k: 'mover', d: d }; });
@@ -318,17 +320,32 @@
     if (on) api.msg('Arraste o meio para mover (Shift sobe), a bolinha gira, o quadradinho do canto muda o tamanho e o de cima a altura. Clique duplo no chão põe uma caixa; botão direito no meio apaga. Esc termina.');
     api.mudou();
   }
+  /* 29/12 (vídeo do Lucas): com o chão perto da câmera, a caixa e o cilindro novos nasciam passando do papel. Diminui o
+   * objeto novo até ele ocupar no máximo ~40% do papel. Pessoa (escala de verdade) e grade (chão) ficam como são. */
+  function cabe(K, D, ob) {
+    if (ob.tipo !== 'caixa' && ob.tipo !== 'cilindro' && ob.tipo !== 'circulo') return ob;
+    for (var i = 0; i < 12; i++) {
+      var h = ob.h || 0, l = ob.w ? ob.w / 2 : ob.r, xs = [], ys = [], fora = false;
+      [[-l, 0, -l], [l, 0, -l], [-l, 0, l], [l, 0, l], [-l, h, -l], [l, h, -l], [-l, h, l], [l, h, l]].forEach(function (q) { var p = proj(K, local(ob, q[0], q[1], q[2])); if (!p) { fora = true; return; } xs.push(p.x); ys.push(p.y); });
+      var tam = fora ? Infinity : Math.max((Math.max.apply(null, ys) - Math.min.apply(null, ys)) / (D.h * 0.42), (Math.max.apply(null, xs) - Math.min.apply(null, xs)) / (D.w * 0.42));
+      if (tam <= 1) break;
+      var k = fora ? 0.6 : Math.max(0.4, Math.min(0.95, 1 / tam));
+      ['w', 'd', 'h', 'r'].forEach(function (a) { if (ob[a]) ob[a] = Math.max(0.05, Math.round(ob[a] * k * 100) / 100); });
+    }
+    return ob;
+  }
   function adiciona(api, tipo) {
     var o = api.opcoes('perspObj', PADRAO), D = api.D(), K = camDe(o, D);
     var c = noPlano(K, D.w / 2, D.h * 0.8, 0) || [0, 0, 6];
-    o.on = true; o.lista.push(novo(tipo, c[0] + (o.lista.length % 3) * 0.6, c[2], o.lista.length)); o.sel = o.lista.length - 1;
+    var ob = cabe(K, D, novo(tipo, c[0], c[2], o.lista.length)); ob.X += (o.lista.length % 3) * 0.3 * (ob.w || ob.r * 2 || 2);
+    o.on = true; o.lista.push(ob); o.sel = o.lista.length - 1;
     api.mudou(); lista(api);
     if (!editando) modoEditar(api, true);
   }
   function preset(api, n) {
     var o = api.opcoes('perspObj', PADRAO); o.on = true;
     o.cam.modo = 'normal'; o.cam.incl = n === 3 ? 18 : 0; o.cam.giro = 0;
-    if (!o.lista.some(function (b) { return b.tipo === 'caixa'; })) { var D = api.D(), K = camDe(o, D), c = noPlano(K, D.w / 2, D.h * 0.8, 0) || [0, 0, 6]; o.lista.push(novo('caixa', c[0], c[2], o.lista.length)); }
+    if (!o.lista.some(function (b) { return b.tipo === 'caixa'; })) { var D = api.D(), K = camDe(o, D), c = noPlano(K, D.w / 2, D.h * 0.8, 0) || [0, 0, 6]; o.lista.push(cabe(K, D, novo('caixa', c[0], c[2], o.lista.length))); }
     o.lista.forEach(function (b) { if (b.tipo === 'caixa') b.yaw = n === 1 ? 0 : 30; });
     o.sel = o.lista.length - 1; api.mudou(); lista(api);
     api.msg(n === 1 ? '1 ponto: a caixa de frente para a câmera.' : n === 2 ? '2 pontos: a caixa girada.' : '3 pontos: a câmera olhando para baixo (Inclinação).');
@@ -388,12 +405,17 @@
   }
   function segueAgora(api) { var o = api.opcoes('perspObj', PADRAO), po = api.opcoes('persp', { pts: [] }); return o.segue !== false && !!(po.pts && po.pts.length); }
   var ultPts = '';
+  /* 29/12: confere a cada desenho (antes só de 250 em 250 ms, e os objetos chegavam depois das linhas). O relógio fica
+   * só de reserva, para quando nada redesenha a tela. */
+  function acompanha(api) {
+    var o = api.opcoes('perspObj', PADRAO); if (o.segue === false) { ultPts = ''; return false; }   // ligado por padrão
+    var k = JSON.stringify(api.opcoes('persp', { pts: [] }).pts || []) + api.D().w + 'x' + api.D().h;
+    if (k === ultPts) return false; ultPts = k;
+    return seguePontos(api, false);
+  }
   setInterval(function () {
     var api = window.EizouExtras && window.EizouExtras.api; if (!api || !api.D || !api.D()) return;
-    var o = api.opcoes('perspObj', PADRAO); if (o.segue === false) { ultPts = ''; return; }   // ligado por padrão
-    var k = JSON.stringify(api.opcoes('persp', { pts: [] }).pts || []) + api.D().w + 'x' + api.D().h;
-    if (k === ultPts) return; ultPts = k;
-    if (seguePontos(api, false)) { api.desenha(); sinc(api); }
+    if (acompanha(api)) { api.desenha(); sinc(api); }
   }, 250);
 
   /* ---------- painel ---------- */
@@ -485,6 +507,6 @@
       add('Perspectiva: pôr uma pessoa (altura)', function () { adiciona(api, 'pessoa'); });
       add('Ajustar os objetos de perspectiva', function () { modoEditar(api, true); });
     },
-    _t: { cameraDosPontos: cameraDosPontos, camDe: camDe, proj: proj, raio: raio, noPlano: noPlano, naVertical: naVertical, pontoFuga: pontoFuga, local: local, novo: novo, PADRAO: PADRAO }
+    _t: { cameraDosPontos: cameraDosPontos, camDe: camDe, proj: proj, raio: raio, noPlano: noPlano, naVertical: naVertical, pontoFuga: pontoFuga, local: local, novo: novo, cabe: cabe, acompanha: acompanha, PADRAO: PADRAO }
   });
 })();
